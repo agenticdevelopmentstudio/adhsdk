@@ -61,6 +61,16 @@
 | data.empty | "No data yet" / "Nothing has been pushed to this site." | Data topic |
 | data.clear | "Clear <key>?" / "Removes this data key from the site. The page shows it as empty until data is pushed again." | Data clear confirm |
 | files.bar | "Upload…", "Copy reference", "Open", "Delete…", "Cancel upload", "Dismiss" | Files topic bar |
+| files.columns | "File", "Shown in", "Size", "Uploaded", "Edit" (screen readers only) | Files table headers |
+| files.shown-in | "Not shown on the page"; element names "File list", "File link", "Image", numbered " 1", " 2"… when repeated | Shown in column |
+| files.edit | "Edit…" / "Edit… <name>" | Edit button and its accessible name |
+| files.edit-dialog | "Where the page shows <name>" / "Check each part of the page that should show it." / "Save" / "Saving…" / "Cancel" | Edit dialog |
+| files.upload-dialog | "Upload <name>" / "Upload <n> files" / "Check each part of the page that should show them." / "Upload" / "Uploading…" | Upload dialog |
+| files.placement-notes | "Links <name> now; checking this replaces it." / "Shows <name> now; checking this replaces it." | File link and Image rows showing another file |
+| files.placement-empty | "This page has no file list, file link or image." / "Nothing on this page can show this file." / "Nothing on this page can show these files." / "Add a file list" / "New file list" | Dialog with no rows |
+| files.placement-errors | "This page can't take another element, so a file list can't be added." / "The layout can't be saved: <message>" / "The layout can't be saved." / "Couldn't check the layout." / "Couldn't save the layout." | Applying or saving the placement |
+| files.refusals | "<name> is larger than a site allows for one file." / "<name> would put this site over its storage limit." / "This site already holds as many files as it can." / "The site isn't active. Activate it to add files." / "The site couldn't store <name>." / "Couldn't upload <name>." | Upload error rows |
+| waiting.no-files | "<Name>: No files in this list yet" | A manager's empty file list on the page |
 | files.uploaded | "Uploading…" / "Failed" | Uploaded column for an upload row |
 | files.error | "Couldn't load this site's files" / "Try again" | Files read failed |
 | files.foot | "<n> file(s) · <size> · Drop files anywhere on this pane to upload them" | Files table foot, active site |

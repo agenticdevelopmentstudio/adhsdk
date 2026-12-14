@@ -1,4 +1,5 @@
 - **No `href`** renders the title as text, and an image gets no thumbnail.
 - **An `image` that is also `kind: "file"`** shows the Image icon.
-- **A missing row ignores `href`**: nothing links to a target that is gone.
+- **A missing row ignores `href`, `download` and `onOpen`**: nothing links to or opens a target that is gone.
+- **`onOpen` wins over `href`** for the title; an `image` row with both still shows its thumbnail, linked to the `href`.
 - **Keys are indices**: the list is display-only and has no stable ids.

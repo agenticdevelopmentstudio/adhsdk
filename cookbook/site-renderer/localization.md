@@ -16,5 +16,5 @@
 | empty.events | "No events yet." | timeline with no events |
 | empty.log | "No log lines yet." | log-stream with no lines |
 
-These keys describe intent, not an implemented lookup: the source hardcodes every string as an English literal, with no resource file, i18n call or override prop. Site content (titles, labels, text) comes from the document, or for an empty title or subtitle from the site's own title and description, and is not translated by the package. The words for missing data are the host's (`renderEmptyPart`, `unfed`), so the package has none. Numbers shown by `stat-tile` and `scalarText` use `toLocaleString()` with the host's locale.
+These keys describe intent, not an implemented lookup: the source hardcodes every string as an English literal, with no resource file, i18n call or override prop. Site content (titles, labels, text) comes from the document, or for an empty title or subtitle from the site's own title and description, and is not translated by the package. The words for missing data are the host's (`renderEmptyPart`, `unfed`), so the package has none. Numbers shown by `stat-tile` and `scalarText` use `toLocaleString()` with the host's locale. A file list's sizes use `formatBytes` from `@adh-sdk/ui`. A file's name is shown as it was uploaded, whole, never translated or cut.
 

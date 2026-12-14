@@ -423,6 +423,45 @@
       ]
     },
     {
+      "type": "file-list",
+      "group": "media",
+      "name": "File list",
+      "description": "A list of the site's files, each a download link showing its name and size.",
+      "container": null,
+      "props": [
+        {
+          "name": "files",
+          "description": "The site's files to list, up to 100, each a site file path /files/<name>. Empty, visitors see nothing.",
+          "required": true,
+          "bindable": false,
+          "default": null,
+          "schema": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "description": "The site's files to list, up to 100, each a site file path /files/<name>. Empty, visitors see nothing."
+          }
+        },
+        {
+          "name": "title",
+          "description": "An optional title above the list.",
+          "required": false,
+          "bindable": false,
+          "default": null,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "An optional title above the list."
+          }
+        }
+      ]
+    },
+    {
       "type": "stat-tile",
       "group": "data",
       "name": "Stat tile",
@@ -2371,6 +2410,47 @@
               "additionalProperties": false,
               "title": "Link list",
               "description": "A list of links, each with a label and an optional note."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "file-list"
+                },
+                "props": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "description": "The site's files to list, up to 100, each a site file path /files/<name>. Empty, visitors see nothing. Literal only; never a binding."
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "description": "An optional title above the list. Literal only; never a binding."
+                    }
+                  },
+                  "required": [
+                    "files"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "type",
+                "props"
+              ],
+              "additionalProperties": false,
+              "title": "File list",
+              "description": "A list of the site's files, each a download link showing its name and size."
             },
             {
               "type": "object",

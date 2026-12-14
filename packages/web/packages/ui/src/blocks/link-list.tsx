@@ -8,6 +8,8 @@ import { cn } from "../lib/utils"
 // A list of links: an icon by kind, the title as a new-tab link, a muted
 // description, and for an image a bounded thumbnail that links to it. A
 // missing row shows the title struck through and dim, with no link at all.
+// A file row can carry the name it downloads under (`download`), or hand the
+// click to the host (`onOpen`) when the host fetches the file itself.
 
 export interface LinkItem {
   title: ReactNode
@@ -18,6 +20,10 @@ export interface LinkItem {
   image?: boolean
   /** The target is gone: struck-through title, no link, no thumbnail. */
   missing?: boolean
+  /** The link downloads its target, saved under this name (the anchor's `download`). */
+  download?: string
+  /** The title is a button that calls this instead of a link: a host that opens the target itself. */
+  onOpen?: () => void
 }
 
 export interface LinkListProps {
@@ -41,8 +47,21 @@ export function LinkList({ links, emptyLabel = "No links yet.", className }: Lin
               <div className="flex items-baseline gap-2">
                 {link.missing ? (
                   <span className="text-apt-text-dim line-through">{link.title}</span>
+                ) : link.onOpen ? (
+                  <button
+                    type="button"
+                    onClick={link.onOpen}
+                    className="cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left text-sm text-apt-blue outline-none focus-visible:ring-2 focus-visible:ring-apt-gold/40"
+                  >
+                    {link.title}
+                  </button>
                 ) : href ? (
-                  <ExternalLink href={href} glyph={false} className="whitespace-normal text-sm">
+                  <ExternalLink
+                    href={href}
+                    download={link.download}
+                    glyph={false}
+                    className="whitespace-normal text-sm"
+                  >
                     {link.title}
                   </ExternalLink>
                 ) : (

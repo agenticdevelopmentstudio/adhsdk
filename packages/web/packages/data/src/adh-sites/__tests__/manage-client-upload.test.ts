@@ -143,6 +143,24 @@ describe('uploadManagedSiteFile (7.1.1)', () => {
     await uploadManagedSiteFile('eco 1', 'st/atus', new File(['12345'], 'raw'), { name: 'a b.bin' })
     expect(sent().url).toBe('/api/ecosystem/sites/eco%201/st%2Fatus/uploads?path=%2Ffiles%2Fa%20b.bin')
   })
+
+  // adh-sites-ux-fixes 4.1.11: a name with the spaces macOS puts in a screenshot (U+202F before
+  // PM), `?#%&`, accents, emoji and a leading dot reaches the hub exactly, encoded in `?path=`.
+  it('4.1.11 sends a name with spaces, ?#%&, accents, emoji and a leading dot exactly, encoded in ?path=', async () => {
+    const names = [
+      'Screenshot 2026-05-18 at 3.49.36\u202fPM.png',
+      '.résumé ?#%& 🎉.pdf',
+    ]
+    for (const name of names) {
+      FakeXhr.sent = []
+      await uploadManagedSiteFile('eco_1', 'status', new File(['12345'], name, { type: 'image/png' }))
+      const url = new URL(sent().url, 'https://hub.example')
+      expect(url.pathname).toBe('/api/ecosystem/sites/eco_1/status/uploads')
+      expect(url.searchParams.get('path')).toBe(`/files/${name}`)
+      expect([...url.searchParams.keys()]).toEqual(['path'])
+      expect(sent().url).toBe(`/api/ecosystem/sites/eco_1/status/uploads?path=${encodeURIComponent(`/files/${name}`)}`)
+    }
+  })
 })
 
 describe('uploadManagedSiteFile content type', () => {

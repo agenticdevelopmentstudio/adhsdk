@@ -77,6 +77,37 @@ describe("SiteArranger", () => {
     expect(page().getByText(/1 element ·/)).toBeInTheDocument();
   });
 
+  it("shows File list in the palette's Media group (4.2.1)", () => {
+    render(<Harness initial={emptySiteDocument()} onChange={vi.fn()} />);
+    expect(palette().getByRole("button", { name: "File list" })).toBeInTheDocument();
+  });
+
+  it("adds a file-list element with no files when File list is chosen (4.2.2)", () => {
+    const onChange = vi.fn();
+    render(<Harness initial={emptySiteDocument()} onChange={onChange} />);
+
+    fireEvent.click(palette().getByRole("button", { name: "File list" }));
+
+    const doc = lastDocument(onChange);
+    expect(doc.root).toEqual(["file-list-1"]);
+    expect(doc.elements["file-list-1"]).toEqual({ type: "file-list", props: { files: [] } });
+  });
+
+  it("edits a file list's title and files in the settings column (4.2)", () => {
+    const onChange = vi.fn();
+    render(<Harness initial={emptySiteDocument()} onChange={onChange} />);
+    fireEvent.click(palette().getByRole("button", { name: "File list" }));
+
+    expect(settings().getByRole("heading", { name: "File list" })).toBeInTheDocument();
+    fireEvent.change(settings().getByRole("textbox", { name: "Title" }), { target: { value: "Downloads" } });
+    expect(lastDocument(onChange).elements["file-list-1"]?.props.title).toBe("Downloads");
+
+    fireEvent.change(settings().getByRole("textbox", { name: /^Files/ }), {
+      target: { value: '["/files/brief.pdf", "/files/notes #3.txt"]' },
+    });
+    expect(lastDocument(onChange).elements["file-list-1"]?.props.files).toEqual(["/files/brief.pdf", "/files/notes #3.txt"]);
+  });
+
   it("adds into the selected container", () => {
     const onChange = vi.fn();
     render(<Harness initial={emptySiteDocument()} onChange={onChange} />);

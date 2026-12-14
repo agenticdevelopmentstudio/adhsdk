@@ -70,3 +70,7 @@
 - **Decision**: A site with nothing to draw takes the host's `noPage` node, the same way `gone` does, and a `root` that names no element counts as nothing to draw.
   **Rationale**: Only the host knows who is reading: a manager is told where to add a layout, a visitor is told the page fills in by itself. An empty `root` drew a blank page with the default note nowhere.
   **Approved**: pending
+
+- **Decision**: A file list with no files is an empty part marked `noFiles`, and one whose entries are all gone or refused draws nothing; each row downloads under the file's own name, whole.
+  **Rationale**: A fresh file list starts empty, and a manager needs to see where it sits on the page while a visitor must never see a hole; an entry the site no longer holds is not drawn as a broken link. A site file's name is stored as uploaded and files are served by id, so a `?` or `#` in the name is part of the name, never a query or fragment to cut.
+  **Approved**: pending

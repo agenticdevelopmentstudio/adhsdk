@@ -7,9 +7,11 @@
  *
  *   Data:     view a key's value, view a log stream's lines, clear a key after the confirm, edit a
  *             bound prop into its key and a literal prop into the layout (3.4).
- *   Files:    upload a file (one PUT of the bytes), see it listed with its thumbnail read from
- *             the content route, delete it after the confirm;
- *             a refused file is never sent.
+ *   Files:    upload a file (one PUT of the bytes) after the dialog that asks where the page
+ *             shows it, see it listed with its thumbnail read from the content route, delete it
+ *             after the confirm; a refused file is never sent; a file's Edit… puts it in a File
+ *             list, saved as the layout, and its Shown in column says so (4.4.26); an upload
+ *             with a File list checked lands, then the layout holds it (4.5).
  *   Archived: activate a site, permanently delete one after the confirm, change the retention.
  *   Settings: the Settings topic's cards; General, Access and Lifespan saved as one update; Cancel;
  *             archive after the confirm; a delete confirm that Escape closes alone; a delete after
@@ -294,8 +296,32 @@ test.describe("Data", () => {
 });
 
 test.describe("Files", () => {
+  /** The site's page: a heading and an empty File list titled Downloads. */
+  function filesBackend() {
+    const backend = new FakeBackend();
+    Object.assign(backend.sites[0]!, {
+      document: {
+        schemaVersion: 1,
+        root: ["heading-1", "file-list-1"],
+        elements: {
+          "heading-1": { type: "heading", props: { text: "Narratives run" } },
+          "file-list-1": { type: "file-list", props: { title: "Downloads", files: [] } },
+        },
+      },
+    });
+    return backend;
+  }
+
+  /** The layout the backend holds now. */
+  function savedLayout(backend: FakeBackend) {
+    return (backend.sites[0] as unknown as { document: { root: string[]; elements: Record<string, { type: string; props: Record<string, unknown> }> } }).document;
+  }
+
+  /** The Files table's row for a file. */
+  const fileRow = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
+
   test("uploads a chosen file and lists it once it lands", async ({ page }) => {
-    const backend = await open(page, "files");
+    const backend = await open(page, "files", filesBackend());
     await expect(page.getByRole("heading", { name: "Files (Narratives run)" })).toBeVisible();
     await expect(page.getByText(/1 file/)).toBeVisible();
     await expect(page.locator("img")).toHaveAttribute("src", /^blob:/);
@@ -306,6 +332,11 @@ test.describe("Files", () => {
       mimeType: "",
       buffer: Buffer.from("# Notes\n"),
     });
+    // The dialog asks first; nothing is sent until it is confirmed.
+    const ask = page.getByRole("dialog", { name: "Upload notes.md" });
+    await expect(ask).toBeVisible();
+    expect(backend.writes).toEqual([]);
+    await ask.getByRole("button", { name: "Upload", exact: true }).click();
 
     await expect(page.getByText("/files/notes.md")).toBeVisible();
     await expect(page.getByText(/2 files/)).toBeVisible();
@@ -315,7 +346,7 @@ test.describe("Files", () => {
   });
 
   test("never sends a refused file, and says why on its row", async ({ page }) => {
-    const backend = await open(page, "files");
+    const backend = await open(page, "files", filesBackend());
     await page.getByLabel("Choose files").setInputFiles({
       name: "app.zip",
       mimeType: "application/zip",
@@ -337,6 +368,56 @@ test.describe("Files", () => {
     await expect(confirm).toBeHidden();
     expect(backend.writes).toEqual([`DELETE ${SITE}/files/f1`]);
     await expect(page.getByText("No files yet")).toBeVisible();
+  });
+
+  test("4.4.26 a file's Edit… puts it in a File list: the layout is saved and Shown in says so", async ({ page }) => {
+    const backend = await open(page, "files", filesBackend());
+    await expect(fileRow(page, "run-diagram.png").getByText("Not shown on the page")).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit… run-diagram.png" }).click();
+    const dialog = page.getByRole("dialog", { name: "Where the page shows run-diagram.png" });
+    const downloads = dialog.getByRole("checkbox", { name: "Downloads" });
+    await expect(downloads).toHaveAttribute("aria-checked", "false");
+    await downloads.click();
+    await expect(downloads).toHaveAttribute("aria-checked", "true");
+    expect(backend.writes).toEqual([]);
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(dialog).toBeHidden();
+    expect(backend.writes).toEqual([`POST ${SITES}/validate`, `PATCH ${SITE}`]);
+    expect(savedLayout(backend).elements["file-list-1"]!.props.files).toEqual(["/files/run-diagram.png"]);
+    // The site's read is refetched: the topic shows the change.
+    await expect(fileRow(page, "run-diagram.png").getByText("Downloads")).toBeVisible();
+    await expect(fileRow(page, "run-diagram.png").getByText("Not shown on the page")).toHaveCount(0);
+  });
+
+  test("4.4.17 Cancel in the Edit dialog changes nothing", async ({ page }) => {
+    const backend = await open(page, "files", filesBackend());
+    await page.getByRole("button", { name: "Edit… run-diagram.png" }).click();
+    const dialog = page.getByRole("dialog", { name: "Where the page shows run-diagram.png" });
+    await dialog.getByRole("checkbox", { name: "Downloads" }).click();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    expect(backend.writes).toEqual([]);
+    await expect(fileRow(page, "run-diagram.png").getByText("Not shown on the page")).toBeVisible();
+  });
+
+  test("4.5 an upload with a File list checked lands, then the layout holds it", async ({ page }) => {
+    const backend = await open(page, "files", filesBackend());
+    await page.getByLabel("Choose files").setInputFiles({
+      name: "Screenshot 2026-05-18 at 3.49.36\u202fPM.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("png"),
+    });
+    const ask = page.getByRole("dialog");
+    await ask.getByRole("checkbox", { name: "Downloads" }).click();
+    expect(backend.writes).toEqual([]);
+    await ask.getByRole("button", { name: "Upload", exact: true }).click();
+
+    await expect.poll(() => backend.writes).toEqual([`PUT ${SITE}/uploads`, `POST ${SITES}/validate`, `PATCH ${SITE}`]);
+    const path = "/files/Screenshot 2026-05-18 at 3.49.36\u202fPM.png";
+    expect(backend.files.map((f) => f.path)).toContain(path);
+    expect(savedLayout(backend).elements["file-list-1"]!.props.files).toEqual([path]);
   });
 
   test("holds Upload… on a site that is not active", async ({ page }) => {

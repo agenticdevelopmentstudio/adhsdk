@@ -359,4 +359,48 @@ describe('LiveSite — site files', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:hub/5');
     click.mockRestore();
   });
+
+  // A name with a narrow no-break space, `?`, `#`, `%`, `&`, an accent and an emoji.
+  const ODD_NAME = 'Q&A #2 100%? résumé 🎉 3.49.36\u202fPM.pdf';
+  const ODD: AdhSiteFeedFile = { id: 'file_odd', contentType: 'application/pdf', sizeBytes: 1536 };
+  const LIST_PAGE = {
+    schemaVersion: 1,
+    root: ['list'],
+    elements: { list: { type: 'file-list', props: { files: [`/files/${ODD_NAME}`, '/files/brief.pdf'] } } },
+  };
+
+  it("4.2.9 a file list shows each file's size from the feed", () => {
+    useSiteFeed.mockReturnValue(
+      feed({ status: 'ready', site: { ...PUBLIC, document: LIST_PAGE }, files: { ...FILES, [`/files/${ODD_NAME}`]: ODD } }),
+    );
+    const { unmount } = render(<LiveSite target={TARGET} />);
+    expect(screen.getByText('1.5 KB')).toBeInTheDocument();
+    expect(screen.getByText('9 B')).toBeInTheDocument();
+    unmount();
+  });
+
+  it('4.1.12 a file list on a site whose bytes need the bearer saves the download under the original name', async () => {
+    const inactive: AdhSiteRecord = { ...PUBLIC, state: 'inactive', document: LIST_PAGE };
+    const manager: AdhSiteTarget = { kind: 'manager', ecosystemId: 'eco_1', slug: 'run' };
+    useSiteFeed.mockReturnValue(
+      feed({ status: 'ready', site: inactive, files: { ...FILES, [`/files/${ODD_NAME}`]: ODD } }),
+    );
+    fetchSiteFileContent.mockResolvedValue(new Blob(['bytes'], { type: 'application/pdf' }));
+    createObjectURL.mockImplementation((blob) => `blob:hub/${blob.size}`);
+    const saved: string[] = [];
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        saved.push(this.download);
+      });
+
+    const { container, unmount } = render(<LiveSite target={manager} />);
+    const odd = Array.from(container.querySelectorAll('li button')).find((b) => b.textContent === ODD_NAME)!;
+    fireEvent.click(odd);
+
+    await waitFor(() => expect(saved).toEqual([ODD_NAME]));
+    expect(fetchSiteFileContent.mock.calls.map((c) => c[1])).toEqual(['file_odd']);
+    unmount();
+    click.mockRestore();
+  });
 });

@@ -6,13 +6,14 @@ import {
   siteCatalog,
   siteTemplates,
 } from '../catalog';
+import { isSafeFileRef, isSiteFilePath, siteFileName } from '../catalog/safety';
 import { SITE_TONE_TO_FAMILY, siteStatusTone } from '../tones';
 import { bindingLiteral, isBinding, resolvePointer, siteBinding } from '../site-document';
 
 describe('the catalog snapshot', () => {
-  it('holds 30 elements, 9 templates and schema version 1', () => {
+  it('holds 31 elements, 9 templates and schema version 1', () => {
     expect(siteCatalog.schemaVersion).toBe(1);
-    expect(siteCatalog.elements).toHaveLength(30);
+    expect(siteCatalog.elements).toHaveLength(31);
     expect(siteTemplates).toHaveLength(9);
   });
 
@@ -83,5 +84,62 @@ describe('bindings', () => {
     expect(resolvePointer(data, '/a~1b/c~0d/2')).toBeUndefined();
     expect(resolvePointer(data, '/missing')).toBeUndefined();
     expect(resolvePointer(data, 'no-slash')).toBeUndefined();
+  });
+});
+
+describe('the file-list kind in the snapshot (adh-sites-ux-fixes 4.2)', () => {
+  it('4.2.16 the adhsdk catalog snapshot knows file-list, with files (required) and title, neither bindable', () => {
+    const fileList = catalogElement('file-list');
+    expect(fileList).toBeDefined();
+    expect(fileList?.group).toBe('media');
+    expect(fileList?.name).toBe('File list');
+    expect(fileList?.container).toBeNull();
+    expect(fileList?.props.map((prop) => prop.name)).toEqual(['files', 'title']);
+    const [files, title] = fileList!.props;
+    expect(files).toMatchObject({ name: 'files', required: true, bindable: false });
+    expect(files!.schema).toMatchObject({ type: 'array', maxItems: 100, items: { type: 'string' } });
+    expect(title).toMatchObject({ name: 'title', required: false, bindable: false });
+    expect(title!.schema).toMatchObject({ type: 'string' });
+    const types = siteCatalog.elements.map((element) => element.type);
+    expect(types.indexOf('file-list')).toBe(types.indexOf('link-list') + 1);
+  });
+});
+
+// The synced file rule (safety.ts, from adhbackend): the names a person's files really carry are
+// site file paths now, and a path still never steps outside /files/.
+describe('the synced site file path rule (adh-sites-ux-fixes 4.1)', () => {
+  const NNBSP = '\u202f';
+  it.each<[string, string]>([
+    ['4.1.1', `/files/Screenshot 2026-05-18 at 3.49.36${NNBSP}PM.png`],
+    ['4.1.2', '/files/what?.pdf'],
+    ['4.1.3', '/files/notes #3.txt'],
+    ['4.1.4', '/files/100% done.txt'],
+    ['4.1.5', '/files/Q&A.md'],
+    ['4.1.6', '/files/résumé café.pdf'],
+    ['4.1.7', '/files/party 🎉.png'],
+    ['4.1.8', '/files/.env.example'],
+    ['4.1.9', `/files/${'a'.repeat(251)}.txt`],
+  ])('%s accepts %s as a site file path and a file reference', (_id, path) => {
+    expect(isSiteFilePath(path)).toBe(true);
+    expect(isSafeFileRef(path)).toBe(true);
+  });
+
+  it('4.1.9 a name of 255 characters is one the rule holds whole', () => {
+    const path = `/files/${'a'.repeat(251)}.txt`;
+    expect(siteFileName(path)).toHaveLength(255);
+  });
+
+  it.each<[string, string]>([
+    ['4.1.16', '/files/.'],
+    ['4.1.16', '/files/a/./b.txt'],
+    ['4.1.17', '/files/..'],
+    ['4.1.17', '/files/../secret.txt'],
+    ['4.1.17', '/files/%2e%2e'],
+    ['4.1.18', '/files/a%2fb.txt'],
+    ['4.1.18', '/files/a%2Fb.txt'],
+    ['4.1.18', '/files/a%5cb.txt'],
+  ])('%s refuses %s', (_id, path) => {
+    expect(isSiteFilePath(path)).toBe(false);
+    expect(isSafeFileRef(path)).toBe(false);
   });
 });

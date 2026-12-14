@@ -135,10 +135,15 @@ const MOCKUP_CARD_TITLES = [
   'Footer',
 ] as const;
 
+// Kinds added to the catalog after the mockup, each with the change that added it.
+const ADDED_AFTER_MOCKUP = [
+  'File list', // adh-sites-ux-fixes 4.2
+] as const;
+
 describe('the catalog matches the elements mockup', () => {
-  it('names every element with one of the mockup card titles', () => {
+  it('names every element with one of the mockup card titles, or a kind added since', () => {
     expect(MOCKUP_CARD_TITLES).toHaveLength(30);
-    const titles: ReadonlySet<string> = new Set(MOCKUP_CARD_TITLES);
+    const titles: ReadonlySet<string> = new Set([...MOCKUP_CARD_TITLES, ...ADDED_AFTER_MOCKUP]);
     for (const element of siteCatalog.elements) {
       expect(titles.has(element.name), `${element.type} is named "${element.name}"`).toBe(true);
     }

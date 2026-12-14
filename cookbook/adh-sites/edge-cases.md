@@ -23,6 +23,11 @@
 - A `.md`, `.csv` or `.json` file the browser gives no type (Safari gives none for `.md`) or another one (`application/vnd.ms-excel` for a `.csv`) is accepted by its name and stored under the type its extension stands for, not `application/octet-stream`.
 - Leaving the Files topic while uploads run aborts them, and the server discards each aborted upload's pending file; the data client sends no clean-up request ([adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a), upload-no-cleanup).
 - Files can be deleted on an inactive site, though none can be added there.
+- A file reached only through a data binding (a File link's `file` bound to a data key) is not "Shown in" anything, and the dialog never rewrites a binding: the data's value is the Data topic's to change.
+- Two elements with the same title, or two untitled elements of one kind, read "<name> 1" and "<name> 2" in drawing order, in the column and in the dialog.
+- Uploading a batch where one file is refused by the browser offers only the others; where one fails at the hub, the files that landed stay uploaded and the layout is not changed for any of them.
+- The dialog's choice for an upload is applied to the page as it is when the uploads land, not as it was when the dialog opened, comparing the boxes with how they opened, so an edit saved meanwhile from the Design topic is kept.
+- An Image row is offered only for an image; a File link or Image already showing another file is replaced when checked, as its note says.
 - An archived row in the unfiltered manager list, or in a member's visitor list, is filtered out of the live list.
 - A manager with no archived sites still sees the rail's "Archived (0)" row, which opens "No archived sites"; with no live sites either, that row is the rail's only row, and the detail shows "No sites yet".
 - The feature-off check reads only the live list's error; a failure of the archived list or the scope is not treated as feature-off.

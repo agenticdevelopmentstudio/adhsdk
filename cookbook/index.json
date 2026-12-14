@@ -1367,9 +1367,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:2713a1e641539ba33ab4877167418168a2d89201b8a44367ab0b2522a80abbfe",
+            "hash": "sha256:99a121c1195d964b63977ae973e744474ef376a8056fbb80431d77a9ee83f309",
             "state": "confirmed",
-            "version": "1.6.0"
+            "version": "1.7.0"
           },
           "location": "packages/web/packages/site-renderer/src/",
           "platform": "web"
@@ -1378,7 +1378,7 @@
           "conformance": {
             "hash": "sha256:e8f3af93c8b6ecf1531bf27ffb86ed0283be753f43da829e8aa6301a0ffb08a9",
             "state": "confirmed",
-            "version": "1.6.0"
+            "version": "1.7.0"
           },
           "location": "packages/web/packages/site-renderer/tools/",
           "platform": "python"
@@ -8377,9 +8377,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:324dc783a5c0fa67a1e1d2d6e40d07b1e094259f216ee6415abf34fb6ddb14fa",
+            "hash": "sha256:1a3a991bf55ea72f715279f9ec76677f4fe1c674ff2e5c13229cbfe263467de6",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/ui/src/blocks/link-list.tsx",
           "platform": "web"
@@ -15828,6 +15828,22 @@
       "path": "status/dashboard/state/telemetry",
       "rdid": "adhsdk.ingredient.status.dashboard.state.telemetry"
     },
+    "a00ae32f-afca-48d0-82f0-f9d7b963509b": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:533502cc0a7396a376d8057c8650067edeec48666e464b92638859c7a850b155",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/web/packages/ui/src/blocks/checkbox-list-dialog.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "recipe",
+      "path": "ui/blocks/checkbox-list-dialog",
+      "rdid": "adhsdk.recipe.ui.blocks.checkbox-list-dialog"
+    },
     "a02f2d97-70b9-4447-afdf-61b684fe48a2": {
       "implementations": [],
       "kind": "ingredient",
@@ -18894,9 +18910,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:b6ae5b3237d4bc3650e916c73154434f93b905a50c08cc76398e722c3e60085d",
+            "hash": "sha256:01871c89db21b9b642b882592078eaf7757b7a2f3cdb74f4956a1ca26e381d3d",
             "state": "confirmed",
-            "version": "2.6.0"
+            "version": "2.7.0"
           },
           "location": "packages/web/packages/features/adh-sites/src/",
           "platform": "web"

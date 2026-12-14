@@ -25,6 +25,7 @@ export {
   isSafeLink,
   isSiteFilePath,
   markdownFaults,
+  siteFileName,
 } from './catalog/safety';
 
 export { SITE_TONE_TO_FAMILY, siteStatusTone } from './tones';
@@ -46,6 +47,7 @@ export type {
   SiteRendererSite,
 } from './renderer';
 export {
+  SITE_FILE_LIST_PROPS,
   SITE_FILE_PROPS,
   SiteRenderer,
   siteDataKeyOf,

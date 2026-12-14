@@ -11,7 +11,8 @@
  * only placed on a fresh element.
  *
  * An image's `src` and a file link's `file` are not required and have no starter: the element is
- * saved with no file chosen, and the renderer treats it as an empty part until one is.
+ * saved with no file chosen, and the renderer treats it as an empty part until one is. A file
+ * list starts with no files, which is also an empty part until the first is added.
  *
  * Every value handed out is a fresh copy, so no two elements share an array or object.
  */
@@ -26,6 +27,7 @@ const STARTERS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   list: { items: ['First item', 'Second item'] },
   image: { alt: 'Describe the image' },
   'link-list': { links: [{ label: 'Example link', url: 'https://example.com' }] },
+  'file-list': { files: [] },
   'stat-tile': { label: 'Label', value: 0 },
   table: { columns: [{ key: 'name', label: 'Name' }], rows: [{ name: 'First row' }] },
   'key-value': { items: { Key: 'Value' } },

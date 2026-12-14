@@ -8,9 +8,16 @@
 // bytes from the public route on an active public site, else as a blob URL fetched with the bearer;
 // no file carries a storage URL. Open Site opens the site's public address in a new tab (case 1.4.6)
 // and is held while the address is not known (1.4.11). The data hooks and the bytes' fetch are mocked.
+//
+// adh-sites-ux-fixes phase 4: a file is listed under its name exactly (4.1.11); the `Shown in`
+// column and each row's `Edit…` (4.3); the Edit dialog, the shared CheckboxListDialog, with a row per
+// File list, File link and Image, Save writing the layout and Cancel changing nothing (4.4); and an
+// upload asking the same question before anything is sent (4.5). Since then an upload goes through
+// the dialog: the tests that only care about the upload confirm it with nothing checked.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhSiteFile } from "@adh-sdk/data/adh-sites";
+import type { SiteDocument } from "@adh-sdk/site-renderer";
 
 const hooks = vi.hoisted(() => {
   const mutation = () => ({
@@ -21,10 +28,11 @@ const hooks = vi.hoisted(() => {
     error: null as Error | null,
   });
   return {
-    mutations: { uploadFile: mutation(), deleteFile: mutation() },
+    mutations: { uploadFile: mutation(), deleteFile: mutation(), update: mutation() },
     site: { current: null as AdhManagedSite | null },
     files: { current: [] as AdhSiteFile[] },
     fetchContent: vi.fn(async (_target: unknown, fileId: string) => new Blob([fileId], { type: "image/png" })),
+    validate: vi.fn(async (_eco: string, _doc: unknown) => ({ valid: true }) as { valid: boolean; errors?: { pointer: string; code: string; message: string }[] }),
   };
 });
 
@@ -34,6 +42,7 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
     ...actual,
     useAdhSiteMutations: () => hooks.mutations,
     fetchSiteFileContent: hooks.fetchContent,
+    validateManagedSiteDocument: hooks.validate,
     useManagedSite: () => ({
       data: hooks.site.current ?? undefined,
       isError: false,
@@ -53,6 +62,28 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
 
 import { SiteFilesPane } from "../SiteFilesPane";
 import { SitesScopeContext, type SitesScopeValue } from "../sites-scope";
+
+/** A page with nothing on it that can show a file. */
+const PLAIN_PAGE: SiteDocument = {
+  schemaVersion: 1,
+  root: ["heading-1"],
+  elements: { "heading-1": { type: "heading", props: { text: "Narratives run" } } },
+};
+
+/**
+ * A page with one of each kind that shows a file: a File list titled Downloads holding the brief,
+ * a File link to the brief, and an Image of the diagram.
+ */
+const FILE_PAGE: SiteDocument = {
+  schemaVersion: 1,
+  root: ["heading-1", "file-list-1", "file-link-1", "image-1"],
+  elements: {
+    "heading-1": { type: "heading", props: { text: "Narratives run" } },
+    "file-list-1": { type: "file-list", props: { title: "Downloads", files: ["/files/narratives-brief.pdf"] } },
+    "file-link-1": { type: "file-link", props: { file: "/files/narratives-brief.pdf" } },
+    "image-1": { type: "image", props: { src: "/files/run-diagram.png", alt: "The run" } },
+  },
+};
 
 function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
   return {
@@ -76,6 +107,7 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
     createdBy: "u1",
     createdAt: null,
     updatedAt: null,
+    document: PLAIN_PAGE,
     ...over,
   };
 }
@@ -100,6 +132,11 @@ const FILES: AdhSiteFile[] = [
 ];
 
 function renderPane(siteHandle: string | undefined = "mikefullerton") {
+  return render(paneTree(siteHandle));
+}
+
+/** The pane in its scope, for `render` and `rerender`. */
+function paneTree(siteHandle: string | undefined = "mikefullerton") {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage: true,
@@ -109,10 +146,10 @@ function renderPane(siteHandle: string | undefined = "mikefullerton") {
     navigate: vi.fn(),
     now: Date.parse("2026-12-01T12:00:00Z"),
   };
-  return render(
+  return (
     <SitesScopeContext.Provider value={value}>
       <SiteFilesPane slug="narratives-run" />
-    </SitesScopeContext.Provider>,
+    </SitesScopeContext.Provider>
   );
 }
 
@@ -121,6 +158,33 @@ function choose(...files: File[]) {
 }
 
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+/** The open Edit dialog. */
+const dialog = () => screen.getByRole("dialog");
+/** A checkbox row of the open dialog, by the element's name. */
+const box = (name: string) => within(dialog()).getByRole("checkbox", { name });
+/** The dialog's rows' names, in order. */
+const boxNames = () =>
+  within(dialog())
+    .queryAllByRole("checkbox")
+    .map((el) => {
+      const id = el.getAttribute("aria-labelledby");
+      return id ? (document.getElementById(id)?.textContent ?? "") : "";
+    });
+/** Confirm the open dialog with its named button (Save or Upload). */
+const confirmDialog = (name: string) => fireEvent.click(within(dialog()).getByRole("button", { name }));
+/** A file row's Edit… button. */
+const edit = (name: string) => fireEvent.click(screen.getByRole("button", { name: `Edit… ${name}` }));
+/** The table row of a file, by its name. */
+const fileRow = (name: string) => screen.getByText(name, { selector: "span" }).closest('[role="row"]') as HTMLElement;
+/** The layout the n-th update sent. */
+const savedLayout = (n = 0) =>
+  (hooks.mutations.update.mutateAsync.mock.calls[n]![0] as { slug: string; patch: { document: SiteDocument } }).patch
+    .document;
+/** Choose files, then confirm the upload dialog with nothing changed. */
+function chooseAndUpload(...files: File[]) {
+  choose(...files);
+  confirmDialog("Upload");
+}
 const select = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name: `Select ${name}` }));
 
 /** The variables of the n-th upload call. */
@@ -153,6 +217,9 @@ beforeEach(() => {
     m.isPending = false;
     m.error = null;
   }
+  hooks.mutations.update.mutateAsync.mockResolvedValue({});
+  hooks.validate.mockReset();
+  hooks.validate.mockResolvedValue({ valid: true });
   writeText.mockClear();
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   hooks.fetchContent.mockClear();
@@ -322,12 +389,12 @@ describe("SiteFilesPane", () => {
     expect(screen.queryByText("app.zip isn't an image, PDF or text file.")).toBeNull();
   });
 
-  it("uploads an accepted file with a progress row that tracks the upload", () => {
+  it("uploads an accepted file with a progress row that tracks the upload", async () => {
     hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise(() => {}));
     renderPane();
     const png = new File(["png"], "mark.png", { type: "image/png" });
-    choose(png, new File(["zip"], "app.zip", { type: "application/zip" }));
-    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1);
+    chooseAndUpload(png, new File(["zip"], "app.zip", { type: "application/zip" }));
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
     const vars = uploadVars();
     expect(vars.slug).toBe("narratives-run");
     expect(vars.file).toBe(png);
@@ -338,22 +405,23 @@ describe("SiteFilesPane", () => {
     expect(bar.getAttribute("aria-valuenow")).toBe("50");
   });
 
-  it("uploads a file dropped on the pane", () => {
+  it("uploads a file dropped on the pane", async () => {
     hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise(() => {}));
     const { container } = renderPane();
     const png = new File(["png"], "mark.png", { type: "image/png" });
     fireEvent.drop(container.firstElementChild!, { dataTransfer: { files: [png] } });
-    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1);
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
     expect(uploadVars().file).toBe(png);
   });
 
   // A file accepted by its extension is sent under that extension's type.
-  it("sends a .md the browser gave no type as text/markdown", () => {
+  it("sends a .md the browser gave no type as text/markdown", async () => {
     hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise(() => {}));
     renderPane();
     const md = new File(["# Notes"], "notes.md", { type: "" });
-    choose(md);
-    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1);
+    chooseAndUpload(md);
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
     expect(uploadVars().file).toBe(md);
     expect(uploadVars().contentType).toBe("text/markdown");
   });
@@ -361,7 +429,8 @@ describe("SiteFilesPane", () => {
   it("drops the progress row when the upload lands", async () => {
     hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
     renderPane();
-    choose(new File(["png"], "mark.png", { type: "image/png" }));
+    chooseAndUpload(new File(["png"], "mark.png", { type: "image/png" }));
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole("progressbar", { name: "Uploading mark.png" })).toBeNull());
   });
 
@@ -370,7 +439,7 @@ describe("SiteFilesPane", () => {
       Object.assign(new Error("quota"), { code: "quota_exceeded" }),
     );
     renderPane();
-    choose(new File(["png"], "mark.png", { type: "image/png" }));
+    chooseAndUpload(new File(["png"], "mark.png", { type: "image/png" }));
     expect(await screen.findByText("mark.png would put this site over its storage limit.")).toBeTruthy();
     expect(screen.getByText("Failed")).toBeTruthy();
     select("mark.png");
@@ -386,7 +455,8 @@ describe("SiteFilesPane", () => {
         }),
     );
     renderPane();
-    choose(new File(["png"], "mark.png", { type: "image/png" }));
+    chooseAndUpload(new File(["png"], "mark.png", { type: "image/png" }));
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
     select("mark.png");
     fireEvent.click(button("Cancel upload"));
     expect(uploadVars().signal.aborted).toBe(true);
@@ -452,5 +522,627 @@ describe("SiteFilesPane", () => {
     fireEvent.click(openSite);
     expect(open).not.toHaveBeenCalled();
     open.mockRestore();
+  });
+});
+
+/** A stored file of the site. */
+function stored(id: string, name: string, contentType: string): AdhSiteFile {
+  return { id, path: `/files/${name}`, contentType, sizeBytes: 1024, status: "ready", updatedAt: null };
+}
+
+/** A logo the page does not show yet, beside the two files FILE_PAGE shows. */
+const LOGO = stored("f3", "logo.png", "image/png");
+
+/** The site with this page, and the update resolving. */
+function onPage(doc: SiteDocument) {
+  hooks.site.current = managed({ document: doc });
+}
+
+/** One element of a saved layout. */
+const savedElement = (id: string, n = 0) => savedLayout(n).elements[id]!;
+
+/** Whether a span of the page reads exactly this text, nothing normalised. */
+function hasExactText(container: HTMLElement, selector: string, text: string): boolean {
+  return Array.from(container.querySelectorAll(selector)).some((el) => el.textContent === text);
+}
+
+describe("SiteFilesPane: names (4.1.11)", () => {
+  // The narrow no-break space macOS puts before PM is U+202F.
+  const SCREENSHOT = "Screenshot 2026-05-18 at 3.49.36 PM.png";
+  const ODD = ".résumé ?#%& 🎉 notes.pdf";
+
+  it("4.1.11 lists a macOS screenshot under its exact name, narrow no-break space included", () => {
+    hooks.files.current = [stored("s1", SCREENSHOT, "image/png")];
+    const { container } = renderPane();
+    expect(hasExactText(container, "span", SCREENSHOT)).toBe(true);
+    expect(hasExactText(container, "code", `/files/${SCREENSHOT}`)).toBe(true);
+    expect(hasExactText(container, "span", SCREENSHOT.replace(" ", " "))).toBe(false);
+  });
+
+  it("4.1.11 lists a name with ?#%&, accents, emoji and a leading dot under its exact name", () => {
+    hooks.files.current = [stored("s2", ODD, "application/pdf")];
+    const { container } = renderPane();
+    expect(hasExactText(container, "span", ODD)).toBe(true);
+    expect(hasExactText(container, "code", `/files/${ODD}`)).toBe(true);
+  });
+
+  it("4.1.11 Open saves such a file under its exact name", () => {
+    hooks.site.current = managed({ visibility: "public" });
+    hooks.files.current = [stored("s2", ODD, "application/pdf")];
+    const clicked: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this.download);
+    });
+    renderPane();
+    select(ODD);
+    fireEvent.click(button("Open"));
+    expect(clicked).toEqual([ODD]);
+  });
+
+  it("4.1.11 uploads such a file under its exact name", async () => {
+    hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise(() => {}));
+    renderPane();
+    const file = new File(["png"], SCREENSHOT, { type: "image/png" });
+    chooseAndUpload(file);
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(uploadVars().file.name).toBe(SCREENSHOT);
+  });
+});
+
+describe("SiteFilesPane: Shown in (4.3)", () => {
+  it("4.3.1 has a Shown in column", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    expect(screen.getByText("Shown in")).toBeTruthy();
+  });
+
+  it("4.3.2 names a File list that references the file", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    expect(within(fileRow("narratives-brief.pdf")).getByText(/Downloads/)).toBeTruthy();
+  });
+
+  it("4.3.3 names a File link that references the file", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    expect(within(fileRow("narratives-brief.pdf")).getByText(/File link/)).toBeTruthy();
+  });
+
+  it("4.3.4 names an Image that references the file", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    expect(within(fileRow("run-diagram.png")).getByText("Image")).toBeTruthy();
+  });
+
+  it("4.3.5 names each of several elements that reference the file", () => {
+    onPage({
+      schemaVersion: 1,
+      root: ["file-list-1", "file-list-2"],
+      elements: {
+        "file-list-1": { type: "file-list", props: { files: ["/files/run-diagram.png"] } },
+        "file-list-2": { type: "file-list", props: { files: ["/files/run-diagram.png"] } },
+      },
+    });
+    renderPane();
+    expect(within(fileRow("run-diagram.png")).getByText("File list 1, File list 2")).toBeTruthy();
+  });
+
+  it("4.3.6 names a File list, a File link and an Image that all reference the file", () => {
+    onPage({
+      schemaVersion: 1,
+      root: ["file-list-1", "file-link-1", "image-1"],
+      elements: {
+        "file-list-1": { type: "file-list", props: { title: "Downloads", files: ["/files/run-diagram.png"] } },
+        "file-link-1": { type: "file-link", props: { file: "/files/run-diagram.png" } },
+        "image-1": { type: "image", props: { src: "/files/run-diagram.png", alt: "Run" } },
+      },
+    });
+    renderPane();
+    expect(within(fileRow("run-diagram.png")).getByText("Downloads, File link, Image")).toBeTruthy();
+  });
+
+  it("4.3.7 reads Not shown on the page for a file no element references", () => {
+    renderPane();
+    expect(within(fileRow("run-diagram.png")).getByText("Not shown on the page")).toBeTruthy();
+    expect(within(fileRow("narratives-brief.pdf")).getByText("Not shown on the page")).toBeTruthy();
+  });
+
+  it("4.3.8 has an Edit… button on each file row", () => {
+    renderPane();
+    for (const name of ["run-diagram.png", "narratives-brief.pdf"]) {
+      const edit = within(fileRow(name)).getByRole("button", { name: `Edit… ${name}` });
+      expect(edit.textContent).toContain("Edit…");
+    }
+  });
+
+  it("4.3.9 a row's Edit… opens the Edit dialog for that row's file", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("narratives-brief.pdf");
+    expect(within(dialog()).getByText("Where the page shows narratives-brief.pdf")).toBeTruthy();
+  });
+
+  it("4.3.10 does not name elements that reference other files", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    const row = fileRow("run-diagram.png");
+    expect(within(row).queryByText(/Downloads/)).toBeNull();
+    expect(within(row).queryByText(/File link/)).toBeNull();
+    expect(within(fileRow("narratives-brief.pdf")).queryByText(/Image/)).toBeNull();
+  });
+
+  it("4.3.11 with no files, shows no rows and no error", () => {
+    onPage(FILE_PAGE);
+    hooks.files.current = [];
+    renderPane();
+    expect(screen.getByText("No files yet")).toBeTruthy();
+    expect(screen.queryAllByRole("button", { name: /^Edit…/ })).toHaveLength(0);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("SiteFilesPane: the Edit dialog (4.4)", () => {
+  it("4.4.1 lists a File list row with a checkbox", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    expect(box("Downloads")).toBeTruthy();
+  });
+
+  it("4.4.2 checking a File list row adds the file to the list", async () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("file-list-1").props.files).toEqual(["/files/narratives-brief.pdf", "/files/run-diagram.png"]);
+  });
+
+  it("4.4.3 unchecking a File list row removes the file from the list", async () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("narratives-brief.pdf");
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("file-list-1").props.files).toEqual([]);
+  });
+
+  it("4.4.4 lists a File link row with a checkbox", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("narratives-brief.pdf");
+    expect(box("File link")).toBeTruthy();
+  });
+
+  it("4.4.5 checking a File link row makes it link this file", async () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    fireEvent.click(box("File link"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("file-link-1").props.file).toBe("/files/run-diagram.png");
+  });
+
+  it("4.4.6 unchecking a File link row clears its link", async () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("narratives-brief.pdf");
+    fireEvent.click(box("File link"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("file-link-1").props.file).toBeUndefined();
+  });
+
+  it("4.4.7 a File link row that links another file says that file will be replaced", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    expect(within(dialog()).getByText("Links narratives-brief.pdf now; checking this replaces it.")).toBeTruthy();
+  });
+
+  it("4.4.8 offers an Image row for an image file", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    expect(box("Image")).toBeTruthy();
+  });
+
+  it("4.4.9 offers no Image row for a file that is not an image", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("narratives-brief.pdf");
+    expect(within(dialog()).queryByRole("checkbox", { name: "Image" })).toBeNull();
+    expect(boxNames()).toEqual(["Downloads", "File link"]);
+  });
+
+  it("4.4.10 checking an Image row makes it show this file", async () => {
+    onPage(FILE_PAGE);
+    hooks.files.current = [...FILES, LOGO];
+    renderPane();
+    edit("logo.png");
+    fireEvent.click(box("Image"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("image-1").props.src).toBe("/files/logo.png");
+  });
+
+  it("4.4.11 unchecking an Image row clears it", async () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    fireEvent.click(box("Image"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("image-1").props.src).toBeUndefined();
+  });
+
+  it("4.4.12 an Image row that shows another file says that file will be replaced", () => {
+    onPage(FILE_PAGE);
+    hooks.files.current = [...FILES, LOGO];
+    renderPane();
+    edit("logo.png");
+    expect(within(dialog()).getByText("Shows run-diagram.png now; checking this replaces it.")).toBeTruthy();
+  });
+
+  it("4.4.13 the boxes open checked for the elements that already show the file", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("narratives-brief.pdf");
+    expect(box("Downloads")).toHaveAttribute("aria-checked", "true");
+    expect(box("File link")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("4.4.14 the boxes open unchecked for the elements that do not show the file", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    expect(box("Downloads")).toHaveAttribute("aria-checked", "false");
+    expect(box("File link")).toHaveAttribute("aria-checked", "false");
+    expect(box("Image")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("4.4.15 Save checks the layout with the backend and writes it as the site's document", async () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(hooks.validate).toHaveBeenCalledTimes(1);
+    expect(hooks.validate.mock.calls[0]![1]).toEqual(savedLayout());
+    const vars = hooks.mutations.update.mutateAsync.mock.calls[0]![0] as { slug: string };
+    expect(vars.slug).toBe("narratives-run");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("4.4.16 after saving, the topic shows the change", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.update.mutateAsync.mockImplementation(async ({ patch }: { patch: { document: SiteDocument } }) => {
+      hooks.site.current = managed({ document: patch.document });
+      return hooks.site.current;
+    });
+    const view = renderPane();
+    expect(within(fileRow("run-diagram.png")).getByText("Image")).toBeTruthy();
+    edit("run-diagram.png");
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Save");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    view.rerender(paneTree());
+    expect(within(fileRow("run-diagram.png")).getByText("Downloads, Image")).toBeTruthy();
+  });
+
+  it("4.4.17 Cancel changes nothing", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    fireEvent.click(box("Downloads"));
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(hooks.validate).not.toHaveBeenCalled();
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+    expect(within(fileRow("run-diagram.png")).getByText("Image")).toBeTruthy();
+  });
+
+  it("4.4.18 on a page with no File list, File link or Image, the dialog says so", () => {
+    renderPane();
+    edit("run-diagram.png");
+    expect(within(dialog()).getByText("This page has no file list, file link or image.")).toBeTruthy();
+    expect(within(dialog()).queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("4.4.19 on such a page the dialog offers Add a file list", () => {
+    renderPane();
+    edit("run-diagram.png");
+    expect(within(dialog()).getByRole("button", { name: "Add a file list" })).toBeTruthy();
+  });
+
+  it("4.4.20 Add a file list adds a file list at the end of the page with this file in it", async () => {
+    renderPane();
+    edit("run-diagram.png");
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Add a file list" }));
+    expect(box("New file list")).toHaveAttribute("aria-checked", "true");
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    const doc = savedLayout();
+    expect(doc.root.slice(0, -1)).toEqual(PLAIN_PAGE.root);
+    const added = doc.elements[doc.root.at(-1)!]!;
+    expect(added.type).toBe("file-list");
+    expect(added.props.files).toEqual(["/files/run-diagram.png"]);
+  });
+
+  it("4.4.21 the dialog is the shared checkbox-list dialog from @adh-sdk/ui", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    expect(dialog()).toHaveAttribute("data-checkbox-list-dialog");
+  });
+
+  it("4.4.23 several File lists are separate rows, and checking one changes only that list", async () => {
+    onPage({
+      schemaVersion: 1,
+      root: ["file-list-1", "file-list-2"],
+      elements: {
+        "file-list-1": { type: "file-list", props: { files: [] } },
+        "file-list-2": { type: "file-list", props: { files: [] } },
+      },
+    });
+    renderPane();
+    edit("run-diagram.png");
+    expect(boxNames()).toEqual(["File list 1", "File list 2"]);
+    fireEvent.click(box("File list 2"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("file-list-1").props.files).toEqual([]);
+    expect(savedElement("file-list-2").props.files).toEqual(["/files/run-diagram.png"]);
+  });
+
+  it("4.4.24 Save with no box changed leaves the layout unchanged", async () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("narratives-brief.pdf");
+    confirmDialog("Save");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(hooks.validate).not.toHaveBeenCalled();
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("4.4.25 a failed save shows its error and leaves the layout unchanged", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.update.mutateAsync.mockRejectedValue(new Error("The hub couldn't save the layout."));
+    renderPane();
+    edit("run-diagram.png");
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Save");
+    expect(await within(dialog()).findByText("The hub couldn't save the layout.")).toBeTruthy();
+    expect(hooks.site.current!.document).toBe(FILE_PAGE);
+    expect(within(fileRow("run-diagram.png")).getByText("Image")).toBeTruthy();
+    expect(within(fileRow("run-diagram.png")).queryByText(/Downloads/)).toBeNull();
+  });
+});
+
+describe("SiteFilesPane: uploading asks first (4.5)", () => {
+  const png = (name = "mark.png") => new File(["png"], name, { type: "image/png" });
+  const pdf = (name = "notes.pdf") => new File(["pdf"], name, { type: "application/pdf" });
+  const drop = (container: HTMLElement, ...files: File[]) =>
+    fireEvent.drop(container.firstElementChild!, { dataTransfer: { files } });
+
+  it("4.5.1 choosing a file with Upload… opens the dialog before anything is sent", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    choose(png());
+    expect(dialog()).toHaveAttribute("data-checkbox-list-dialog");
+    expect(within(dialog()).getByText("Upload mark.png")).toBeTruthy();
+    expect(hooks.mutations.uploadFile.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("4.5.2 dropping a file on the pane opens the same dialog before anything is sent", () => {
+    onPage(FILE_PAGE);
+    const { container } = renderPane();
+    drop(container, png());
+    expect(dialog()).toHaveAttribute("data-checkbox-list-dialog");
+    expect(within(dialog()).getByText("Upload mark.png")).toBeTruthy();
+    expect(hooks.mutations.uploadFile.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("4.5.3 confirming uploads the file", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    renderPane();
+    const file = png();
+    choose(file);
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(uploadVars().file).toBe(file);
+  });
+
+  it("4.5.4 after the upload lands, the checked elements are applied", async () => {
+    onPage(FILE_PAGE);
+    let land: () => void = () => {};
+    hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise<void>((resolve) => (land = resolve)));
+    renderPane();
+    choose(png());
+    fireEvent.click(box("Downloads"));
+    fireEvent.click(box("Image"));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
+    // Nothing is applied while the file is still going up.
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+    await act(async () => land());
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("file-list-1").props.files).toEqual(["/files/narratives-brief.pdf", "/files/mark.png"]);
+    expect(savedElement("image-1").props.src).toBe("/files/mark.png");
+  });
+
+  it("4.5.5 confirming with nothing checked uploads the file", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    renderPane();
+    choose(png());
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
+  });
+
+  it("4.5.6 confirming with nothing checked shows the file nowhere: the layout is unchanged", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    renderPane();
+    choose(png());
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("progressbar", { name: "Uploading mark.png" })).toBeNull());
+    expect(hooks.validate).not.toHaveBeenCalled();
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("4.5.7 Cancel uploads nothing", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    choose(png());
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(hooks.mutations.uploadFile.mutateAsync).not.toHaveBeenCalled();
+    expect(screen.queryByText("mark.png")).toBeNull();
+  });
+
+  it("4.5.8 Cancel changes no layout", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    choose(png());
+    fireEvent.click(box("Downloads"));
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+    expect(hooks.validate).not.toHaveBeenCalled();
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("4.5.9 several files chosen at once get one dialog", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    choose(png(), pdf());
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(within(dialog()).getByText("Upload 2 files")).toBeTruthy();
+    expect(hooks.mutations.uploadFile.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("4.5.10 in a batch, a File list row takes the whole batch", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    renderPane();
+    choose(png(), pdf());
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(2);
+    expect(savedElement("file-list-1").props.files).toEqual([
+      "/files/narratives-brief.pdf",
+      "/files/mark.png",
+      "/files/notes.pdf",
+    ]);
+  });
+
+  it("4.5.11 in a batch, no File link row is offered", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    choose(png(), pdf());
+    expect(within(dialog()).queryByRole("checkbox", { name: "File link" })).toBeNull();
+  });
+
+  it("4.5.12 in a batch, no Image row is offered, even when every file is an image", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    choose(png("a.png"), png("b.png"));
+    expect(within(dialog()).queryByRole("checkbox", { name: "Image" })).toBeNull();
+    expect(boxNames()).toEqual(["Downloads"]);
+  });
+
+  it("4.5.13 several files dropped at once get one dialog", () => {
+    onPage(FILE_PAGE);
+    const { container } = renderPane();
+    drop(container, png(), pdf());
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(within(dialog()).getByText("Upload 2 files")).toBeTruthy();
+    expect(boxNames()).toEqual(["Downloads"]);
+  });
+
+  it("4.5.14 a failed upload leaves the layout unchanged", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockRejectedValue(
+      Object.assign(new Error("quota"), { code: "quota_exceeded" }),
+    );
+    renderPane();
+    choose(png());
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Upload");
+    expect(await screen.findByText("mark.png would put this site over its storage limit.")).toBeTruthy();
+    expect(hooks.validate).not.toHaveBeenCalled();
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("4.5.15 a failed upload shows its error on its row", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockRejectedValue(new Error("The hub is down."));
+    renderPane();
+    choose(png());
+    confirmDialog("Upload");
+    expect(await within(fileRow("mark.png")).findByText("The hub is down.")).toBeTruthy();
+    expect(within(fileRow("mark.png")).getByText("Failed")).toBeTruthy();
+  });
+
+  it("4.5.16 when one file of a batch fails, the layout is not changed for the batch", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockImplementation(async ({ file }: { file: File }) => {
+      if (file.name === "notes.pdf") throw new Error("The hub refused notes.pdf.");
+      return {};
+    });
+    renderPane();
+    choose(png(), pdf());
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Upload");
+    expect(await screen.findByText("The hub refused notes.pdf.")).toBeTruthy();
+    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(2);
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("4.5.17 an image upload offers Image rows; a file that is not an image does not", () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    choose(png());
+    expect(box("Image")).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+    choose(pdf());
+    expect(within(dialog()).queryByRole("checkbox", { name: "Image" })).toBeNull();
+    expect(boxNames()).toEqual(["Downloads", "File link"]);
+  });
+
+  it("4.5.18 on a page with no such element, Add a file list adds one holding the uploaded file", async () => {
+    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    renderPane();
+    choose(png());
+    expect(within(dialog()).getByText("This page has no file list, file link or image.")).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Add a file list" }));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    const doc = savedLayout();
+    const added = doc.elements[doc.root.at(-1)!]!;
+    expect(added.type).toBe("file-list");
+    expect(added.props.files).toEqual(["/files/mark.png"]);
+  });
+
+  it("4.5.19 uploading a name that exists replaces it, and the checked elements still apply", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    renderPane();
+    const again = png("run-diagram.png");
+    choose(again);
+    // The Image already shows run-diagram.png, so it opens checked.
+    expect(box("Image")).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(uploadVars().file).toBe(again);
+    expect(savedElement("file-list-1").props.files).toEqual(["/files/narratives-brief.pdf", "/files/run-diagram.png"]);
+    expect(savedElement("image-1").props.src).toBe("/files/run-diagram.png");
   });
 });

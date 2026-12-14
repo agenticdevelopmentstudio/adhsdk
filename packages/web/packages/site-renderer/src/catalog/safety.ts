@@ -1,5 +1,5 @@
 /**
- * Synced from adhbackend `src/adh/src/lib/sites/document/safety.ts` at `origin/contract-adh-sites-ux-fixes-phase-2-of-5`, last changed in 79e07f988ee556f0040fc543bc622502aa2e6033.
+ * Synced from adhbackend `src/adh/src/lib/sites/document/safety.ts` at `origin/contract-adh-sites-ux-fixes-phase-4-of-5`, last changed in 44f6c3db98a0c45c2315b3897f183fd846c53351.
  * Written by `tools/sync_site_catalog.py`; never edit it by hand. Re-run the tool to update.
  */
 /**
@@ -10,7 +10,9 @@
  *
  * - The link rule is an allowlist: `https:`, `http:` and `mailto:`, or a `/path` (not `//`), a
  *   `#fragment` or a `?query`, holding no `\`. Everything else, `javascript:` and `data:` among it, is refused.
- * - A file reference is an `https:` URL or a site file path, `/files/<name>`.
+ * - A file reference is an `https:` URL or a site file path, `/files/<name>`. A name may hold any
+ *   printable character a file name can (spaces, `?`, `#`, `%`, `&`, accents, emoji, a leading dot);
+ *   it may not hold a control character or `\`, nor step outside `/files/`.
  * - A markdown prop holds no HTML tag or comment, and every link destination in it passes the link
  *   rule. Fenced code blocks and inline code spans are skipped.
  */
@@ -34,8 +36,16 @@ export interface SiteMarkdownFault {
 // eslint-disable-next-line no-control-regex -- matching control characters is the point
 const IGNORED_IN_URL_RE = /[\u0000-\u001f\u007f\s]/g;
 const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/i;
+/** The most UTF-16 code units a site file's name (the part after `/files/`) may hold. */
+export const SITE_FILE_NAME_MAX_LENGTH = 256;
+/** The site file path rule, in words: the message of a refused path. */
+export const SITE_FILE_PATH_RULE_MESSAGE =
+  `a site file path is /files/<name>: a name of 1 to ${SITE_FILE_NAME_MAX_LENGTH} characters ` +
+  'with no control character or backslash, no encoded / or \\ (%2f, %5c), and no empty, . or ' +
+  '.. segment';
+/** What a site file name may never hold: a control character (with DEL) or a backslash. */
 // eslint-disable-next-line no-control-regex -- matching control characters is the point
-const SITE_FILE_PATH_RE = /^\/files\/[^\s?#\\\u0000-\u001f\u007f]{1,256}$/;
+const SITE_FILE_NAME_FORBIDDEN_RE = /[\u0000-\u001f\u007f\\]/;
 /** An `https://` URL with a host, holding no control character or whitespace anywhere. */
 // eslint-disable-next-line no-control-regex -- matching control characters is the point
 const HTTPS_URL_RE = /^https:\/\/[^/?#\u0000-\u001f\u007f\s][^\u0000-\u001f\u007f\s]*$/i;
@@ -58,15 +68,30 @@ export function isSafeLink(value: string): boolean {
 }
 
 /**
- * A site file path: `/files/<name>`, 1 to 256 characters with no whitespace, control character,
- * `\`, `?` or `#`, and no `.`, `..` or empty segment. Browsers read `%2e` as `.`, so it is decoded
- * before the segments are checked; an encoded `/` or `\` (`%2f`, `%5c`) is refused outright.
+ * A site file path: `/files/<name>`, the name 1 to {@link SITE_FILE_NAME_MAX_LENGTH} UTF-16 code
+ * units. The name may hold any whitespace (the narrow no-break space macOS puts in a screenshot's
+ * name among it), `?`, `#`, `%`, `&`, accented letters, emoji and a leading dot: it is stored as
+ * the file's name and never becomes part of a URL (files are served by id) or a storage key. It may
+ * not hold a control character or `\`, and no segment may be empty, `.` or `..`. Browsers read
+ * `%2e` as `.`, so it is decoded before the segments are checked; an encoded `/` or `\` (`%2f`,
+ * `%5c`) is refused outright. Every name the earlier, narrower rule accepted still passes.
  */
 export function isSiteFilePath(value: string): boolean {
-  if (!SITE_FILE_PATH_RE.test(value)) return false;
-  if (/%(?:2f|5c)/i.test(value)) return false;
-  const name = value.slice(SITE_FILE_PATH_PREFIX.length).replace(/%2e/gi, '.');
+  if (!value.startsWith(SITE_FILE_PATH_PREFIX)) return false;
+  const raw = value.slice(SITE_FILE_PATH_PREFIX.length);
+  if (raw.length < 1 || raw.length > SITE_FILE_NAME_MAX_LENGTH) return false;
+  if (SITE_FILE_NAME_FORBIDDEN_RE.test(raw)) return false;
+  if (/%(?:2f|5c)/i.test(raw)) return false;
+  const name = raw.replace(/%2e/gi, '.');
   return name.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+}
+
+/** The file's name as people see it: the last segment of a site file path. */
+export function siteFileName(path: string): string {
+  const rest = path.startsWith(SITE_FILE_PATH_PREFIX)
+    ? path.slice(SITE_FILE_PATH_PREFIX.length)
+    : path;
+  return rest.slice(rest.lastIndexOf('/') + 1);
 }
 
 /** A file reference: an `https:` URL or a site file path. */

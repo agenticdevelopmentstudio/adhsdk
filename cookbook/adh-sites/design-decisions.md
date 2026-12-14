@@ -147,3 +147,10 @@
   **Rationale**: A manager who is on the Data topic is filling in values, which Edit does in a form with no command to learn; the commands are for sending data from a terminal, which is its own topic, and showing them in the waiting states and the wizard taught a command line to people who had not asked for one.
   **Approved**: pending
 
+- **Decision**: The Files topic says where each file is shown (`Shown in`) and changes it from the same row (`Edit…`), and Upload… asks the same question before anything is sent, applying the answer in one layout save once every upload has landed.
+  **Rationale**: A manager uploading a file nearly always wants it on the page; asking first saves a trip to the Design topic, and saving once after the uploads means a failed upload never leaves the page pointing at a file that is not there. Only literal props count, because a bound value is the data's and changes without the layout.
+  **Approved**: pending
+
+- **Decision**: A file's name is kept exactly as uploaded, and `invalid_file_path` no longer asks the reader to rename.
+  **Rationale**: Names come from people's own files (a macOS screenshot carries a narrow no-break space, others `?`, `#`, accents or emoji); files are served by id, so the name never enters a URL and the hub has no reason to refuse it. The sentence is kept only for an older hub.
+  **Approved**: pending

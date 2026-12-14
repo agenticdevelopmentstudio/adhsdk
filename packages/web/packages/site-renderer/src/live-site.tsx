@@ -29,6 +29,7 @@ import { cn } from '@adh-sdk/ui/lib/utils';
 import { SiteRenderer, siteDataReads, siteImageRefs, type SiteDataReads, type SiteEmptyPart } from './renderer';
 import { siteDocumentOf, type SiteDocument } from './site-document';
 import { saveSiteFile, useSiteFileUrls } from './site-file-urls';
+import { siteFileName } from './catalog/safety';
 import { resolveFileRef } from './sinks';
 
 export type { SiteFileUrls } from './site-file-urls';
@@ -103,6 +104,12 @@ export function LiveSite({
     for (const [path, file] of Object.entries(feed.files)) out[path] = file.id;
     return out;
   }, [feed.files]);
+  // Each site file's size by id: what a file list shows beside each name.
+  const fileSizes = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const file of Object.values(feed.files)) out[file.id] = file.sizeBytes;
+    return out;
+  }, [feed.files]);
   const document = draft ?? (feed.site ? siteDocumentOf(feed.site.document) : null);
   const imageIds = useMemo(() => {
     if (!document) return NO_IDS;
@@ -120,7 +127,7 @@ export function LiveSite({
     return (fileId: string) => {
       const path = Object.keys(fileIds).find((p) => fileIds[p] === fileId) ?? fileId;
       load(fileId).then(
-        (url) => saveSiteFile(url, path.split('/').pop() || fileId),
+        (url) => saveSiteFile(url, siteFileName(path) || fileId),
         (err: unknown) => console.error('site file could not be fetched', err),
       );
     };
@@ -153,6 +160,7 @@ export function LiveSite({
       fileIds={fileIds}
       fileBase={fileBase}
       fileUrls={fileUrls}
+      fileSizes={fileSizes}
       onFileOpen={onFileOpen}
       themeKey={feed.site.themeKey}
       colorMode={feed.site.colorMode}

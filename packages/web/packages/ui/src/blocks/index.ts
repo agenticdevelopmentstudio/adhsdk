@@ -239,6 +239,14 @@ export {
 } from "./dialog-chrome";
 // The type-to-confirm step of a destructive action (adh-ui's DeleteEntitySection renders it).
 export { TypedConfirmDialog, type TypedConfirmDialogProps } from "./typed-confirm-dialog";
+// Which of a list of things to choose: a checkbox per row, an empty message and an extra action,
+// then Cancel and a named confirm (the Sites Files topic's "which elements show this file").
+export {
+  CheckboxListDialog,
+  type CheckboxListDialogAction,
+  type CheckboxListDialogProps,
+  type CheckboxListDialogRow,
+} from "./checkbox-list-dialog";
 export {
   DocumentSaveBar,
   type DocumentSaveBarMessages,

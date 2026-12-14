@@ -12,8 +12,8 @@
  * adapter draws it; containers draw their children back through the same walk, one depth deeper. When an element cannot be drawn, its placeholder names it and
  * why, and the rest of the page still draws.
  *
- * An element whose required props have no value yet (or an image or file link with no file chosen)
- * is an empty part, not a fault: it draws the
+ * An element whose required props have no value yet (or an image or file link with no file chosen,
+ * or a file list holding no files) is an empty part, not a fault: it draws the
  * host's `renderEmptyPart(part)` inside its error boundary, or nothing at all, so a visitor never
  * sees a hole and the package has no words of its own for missing data.
  *
@@ -69,6 +69,9 @@ export interface SiteRendererProps {
   fileBase?: string | null;
   /** Blob URLs by file id, for files whose bytes the host fetched itself. They win over `fileBase`. */
   fileUrls?: Readonly<Record<string, string>>;
+  /** Each site file's size in bytes, by file id: what a file list shows beside each name. A file
+   *  with no size here is listed without one. */
+  fileSizes?: Readonly<Record<string, number>>;
   /**
    * Opens a site file by id when a file link is clicked, for a host that fetches the bytes itself.
    * Not given, a file link is a plain link to the file's URL.
@@ -105,6 +108,12 @@ export interface SiteEmptyPart {
    * chosen"; a visitor sees nothing, as for any empty part. Absent otherwise.
    */
   noFile?: true;
+  /**
+   * Present, and true, when the element is a list of site files holding none yet: a file list
+   * whose `files` is empty ({@link SITE_FILE_LIST_PROPS}). A manager is told "No files in this list
+   * yet"; a visitor sees nothing. Absent otherwise.
+   */
+  noFiles?: true;
 }
 
 /**
@@ -114,9 +123,25 @@ export interface SiteEmptyPart {
  */
 export const SITE_FILE_PROPS: Readonly<Record<string, string>> = Object.freeze({ 'file-link': 'file', image: 'src' });
 
+/**
+ * The prop that lists site files, by element type. The catalog requires it, and an empty list is
+ * valid, but with no files the element has nothing to draw: it is an empty part, marked
+ * `noFiles`.
+ */
+export const SITE_FILE_LIST_PROPS: Readonly<Record<string, string>> = Object.freeze({ 'file-list': 'files' });
+
+/** Whether the element's file list prop holds an empty list. */
+function noFilesListed(type: string, props: Readonly<Record<string, unknown>>): boolean {
+  const listProp = Object.hasOwn(SITE_FILE_LIST_PROPS, type) ? SITE_FILE_LIST_PROPS[type] : undefined;
+  if (listProp === undefined) return false;
+  const value = props[listProp];
+  return Array.isArray(value) && value.length === 0;
+}
+
 const NO_DATA: Readonly<Record<string, unknown>> = Object.freeze({});
 const NO_LOGS: Readonly<Record<string, readonly LogTailLine[]>> = Object.freeze({});
 const NO_FILES: Readonly<Record<string, string>> = Object.freeze({});
+const NO_SIZES: Readonly<Record<string, number>> = Object.freeze({});
 const NO_IDS: readonly string[] = Object.freeze([]);
 
 function isThemeKey(key: string | null | undefined): key is ThemeKey {
@@ -411,6 +436,7 @@ interface SiteWalk {
   fileIds: Readonly<Record<string, string>>;
   fileBase: string | null;
   fileUrls: Readonly<Record<string, string>>;
+  fileSizes: Readonly<Record<string, number>>;
   onFileOpen: ((fileId: string) => void) | null;
   site: SiteRendererSite | null;
   renderEmptyPart: ((part: SiteEmptyPart) => ReactNode) | null;
@@ -485,12 +511,24 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
       </SiteElementBoundary>
     );
   }
+  if (noFilesListed(type, props)) {
+    // A file list with no files: an empty part too, so a visitor sees nothing and the host says
+    // what it likes to a manager. The list prop is never bindable, so no pointer waits on data.
+    if (!walk.renderEmptyPart) return null;
+    const part: SiteEmptyPart = { id, type, name, missing: [SITE_FILE_LIST_PROPS[type]!], pointers: [], noFiles: true };
+    return (
+      <SiteElementBoundary name={name} resetKey="empty:no-files">
+        <SiteEmptyPartNode part={part} render={walk.renderEmptyPart} />
+      </SiteElementBoundary>
+    );
+  }
 
   const children = Array.isArray(element.children) ? element.children : NO_IDS;
   const ctx: ElementContext = {
     fileIds: walk.fileIds,
     fileBase: walk.fileBase,
     fileUrls: walk.fileUrls,
+    fileSizes: walk.fileSizes,
     onFileOpen: walk.onFileOpen,
     logs: walk.logs,
     children,
@@ -530,6 +568,7 @@ export function SiteRenderer({
   fileIds = NO_FILES,
   fileBase = null,
   fileUrls = NO_FILES,
+  fileSizes = NO_SIZES,
   onFileOpen = null,
   themeKey,
   colorMode,
@@ -550,6 +589,7 @@ export function SiteRenderer({
     fileIds,
     fileBase,
     fileUrls,
+    fileSizes,
     onFileOpen,
     site,
     renderEmptyPart,

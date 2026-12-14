@@ -13,6 +13,7 @@
     "image-1",
     "file-link-1",
     "link-list-1",
+    "file-list-1",
     "stat-tile-1",
     "table-1",
     "key-value-1",
@@ -106,6 +107,12 @@
             "url": "https://example.com"
           }
         ]
+      }
+    },
+    "file-list-1": {
+      "type": "file-list",
+      "props": {
+        "files": []
       }
     },
     "stat-tile-1": {

@@ -4,11 +4,11 @@
     "id": "598bbb0d-199d-4d3f-936c-7cf3b9f15aa5",
     "title": "LinkList",
     "type": "recipe",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-11-21",
+    "modified": "2026-12-14",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8e992c5e1950992e",
+  "synced": "547bc912e14af8d1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -26,6 +26,7 @@ function makeContext(children: readonly string[] = [], more: Partial<ElementCont
     },
     fileBase: FILE_BASE,
     fileUrls: {},
+    fileSizes: { file_brief: 1536, file_diagram: 9 },
     onFileOpen: null,
     logs: { main: LOG_LINES },
     children,
@@ -66,6 +67,7 @@ const MINIMAL: Record<string, { props: Record<string, unknown>; children: string
   divider: { props: { label: 'or' }, children: [] },
   heading: { props: { text: 'What is left', level: 3 }, children: [] },
   image: { props: { src: '/files/run-diagram.png', alt: 'Run diagram', caption: 'Five phases' }, children: [] },
+  'file-list': { props: { files: ['/files/narratives-brief.pdf'] }, children: [] },
   list: { props: { items: ['Collect', 'Extract'], ordered: true }, children: [] },
   steps: { props: { steps: ['Collect', 'Extract', 'Card'], current: 'Extract' }, children: [] },
 };
@@ -84,7 +86,7 @@ describe('ELEMENT_ADAPTERS', () => {
   it('covers exactly the catalog types', () => {
     const catalogTypes = siteCatalog.elements.map((element) => element.type).sort();
     expect(Object.keys(ELEMENT_ADAPTERS).sort()).toEqual(catalogTypes);
-    expect(catalogTypes).toHaveLength(30);
+    expect(catalogTypes).toHaveLength(31);
   });
 
   for (const { type } of siteCatalog.elements) {
@@ -168,6 +170,135 @@ describe('the sinks at the adapters', () => {
     );
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('[data-slot="image-figure-unavailable"]')).not.toBeNull();
+  });
+});
+
+describe('file-list (adh-sites-ux-fixes 4.2)', () => {
+  const fileList = ELEMENT_ADAPTERS['file-list']!;
+  const BRIEF = '/files/narratives-brief.pdf';
+  const DIAGRAM = '/files/run-diagram.png';
+
+  /** Each row's link: the anchor (or the host's button) that carries the file's name. */
+  function links(container: HTMLElement): HTMLElement[] {
+    return Array.from(container.querySelectorAll<HTMLElement>('li a, li button'));
+  }
+
+  it('4.2.4 draws a file list holding one of the site\'s files', () => {
+    const { container } = render(<>{fileList({ files: [BRIEF] }, makeContext())}</>);
+    expect(links(container).map((link) => link.textContent)).toEqual(['narratives-brief.pdf']);
+  });
+
+  it('4.2.5 draws a file list holding several of the site\'s files, in order', () => {
+    const { container } = render(<>{fileList({ files: [DIAGRAM, BRIEF] }, makeContext())}</>);
+    expect(links(container).map((link) => link.textContent)).toEqual(['run-diagram.png', 'narratives-brief.pdf']);
+  });
+
+  it('4.2.6 shows the title of a file list that has one', () => {
+    render(<>{fileList({ files: [BRIEF], title: 'Downloads' }, makeContext())}</>);
+    expect(screen.getByText('Downloads')).toBeInTheDocument();
+  });
+
+  it('4.2.7 draws a file list without a title, with no title above it', () => {
+    const { container } = render(<>{fileList({ files: [BRIEF] }, makeContext())}</>);
+    expect(links(container)).toHaveLength(1);
+    expect(container.textContent).toBe('narratives-brief.pdf1.5 KB');
+  });
+
+  it('4.2.8 draws each file as a link showing its name', () => {
+    const { container } = render(<>{fileList({ files: [DIAGRAM, BRIEF] }, makeContext())}</>);
+    expect(screen.getByText('run-diagram.png').closest('a')).not.toBeNull();
+    expect(screen.getByText('narratives-brief.pdf').closest('a')).not.toBeNull();
+    expect(container.querySelectorAll('li a')).toHaveLength(2);
+  });
+
+  it("4.2.9 shows each file's size", () => {
+    render(<>{fileList({ files: [DIAGRAM, BRIEF] }, makeContext())}</>);
+    expect(screen.getByText('9 B')).toBeInTheDocument();
+    expect(screen.getByText('1.5 KB')).toBeInTheDocument();
+  });
+
+  it('4.2.10 each link downloads its file: the content address, saved under its name', () => {
+    render(<>{fileList({ files: [DIAGRAM, BRIEF] }, makeContext())}</>);
+    const brief = screen.getByText('narratives-brief.pdf').closest('a')!;
+    expect(brief).toHaveAttribute('href', `${FILE_BASE}/files/file_brief/content`);
+    expect(brief).toHaveAttribute('download', 'narratives-brief.pdf');
+    const diagram = screen.getByText('run-diagram.png').closest('a')!;
+    expect(diagram).toHaveAttribute('href', `${FILE_BASE}/files/file_diagram/content`);
+    expect(diagram).toHaveAttribute('download', 'run-diagram.png');
+  });
+
+  it('4.2.10 each link hands its file to the host when the host opens files itself', () => {
+    const onFileOpen = vi.fn();
+    const { container } = render(
+      <>{fileList({ files: [DIAGRAM, BRIEF] }, makeContext([], { fileBase: null, onFileOpen }))}</>,
+    );
+    expect(container.querySelector('a')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'narratives-brief.pdf' }));
+    expect(onFileOpen).toHaveBeenCalledWith('file_brief');
+    fireEvent.click(screen.getByRole('button', { name: 'run-diagram.png' }));
+    expect(onFileOpen).toHaveBeenLastCalledWith('file_diagram');
+  });
+
+  it('4.2.21 leaves out a path the site holds no file for, never drawing it as a broken link', () => {
+    const { container } = render(<>{fileList({ files: ['/files/gone.pdf', BRIEF] }, makeContext())}</>);
+    expect(screen.queryByText('gone.pdf')).toBeNull();
+    expect(links(container).map((link) => link.textContent)).toEqual(['narratives-brief.pdf']);
+    expect(container.querySelector('[href*="gone"]')).toBeNull();
+  });
+
+  it('4.2.21 draws nothing when none of its paths is a file the site holds', () => {
+    const { container } = render(<>{fileList({ files: ['/files/gone.pdf'], title: 'Downloads' }, makeContext())}</>);
+    expect(container.textContent).toBe('');
+    expect(container.querySelector('a, button')).toBeNull();
+  });
+});
+
+describe('file names shown whole and downloaded under (adh-sites-ux-fixes 4.1.10, 4.1.12, 4.2.22)', () => {
+  const NAMES = [
+    'Screenshot 2026-05-18 at 3.49.36\u202fPM.png',
+    'what?.pdf',
+    'notes #3.txt',
+    '100% done & dusted.txt',
+    'résumé café.pdf',
+    'party 🎉.png',
+  ];
+  const fileIds = Object.fromEntries(NAMES.map((name, i) => [`/files/${name}`, `file_${i}`]));
+  const fileSizes = Object.fromEntries(NAMES.map((_name, i) => [`file_${i}`, 100]));
+  const ctx = () => makeContext([], { fileIds, fileSizes });
+
+  it.each(NAMES)('4.2.22 a file list shows %s whole, and its link downloads under that name', (name) => {
+    const { container } = render(<>{ELEMENT_ADAPTERS['file-list']!({ files: [`/files/${name}`] }, ctx())}</>);
+    const link = container.querySelector('li a')!;
+    expect(link.textContent).toBe(name);
+    expect(link).toHaveAttribute('download', name);
+    expect(link).toHaveAttribute('href', `${FILE_BASE}/files/${fileIds[`/files/${name}`]}/content`);
+  });
+
+  it.each(NAMES)('4.1.10 a file link shows %s whole, and 4.1.12 its Download saves under that name', (name) => {
+    // Read through textContent, not getByText: its normaliser folds the narrow no-break space.
+    const { container } = render(<>{ELEMENT_ADAPTERS['file-link']!({ file: `/files/${name}` }, ctx())}</>);
+    expect(container.querySelector('.truncate')!.textContent).toBe(name);
+    const download = screen.getByText('Download').closest('a')!;
+    expect(download).toHaveAttribute('download', name);
+  });
+
+  it('cuts only an https URL at its query and fragment', () => {
+    render(<>{ELEMENT_ADAPTERS['file-link']!({ file: 'https://cdn.example/a/report.pdf?sig=1#p2' }, makeContext())}</>);
+    expect(screen.getByText('report.pdf')).toBeInTheDocument();
+  });
+
+  it('4.1.14 a file link and an image referencing a name from before the change still resolve', () => {
+    const { container } = render(
+      <>
+        {ELEMENT_ADAPTERS.image!({ src: '/files/run-diagram.png', alt: 'Run diagram' }, makeContext())}
+        {ELEMENT_ADAPTERS['file-link']!({ file: '/files/narratives-brief.pdf' }, makeContext())}
+      </>,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', `${FILE_BASE}/files/file_diagram/content`);
+    expect(screen.getByText('narratives-brief.pdf')).toBeInTheDocument();
+    const download = screen.getByText('Download').closest('a')!;
+    expect(download).toHaveAttribute('href', `${FILE_BASE}/files/file_brief/content`);
+    expect(download).toHaveAttribute('download', 'narratives-brief.pdf');
   });
 });
 

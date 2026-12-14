@@ -664,3 +664,45 @@ describe('SiteRenderer — an image or file link with no file chosen (2.2)', () 
     expect(parts).toEqual([{ id: 'img', type: 'image', name: 'Image', missing: ['src'], pointers: ['/shot'] }]);
   });
 });
+
+describe('SiteRenderer — a file list (adh-sites-ux-fixes 4.2)', () => {
+  const FILE_BASE = 'https://api.example/api/public/sites/acme/status';
+  const FILE_IDS = { '/files/brief.pdf': 'file_brief' };
+
+  it('4.2.11 draws nothing for a visitor when the list holds no files', () => {
+    const page = doc(['list'], { list: { type: 'file-list', props: { files: [], title: 'Downloads' } } });
+    const { container } = render(<SiteRenderer document={page} fileIds={FILE_IDS} fileBase={FILE_BASE} />);
+    expect(container.textContent).toBe('');
+    expect(container.querySelector('a, button')).toBeNull();
+    expect(placeholders(container)).toEqual([]);
+  });
+
+  it('4.2.12 hands the manager\'s renderEmptyPart a part marked noFiles when the list holds no files', () => {
+    const page = doc(['list'], { list: { type: 'file-list', props: { files: [] } } });
+    const parts: SiteEmptyPart[] = [];
+    const { container } = render(
+      <SiteRenderer
+        document={page}
+        renderEmptyPart={(part) => {
+          parts.push(part);
+          return part.noFiles ? <p>No files in this list yet</p> : null;
+        }}
+      />,
+    );
+    expect(parts).toEqual([
+      { id: 'list', type: 'file-list', name: 'File list', missing: ['files'], pointers: [], noFiles: true },
+    ]);
+    expect(container.textContent).toBe('No files in this list yet');
+  });
+
+  it('4.2.17 draws a file-list through its adapter, never as Unknown element', () => {
+    const page = doc(['list'], { list: { type: 'file-list', props: { files: ['/files/brief.pdf'] } } });
+    const { container } = render(
+      <SiteRenderer document={page} fileIds={FILE_IDS} fileBase={FILE_BASE} fileSizes={{ file_brief: 2048 }} />,
+    );
+    expect(container.textContent).not.toContain('Unknown element');
+    expect(placeholders(container)).toEqual([]);
+    expect(screen.getByText('brief.pdf').closest('a')).toHaveAttribute('download', 'brief.pdf');
+    expect(screen.getByText('2.0 KB')).toBeInTheDocument();
+  });
+});

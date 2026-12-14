@@ -1,5 +1,5 @@
 /**
- * Every element type's adapter, in one map the renderer looks types up in. It covers all thirty
+ * Every element type's adapter, in one map the renderer looks types up in. It covers all thirty-one
  * catalog types; `__tests__/elements.test.tsx` holds it to the catalog snapshot.
  */
 import { DATA_ADAPTERS } from './data';

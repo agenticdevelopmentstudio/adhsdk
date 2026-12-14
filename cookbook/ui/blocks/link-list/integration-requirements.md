@@ -1,6 +1,8 @@
 - **render-row-per-link**: The block MUST render a `<ul>` with one `<li>` per link, in the order given.
 - **render-icon**: Each row MUST show a decorative icon: Image when `image`, else File when `kind` is `file`, else Globe.
 - **link-title**: A title with an `href` MUST render as an `ExternalLink` (new tab, `noopener noreferrer`, no arrow glyph); without an `href` it is plain text.
+- **download-name**: A link with `download` and an `href` MUST carry that name as the title anchor's `download` attribute, so the target is saved under it; without `download` the anchor has no `download` attribute.
+- **open-by-host**: A link with `onOpen` that is not `missing` MUST render its title as a `<button type="button">` styled as a link (the blue link text, no border or background, a gold focus ring) that calls `onOpen` when clicked, and no title anchor, even when it has an `href`. A `missing` row ignores `onOpen`.
 - **render-description**: A description MUST render muted under the title.
 - **thumbnail-images**: A link with `image` and an `href` MUST show an `<img loading="lazy" alt="">` no taller than 12rem, rounded and bordered, wrapped in a link to the `href`. Other links show no thumbnail.
 - **mark-missing**: A `missing` row MUST show the title struck through in the dim text token with a "missing" label, and MUST NOT render a link or a thumbnail.

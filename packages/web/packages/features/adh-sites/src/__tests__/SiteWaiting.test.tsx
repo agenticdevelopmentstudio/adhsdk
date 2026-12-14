@@ -190,6 +190,22 @@ describe("managerEmptyPart", () => {
     );
     expect(container.textContent).toBe("Image: No file chosen");
   });
+
+  it("tells a manager No files in this list yet for a file list with no files (4.2.12)", () => {
+    const { container } = render(
+      <>
+        {managerEmptyPart(parts, openData)({
+          id: "file-list-1",
+          type: "file-list",
+          name: "File list",
+          missing: ["files"],
+          pointers: [],
+          noFiles: true,
+        })}
+      </>,
+    );
+    expect(container.textContent).toBe("File list: No files in this list yet");
+  });
 });
 
 describe("VisitorUnfed", () => {

@@ -28,6 +28,8 @@ export interface ElementContext {
   fileBase: string | null;
   /** Blob URLs by file id (`SiteRendererProps.fileUrls`). */
   fileUrls: Readonly<Record<string, string>>;
+  /** Each site file's size in bytes, by file id (`SiteRendererProps.fileSizes`). */
+  fileSizes: Readonly<Record<string, number>>;
   /** Opens a site file by id (`SiteRendererProps.onFileOpen`), or null when the host gave none. */
   onFileOpen: ((fileId: string) => void) | null;
   /** Each log stream's lines, by stream name. */

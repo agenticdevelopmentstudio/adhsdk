@@ -8,3 +8,5 @@
 | T6 | mark-missing | a missing link with `href` and `image` | struck-through dim title, "missing" label, no anchor, no `<img>` |
 | T7 | show-empty | `links={[]}`, with and without `emptyLabel` | the label shown, no list |
 | T8 | forward-class | `className="mt-2"` | the root carries it |
+| T9 | download-name | a file link with `href` and `download: "narratives-brief.pdf"`, drawn by the renderer's file list | the title anchor carries `download="narratives-brief.pdf"` (site-renderer elements.test.tsx "4.2.10 each link downloads its file: the content address, saved under its name") |
+| T10 | open-by-host | a file link with `onOpen` and no `href`, drawn by the renderer's file list; click its title | a button named by the title and no anchor; `onOpen` called (site-renderer elements.test.tsx "4.2.10 each link hands its file to the host when the host opens files itself") |
