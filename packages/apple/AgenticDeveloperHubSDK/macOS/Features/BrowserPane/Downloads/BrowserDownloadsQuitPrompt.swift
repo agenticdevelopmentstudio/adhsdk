@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 /// Asks before a quit drops running downloads (contract
 /// `adbrowser-downloads`, criterion 3.3).
@@ -29,6 +30,7 @@ public final class BrowserDownloadsQuitPrompt {
     static let cancelTitle = "Cancel Downloads and Quit"
     static let finishIdentifier = "alert.finish-downloading"
     static let cancelIdentifier = "alert.cancel-downloads-and-quit"
+    private static let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserDownloads")
 
     /// Shows the alert built from these words and reports the choice: a
     /// sheet, or an app-modal alert. Tests answer it themselves.
@@ -61,9 +63,11 @@ public final class BrowserDownloadsQuitPrompt {
         guard !running.isEmpty else { return false }
         isShowing = true
         let alert = Self.makeAlert(names: running.map(\.fileName))
+        Self.logger.info("quit held: \(running.count) downloads running, asking")
         present(alert) { [weak self] choice in
             guard let self else { return }
             self.isShowing = false
+            Self.logger.info("quit prompt answered: \(String(describing: choice), privacy: .public)")
             switch choice {
             case .finishDownloading:
                 break

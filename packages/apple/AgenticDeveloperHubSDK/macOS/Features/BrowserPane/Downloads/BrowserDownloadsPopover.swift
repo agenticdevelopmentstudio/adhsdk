@@ -1,4 +1,5 @@
 import AppKit
+import os
 import UniformTypeIdentifiers
 import AgenticDeveloperHubSDKDatabase
 
@@ -20,6 +21,7 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
     static let title = "Downloads"
     static let showAllTitle = "Show All Downloads"
     static let width: CGFloat = 380
+    private static let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserDownloads")
 
     let popover = NSPopover()
     private let manager: BrowserDownloadManager
@@ -52,6 +54,7 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
         toggle.reset()
         startObserving()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
+        Self.logger.info("downloads popover opened: \(self.rows.count) running")
     }
 
     /// A click on the button the popover opened from: whether it closed the
@@ -66,6 +69,7 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
     }
 
     public func popoverDidClose(_ notification: Notification) {
+        Self.logger.info("downloads popover closed")
         observation = nil
     }
 
@@ -137,6 +141,7 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
         _ = view
         let running = manager.running
         let byID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
+        let before = rows.count
         rows = running.map { entry in
             let row = byID[entry.id] ?? makeRow(for: entry)
             row.show(entry)
@@ -149,6 +154,7 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
             row.fillsStack = fill
         }
         rowsStack.isHidden = rows.isEmpty
+        if rows.count != before { Self.logger.info("downloads popover rows: \(self.rows.count)") }
         showAllButton.isEnabled = Self.showAllDownloads != nil
         view.layoutSubtreeIfNeeded()
         popover.contentSize = view.fittingSize
@@ -165,6 +171,7 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
 
     @objc func cancelDownload(_ sender: NSButton) {
         guard let row = rows.first(where: { $0.cancelButton === sender }) else { return }
+        Self.logger.info("downloads popover canceled a download")
         manager.cancel(id: row.id)
     }
 

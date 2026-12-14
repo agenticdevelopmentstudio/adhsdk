@@ -1,5 +1,6 @@
 import AppKit
 import QuartzCore
+import os
 
 /// The Downloads button beside the address bar (contract
 /// `adbrowser-downloads`, criterion 3.1): still while no download runs, and
@@ -21,6 +22,7 @@ final class BrowserDownloadsButton: NSButton {
     static let stillSymbol = "arrow.down.circle"
     static let runningSymbol = "arrow.down"
     static let spinKey = "browser.downloads.spin"
+    private static let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserDownloads")
 
     /// How many downloads run now, as last told.
     private(set) var runningCount = 0
@@ -94,6 +96,7 @@ final class BrowserDownloadsButton: NSButton {
     /// one, the count from two. The accessibility value says the same, so a
     /// reader (and `dev.py ax`) can tell the states apart.
     func showRunning(_ count: Int) {
+        let wasRunning = runningCount > 0
         runningCount = max(0, count)
         let running = runningCount > 0
         symbolName = running ? Self.runningSymbol : Self.stillSymbol
@@ -106,6 +109,12 @@ final class BrowserDownloadsButton: NSButton {
             startSpinning()
         } else {
             ring.removeAnimation(forKey: Self.spinKey)
+        }
+        if running != wasRunning {
+            let state = running ? "running" : "still"
+            let count = runningCount
+            let animating = isAnimating
+            Self.logger.info("downloads button \(state, privacy: .public): \(count) running, animating \(animating)")
         }
         needsLayout = true
         needsDisplay = true
