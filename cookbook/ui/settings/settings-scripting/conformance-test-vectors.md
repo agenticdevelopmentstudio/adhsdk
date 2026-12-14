@@ -9,3 +9,5 @@
 | settings-scripting-007 | theme-locks | `delete theme "Dracula"` | Fails; the theme stays. |
 | settings-scripting-008 | current-theme | `set current theme to theme "T"` | The app recolors with T; `name of current theme` is "T". |
 | settings-scripting-009 | test-home-defaults | Any write under `APP_TEST_HOME` | The owner's defaults domain is unchanged. |
+| settings-scripting-010 | json-values | `value of setting "key_commands.bindings"`, then set it back to that text | JSON text; setting it back leaves the Key Commands panel unchanged. |
+| settings-scripting-011 | panel-names-unread-settings | `exists setting "stenographer_summaries_model"` with no provider selected | true, and its value reads and sets. |
