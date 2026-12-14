@@ -159,6 +159,10 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
     /// that followed each in its frame, so a frame's response that would be
     /// a download is saved only when it was asked for.
     private let userFrameRequests = BrowserUserFrameRequests()
+    /// When the user last pressed something in this page, fed by the
+    /// `BrowserWebView`'s input gate: a frame's link activation, or its
+    /// `<a download>`, is the user's only shortly after a real input.
+    private let recentUserInput = BrowserRecentUserInput()
     /// The theme's window background, for the area around a blank page and
     /// the backdrop under every page.
     private var themedUnderPageColor: NSColor?
@@ -274,6 +278,7 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
             frame: NSRect(x: 0, y: 0, width: 640, height: 480), configuration: webConfiguration)
         self.activationShield = BrowserActivationShield(webView: webView)
         super.init(webView: webView)
+        webView.recentUserInput = recentUserInput
         if let inheritedRules {
             if let list = inheritedRules.list {
                 webConfiguration.userContentController.add(list)
@@ -944,7 +949,11 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
         let action = BrowserActionPolicy.decide(
             isMainFrame: navigationAction.targetFrame?.isMainFrame,
             isLinkActivated: navigationAction.navigationType == .linkActivated,
-            shouldPerformDownload: navigationAction.shouldPerformDownload)
+            shouldPerformDownload: navigationAction.shouldPerformDownload,
+            hadRecentUserInput: recentUserInput.isRecent,
+            continuesUserChain: navigationAction.targetFrame.map {
+                userFrameRequests.hasChain(in: Self.frameKey($0))
+            } ?? false)
         if let url = navigationAction.request.url, let frame = navigationAction.targetFrame,
            !frame.isMainFrame, action.load == .allow {
             if action.isUserFrameRequest {
@@ -977,7 +986,11 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
                 await prepareHiddenItems(for: navigationAction.request.url)
             }
         }
-        return (action.load == .download ? .download : .allow, preferences)
+        switch action.load {
+        case .download: return (.download, preferences)
+        case .cancel: return (.cancel, preferences)
+        case .allow: return (.allow, preferences)
+        }
     }
 
     /// The frame an action targets, from `WKFrameInfo`'s public facts

@@ -56,8 +56,8 @@ public enum BrowserResponsePolicy: Equatable, Sendable {
 }
 
 /// What the browser does with a navigation action before any response:
-/// download it at once, or let it load, and whether the user asked for a
-/// frame's load (so the response policy may save what it brings).
+/// download it at once, let it load, or drop it, and whether the user asked
+/// for a frame's load (so the response policy may save what it brings).
 ///
 /// Pure, like `BrowserResponsePolicy`: `WebKitBrowserEngine`'s action
 /// decision reads its answer, so every case is a unit test.
@@ -65,13 +65,18 @@ public struct BrowserActionPolicy: Equatable, Sendable {
     public enum Load: Equatable, Sendable {
         case allow
         case download
+        /// Nothing loads and nothing is saved: a frame's `<a download>`
+        /// with no real input behind it.
+        case cancel
     }
 
-    /// Whether the action loads or downloads.
+    /// Whether the action loads, downloads or is dropped.
     public let load: Load
     /// Whether the action is a link the user activated in a frame (not the
     /// main frame) that WebKit did not already mark a download: its address
-    /// is remembered so the response it brings may be saved.
+    /// is remembered so the response it brings may be saved. A frame's
+    /// `.linkActivated` alone is not enough, since a script's
+    /// `anchor.click()` is reported the same way (see `decide`).
     public let isUserFrameRequest: Bool
 
     public init(load: Load, isUserFrameRequest: Bool) {
@@ -81,31 +86,53 @@ public struct BrowserActionPolicy: Equatable, Sendable {
 
     /// Decides one action.
     ///
-    /// - An action WebKit marks `shouldPerformDownload` (a clicked
-    ///   `<a download>`, in the main frame or in any frame) is a download.
-    /// - A link the user activated in a frame is allowed and remembered as
-    ///   asked for (`BrowserUserFrameRequests`), so its response is a
-    ///   download if it cannot be shown or is an attachment. A server
-    ///   redirect of that load is asked about with the click's own action,
-    ///   so it is `.linkActivated` too and is remembered the same way.
-    /// - Anything else is allowed, and a frame load nobody clicked is never
-    ///   remembered as asked for: its undisplayable response starts nothing.
+    /// WebKit reports a script's `anchor.click()` as `.linkActivated`, and a
+    /// scripted click on an `<a download>` as `shouldPerformDownload`, just
+    /// as it reports the user's; the user-gesture flag that tells them apart
+    /// is SPI. So in a frame the evidence of the user is a real input in the
+    /// page moments before (`BrowserRecentUserInput`).
+    ///
+    /// - An action WebKit marks `shouldPerformDownload` is a download in the
+    ///   main frame or a new window, as before. In a frame it is a download
+    ///   only after a recent real input; otherwise it is canceled, so a
+    ///   frame's script cannot save a file by clicking an `<a download>`.
+    /// - A link activated in a frame after a recent real input is allowed and
+    ///   remembered as asked for (`BrowserUserFrameRequests`), so its
+    ///   response is a download if it cannot be shown or is an attachment.
+    ///   A server redirect of that load is asked about with the click's own
+    ///   action, `.linkActivated` in the same frame, possibly long after the
+    ///   input when the server is slow, so a frame's `.linkActivated` that
+    ///   continues a click chain waiting in that frame (`continuesUserChain`)
+    ///   is remembered the same way.
+    /// - Anything else is allowed, and a frame load that is neither (a page
+    ///   setting `src`, a script's `anchor.click()` with no input behind it)
+    ///   is never remembered as asked for: its undisplayable response starts
+    ///   nothing.
     ///
     /// - Parameters:
     ///   - isMainFrame: The target frame's `isMainFrame`, or nil when the
     ///     action has no target frame (a new window).
     ///   - isLinkActivated: Whether the navigation type is `.linkActivated`.
     ///   - shouldPerformDownload: WebKit's `shouldPerformDownload`.
+    ///   - hadRecentUserInput: Whether a real, delivered mouse-up or key-down
+    ///     landed in the page within `BrowserRecentUserInput.window`.
+    ///   - continuesUserChain: Whether the target frame's key holds a click
+    ///     chain still waiting for its response
+    ///     (`BrowserUserFrameRequests.hasChain(in:)`).
     public static func decide(
         isMainFrame: Bool?,
         isLinkActivated: Bool,
-        shouldPerformDownload: Bool
+        shouldPerformDownload: Bool,
+        hadRecentUserInput: Bool,
+        continuesUserChain: Bool
     ) -> BrowserActionPolicy {
-        if shouldPerformDownload {
-            return BrowserActionPolicy(load: .download, isUserFrameRequest: false)
-        }
         let inFrame = isMainFrame == false
-        return BrowserActionPolicy(load: .allow, isUserFrameRequest: inFrame && isLinkActivated)
+        if shouldPerformDownload {
+            let load: Load = inFrame && !hadRecentUserInput ? .cancel : .download
+            return BrowserActionPolicy(load: load, isUserFrameRequest: false)
+        }
+        let isUsers = isLinkActivated && (hadRecentUserInput || continuesUserChain)
+        return BrowserActionPolicy(load: .allow, isUserFrameRequest: inFrame && isUsers)
     }
 }
 
@@ -156,15 +183,26 @@ public struct BrowserFrameKey: Hashable, Sendable {
 ///
 /// The invariants, which every method keeps:
 ///
-/// 1. **Only a click joins a chain.** WebKit asks the policy again for each
-///    server redirect, in any frame, with the action that started the load
-///    (`DocumentLoader::willSendRequest` calls `PolicyChecker::
-///    checkNavigationPolicy`, which reuses the loader's
+/// 1. **Only a click joins a chain, and a click is a real input's.** A
+///    frame's `.linkActivated` is a click only when a real, delivered
+///    mouse-up or key-down landed in the page within a second before it
+///    (`BrowserRecentUserInput`; `BrowserActionPolicy.decide`): a script's
+///    `anchor.click()` is reported as `.linkActivated` too, and with no
+///    input behind it is an unclicked load (3), never adopted. WebKit asks
+///    the policy again for each server redirect, in any frame, with the
+///    action that started the load (`DocumentLoader::willSendRequest` calls
+///    `PolicyChecker::checkNavigationPolicy`, which reuses the loader's
 ///    `triggeringAction()`), so a clicked link's redirect hop is itself
-///    `.linkActivated` in the same frame, and is appended to that frame
-///    key's chain. A click in a sibling with the same key is appended to the
-///    same chain: the two cannot be told apart, so a chain is an *ordered*
-///    list of addresses, each a click or a hop, in the order they came.
+///    `.linkActivated` in the same frame, however long after the input it
+///    comes; a `.linkActivated` in a frame key that holds a chain
+///    (`hasChain(in:)`) is taken as such a hop and appended to that chain.
+///    A script's `anchor.click()` in that same frame while the click still
+///    waits is appended too: it cannot be told from a hop, and like a
+///    re-click it replaces the click's load. A click in a sibling with the
+///    same key is appended to the same chain: the two cannot be told apart,
+///    so a chain is an *ordered* list of addresses, each a click or a hop,
+///    in the order they came. An `about:` frame keeps no chain to continue
+///    (6), so its slow redirect hop counts as unclicked and saves nothing.
 /// 2. **A response takes only what led to it.** `take(address)` removes the
 ///    chain's addresses up to and including `address` (the click and the
 ///    hops before it) and keeps every later one. So a redirect chain
@@ -302,6 +340,16 @@ final class BrowserUserFrameRequests {
         let before = pending.count
         pending.removeAll { $0.urls.contains(address) }
         return pending.count != before
+    }
+
+    /// Whether the frame key `frame` holds a click chain still waiting for
+    /// its response: a `.linkActivated` there with no recent input is that
+    /// click's redirect hop (invariant 1). A key that does not identify one
+    /// frame (`about:`, invariant 6) never does.
+    func hasChain(in frame: BrowserFrameKey) -> Bool {
+        dropExpired(now())
+        guard frame.identifiesAFrame else { return false }
+        return pending.contains { $0.frame == frame }
     }
 
     /// Whether a response for `url` is one the user asked for. A waiting

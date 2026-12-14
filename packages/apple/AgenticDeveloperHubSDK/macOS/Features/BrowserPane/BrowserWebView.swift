@@ -23,6 +23,11 @@ public final class BrowserWebView: BrowserMenuWebView {
     /// typed. The pane's event log (spec section 12) reads this.
     public var onInputDecision: ((BrowserInputChannel, String, Bool, Bool, String) -> Void)?
 
+    /// Told every decision too, so the engine knows when the user last
+    /// pressed something in the page (`BrowserRecentUserInput`): a frame's
+    /// link activation counts as the user's only shortly after one.
+    var recentUserInput: BrowserRecentUserInput?
+
     /// Offered every key equivalent the page could have, before WebKit: a
     /// web extension's keyboard command (`commands` in its manifest) answers
     /// true when it ran one. Set by a Safari pane with web extensions.
@@ -52,6 +57,7 @@ public final class BrowserWebView: BrowserMenuWebView {
         let synthesized = automationDepth > 0
         let delivered = gate.allows(channel, synthesized: synthesized, pageHasFocus: pageHasFocus)
         onInputDecision?(channel, event, delivered, synthesized, detail)
+        recentUserInput?.record(channel, event, delivered: delivered, synthesized: synthesized)
         return delivered
     }
 

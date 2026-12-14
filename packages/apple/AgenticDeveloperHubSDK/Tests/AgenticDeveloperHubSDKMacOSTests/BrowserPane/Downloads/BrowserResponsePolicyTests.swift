@@ -78,25 +78,30 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// decision) answers with a download before any response.
     func testAClickedDownloadLinkInAFrameDownloadsThroughTheActionPolicy() {
         let action = BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: true)
+            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: true,
+            hadRecentUserInput: true, continuesUserChain: false)
         XCTAssertEqual(action.load, .download)
         XCTAssertFalse(action.isUserFrameRequest, "already a download; no response to wait for")
     }
 
     func testADownloadActionDownloadsInTheMainFrameAndANewWindowToo() {
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: true).load, .download)
+            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: true,
+            hadRecentUserInput: false, continuesUserChain: false).load, .download)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: true).load, .download)
+            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: true,
+            hadRecentUserInput: false, continuesUserChain: false).load, .download)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: true).load, .download)
+            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: true,
+            hadRecentUserInput: true, continuesUserChain: false).load, .download)
     }
 
     /// A plain link clicked in a frame: the action loads it and remembers it
     /// as asked for, and its undisplayable response is then saved.
     func testAPlainLinkClickedInAFrameDownloadsItsUndisplayableResponse() {
         let action = BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false)
+            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false,
+            hadRecentUserInput: true, continuesUserChain: false)
         XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: true))
         let requests = BrowserUserFrameRequests()
         let file = URL(string: "https://example.com/archive.zip")!
@@ -108,7 +113,8 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// file is no click, so nothing is remembered and nothing is saved.
     func testAFrameLoadNobodyClickedIsNotRememberedAndSavesNothing() {
         let action = BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: false)
+            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: false,
+            hadRecentUserInput: true, continuesUserChain: false)
         XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: false))
         let requests = BrowserUserFrameRequests()
         let file = URL(string: "https://example.com/archive.zip")!
@@ -119,9 +125,11 @@ final class BrowserResponsePolicyTests: XCTestCase {
     func testAMainFrameLinkIsNotRememberedAsAFrameRequest() {
         let loads = BrowserActionPolicy(load: .allow, isUserFrameRequest: false)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: false), loads)
+            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: false,
+            hadRecentUserInput: false, continuesUserChain: false), loads)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: false), loads)
+            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: false,
+            hadRecentUserInput: false, continuesUserChain: false), loads)
     }
 
     /// What the response policy does see for a clicked link is remembered by
@@ -176,8 +184,11 @@ final class BrowserResponsePolicyTests: XCTestCase {
         let cdn = URL(string: "https://cdn.example.net/files/archive.zip")!
         requests.note(clicked, frame: frame("https://example.com/frame.html#list"))
         let hopAction = BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false)
-        XCTAssertTrue(hopAction.isUserFrameRequest, "a redirect hop carries the click's navigation type")
+            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false,
+            hadRecentUserInput: false,
+            continuesUserChain: requests.hasChain(in: frame("https://example.com/frame.html")))
+        XCTAssertTrue(hopAction.isUserFrameRequest,
+                      "a redirect hop carries the click's navigation type and continues its chain, input or not")
         // The frame still shows the page the link was in (its fragment aside).
         XCTAssertTrue(requests.note(cdn, frame: frame("https://example.com/frame.html")))
         XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(cdn)), .download)
@@ -602,5 +613,144 @@ final class BrowserResponsePolicyTests: XCTestCase {
             URL(string: "https://example.com/frame.html#s2")!, frame: frame("https://example.com/frame.html")))
         requests.note(page, frame: frame("https://example.com/list.html"))
         XCTAssertTrue(requests.take(page))
+    }
+
+    // MARK: - f15 a frame's link activation is the user's only after real input
+
+    private func frameAction(
+        link: Bool = true, download: Bool = false, input: BrowserRecentUserInput,
+        chain: Bool = false
+    ) -> BrowserActionPolicy {
+        BrowserActionPolicy.decide(
+            isMainFrame: false, isLinkActivated: link, shouldPerformDownload: download,
+            hadRecentUserInput: input.isRecent, continuesUserChain: chain)
+    }
+
+    /// A real, delivered mouse-up just before the frame's `.linkActivated`:
+    /// the click is the user's, remembered, and its file is saved.
+    func testAFrameClickWithARecentRealInputIsTheUsers() {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let input = BrowserRecentUserInput(now: { clock })
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        clock += 0.05
+        let action = frameAction(input: input)
+        XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: true))
+        let requests = BrowserUserFrameRequests()
+        let file = URL(string: "https://example.com/report.zip")!
+        if action.isUserFrameRequest { requests.note(file, frame: frame("https://example.com/frame.html")) }
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .download)
+    }
+
+    /// A key press (Return on a focused link) counts as a real input too.
+    func testAFrameLinkActivatedByARecentKeyDownIsTheUsers() {
+        let input = BrowserRecentUserInput()
+        input.record(.keyboard, "keyDown", delivered: true, synthesized: false)
+        XCTAssertTrue(frameAction(input: input).isUserFrameRequest)
+    }
+
+    /// A script's `anchor.click()` in an iframe with no input behind it is
+    /// `.linkActivated` to WebKit, but it is not the user's: it is an
+    /// unclicked load, remembered as such, and its file is not saved.
+    func testAFrameLinkActivatedWithNoRecentInputIsNotTheUsers() {
+        let input = BrowserRecentUserInput()
+        let action = frameAction(input: input)
+        XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: false))
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/ad.html")
+        let file = URL(string: "https://example.com/payload.zip")!
+        if action.isUserFrameRequest {
+            requests.note(file, frame: inFrame)
+        } else {
+            requests.noteFrameAction(file, frame: inFrame)
+        }
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .ignore)
+    }
+
+    /// The agent's synthesized input, an input the gate did not deliver,
+    /// and an event that activates nothing (a mouse-down, a scroll, a
+    /// key-up) are no evidence of the user.
+    func testASynthesizedOrUndeliveredInputDoesNotCount() {
+        let synthesized = BrowserRecentUserInput()
+        synthesized.record(.mouse, "mouseUp", delivered: true, synthesized: true)
+        XCTAssertFalse(synthesized.isRecent)
+        XCTAssertFalse(frameAction(input: synthesized).isUserFrameRequest)
+
+        let blocked = BrowserRecentUserInput()
+        blocked.record(.mouse, "mouseUp", delivered: false, synthesized: false)
+        blocked.record(.keyboard, "keyDown", delivered: false, synthesized: false)
+        XCTAssertFalse(blocked.isRecent)
+        XCTAssertFalse(frameAction(input: blocked).isUserFrameRequest)
+
+        let other = BrowserRecentUserInput()
+        for event in ["mouseDown", "scrollWheel", "keyUp", "flagsChanged", "mouseDragged"] {
+            other.record(.mouse, event, delivered: true, synthesized: false)
+        }
+        XCTAssertFalse(other.isRecent)
+    }
+
+    /// A script clicking an `<a download>` in an iframe with no input behind
+    /// it saves nothing: the action is canceled. After a real input it is a
+    /// download, and in the main frame it stays a download as before.
+    func testAFrameDownloadLinkWithNoRecentInputIsNotDownloaded() {
+        let idle = BrowserRecentUserInput()
+        XCTAssertEqual(frameAction(download: true, input: idle),
+                       BrowserActionPolicy(load: .cancel, isUserFrameRequest: false))
+        XCTAssertEqual(frameAction(link: false, download: true, input: idle).load, .cancel)
+        XCTAssertEqual(frameAction(download: true, input: idle, chain: true).load, .cancel,
+                       "a chain waiting in the frame is no evidence for a download link")
+
+        let pressed = BrowserRecentUserInput()
+        pressed.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertEqual(frameAction(download: true, input: pressed).load, .download)
+        XCTAssertEqual(BrowserActionPolicy.decide(
+            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: true,
+            hadRecentUserInput: false, continuesUserChain: false).load, .download,
+                       "the main frame is unchanged")
+    }
+
+    /// The window boundary: an input exactly `window` seconds old still
+    /// counts, a moment later it does not, and a clock that went backwards
+    /// counts nothing.
+    func testTheRecentInputWindowBoundary() {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let input = BrowserRecentUserInput(window: 1, now: { clock })
+        XCTAssertFalse(input.isRecent, "no input yet")
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertTrue(input.isRecent)
+        clock += 1
+        XCTAssertTrue(input.isRecent, "exactly the window")
+        XCTAssertTrue(frameAction(input: input).isUserFrameRequest)
+        clock += 0.001
+        XCTAssertFalse(input.isRecent, "past the window")
+        XCTAssertFalse(frameAction(input: input).isUserFrameRequest)
+        clock -= 5
+        XCTAssertFalse(input.isRecent, "an input in the future is no evidence")
+        XCTAssertEqual(BrowserRecentUserInput.defaultWindow, 1)
+    }
+
+    /// A clicked link's slow redirect hop arrives long after the input, in
+    /// the frame whose click still waits: it continues the chain and the
+    /// file is saved. The same `.linkActivated` in a frame with no chain,
+    /// or an `about:` frame, is unclicked.
+    func testASlowRedirectHopContinuesTheClicksChainWithoutInput() {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let input = BrowserRecentUserInput(now: { clock })
+        let requests = BrowserUserFrameRequests(now: { clock })
+        let inFrame = frame("https://example.com/frame.html")
+        let clicked = URL(string: "https://example.com/export?id=1")!
+        let hop = URL(string: "https://cdn.example.net/export-1.zip")!
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertTrue(frameAction(input: input, chain: requests.hasChain(in: inFrame)).isUserFrameRequest)
+        requests.note(clicked, frame: inFrame)
+        clock += 30
+        let hopAction = frameAction(input: input, chain: requests.hasChain(in: inFrame))
+        XCTAssertTrue(hopAction.isUserFrameRequest)
+        requests.note(hop, frame: inFrame)
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(hop)), .download)
+
+        XCTAssertFalse(requests.hasChain(in: inFrame), "the response took the chain")
+        XCTAssertFalse(frameAction(input: input, chain: requests.hasChain(in: inFrame)).isUserFrameRequest)
+        requests.note(clicked, frame: frame("about:srcdoc"))
+        XCTAssertFalse(requests.hasChain(in: frame("about:srcdoc")), "an about: frame continues nothing")
     }
 }
