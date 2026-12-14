@@ -220,9 +220,13 @@ open class TopicListViewController: NSViewController {
         // list is the same kind of control wherever it is placed.
         outlineView.accessibilityID(outlineAccessibilityIdentifierForList)
         outlineView.setAccessibilityLabel(outlineAccessibilityLabel)
-        // Use .automatic (not .sourceList) so no internal NSVisualEffectView
-        // forces a dark sidebar material regardless of NSApp.appearance.
-        outlineView.style = .automatic
+        // `.inset`, never `.sourceList` or `.automatic`: inside a split view's
+        // sidebar item `.automatic` resolves to `.sourceList`, which draws the
+        // system's vibrant selection over `ThemedTableRowView` and blends the
+        // labels with the material behind them, so a dark theme's row text fell
+        // to 2.6:1 and its selected row to 1.2:1. `.inset` keeps the source
+        // list's row geometry and leaves every colour to the palette.
+        outlineView.style = .inset
         // The selection draws its own outline; AppKit's focus ring vanishes in a non-key window.
         outlineView.focusRingType = .none
         outlineView.rowSizeStyle = .default

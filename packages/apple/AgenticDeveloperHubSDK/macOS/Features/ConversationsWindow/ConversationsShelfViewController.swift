@@ -658,7 +658,10 @@ public final class ConversationsShelfViewController: NSViewController,
 
         table.dataSource = self
         table.delegate = self
-        table.style = .sourceList
+        // `.inset`, not `.sourceList`: a source list draws the system's vibrant
+        // selection over `ThemedTableRowView` and blends the labels with the
+        // material behind them, below WCAG AA in a dark theme.
+        table.style = .inset
         table.backgroundColor = .clear
         // The sort control is the themed header above the list
         // (`makeSortHeader`). `NSTableHeaderView` is drawn by the system down

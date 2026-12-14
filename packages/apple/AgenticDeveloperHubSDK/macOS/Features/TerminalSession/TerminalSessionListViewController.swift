@@ -31,7 +31,10 @@ public final class TerminalSessionListViewController: NSViewController, NSTableV
         column.resizingMask = .autoresizingMask
         tableView.addTableColumn(column)
         tableView.headerView = nil
-        tableView.style = .sourceList
+        // `.inset`, not `.sourceList`: a source list draws the system's vibrant
+        // selection over `ThemedTableRowView` and blends the labels with the
+        // material behind them, below WCAG AA in a dark theme.
+        tableView.style = .inset
         tableView.usesAlternatingRowBackgroundColors = false
         tableView.allowsEmptySelection = false
         tableView.dataSource = self

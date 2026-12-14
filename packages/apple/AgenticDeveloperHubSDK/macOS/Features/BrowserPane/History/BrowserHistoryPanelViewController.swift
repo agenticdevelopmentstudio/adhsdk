@@ -96,9 +96,10 @@ public final class BrowserHistoryPanelViewController: NSViewController {
         column.resizingMask = .autoresizingMask
         tableView.addTableColumn(column)
         tableView.headerView = nil
-        // `.automatic`, as the Settings sidebar uses: `.sourceList` brings a
-        // visual-effect material that ignores the theme.
-        tableView.style = .automatic
+        // `.inset`, as the topic lists use: `.sourceList` (which `.automatic`
+        // becomes inside a sidebar) brings a visual-effect material that
+        // ignores the theme.
+        tableView.style = .inset
         tableView.focusRingType = .none
         tableView.rowSizeStyle = .custom
         tableView.rowHeight = 38
