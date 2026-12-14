@@ -51,15 +51,16 @@ final class BrowserDownloadRetrierTests: XCTestCase {
         let fake = FakeDownloadTransfer()
         let released = expectation(description: "released")
         released.assertForOverFulfill = true
-        var manager: BrowserDownloadManager!
-        var id: UUID!
-        let adopted = adoptRetained(fake, released: released, destination: { [directory] name in
+        // Filled in once adopted: the destination closure is made first.
+        final class Adopted { var manager: BrowserDownloadManager?; var id: UUID? }
+        let adopted = Adopted()
+        let pair = adoptRetained(fake, released: released, destination: { [directory] name in
             // The user cancels the download while the sheet is up.
-            manager.cancel(id: id)
+            if let id = adopted.id { adopted.manager?.cancel(id: id) }
             return directory!.appendingPathComponent(name)
         })
-        manager = adopted.0
-        id = adopted.1
+        adopted.manager = pair.0
+        adopted.id = pair.1
 
         let answer = await fake.respond()
 

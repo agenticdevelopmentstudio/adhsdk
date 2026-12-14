@@ -220,7 +220,8 @@ final class BrowserDownloadsListModelTests: XCTestCase {
 
         await model.remove(id: stale.id)
         XCTAssertNil(model.entry(id: stale.id))
-        XCTAssertNil(try store.entry(id: stale.id), "gone from the history")
+        let removed = try await store.entry(id: stale.id)
+        XCTAssertNil(removed, "gone from the history")
         XCTAssertNotNil(model.entry(id: live.id))
     }
 
@@ -233,7 +234,8 @@ final class BrowserDownloadsListModelTests: XCTestCase {
             store: store, manager: manager, isLiveAppCopy: { $0 == 5_353 })
         await model.reload()
         await model.clearAll()
-        XCTAssertNil(try store.entry(id: stale.id))
+        let cleared = try await store.entry(id: stale.id)
+        XCTAssertNil(cleared)
         XCTAssertEqual(model.entries.map(\.id), [live.id])
     }
 

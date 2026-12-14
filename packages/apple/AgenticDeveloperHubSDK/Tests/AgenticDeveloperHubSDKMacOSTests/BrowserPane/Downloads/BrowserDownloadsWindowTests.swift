@@ -334,7 +334,7 @@ final class BrowserDownloadsWindowTests: XCTestCase {
             database: BoundedDatabase(path: store.databasePath), ownerPID: 1, isLiveAppCopy: { _ in true })
         let entry = BrowserDownloadEntry(
             fileName: "orphan.zip", sourceURL: URL(string: "https://example.com/orphan.zip"))
-        try other.save(entry)
+        try await other.save(entry)
         let controller = makeView()
         await settleRows(controller, count: 2)
         let cell = try XCTUnwrap(controller.cardCell(id: entry.id))
@@ -347,7 +347,8 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         (cell.buttons[.remove] as? NSButton)?.performClick(nil)
         await settleRows(controller, count: 0)
         XCTAssertTrue(controller.rows.isEmpty)
-        XCTAssertNil(try store.entry(id: entry.id))
+        let removed = try await store.entry(id: entry.id)
+        XCTAssertNil(removed)
     }
 
     // MARK: - Retry and copy link, for real
