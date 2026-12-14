@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-14 | Mike Fullerton | A binding may carry $literal, drawn when its data is undefined, null or empty; an image or file link with no file is an empty part marked noFile; starter values for every kind (adh-sites-ux-fixes phase 2) |
 | 1.4.1 | 2026-12-07 | Mike Fullerton | SiteRenderer takes file ids as fileIds (renamed from files) |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | LiveSite noPage slot (also for a root naming no element); the unfed slot waits for logs and files; siteDocumentOf and siteReadsData exported; the planned empty-part vectors built |
 | 1.3.2 | 2026-12-03 | Mike Fullerton | No requirement changed: safety.ts's header comment now names origin/main as the adhbackend ref the link and markdown rules were synced from. Recorded and re-confirmed. |

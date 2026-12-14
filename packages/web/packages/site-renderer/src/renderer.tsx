@@ -6,12 +6,14 @@
  * (`fileUrls`), and a file the host opens itself goes to `onFileOpen`.
  *
  * The walk draws `root` in order. Each element's props take the catalog's defaults, then every
- * top-level binding is resolved against `data` (a binding that resolves to nothing leaves the
- * default in place). The element's adapter draws it; containers draw their children back through
- * the same walk, one depth deeper. When an element cannot be drawn, its placeholder names it and
+ * top-level binding is resolved against `data`. A binding whose pointer has no value yet (absent,
+ * null or an empty string) shows the literal it carries (`$literal`), so text typed beside a data
+ * key shows until data arrives; one with no literal leaves the default in place. The element's
+ * adapter draws it; containers draw their children back through the same walk, one depth deeper. When an element cannot be drawn, its placeholder names it and
  * why, and the rest of the page still draws.
  *
- * An element whose required props have no value yet is an empty part, not a fault: it draws the
+ * An element whose required props have no value yet (or an image or file link with no file chosen)
+ * is an empty part, not a fault: it draws the
  * host's `renderEmptyPart(part)` inside its error boundary, or nothing at all, so a visitor never
  * sees a hole and the package has no words of its own for missing data.
  *
@@ -33,7 +35,7 @@ import { ThemeStyle, themes, type ThemeKey } from '@adh-sdk/themes';
 import { catalogElement, elementName, propDefaults, siteCatalog } from './catalog';
 import { ELEMENT_ADAPTERS, ElementShapeError, type ElementContext, type RenderChildrenOptions } from './elements';
 import { SiteElementPlaceholder } from './placeholder';
-import { isBinding, resolvePointer, type SiteDocument, type SiteElement } from './site-document';
+import { bindingLiteral, isBinding, resolvePointer, type SiteDocument, type SiteElement } from './site-document';
 
 /** How a site's colours follow the page: forced light or dark, or the page's own (`system`). */
 export type SiteRendererColorMode = 'system' | 'light' | 'dark';
@@ -97,7 +99,20 @@ export interface SiteEmptyPart {
   missing: string[];
   /** The JSON Pointers those props are bound to; a missing prop that is not bound adds none. */
   pointers: string[];
+  /**
+   * Present, and true, when what is missing is a file nobody has chosen yet: an image's `src` or a
+   * file link's `file` ({@link SITE_FILE_PROPS}), absent and not bound. A manager is told "No file
+   * chosen"; a visitor sees nothing, as for any empty part. Absent otherwise.
+   */
+  noFile?: true;
 }
+
+/**
+ * The prop that names a site file, by element type. The catalog does not require it, so an image
+ * or file link can be saved before its file is chosen, but the element has nothing to draw without
+ * it: absent after defaults and bindings, it is an empty part like a missing required prop.
+ */
+export const SITE_FILE_PROPS: Readonly<Record<string, string>> = Object.freeze({ 'file-link': 'file', image: 'src' });
 
 const NO_DATA: Readonly<Record<string, unknown>> = Object.freeze({});
 const NO_LOGS: Readonly<Record<string, readonly LogTailLine[]>> = Object.freeze({});
@@ -113,6 +128,11 @@ function displayName(type: string): string {
   return elementName(type) ?? type;
 }
 
+/** Whether a bound value gives way to the binding's literal: absent, null or an empty string. */
+function isUnfed(value: unknown): boolean {
+  return value === undefined || value === null || value === '';
+}
+
 /** Props as the adapter sees them: defaults first, then the document's props with bindings resolved. */
 function resolveProps(element: SiteElement, data: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const props: Record<string, unknown> = { ...propDefaults(element.type) };
@@ -121,7 +141,11 @@ function resolveProps(element: SiteElement, data: Readonly<Record<string, unknow
   for (const [name, value] of Object.entries(written as Record<string, unknown>)) {
     if (isBinding(value)) {
       const resolved = resolvePointer(data, value.$data);
-      if (resolved !== undefined) props[name] = resolved;
+      const literal = bindingLiteral(value);
+      // The bound value wins; absent, null or an empty string, the binding's literal shows. With
+      // no literal the old rule holds: nothing there leaves the default, anything else passes.
+      if (isUnfed(resolved) && literal !== undefined) props[name] = literal;
+      else if (resolved !== undefined) props[name] = resolved;
     } else {
       props[name] = value;
     }
@@ -185,11 +209,25 @@ function withSiteHeading(
   return fallback === undefined ? null : { ...props, text: fallback };
 }
 
-/** The required props still absent after defaults and bindings, in catalog order. */
+/**
+ * The props still absent after defaults and bindings that the element cannot draw without: its
+ * required props, in catalog order, then its file prop ({@link SITE_FILE_PROPS}) when the catalog
+ * does not already require it.
+ */
 function missingRequired(type: string, props: Readonly<Record<string, unknown>>): string[] {
-  return (catalogElement(type)?.props ?? [])
+  const missing = (catalogElement(type)?.props ?? [])
     .filter((prop) => prop.required && props[prop.name] === undefined)
     .map((prop) => prop.name);
+  const fileProp = Object.hasOwn(SITE_FILE_PROPS, type) ? SITE_FILE_PROPS[type] : undefined;
+  if (fileProp !== undefined && props[fileProp] === undefined && !missing.includes(fileProp)) missing.push(fileProp);
+  return missing;
+}
+
+/** Whether the element's file prop is missing and not bound: no file has been chosen for it. */
+function noFileChosen(element: SiteElement, type: string, missing: readonly string[]): boolean {
+  const fileProp = Object.hasOwn(SITE_FILE_PROPS, type) ? SITE_FILE_PROPS[type] : undefined;
+  if (fileProp === undefined || !missing.includes(fileProp)) return false;
+  return boundPointers(element, [fileProp]).length === 0;
 }
 
 /** The pointers the named props are bound to, in the order given; an unbound prop adds none. */
@@ -433,7 +471,14 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
   if (missing.length > 0) {
     // An empty part: the host's node, inside the element's boundary, or nothing at all.
     if (!walk.renderEmptyPart) return null;
-    const part: SiteEmptyPart = { id, type, name, missing, pointers: boundPointers(element, missing) };
+    const part: SiteEmptyPart = {
+      id,
+      type,
+      name,
+      missing,
+      pointers: boundPointers(element, missing),
+      ...(noFileChosen(element, type, missing) ? { noFile: true as const } : {}),
+    };
     return (
       <SiteElementBoundary name={name} resetKey={`empty:${missing.join(',')}`}>
         <SiteEmptyPartNode part={part} render={walk.renderEmptyPart} />

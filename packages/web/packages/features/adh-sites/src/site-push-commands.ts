@@ -10,6 +10,7 @@
 
 import {
   SITE_FILE_PATH_PREFIX,
+  SITE_FILE_PROPS,
   catalogElement,
   isBinding,
   siteDataKeyOf,
@@ -144,8 +145,8 @@ function placeholderFor(elementType: string, prop: string): unknown {
   return placeholderOf(catalogElement(elementType)?.props.find((p) => p.name === prop)?.schema);
 }
 
-/** The prop that names a site file, by element type: what a file part's upload fills in. */
-const FILE_PROPS: Readonly<Record<string, string>> = { 'file-link': 'file', image: 'src' };
+/** The prop that names a site file, by element type (the renderer's): what a file part's upload fills in. */
+const FILE_PROPS = SITE_FILE_PROPS;
 
 /** The prop a file part fills with the file's name, by element type. */
 const FILE_NAME_PROPS: Readonly<Record<string, string>> = { 'file-link': 'label' };

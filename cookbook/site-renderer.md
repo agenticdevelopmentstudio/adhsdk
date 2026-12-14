@@ -2,11 +2,11 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.4.1
+version: 1.5.0
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-07
+modified: 2026-12-14
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -38,7 +38,7 @@ approved-date: ""
 
 The backend validates a document's literals when the document is saved, but it never sees data pushed later. The renderer therefore applies the same link, file and markdown rules to every value it draws, literal or bound, using the backend's own functions from the synced copy.
 
-The package also exports the helpers a host needs around the renderer: `isBinding`, `resolvePointer`, `siteDocumentOf` (a stored document read as a site document, or null), `siteReadsData` (whether a page reads data), `siteDataReads` (the data keys and log streams it reads), `siteDataKeyOf` and `siteLogStreamOf`, the catalog lookups, the safety functions, `SITE_TONE_TO_FAMILY`, `siteStatusTone`, `ELEMENT_ADAPTERS`, `ElementShapeError`, `SiteMarkdownText` and `SiteElementPlaceholder`.
+The package also exports the helpers a host needs around the renderer: `isBinding`, `resolvePointer`, `siteDocumentOf` (a stored document read as a site document, or null), `siteReadsData` (whether a page reads data), `siteDataReads` (the data keys and log streams it reads), `siteDataKeyOf` and `siteLogStreamOf`, `bindingLiteral` and `siteBinding` (**binding-shape**), the starter helpers (**starter-values**), `SITE_FILE_PROPS`, the catalog lookups, the safety functions, `SITE_TONE_TO_FAMILY`, `siteStatusTone`, `ELEMENT_ADAPTERS`, `ElementShapeError`, `SiteMarkdownText` and `SiteElementPlaceholder`.
 
 ## Behavioral Requirements
 
@@ -56,15 +56,17 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 - **apply-catalog-defaults**: Before the document's props are applied, each element's props MUST start as the catalog defaults for its type.
 - **skip-null-defaults**: A catalog prop whose default is `null` MUST NOT appear in the defaults, and an unknown type MUST have no defaults.
 - **resolve-top-level-bindings**: SiteRenderer MUST replace each top-level prop value that is a binding with the value its JSON Pointer resolves to in `data`. A binding nested inside a prop value MUST NOT be resolved.
-- **binding-shape**: A value MUST count as a binding only when it is a plain object whose only key is `$data` and whose `$data` is a string.
-- **keep-default-when-unresolved**: When a binding resolves to `undefined`, SiteRenderer MUST leave the prop as the default put there (or absent when there is none).
-- **null-data-replaces-default**: When a binding resolves to `null`, SiteRenderer MUST set the prop to `null`, replacing the default; only `undefined` leaves the default in place.
+- **binding-shape**: A value MUST count as a binding only when it is a plain object holding `$data` as a string and no key but `$data` and an optional `$literal`. `bindingLiteral(binding)` MUST return its `$literal` (or `undefined`), and `siteBinding(pointer, literal)` MUST build one, leaving `$literal` out when the literal is `undefined`.
+- **literal-fallback**: When a binding carries a `$literal` and resolves to `undefined`, `null` or `""`, SiteRenderer MUST set the prop to that literal, so the value the page was written with shows until data arrives; any other resolved value replaces it.
+- **keep-default-when-unresolved**: When a binding with no `$literal` resolves to `undefined`, SiteRenderer MUST leave the prop as the default put there (or absent when there is none).
+- **null-data-replaces-default**: When a binding with no `$literal` resolves to `null`, SiteRenderer MUST set the prop to `null`, replacing the default; only `undefined` leaves the default in place.
 - **resolve-json-pointer**: `resolvePointer` MUST follow RFC 6901: the empty pointer is all of `data`; a pointer not starting with `/` resolves to `undefined`; each token is unescaped (`~1` to `/`, then `~0` to `~`); an object is walked by its own keys and an array by a decimal index with no leading zero; a missing key or an index at or past the length resolves to `undefined`.
 - **ignore-non-object-props**: When an element's `props` is not a plain object (absent, an array, a string), SiteRenderer MUST use only the catalog defaults.
 
 ### The renderer: elements and placeholders
 
-- **empty-part-for-missing-required**: When a prop the catalog marks required is still `undefined` after defaults and bindings, the element is an empty part. SiteRenderer MUST draw `renderEmptyPart(part)` in its place, inside the element's error boundary (**contain-render-throw**), when the host passed one, and nothing at all when it did not, so a visitor never sees a hole. `part` MUST hold the element's `id`, `type`, catalog `name`, the names of its missing required props (`missing`) and the JSON Pointers those props are bound to (`pointers`, empty when a missing prop is not bound).
+- **empty-part-for-missing-required**: When a prop the catalog marks required, or the element's file prop (`SITE_FILE_PROPS`: an `image`'s `src`, a `file-link`'s `file`), is still `undefined` after defaults and bindings, the element is an empty part. SiteRenderer MUST draw `renderEmptyPart(part)` in its place, inside the element's error boundary (**contain-render-throw**), when the host passed one, and nothing at all when it did not, so a visitor never sees a hole. `part` MUST hold the element's `id`, `type`, catalog `name`, the names of its missing required props (`missing`) and the JSON Pointers those props are bound to (`pointers`, empty when a missing prop is not bound).
+- **no-file-chosen**: When the missing prop is the element's file prop and the document neither wrote nor bound it, `part` MUST also hold `noFile: true`, so a host can say no file was chosen rather than that data is awaited. A bound file prop with no data MUST NOT be marked `noFile`.
 - **no-waiting-placeholder**: SiteRenderer MUST NOT draw a placeholder, an element's type or name, or the words "waiting for data" for an empty part. What a reader is told about missing data is the host's (the Sites manager's part block, [adhsdk.ingredient.adh-sites](cookbook:c476a083-02a4-44ae-ba3e-2544f7dfb3ee) `part-block`), worded per [adhsdk.ingredient.ui.components.display.empty-state](cookbook:e86eb195-1ec2-4b12-8a24-79f8c03f65ce) `no-internal-names`.
 - **title-falls-back-to-site-title**: A `title` element whose `text` is absent, `null` or only whitespace after defaults and bindings MUST draw the `site` prop's `title`, so renaming a site renames its page heading, and its `slug` when that title is empty or only whitespace, as a site with no title is shown by its slug everywhere else. With no `site` given, or a site with neither, it MUST draw nothing.
 - **subtitle-falls-back-to-description**: A `subtitle` element whose `text` is absent, `null` or only whitespace MUST draw the `site` prop's `description`, and MUST draw nothing when the site has no description (null, empty or only whitespace) or no `site` is given.
@@ -124,6 +126,7 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 ### The catalog snapshot
 
 - **catalog-snapshot-shape**: The snapshot `site-catalog.json` MUST hold `schemaVersion` 1, thirty elements, nine templates and the `rules`, `documentSchema` fields of the backend's catalog.
+- **starter-values**: `starterProps(type)` MUST return a fresh object holding the catalog's non-null defaults and then a starter for each required prop the catalog gives no default, each passing that prop's literal schema, so a freshly added element of any kind validates unedited; `starterChildTypes(type)` MUST return as many child types as the container rule's `min`, each the first type its `only` allows, else `description`; `propStarter(type, name)` MUST return a fresh copy of one prop's starter or default; and `withStarterProps(type, props)` MUST fill every absent required prop with its starter, returning the same object when none was absent. An `image`'s `src` and a `file-link`'s `file` MUST have no starter: such an element starts with no file chosen (**no-file-chosen**).
 - **catalog-lookups**: `catalogElement` MUST return an element's catalog entry or `undefined` for an unknown type, and `elementName` MUST return its display name or `undefined`.
 - **catalog-never-hand-edited**: A host or developer MUST NOT edit `site-catalog.json` or the synced `safety.ts`; both change only by running the sync tool.
 - **safety-verbatim-copy**: The synced `src/catalog/safety.ts` MUST be the backend's `safety.ts` byte for byte, preceded by a header comment naming the source path, the git ref and the last commit at that ref that changed `safety.ts` (not the ref's tip).
@@ -229,7 +232,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-028 | report-missing-and-refused-files | `sinks.test.ts` > "reports a file the site does not hold as missing": `/files/b.png` | `{ refused: false, missing: true }` |
 | site-renderer-029 | resolve-file-refs, report-missing-and-refused-files | `sinks.test.ts` > "passes an https URL as is, and refuses other schemes" | `https://cdn.example/x.png` returns as the `url`; `data:image/png;base64,AAAA` has `refused` true |
 | site-renderer-030 | plain-text-unsafe-markdown | `sinks.test.ts` > "finds markdown holding <script> unsafe" and "finds plain markdown safe" | `markdownIsSafe` is false for `Hello <script>alert(1)</script>` and true for a heading, a safe link and an inline code span holding a tag |
-| site-renderer-031 | binding-shape | `catalog.test.ts` > "is a binding only as an object whose only key is $data, holding a string" | `{ $data: '/a' }` true; `{ $data: 1 }`, `{ $data: '/a', extra: 1 }`, an array and `null` false |
+| site-renderer-031 | binding-shape | `catalog.test.ts` > "is a binding only as an object holding $data as a string and at most a $literal beside it", "reads and writes the literal a binding carries" and "keeps a binding with a literal through a save and load as JSON (2.5.7)" | `{ $data: '/a' }` and `{ $data: '/a', $literal: 'x' }` true; `{ $data: 1 }`, `{ $data: '/a', extra: 1 }`, an array and `null` false; the literal reads back, `siteBinding` leaves out an undefined literal, and a JSON round trip keeps it |
 | site-renderer-032 | resolve-json-pointer | `catalog.test.ts` > "resolves a pointer through objects and arrays, unescaping ~1 and ~0" | `/a~1b/c~0d/1` gives 20; `''` gives `data`; index 2, a missing key and `no-slash` give `undefined` |
 | site-renderer-033 | catalog-snapshot-shape | `catalog.test.ts` > "holds 30 elements, 9 templates and schema version 1" | `schemaVersion` 1; thirty elements; nine templates |
 | site-renderer-034 | skip-null-defaults, apply-catalog-defaults | `catalog.test.ts` > "gives each prop its default, skipping null defaults": `propDefaults('log-stream')`, `propDefaults('gauge')` | The first holds `stream: 'main'` and no `title`; the second is `{}` |
@@ -283,6 +286,10 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-082 | data-reads, live-unfed-slot | `renderer.test.tsx` > "reads only what a push can feed: a named key, and a log stream by its name or the default": `siteReadsData` and `siteDataReads` | False for a `markdown` bound to `""` and to `//x`; `{ keys: [], streams: ["main"] }` for a `log-stream` with no `stream`; false for a `log-stream` whose `stream` is `""`; `{ keys: ["sales", "a/b"], streams: ["build"] }` for a chart bound to `/sales/labels` and `/sales/series`, a markdown bound to `/a~1b` and two log streams on `build` |
 | site-renderer-083 | live-unfed-slot | `live.test.tsx` > "counts only what the page reads as pushed: its keys and its log streams, never a file (site-renderer-083)": the page of site-renderer-079, `unfed` given, a line on `build`; then `data` `{ sales: null }` | The `unfed` node does not draw, both times |
 | site-renderer-084 | skeleton-entry, live-skeleton | `package.json` exports `./skeleton`; source `live-skeleton.tsx` and `live-site.tsx` | `LiveSiteSkeleton` imports only `@adh-sdk/ui` and has no `'use client'`; LiveSite's loading state is that component (site-renderer-038 holds its shape) |
+| site-renderer-085 | literal-fallback, keep-default-when-unresolved | `renderer.test.tsx` > "SiteRenderer — a binding keeps its literal (2.5)": "draws the literal of a description whose Data key has no data (2.5.2)", "draws the pushed value in place of the literal once it arrives (2.5.3)", "draws the newest pushed value when it is replaced (2.5.13)", "draws nothing for a binding with no literal and no data, as before (2.5.4)" | The literal draws with no data; the pushed value replaces it, and a newer push replaces that; with no literal and no data the element is an empty part with its pointer |
+| site-renderer-086 | literal-fallback | `renderer.test.tsx` > "falls back to the literal when the Data key was pushed null or an empty string (2.5.11)" | The literal draws for data `null` and for `""` |
+| site-renderer-087 | no-file-chosen, empty-part-for-missing-required | `renderer.test.tsx` > "SiteRenderer — an image or file link with no file chosen (2.2)": "draws nothing for a visitor, who has no renderEmptyPart (2.2.13)", "hands the host an empty part marked noFile, which a manager shows as No file chosen (2.2.12)", "does not mark a bound file prop that has no data as noFile: it waits for its data" | Nothing draws for a visitor; the host gets parts with `noFile: true` for an `image` with no `src` and a `file-link` with no `file`; a bound `file` with no data has no `noFile` |
+| site-renderer-088 | starter-values | `features/adh-sites/src/__tests__/site-element-starters.test.ts` > "every kind in the catalog snapshot, freshly added": "saves a page holding one %s with no edits (2.2.1)", "saves a page holding one element of every kind at once (2.2.2)", "gives every required prop of %s a starter (2.2.6, 2.2.15)" | Each kind's starter element, and one of every kind together, pass the catalog's `documentSchema` and container rules; every required prop with no default has a starter |
 ## Edge Cases
 
 - **Null and empty input, document**: A `root` that is not an array, or an `elements` that is not an object, MUST draw an empty page. An `elements` entry that is an array or not an object MUST be treated as missing and draw the `Element "<id>"` placeholder. See **tolerate-malformed-document** and **placeholder-for-missing-id**.
@@ -511,6 +518,7 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-14 | Mike Fullerton | A binding may carry $literal, drawn when its data is undefined, null or empty; an image or file link with no file is an empty part marked noFile; starter values for every kind (adh-sites-ux-fixes phase 2) |
 | 1.4.1 | 2026-12-07 | Mike Fullerton | SiteRenderer takes file ids as fileIds (renamed from files) |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | LiveSite noPage slot (also for a root naming no element); the unfed slot waits for logs and files; siteDocumentOf and siteReadsData exported; the planned empty-part vectors built |
 | 1.3.2 | 2026-12-03 | Mike Fullerton | No requirement changed: safety.ts's header comment now names origin/main as the adhbackend ref the link and markdown rules were synced from. Recorded and re-confirmed. |

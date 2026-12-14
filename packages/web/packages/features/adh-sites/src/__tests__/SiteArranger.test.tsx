@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
-// SiteArranger: a palette click adds a row and reports the document, Move down reorders, Remove
-// drops the row and its selection, and the settings column writes a prop and a data key (and puts
-// the literal back when the key is cleared). The arranger is controlled, so a small harness holds
-// the document the way the wizard and the layout view do.
+// SiteArranger: a palette click adds a row (with its starter values) and reports the document, Move
+// down reorders, Remove drops the row and its selection, and the settings column writes a prop and
+// a data key. A data key keeps the literal beside it (`{ $data, $literal }`) and never hides or
+// moves the card's other fields; clearing it writes the plain literal back. A required field the
+// user empties comes back as its starter on save (`withSiteStarters`), with no needs-the-prop list.
+// The arranger is controlled, so a small harness holds the document the way the wizard and the
+// layout view do.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SiteDocument } from "@adh-sdk/site-renderer";
 
 import { SiteArranger } from "../SiteArranger";
-import { emptySiteDocument } from "../site-document-edit";
+import { emptySiteDocument, withSiteStarters } from "../site-document-edit";
 
 afterEach(cleanup);
 
@@ -130,7 +133,7 @@ describe("SiteArranger", () => {
     expect(settings().getByText("Select an element to edit its settings.")).toBeInTheDocument();
   });
 
-  it("writes a prop, a data key, and the literal back when the key is cleared", () => {
+  it("writes a prop, then a data key that keeps the literal, and the plain literal when the key is cleared", () => {
     const onChange = vi.fn();
     render(<Harness initial={TWO} onChange={onChange} sampleData={{ heading: "Hello from data" }} />);
     fireEvent.click(page().getByRole("button", { name: /^Title/ }));
@@ -141,13 +144,198 @@ describe("SiteArranger", () => {
     expect(lastDocument(onChange).elements["title-1"]?.props.text).toBe("December run");
 
     fireEvent.change(settings().getByRole("textbox", { name: "Text data key" }), { target: { value: "heading" } });
-    expect(lastDocument(onChange).elements["title-1"]?.props.text).toEqual({ $data: "/heading" });
-    expect(settings().queryByRole("textbox", { name: /\(required\)$/ })).toBeNull();
+    expect(lastDocument(onChange).elements["title-1"]?.props.text).toEqual({
+      $data: "/heading",
+      $literal: "December run",
+    });
+    // The literal field is still there, holding the literal.
+    expect(settings().getByRole("textbox", { name: "Text" })).toHaveValue("December run");
     expect(settings().getByText('"Hello from data"')).toBeInTheDocument();
     expect(page().getByText("/heading")).toBeInTheDocument();
 
     fireEvent.change(settings().getByRole("textbox", { name: "Text data key" }), { target: { value: "" } });
     expect(lastDocument(onChange).elements["title-1"]?.props.text).toBe("December run");
+  });
+
+  describe("a Data key never hides or moves the card's other fields (2.4)", () => {
+    const DESCRIPTION: SiteDocument = {
+      schemaVersion: 1,
+      root: ["description-1"],
+      elements: { "description-1": { type: "description", props: { text: "Hello there" } } },
+    };
+    const TEXT = /^Text\s*\(required\)$/;
+
+    /** The card's fields in order: each label's text and each control's tag and name. */
+    function fieldOrder(): string[] {
+      const region = screen.getByRole("region", { name: "Settings" });
+      return Array.from(region.querySelectorAll("label, input, textarea, select, button")).map((node) => {
+        const el = node as HTMLElement;
+        if (el.tagName === "LABEL") return `label:${el.textContent ?? ""}`;
+        return `${el.tagName.toLowerCase()}:${el.getAttribute("aria-label") ?? el.textContent ?? ""}`;
+      });
+    }
+
+    function openDescription(onChange = vi.fn()) {
+      render(<Harness initial={DESCRIPTION} onChange={onChange} />);
+      fireEvent.click(page().getByRole("button", { name: /^Description/ }));
+      return onChange;
+    }
+
+    it("shows the Text field visible and editable while the Text data key is empty (2.4.1)", () => {
+      const onChange = openDescription();
+      const text = settings().getByRole("textbox", { name: TEXT });
+      expect(text).toBeVisible();
+      expect(text).toBeEnabled();
+      expect(text).toHaveValue("Hello there");
+      fireEvent.change(text, { target: { value: "Edited" } });
+      expect(lastDocument(onChange).elements["description-1"]?.props.text).toBe("Edited");
+    });
+
+    it("keeps the Text field visible, editable and holding its literal after one character in the key (2.4.2)", () => {
+      const onChange = openDescription();
+      fireEvent.change(settings().getByRole("textbox", { name: "Text data key" }), { target: { value: "d" } });
+      expect(lastDocument(onChange).elements["description-1"]?.props.text).toEqual({
+        $data: "/d",
+        $literal: "Hello there",
+      });
+      const text = settings().getByRole("textbox", { name: TEXT });
+      expect(text).toBeVisible();
+      expect(text).toBeEnabled();
+      expect(text).toHaveValue("Hello there");
+    });
+
+    it("keeps the Text field visible and editable with a longer key (2.4.3)", () => {
+      openDescription();
+      fireEvent.change(settings().getByRole("textbox", { name: "Text data key" }), {
+        target: { value: "summary/description" },
+      });
+      const text = settings().getByRole("textbox", { name: TEXT });
+      expect(text).toBeVisible();
+      expect(text).toBeEnabled();
+      expect(text).toHaveValue("Hello there");
+    });
+
+    it("has the same fields in the same order before a key, while it has one, and after it is cleared (2.4.4, 2.4.5)", () => {
+      openDescription();
+      const before = fieldOrder();
+      const key = () => settings().getByRole("textbox", { name: "Text data key" });
+
+      fireEvent.change(key(), { target: { value: "description" } });
+      const filled = fieldOrder();
+      fireEvent.change(key(), { target: { value: "" } });
+      const cleared = fieldOrder();
+
+      expect(before.length).toBeGreaterThan(2);
+      expect(filled).toEqual(before);
+      expect(cleared).toEqual(before);
+    });
+
+    it("changes nothing when the Data key is focused with nothing typed (2.4.6)", () => {
+      const onChange = openDescription();
+      const before = fieldOrder();
+      fireEvent.focus(settings().getByRole("textbox", { name: "Text data key" }));
+      expect(onChange).not.toHaveBeenCalled();
+      expect(fieldOrder()).toEqual(before);
+    });
+
+    it("changes nothing when the Data key is blurred with no change (2.4.9)", () => {
+      const onChange = openDescription();
+      const key = settings().getByRole("textbox", { name: "Text data key" });
+      const before = fieldOrder();
+      fireEvent.focus(key);
+      fireEvent.blur(key);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(fieldOrder()).toEqual(before);
+    });
+
+    it("saves both the literal and the binding when the literal is edited while bound (2.4.8)", () => {
+      const onChange = openDescription();
+      fireEvent.change(settings().getByRole("textbox", { name: "Text data key" }), { target: { value: "description" } });
+      fireEvent.change(settings().getByRole("textbox", { name: TEXT }), { target: { value: "Until data comes" } });
+      expect(lastDocument(onChange).elements["description-1"]?.props.text).toEqual({
+        $data: "/description",
+        $literal: "Until data comes",
+      });
+    });
+
+    it("holds for a heading's text too (2.4.10)", () => {
+      const onChange = vi.fn();
+      const heading: SiteDocument = {
+        schemaVersion: 1,
+        root: ["heading-1"],
+        elements: { "heading-1": { type: "heading", props: { text: "Results" } } },
+      };
+      render(<Harness initial={heading} onChange={onChange} />);
+      fireEvent.click(page().getByRole("button", { name: /^Heading/ }));
+      const before = fieldOrder();
+      fireEvent.change(settings().getByRole("textbox", { name: "Text data key" }), { target: { value: "h" } });
+      expect(settings().getByRole("textbox", { name: TEXT })).toHaveValue("Results");
+      expect(fieldOrder()).toEqual(before);
+      expect(lastDocument(onChange).elements["heading-1"]?.props.text).toEqual({ $data: "/h", $literal: "Results" });
+    });
+  });
+
+  describe("starters and the needs-the-prop list (2.3)", () => {
+    it("adds Description, File link and List ready to save, with no needs-the-prop list (2.3.2)", () => {
+      const onChange = vi.fn();
+      render(<Harness initial={emptySiteDocument()} onChange={onChange} />);
+      fireEvent.click(palette().getByRole("button", { name: "Description" }));
+      fireEvent.click(palette().getByRole("button", { name: "File link" }));
+      fireEvent.click(palette().getByRole("button", { name: "List" }));
+
+      const doc = lastDocument(onChange);
+      expect(doc.root).toEqual(["description-1", "file-link-1", "list-1"]);
+      expect(typeof doc.elements["description-1"]?.props.text).toBe("string");
+      expect((doc.elements["description-1"]?.props.text as string).length).toBeGreaterThan(0);
+      expect(Array.isArray(doc.elements["list-1"]?.props.items)).toBe(true);
+      expect((doc.elements["list-1"]?.props.items as unknown[]).length).toBeGreaterThan(0);
+      // No file is chosen yet, and that is allowed.
+      expect(Object.hasOwn(doc.elements["file-link-1"]?.props ?? {}, "file")).toBe(false);
+      expect(withSiteStarters(doc)).toBe(doc);
+      expect(screen.queryByText(/needs the prop/)).toBeNull();
+    });
+
+    it("fills an emptied Description text with its starter when the document is saved (2.3.4)", () => {
+      const onChange = vi.fn();
+      render(<Harness initial={emptySiteDocument()} onChange={onChange} />);
+      fireEvent.click(palette().getByRole("button", { name: "Description" }));
+      const starter = lastDocument(onChange).elements["description-1"]?.props.text;
+
+      fireEvent.change(settings().getByRole("textbox", { name: /^Text\s*\(required\)$/ }), { target: { value: "" } });
+      const emptied = lastDocument(onChange);
+      expect(Object.hasOwn(emptied.elements["description-1"]?.props ?? {}, "text")).toBe(false);
+
+      expect(withSiteStarters(emptied).elements["description-1"]?.props.text).toBe(starter);
+      expect(screen.queryByText(/needs the prop/)).toBeNull();
+    });
+
+    it("fills an emptied List items with its starter items when the document is saved (2.3.5)", () => {
+      const onChange = vi.fn();
+      render(<Harness initial={emptySiteDocument()} onChange={onChange} />);
+      fireEvent.click(palette().getByRole("button", { name: "List" }));
+      const starter = lastDocument(onChange).elements["list-1"]?.props.items;
+
+      fireEvent.change(settings().getByRole("textbox", { name: /^Items\s*\(required\)$/ }), { target: { value: "" } });
+      const emptied = lastDocument(onChange);
+      expect(Object.hasOwn(emptied.elements["list-1"]?.props ?? {}, "items")).toBe(false);
+
+      expect(withSiteStarters(emptied).elements["list-1"]?.props.items).toEqual(starter);
+    });
+
+    it("leaves an emptied optional field empty when the document is saved (2.3.7)", () => {
+      const onChange = vi.fn();
+      const initial: SiteDocument = {
+        schemaVersion: 1,
+        root: ["callout-1"],
+        elements: { "callout-1": { type: "callout", props: { text: "Note", title: "Heads up" } } },
+      };
+      render(<Harness initial={initial} onChange={onChange} />);
+      fireEvent.click(page().getByRole("button", { name: /^Callout/ }));
+      fireEvent.change(settings().getByRole("textbox", { name: "Title" }), { target: { value: "" } });
+      const saved = withSiteStarters(lastDocument(onChange));
+      expect(Object.hasOwn(saved.elements["callout-1"]?.props ?? {}, "title")).toBe(false);
+      expect(saved.elements["callout-1"]?.props.text).toBe("Note");
+    });
   });
 
   // Review fix f2: while its owner checks or saves the document, the arranger is read-only, so an

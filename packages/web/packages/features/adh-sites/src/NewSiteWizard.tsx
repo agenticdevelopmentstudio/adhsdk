@@ -8,6 +8,12 @@
 // yet, or one the same account uses in its other personal or workspace ecosystem) takes the wizard
 // back to Name with the URL field marked as an address that is taken.
 //
+// Arrange's elements start with starter values, and a required field the user emptied is filled
+// with its starter before the layout is checked and sent (`withSiteStarters`), so there is no
+// "needs the prop" list. A fault the check still finds is one line above the footer. The dialog
+// takes the large size, so at 1440 by 900 or more no step scrolls its body; Arrange's columns
+// scroll inside themselves instead.
+//
 // The site's address is built from the page's own origin, so staging shows staging's address. The
 // URL field shows that origin, scheme kept, before its editable last part; Done shows the address
 // as a live link with a copy button, and its Open Site action opens it in a new tab.
@@ -38,7 +44,7 @@ import { cn } from "@adh-sdk/ui/lib/utils";
 
 import { siteAddressUrl, siteUrlPrefix, usePageOrigin } from "./site-address";
 import { openSite } from "./OpenSiteButton";
-import { emptySiteDocument, siteElementAtPointer } from "./site-document-edit";
+import { emptySiteDocument, siteElementAtPointer, withSiteStarters } from "./site-document-edit";
 import { sitePushCommands } from "./site-push-commands";
 import { SITE_DEFAULT_SPAN_MINUTES } from "./site-settings-form";
 import { siteSlugFromTitle, siteSlugProblem } from "./site-slug";
@@ -158,7 +164,10 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
     setChecking(true);
     setCheckError(null);
     try {
-      const result = await validateManagedSiteDocument(ecosystemId, document);
+      // A required field left empty is sent as its starter, and shown that way.
+      const filled = withSiteStarters(document);
+      if (filled !== document) setDocument(filled);
+      const result = await validateManagedSiteDocument(ecosystemId, filled);
       if (result.valid) {
         setFaults(null);
         setStep("access");
@@ -175,7 +184,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
   function submit() {
     const body: AdhManagedSiteCreate = { title: title.trim(), slug, visibility, lifespan };
     if (description.trim() !== "") body.description = description.trim();
-    if (isCustom) body.document = document;
+    if (isCustom) body.document = withSiteStarters(document);
     else if (templateKey) body.templateKey = templateKey;
     setCreateError(null);
     create.mutate(body, {
@@ -237,7 +246,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
   const error =
     step === "arrange" ? (
       faults ? (
-        <LayoutFaults document={document} {...faults} />
+        layoutFaultLine(document, faults.errors, faults.truncated)
       ) : (
         checkError
       )
@@ -263,6 +272,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
       busy={create.isPending || checking}
       dirty={entered}
       discardDescription="The new site has not been created."
+      size="large"
       onClose={() => {
         if (created) openCreated(created);
         else onClose();
@@ -325,6 +335,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
         <SiteArranger
           document={document}
           disabled={checking}
+          fill
           onChange={(next) => {
             // Read-only while the check runs, so the checked document is the one created.
             if (checking) return;
@@ -362,35 +373,20 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
   );
 }
 
-/** The validator's faults, each named by the element its pointer lands in. */
-function LayoutFaults({
-  document,
-  errors,
-  truncated,
-}: {
-  document: SiteDocument;
-  errors: AdhSiteValidationError[];
-  truncated: boolean;
-}) {
-  return (
-    // Inside the footer's error line, which is already the alert.
-    <div className="max-h-32 overflow-y-auto">
-      <p className="font-medium text-apt-red">The page can't be saved yet:</p>
-      <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-apt-text">
-        {errors.map((fault, i) => {
-          const id = siteElementAtPointer(document, fault.pointer);
-          const type = id === null ? undefined : document.elements[id]?.type;
-          const where = id === null ? "Page" : `${(type && elementName(type)) ?? type ?? id} (${id})`;
-          return (
-            <li key={`${i}-${fault.pointer}`}>
-              <span className="font-medium">{where}:</span> {fault.message}
-            </li>
-          );
-        })}
-      </ul>
-      {truncated && <p className="mt-1 text-xs text-apt-text-muted">More problems were found than are listed.</p>}
-    </div>
-  );
+/**
+ * The check's faults as one line: the first, named by the element its pointer lands in, and how
+ * many more there are. A missing required prop never gets here (starters fill it), so this is for
+ * the faults a user can still make, such as a bad link.
+ */
+function layoutFaultLine(document: SiteDocument, errors: readonly AdhSiteValidationError[], truncated: boolean): string {
+  const first = errors[0];
+  if (!first) return "The page can't be saved yet.";
+  const id = siteElementAtPointer(document, first.pointer);
+  const type = id === null ? undefined : document.elements[id]?.type;
+  const where = id === null ? "Page" : ((type && elementName(type)) ?? type ?? id);
+  const more = errors.length - 1;
+  const rest = truncated ? " (and more)" : more > 0 ? ` (and ${more} more)` : "";
+  return `The page can't be saved yet: ${where}: ${first.message}${rest}`;
 }
 
 /** The address of the site just created (`siteAddressUrl`). */

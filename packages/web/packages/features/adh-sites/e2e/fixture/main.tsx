@@ -1,11 +1,12 @@
 /**
  * The host the Sites flow specs open: ONE real pane (Data, Files or Archived), a site's settings
- * dialog, a site's Page topic (`page`: the live page as its manager sees it), or the visitor's site
+ * dialog, a site's Page topic (`page`: the live page as its manager sees it), the New site wizard
+ * (`wizard`, opened on Starting point), or the visitor's site
  * (`visitor`: `AdhSitesVisitorFeature` on `/acme/sites/narratives-run`, signed out), inside the
  * Sites scope, over the real data tier and the toolkit query client. Nothing is mocked here; the
  * spec answers every `/api/...` call the pane makes with `page.route`.
  *
- *   ?pane=data|files|archived|settings|page|visitor
+ *   ?pane=data|files|archived|settings|page|wizard|visitor
  *
  * The site is `narratives-run` in ecosystem `eco-1`. Every navigation the pane asks for is written
  * into `output[name="navigated"]`, so a spec can read it.
@@ -15,6 +16,7 @@ import { createRoot } from "react-dom/client";
 import { ToolkitQueryProvider } from "@adh-sdk/data/query";
 import { AdhSitesVisitorFeature } from "../../src/AdhSitesVisitorFeature";
 import { ArchivedSitesPane } from "../../src/ArchivedSitesPane";
+import { NewSiteWizard } from "../../src/NewSiteWizard";
 import { SiteDataPane } from "../../src/SiteDataPane";
 import { SiteFilesPane } from "../../src/SiteFilesPane";
 import { SiteSettingsDialog } from "../../src/SiteSettingsDialog";
@@ -49,6 +51,12 @@ function Host() {
             <ArchivedSitesPane />
           ) : pane === "settings" ? (
             <SiteSettingsDialog slug="narratives-run" />
+          ) : pane === "wizard" ? (
+            <NewSiteWizard
+              takenSlugs={new Set()}
+              onClose={() => setNavigated("closed")}
+              onCreated={(site) => setNavigated(JSON.stringify({ created: site.slug }))}
+            />
           ) : pane === "page" ? (
             <SiteViewPane slug="narratives-run" />
           ) : pane === "visitor" ? (

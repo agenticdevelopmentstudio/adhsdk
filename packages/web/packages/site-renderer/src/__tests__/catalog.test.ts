@@ -7,7 +7,7 @@ import {
   siteTemplates,
 } from '../catalog';
 import { SITE_TONE_TO_FAMILY, siteStatusTone } from '../tones';
-import { isBinding, resolvePointer } from '../site-document';
+import { bindingLiteral, isBinding, resolvePointer, siteBinding } from '../site-document';
 
 describe('the catalog snapshot', () => {
   it('holds 30 elements, 9 templates and schema version 1', () => {
@@ -48,12 +48,32 @@ describe('the catalog snapshot', () => {
 });
 
 describe('bindings', () => {
-  it('is a binding only as an object whose only key is $data, holding a string', () => {
+  it('is a binding only as an object holding $data as a string and at most a $literal beside it', () => {
     expect(isBinding({ $data: '/a' })).toBe(true);
+    expect(isBinding({ $data: '/a', $literal: 'Typed text' })).toBe(true);
+    expect(isBinding({ $data: '/a', $literal: ['one', 'two'] })).toBe(true);
     expect(isBinding({ $data: 1 })).toBe(false);
+    expect(isBinding({ $literal: 'only' })).toBe(false);
     expect(isBinding({ $data: '/a', extra: 1 })).toBe(false);
+    expect(isBinding({ $data: '/a', $literal: 'x', extra: 1 })).toBe(false);
     expect(isBinding([{ $data: '/a' }])).toBe(false);
     expect(isBinding(null)).toBe(false);
+  });
+
+  it('reads and writes the literal a binding carries', () => {
+    expect(bindingLiteral({ $data: '/a', $literal: 'Typed text' })).toBe('Typed text');
+    expect(bindingLiteral({ $data: '/a' })).toBeUndefined();
+    expect(siteBinding('/a', 'Typed text')).toEqual({ $data: '/a', $literal: 'Typed text' });
+    expect(siteBinding('/a', undefined)).toEqual({ $data: '/a' });
+    expect(Object.hasOwn(siteBinding('/a', undefined), '$literal')).toBe(false);
+  });
+
+  it('keeps a binding with a literal through a save and load as JSON (2.5.7)', () => {
+    const saved = JSON.parse(JSON.stringify({ text: siteBinding('/description', 'Typed text') })) as {
+      text: unknown;
+    };
+    expect(isBinding(saved.text)).toBe(true);
+    expect(saved.text).toEqual({ $data: '/description', $literal: 'Typed text' });
   });
 
   it('resolves a pointer through objects and arrays, unescaping ~1 and ~0', () => {

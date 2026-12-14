@@ -1,15 +1,18 @@
 "use client";
 
 // The arranger's settings column: the selected element's props, one field per catalog prop, drawn
-// by `sitePropKind`. A bindable prop also has a Data key field; filled in, it writes a binding
-// (`{ "$data": "/progress" }`) and hides the literal field, and cleared, it puts back the literal
-// that was there before it. The editor holds no document: it reports each prop change upward, and
-// the arranger turns it into `setSiteElementProp`. Keyed by element id by its caller, so the
-// remembered literals and a JSON draft never leak from one element to the next.
+// by `sitePropKind`. A bindable prop also has a Data key field beside its literal field, and both
+// stay visible and editable whatever the key holds: a card's fields never appear, vanish or move.
+// Filling the key writes a binding that keeps the literal (`{ "$data": "/progress", "$literal":
+// "…" }`), so the literal is what the page shows until the key has data; editing the literal while
+// bound updates `$literal`; clearing the key writes the plain literal back. Focus changes nothing.
+// The editor holds no document: it reports each prop change upward, and the arranger turns it into
+// `setSiteElementProp`. Keyed by element id by its caller, so a JSON draft never leaks from one
+// element to the next.
 
-import { useId, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useId, useState, type ReactElement, type ReactNode } from "react";
 import { SlidersVertical, Trash2 } from "lucide-react";
-import { isBinding, resolvePointer } from "@adh-sdk/site-renderer";
+import { bindingLiteral, isBinding, resolvePointer, siteBinding } from "@adh-sdk/site-renderer";
 import type { SiteCatalogElement, SiteCatalogProp, SiteElement } from "@adh-sdk/site-renderer";
 import { Button } from "@adh-sdk/ui/components/button";
 import { Input } from "@adh-sdk/ui/components/input";
@@ -53,18 +56,22 @@ function pointerFrom(typed: string): string {
   return typed.startsWith("/") ? typed : `/${typed}`;
 }
 
-export function SitePropEditor({ element, catalogElement, sampleData, onChange, onRemove }: SitePropEditorProps): ReactElement {
-  // Each bindable prop's literal from before its data key was filled, put back when it is cleared.
-  const literals = useRef<Record<string, unknown>>({});
+/** A prop's literal: the value itself, or the literal a binding carries beside its pointer. */
+function literalOf(value: unknown): unknown {
+  return isBinding(value) ? bindingLiteral(value) : value;
+}
 
+export function SitePropEditor({ element, catalogElement, sampleData, onChange, onRemove }: SitePropEditorProps): ReactElement {
+  // A typed key binds the prop and keeps its literal; a cleared key leaves the plain literal.
   const setDataKey = (prop: SiteCatalogProp, typed: string) => {
+    const literal = literalOf(element.props[prop.name]);
+    onChange(prop.name, typed === "" ? literal : siteBinding(pointerFrom(typed), literal));
+  };
+
+  // The literal field writes the prop itself, or, while bound, the binding's `$literal`.
+  const setLiteral = (prop: SiteCatalogProp, literal: unknown) => {
     const current = element.props[prop.name];
-    if (typed === "") {
-      onChange(prop.name, literals.current[prop.name]);
-      return;
-    }
-    if (!isBinding(current)) literals.current[prop.name] = current;
-    onChange(prop.name, { $data: pointerFrom(typed) });
+    onChange(prop.name, isBinding(current) ? siteBinding(current.$data, literal) : literal);
   };
 
   return (
@@ -82,7 +89,7 @@ export function SitePropEditor({ element, catalogElement, sampleData, onChange, 
                 prop={prop}
                 value={element.props[prop.name]}
                 sampleData={sampleData}
-                onChange={(value) => onChange(prop.name, value)}
+                onChange={(value) => setLiteral(prop, value)}
                 onDataKey={(typed) => setDataKey(prop, typed)}
               />
             ))
@@ -105,7 +112,10 @@ export function SitePropEditor({ element, catalogElement, sampleData, onChange, 
   );
 }
 
-/** One prop: its label, its literal field (hidden while bound) and, when bindable, its Data key. */
+/**
+ * One prop: its label, its literal field and, when bindable, its Data key, always in that order and
+ * all of them drawn whether or not the key holds anything. `onChange` takes the new literal.
+ */
 function PropField({
   prop,
   value,
@@ -122,6 +132,7 @@ function PropField({
   const id = useId();
   const kind = sitePropKind(prop);
   const bound = isBinding(value) ? value.$data : null;
+  const literal = literalOf(value);
   const label = propLabel(prop.name);
 
   if (kind === "boolean") {
@@ -130,7 +141,7 @@ function PropField({
         <div className="flex items-center gap-2">
           <Switch
             id={id}
-            checked={typeof value === "boolean" ? value : prop.default === true}
+            checked={typeof literal === "boolean" ? literal : prop.default === true}
             onCheckedChange={(checked) => onChange(checked)}
             aria-describedby={`${id}-hint`}
           />
@@ -147,16 +158,12 @@ function PropField({
   const sample = bound !== null ? resolvePointer(sampleData, bound) : undefined;
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={bound === null ? id : `${id}-key`} className="text-xs text-apt-text-muted">
+      <Label htmlFor={id} className="text-xs text-apt-text-muted">
         {label}
         <Required required={prop.required} />
       </Label>
-      {bound === null && (
-        <>
-          <LiteralField id={id} prop={prop} value={value} onChange={onChange} />
-          {!prop.bindable && <Hint>{prop.description}</Hint>}
-        </>
-      )}
+      <LiteralField id={id} prop={prop} value={literal} onChange={onChange} />
+      {!prop.bindable && <Hint>{prop.description}</Hint>}
       {prop.bindable && (
         <>
           <Label htmlFor={`${id}-key`} className="text-[11px] font-normal text-apt-text-dim">

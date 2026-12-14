@@ -5,7 +5,9 @@
 // RecordSettingsDialog: General, Access, Lifespan and Layout are one draft that Save sends as one
 // PATCH (./site-settings-form.ts); the Danger zone acts at once, after a confirmation. It draws
 // at once from the site's list row; the Layout section waits for the site's own read, since a row
-// carries no document. Managers only: a member gets no dialog.
+// carries no document. A required prop left empty in the layout is saved as its starter
+// (`withSiteStarters`), so a save never stops on a missing prop. Managers only: a member gets no
+// dialog.
 
 import { useId, useState, type ReactElement, type ReactNode } from "react";
 import { Eye, Moon, Sun, type LucideIcon } from "lucide-react";
@@ -44,7 +46,7 @@ import {
   type SiteSettingsSectionKey,
   type SiteThemeChoice,
 } from "./site-settings-form";
-import { siteElementAtPointer } from "./site-document-edit";
+import { siteElementAtPointer, withSiteStarters } from "./site-document-edit";
 import { nextSweepStep, untilText } from "./site-time";
 import { SiteLifespanFields, SiteVisibilityField } from "./SiteAccessFields";
 import { SiteArranger } from "./SiteArranger";
@@ -223,18 +225,29 @@ function SiteSettingsEditor({
 
   async function save() {
     if (!patch || busy) return;
+    // A required field left empty in the layout is saved as its starter, and shown that way, so a
+    // save never stops on a missing prop.
+    let toSave = patch;
+    // The patch carries a document only when the form's draft changed, and then it is that draft.
+    if (patch.document !== undefined && form.document !== null) {
+      const filled = withSiteStarters(form.document);
+      if (filled !== form.document) {
+        toSave = { ...patch, document: filled };
+        set({ document: filled });
+      }
+    }
     update.reset();
     setCheckError(undefined);
     if (reservedSlug) {
       setSection("general");
       return;
     }
-    if (patch.document !== undefined) {
+    if (toSave.document !== undefined) {
       setFaults(null);
       setChecking(true);
       let valid = false;
       try {
-        const result = await validateManagedSiteDocument(ecosystemId, patch.document);
+        const result = await validateManagedSiteDocument(ecosystemId, toSave.document);
         valid = result.valid;
         if (!valid) setFaults({ errors: result.errors ?? [], truncated: result.truncated === true });
       } catch (error) {
@@ -248,7 +261,7 @@ function SiteSettingsEditor({
       }
     }
     update.mutate(
-      { slug: seed.slug, patch },
+      { slug: seed.slug, patch: toSave },
       {
         onSuccess: (saved) => navigate({ kind: "site", slug: saved.slug }),
         onError: (error) => {

@@ -22,10 +22,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 3dadb531-590c-421d-910b-7b1363b54a6d
-version: 1.1.0
+version: 1.1.1
 language: en
 created: 2026-12-03
-modified: 2026-12-03
+modified: 2026-12-14
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -161,6 +161,9 @@ section controls) and the theme's section-list row style.
   `@adh-sdk/ui/blocks/record-settings-dialog` (named so because shipr already
   exports a `SettingsDialog` of its own). Built on the shared `Dialog` with the
   fixed size, header help control and footer error line from `dialog-chrome.tsx`,
+  which now also holds a larger size (`LARGE_DIALOG_SIZE`) that only MultiStepDialog's
+  hosts can opt into; this dialog keeps `FIXED_DIALOG_SIZE`, unchanged (pinned by
+  `multiStepDialog.test.tsx`, "keeps the default size class exactly as it was"),
   the shared `UnsavedChangesAlert` for the exit guard and `Button` for the
   footer. Pointer dismissal on the backdrop, Escape and the close control all
   route through the guard; nothing dismisses while `busy`. Below `sm` the dialog
@@ -175,13 +178,6 @@ section controls) and the theme's section-list row style.
   left; on iOS a form sheet with a sidebar-style list.
 - **WinUI 3**: A `ContentDialog` cannot host a second dialog, so the guard is
   an in-dialog overlay; the section list is a `ListView`.
-
-## Reference Implementations
-
-| Platform | Location | Conformance |
-|----------|----------|-------------|
-| web | `packages/web/packages/ui/src/blocks/record-settings-dialog.tsx` | confirmed (1.1.0) |
-| web | `packages/web/packages/ui/src/blocks/dialog-chrome.tsx` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -219,5 +215,6 @@ Measured against `RecordSettingsDialog` in `packages/web/packages/ui/src/blocks/
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.1.1 | 2026-12-14 | Mike Fullerton | dialog-chrome gains a larger size constant beside the unchanged fixed one; this dialog keeps the fixed size |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | First implementation: RecordSettingsDialog in @adh-sdk/ui/blocks (with dialog-chrome); compliance measured against it |
 | 1.0.0 | 2026-12-03 | Mike Fullerton | Initial recipe: the settings-dialog pattern for a record whose settings open as a dialog (Sites first); records that Teams, Organizations and Ecosystems keep settings panes. |

@@ -13,6 +13,7 @@ import {
   siteElementAtPointer,
   siteElementDataKey,
   siteElementRows,
+  withSiteStarters,
 } from '../site-document-edit';
 
 const RULES = siteCatalog.rules;
@@ -100,9 +101,21 @@ describe('addSiteElement', () => {
     expect(document.elements[id as string]).toEqual({ type: 'title', props: {} });
   });
 
-  it('gives a container no children', () => {
+  it('gives a container the starter children its min asks for: columns two descriptions', () => {
     const { document, id } = addSiteElement(emptySiteDocument(), 'columns', null);
-    expect(document.elements[id as string]).toEqual({ type: 'columns', props: { split: 'equal' }, children: [] });
+    expect(document.elements[id as string]).toEqual({
+      type: 'columns',
+      props: { split: 'equal' },
+      children: ['description-1', 'description-2'],
+    });
+    expect(document.root).toEqual([id]);
+    expect(document.elements['description-1']?.type).toBe('description');
+    expect(document.elements['description-2']?.type).toBe('description');
+  });
+
+  it('gives a container that needs no children none: a card starts empty', () => {
+    const { document, id } = addSiteElement(emptySiteDocument(), 'card', null);
+    expect(document.elements[id as string]?.children).toEqual([]);
   });
 
   it('adds into a container', () => {
@@ -378,6 +391,94 @@ describe('siteElementDataKey', () => {
 
   it('gives null for an element that reads nothing', () => {
     expect(siteElementDataKey(nested().elements.title!)).toBeNull();
+  });
+
+  it('names the pointer of a binding that keeps a literal beside it', () => {
+    expect(
+      siteElementDataKey({ type: 'description', props: { text: { $data: '/description', $literal: 'Hello' } } }),
+    ).toBe('/description');
+  });
+});
+
+describe('addSiteElement starters', () => {
+  it('gives a description its starter text, so it saves as it is', () => {
+    const { document, id } = addSiteElement(emptySiteDocument(), 'description', null);
+    const text = document.elements[id as string]?.props.text;
+    expect(typeof text).toBe('string');
+    expect((text as string).length).toBeGreaterThan(0);
+  });
+
+  it('gives an accordion one starter section, titled', () => {
+    const { document, id } = addSiteElement(emptySiteDocument(), 'accordion', null);
+    const children = document.elements[id as string]?.children ?? [];
+    expect(children).toHaveLength(1);
+    const section = document.elements[children[0] as string];
+    expect(section?.type).toBe('section');
+    expect(section?.props.title).toBe('Section');
+  });
+
+  it('never shares a starter array between two elements', () => {
+    let doc = addSiteElement(emptySiteDocument(), 'list', null).document;
+    doc = addSiteElement(doc, 'list', null).document;
+    expect(doc.elements['list-1']?.props.items).toEqual(doc.elements['list-2']?.props.items);
+    expect(doc.elements['list-1']?.props.items).not.toBe(doc.elements['list-2']?.props.items);
+  });
+
+  it('counts the starter children against maxElements', () => {
+    // maxElements - 2 elements: cards of up to 99 dividers each, under the root and child caps.
+    const full: SiteDocument = { schemaVersion: 1, root: [], elements: {} };
+    let left = RULES.maxElements - 2;
+    for (let c = 1; left > 0; c += 1) {
+      const card = { type: 'card', props: {}, children: [] as string[] };
+      full.root.push(`card-${c}`);
+      full.elements[`card-${c}`] = card;
+      left -= 1;
+      for (let i = 1; i < RULES.maxChildren && left > 0; i += 1, left -= 1) {
+        card.children.push(`divider-${c}-${i}`);
+        full.elements[`divider-${c}-${i}`] = { type: 'divider', props: {} };
+      }
+    }
+    expect(Object.keys(full.elements)).toHaveLength(RULES.maxElements - 2);
+    // Columns brings two children: three elements where only two fit.
+    expect(canAddSiteElement(full, 'columns', null)).toBe(false);
+    expect(canAddSiteElement(full, 'divider', null)).toBe(true);
+  });
+});
+
+describe('withSiteStarters', () => {
+  it('fills an absent required prop with its starter', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['description-1'],
+      elements: { 'description-1': { type: 'description', props: {} } },
+    };
+    const filled = withSiteStarters(doc);
+    expect(filled).not.toBe(doc);
+    expect(typeof filled.elements['description-1']?.props.text).toBe('string');
+    expect(doc.elements['description-1']?.props).toEqual({});
+  });
+
+  it('leaves an absent optional prop absent', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['callout-1'],
+      elements: { 'callout-1': { type: 'callout', props: { text: 'Note' } } },
+    };
+    expect(withSiteStarters(doc)).toBe(doc);
+  });
+
+  it('keeps a binding as it is, literal or none', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['description-1'],
+      elements: { 'description-1': { type: 'description', props: { text: { $data: '/description' } } } },
+    };
+    expect(withSiteStarters(doc)).toBe(doc);
+  });
+
+  it('gives back the same document when nothing is missing', () => {
+    const { document } = addSiteElement(emptySiteDocument(), 'table', null);
+    expect(withSiteStarters(document)).toBe(document);
   });
 });
 

@@ -3,7 +3,7 @@
  * auth; it takes a site document, its data and logs, and draws the page.
  */
 export type { SiteBinding, SiteDocument, SiteElement } from './site-document';
-export { isBinding, resolvePointer, siteDocumentOf } from './site-document';
+export { bindingLiteral, isBinding, resolvePointer, siteBinding, siteDocumentOf } from './site-document';
 
 export type {
   SiteCatalog,
@@ -15,6 +15,7 @@ export type {
   SiteTone,
 } from './catalog';
 export { catalogElement, elementName, propDefaults, siteCatalog, siteTemplates } from './catalog';
+export { propStarter, starterChildTypes, starterProps, withStarterProps } from './catalog/starters';
 
 export type { SiteMarkdownFault, SiteMarkdownFaultCode } from './catalog/safety';
 export {
@@ -45,6 +46,7 @@ export type {
   SiteRendererSite,
 } from './renderer';
 export {
+  SITE_FILE_PROPS,
   SiteRenderer,
   siteDataKeyOf,
   siteDataReads,

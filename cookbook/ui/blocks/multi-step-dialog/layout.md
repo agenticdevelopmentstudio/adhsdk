@@ -13,8 +13,8 @@
 +------------------------------------------------------------------+
 ```
 
-- **Size**: one size for every step; 960 x 736 for a hub wizard, capped to
-  the window.
+- **Size**: one size for every step; 960 x 736 for a hub wizard, or 1280 x 864
+  when the host passes `size="large"`, capped to the window.
 - **Header**: the title, the help control, and the listed steps with the
   current one marked.
 - **Footer**: the error line (when present) above the buttons; Back at the

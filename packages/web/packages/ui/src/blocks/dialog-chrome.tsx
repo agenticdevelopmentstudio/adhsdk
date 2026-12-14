@@ -1,7 +1,7 @@
 "use client"
 
-// The pieces the two fixed-size dialogs share (RecordSettingsDialog and MultiStepDialog): their one
-// size, the "?" help control in the header, and the error line above the footer. Each is written
+// The pieces the two fixed-size dialogs share (RecordSettingsDialog and MultiStepDialog): their
+// size (one by default, and a larger one a dialog opts into), the "?" help control in the header, and the error line above the footer. Each is written
 // once here so the two dialogs read as one family.
 
 import { CircleHelp } from "lucide-react"
@@ -20,6 +20,24 @@ import { Popover, PopoverTrigger } from "../components/popover"
  */
 export const FIXED_DIALOG_SIZE =
   "flex flex-col gap-0 overflow-hidden p-0 sm:h-[min(46rem,90dvh)] sm:w-[min(60rem,calc(100vw-2rem))] sm:max-w-none"
+
+/**
+ * The larger size a dialog opts into when one of its steps lays out several columns at once (the
+ * new-site wizard's Arrange): 1280 by 864 CSS pixels, capped to the window less a small margin, so
+ * at 1440 by 900 or more every step fits with no scrolling of the body. Laid out like
+ * {@link FIXED_DIALOG_SIZE}, and also with `sm:` classes only.
+ */
+export const LARGE_DIALOG_SIZE =
+  "flex flex-col gap-0 overflow-hidden p-0 sm:h-[min(54rem,calc(100dvh-3rem))] sm:w-[min(80rem,calc(100vw-2rem))] sm:max-w-none"
+
+/** The sizes a fixed-size dialog can take: `fixed`, the default, or `large`. */
+export type FixedDialogSize = "fixed" | "large"
+
+/** Each size's classes. */
+export const FIXED_DIALOG_SIZES: Readonly<Record<FixedDialogSize, string>> = Object.freeze({
+  fixed: FIXED_DIALOG_SIZE,
+  large: LARGE_DIALOG_SIZE,
+})
 
 /** The header's "?": a quiet button that opens the dialog's help. Sits left of the dialog's ×. */
 export function DialogHelpButton({ entry }: { entry: HelpEntry }): ReactElement {

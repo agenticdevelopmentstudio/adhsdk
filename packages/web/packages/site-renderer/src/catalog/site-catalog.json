@@ -276,15 +276,15 @@
       "props": [
         {
           "name": "src",
-          "description": "The image: an https URL or a site file path, /files/<name>.",
-          "required": true,
+          "description": "The image: an https URL or a site file path, /files/<name>. Left out, nothing is drawn until a file is chosen.",
+          "required": false,
           "bindable": true,
           "default": null,
           "schema": {
             "type": "string",
             "minLength": 1,
             "maxLength": 2048,
-            "description": "The image: an https URL or a site file path, /files/<name>."
+            "description": "The image: an https URL or a site file path, /files/<name>. Left out, nothing is drawn until a file is chosen."
           }
         },
         {
@@ -324,15 +324,15 @@
       "props": [
         {
           "name": "file",
-          "description": "The file: an https URL or a site file path, /files/<name>.",
-          "required": true,
+          "description": "The file: an https URL or a site file path, /files/<name>. Left out, nothing is drawn until a file is chosen.",
+          "required": false,
           "bindable": true,
           "default": null,
           "schema": {
             "type": "string",
             "minLength": 1,
             "maxLength": 2048,
-            "description": "The file: an https URL or a site file path, /files/<name>."
+            "description": "The file: an https URL or a site file path, /files/<name>. Left out, nothing is drawn until a file is chosen."
           }
         },
         {
@@ -1548,16 +1548,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The title text. Left out, the page draws the site's own title (its slug when the title is blank), so renaming the site renames its page. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The title text. Left out, the page draws the site's own title (its slug when the title is blank), so renaming the site renames its page. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "additionalProperties": false
@@ -1595,16 +1601,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The subtitle text. Left out, the page draws the site's description, and nothing when it has none. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The subtitle text. Left out, the page draws the site's description, and nothing when it has none. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "additionalProperties": false
@@ -1642,16 +1654,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2000
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The paragraph, plain text up to 2000 characters. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The paragraph, plain text up to 2000 characters. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "required": [
@@ -1692,16 +1710,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The heading text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The heading text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "level": {
                       "type": "integer",
@@ -1747,16 +1771,21 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "maxLength": 65536
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The Markdown, up to 64 KiB. HTML tags are refused, and every link must pass the link rule. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The Markdown, up to 64 KiB. HTML tags are refused, and every link must pass the link rule. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "required": [
@@ -1796,16 +1825,21 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "maxLength": 65536
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The note, in Markdown (the markdown rule applies). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The note, in Markdown (the markdown rule applies). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "tone": {
                       "type": "string",
@@ -1830,16 +1864,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "An optional bold line above the note. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "An optional bold line above the note. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "required": [
@@ -1880,16 +1920,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 65536
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The code, up to 64 KiB. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The code, up to 64 KiB. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "language": {
                       "type": "string",
@@ -1940,16 +1986,26 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "maxItems": 500,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The items, up to 500 strings. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The items, up to 500 strings. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "ordered": {
                       "type": "boolean",
@@ -2022,16 +2078,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The image: an https URL or a site file path, /files/<name>. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The image: an https URL or a site file path, /files/<name>. Left out, nothing is drawn until a file is chosen. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "alt": {
                       "type": "string",
@@ -2053,20 +2115,25 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "An optional caption under the image. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "An optional caption under the image. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "required": [
-                    "src",
                     "alt"
                   ],
                   "additionalProperties": false
@@ -2104,16 +2171,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The file: an https URL or a site file path, /files/<name>. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The file: an https URL or a site file path, /files/<name>. Left out, nothing is drawn until a file is chosen. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "label": {
                       "anyOf": [
@@ -2129,16 +2202,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The link's text; the file's name when absent. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The link's text; the file's name when absent. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "detail": {
                       "anyOf": [
@@ -2154,21 +2233,24 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "A detail line, such as the type and size (\"PDF, 412 KB\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "A detail line, such as the type and size (\"PDF, 412 KB\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
-                  "required": [
-                    "file"
-                  ],
                   "additionalProperties": false
                 }
               },
@@ -2228,16 +2310,46 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 2048
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "url"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The links, up to 100, each { label, url, note? }; every url must pass the link rule. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The links, up to 100, each { label, url, note? }; every url must pass the link rule. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "title": {
                       "type": "string",
@@ -2284,16 +2396,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "What the value measures (\"Tokens\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "What the value measures (\"Tokens\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "value": {
                       "anyOf": [
@@ -2316,16 +2434,29 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The value, a string or a number (\"1.84M\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The value, a string or a number (\"1.84M\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "detail": {
                       "anyOf": [
@@ -2341,16 +2472,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "An optional detail line (\"16.4k per document\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "An optional detail line (\"16.4k per document\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "required": [
@@ -2448,16 +2585,44 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "maxItems": 1000,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The rows, up to 1000 objects whose values are strings, numbers, booleans or null. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The rows, up to 1000 objects whose values are strings, numbers, booleans or null. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "emptyText": {
                       "type": "string",
@@ -2563,16 +2728,80 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 2000
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      },
+                                      "value": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 2000
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "label",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              ]
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "An object of scalars, or an array of { label, value } pairs (up to 200) to fix the order. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "An object of scalars, or an array of { label, value } pairs (up to 200) to fix the order. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "required": [
@@ -2613,16 +2842,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The badge text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The badge text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "tone": {
                       "anyOf": [
@@ -2643,16 +2878,27 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "enum": [
+                                "neutral",
+                                "info",
+                                "success",
+                                "warning",
+                                "danger"
+                              ]
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The tint: neutral, info, success, warning or danger. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }. Default: \"neutral\"."
+                      "description": "The tint: neutral, info, success, warning or danger. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }. Default: \"neutral\"."
                     }
                   },
                   "required": [
@@ -2717,16 +2963,46 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "maxItems": 1000,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "time": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "detail": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "time",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The events, up to 1000, each { time, text, detail? }. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The events, up to 1000, each { time, text, detail? }. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "order": {
                       "type": "string",
@@ -2787,16 +3063,26 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "maxItems": 1000,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The labels along the axis, up to 1000. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The labels along the axis, up to 1000. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "series": {
                       "anyOf": [
@@ -2834,16 +3120,44 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "minItems": 1,
+                              "maxItems": 2,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "values": {
+                                    "maxItems": 1000,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "values"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "One or two series, each { name, values }, with a number per label. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "One or two series, each { name, values }, with a number per label. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "caption": {
                       "type": "string",
@@ -2907,16 +3221,37 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "object",
+                              "properties": {
+                                "done": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "done",
+                                "total"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "How far along: { done, total }, whole numbers from 0. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "How far along: { done, total }, whole numbers from 0. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "label": {
                       "anyOf": [
@@ -2932,16 +3267,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "What is being counted (\"documents\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "What is being counted (\"documents\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "showPercent": {
                       "type": "boolean",
@@ -3019,16 +3360,51 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "maxItems": 500,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "active",
+                                      "failed",
+                                      "pending",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "detail": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "status"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The items, up to 500, each { text, status, detail? }; status is done, active, failed, pending or skipped. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The items, up to 500, each { text, status, detail? }; status is done, active, failed, pending or skipped. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "title": {
                       "type": "string",
@@ -3075,16 +3451,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The card's title (\"Phases\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The card's title (\"Phases\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "items": {
                       "anyOf": [
@@ -3129,16 +3511,51 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "maxItems": 500,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "active",
+                                      "failed",
+                                      "pending",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "detail": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "status"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The items, up to 500, each { text, status, detail? }; status is done, active, failed, pending or skipped. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The items, up to 500, each { text, status, detail? }; status is done, active, failed, pending or skipped. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "folded": {
                       "type": "boolean",
@@ -3184,16 +3601,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The status (\"running\", \"done\", \"failed\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The status (\"running\", \"done\", \"failed\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "tones": {
                       "type": "object",
@@ -3308,16 +3731,27 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "minItems": 1,
+                              "maxItems": 50,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              }
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The step names, 1 to 50. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The step names, 1 to 50. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "current": {
                       "anyOf": [
@@ -3342,16 +3776,31 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                }
+                              ]
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The current step: its index from 0, or its name. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The current step: its index from 0, or its name. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "required": [
@@ -3393,16 +3842,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2000
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "What went wrong. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "What went wrong. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "tone": {
                       "type": "string",
@@ -3426,16 +3881,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "An optional bold line above the text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "An optional bold line above the text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "link": {
                       "type": "object",
@@ -3502,16 +3963,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "An optional title at the card's top. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "An optional title at the card's top. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "subtitle": {
                       "anyOf": [
@@ -3527,16 +3994,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "An optional line under the title. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "An optional line under the title. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "additionalProperties": false
@@ -3582,16 +4055,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The section's heading; in an accordion, the panel's label. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The section's heading; in an accordion, the panel's label. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "description": {
                       "anyOf": [
@@ -3607,16 +4086,22 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2000
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "An optional paragraph under the heading. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "An optional paragraph under the heading. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     }
                   },
                   "additionalProperties": false
@@ -3734,16 +4219,21 @@
                               "type": "string",
                               "maxLength": 512,
                               "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                            },
+                            "$literal": {
+                              "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                              "type": "string",
+                              "maxLength": 65536
                             }
                           },
                           "required": [
                             "$data"
                           ],
                           "additionalProperties": false,
-                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                          "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                         }
                       ],
-                      "description": "The footer text, in Markdown (the markdown rule applies). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The footer text, in Markdown (the markdown rule applies). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                     },
                     "links": {
                       "maxItems": 20,

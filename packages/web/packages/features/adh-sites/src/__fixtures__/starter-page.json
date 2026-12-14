@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "root": [
+    "title-1",
+    "subtitle-1",
+    "description-1",
+    "heading-1",
+    "markdown-1",
+    "callout-1",
+    "code-1",
+    "list-1",
+    "divider-1",
+    "image-1",
+    "file-link-1",
+    "link-list-1",
+    "stat-tile-1",
+    "table-1",
+    "key-value-1",
+    "badge-1",
+    "timeline-1",
+    "chart-1",
+    "progress-bar-1",
+    "checklist-1",
+    "phase-card-1",
+    "status-pill-1",
+    "log-stream-1",
+    "steps-1",
+    "alert-1",
+    "card-1",
+    "section-1",
+    "columns-1",
+    "accordion-1",
+    "footer-1"
+  ],
+  "elements": {
+    "title-1": {
+      "type": "title",
+      "props": {}
+    },
+    "subtitle-1": {
+      "type": "subtitle",
+      "props": {}
+    },
+    "description-1": {
+      "type": "description",
+      "props": {
+        "text": "Write a short description here."
+      }
+    },
+    "heading-1": {
+      "type": "heading",
+      "props": {
+        "level": 2,
+        "text": "Heading"
+      }
+    },
+    "markdown-1": {
+      "type": "markdown",
+      "props": {
+        "content": "Write **Markdown** here."
+      }
+    },
+    "callout-1": {
+      "type": "callout",
+      "props": {
+        "tone": "info",
+        "text": "A note for readers."
+      }
+    },
+    "code-1": {
+      "type": "code",
+      "props": {
+        "code": "echo \"hello\""
+      }
+    },
+    "list-1": {
+      "type": "list",
+      "props": {
+        "ordered": false,
+        "items": [
+          "First item",
+          "Second item"
+        ]
+      }
+    },
+    "divider-1": {
+      "type": "divider",
+      "props": {}
+    },
+    "image-1": {
+      "type": "image",
+      "props": {
+        "alt": "Describe the image"
+      }
+    },
+    "file-link-1": {
+      "type": "file-link",
+      "props": {}
+    },
+    "link-list-1": {
+      "type": "link-list",
+      "props": {
+        "links": [
+          {
+            "label": "Example link",
+            "url": "https://example.com"
+          }
+        ]
+      }
+    },
+    "stat-tile-1": {
+      "type": "stat-tile",
+      "props": {
+        "label": "Label",
+        "value": 0
+      }
+    },
+    "table-1": {
+      "type": "table",
+      "props": {
+        "columns": [
+          {
+            "key": "name",
+            "label": "Name"
+          }
+        ],
+        "rows": [
+          {
+            "name": "First row"
+          }
+        ]
+      }
+    },
+    "key-value-1": {
+      "type": "key-value",
+      "props": {
+        "items": {
+          "Key": "Value"
+        }
+      }
+    },
+    "badge-1": {
+      "type": "badge",
+      "props": {
+        "tone": "neutral",
+        "text": "New"
+      }
+    },
+    "timeline-1": {
+      "type": "timeline",
+      "props": {
+        "order": "newest-first",
+        "events": [
+          {
+            "time": "Today",
+            "text": "Something happened"
+          }
+        ]
+      }
+    },
+    "chart-1": {
+      "type": "chart",
+      "props": {
+        "kind": "line",
+        "labels": [
+          "A",
+          "B",
+          "C"
+        ],
+        "series": [
+          {
+            "name": "Series",
+            "values": [
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    "progress-bar-1": {
+      "type": "progress-bar",
+      "props": {
+        "showPercent": true,
+        "showCount": true,
+        "progress": {
+          "done": 1,
+          "total": 3
+        }
+      }
+    },
+    "checklist-1": {
+      "type": "checklist",
+      "props": {
+        "items": [
+          {
+            "text": "First task",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "phase-card-1": {
+      "type": "phase-card",
+      "props": {
+        "folded": false,
+        "title": "Phases",
+        "items": [
+          {
+            "text": "First phase",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "status-pill-1": {
+      "type": "status-pill",
+      "props": {
+        "status": "pending"
+      }
+    },
+    "log-stream-1": {
+      "type": "log-stream",
+      "props": {
+        "stream": "main",
+        "numbered": true,
+        "timestamps": true,
+        "maxLines": 500
+      }
+    },
+    "steps-1": {
+      "type": "steps",
+      "props": {
+        "steps": [
+          "Start",
+          "Finish"
+        ],
+        "current": 0
+      }
+    },
+    "alert-1": {
+      "type": "alert",
+      "props": {
+        "tone": "warning",
+        "text": "Something needs attention."
+      }
+    },
+    "card-1": {
+      "type": "card",
+      "props": {},
+      "children": []
+    },
+    "section-1": {
+      "type": "section",
+      "props": {
+        "title": "Section"
+      },
+      "children": []
+    },
+    "columns-1": {
+      "type": "columns",
+      "props": {
+        "split": "equal"
+      },
+      "children": [
+        "description-2",
+        "description-3"
+      ]
+    },
+    "description-2": {
+      "type": "description",
+      "props": {
+        "text": "Write a short description here."
+      }
+    },
+    "description-3": {
+      "type": "description",
+      "props": {
+        "text": "Write a short description here."
+      }
+    },
+    "accordion-1": {
+      "type": "accordion",
+      "props": {
+        "openFirst": true
+      },
+      "children": [
+        "section-2"
+      ]
+    },
+    "section-2": {
+      "type": "section",
+      "props": {
+        "title": "Section"
+      },
+      "children": []
+    },
+    "footer-1": {
+      "type": "footer",
+      "props": {
+        "text": "Footer text"
+      }
+    }
+  }
+}

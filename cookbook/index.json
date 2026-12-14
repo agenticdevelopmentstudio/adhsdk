@@ -5881,18 +5881,18 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:65f22a0aa2f502385a5be6dad543d043a684926ddbda50f96b480df5358e9b88",
+            "hash": "sha256:a390d9daec2790ea1f747d1942d1bee4210cd95818dfdb386b95e369f7087982",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.1.1"
           },
           "location": "packages/web/packages/ui/src/blocks/record-settings-dialog.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:c94774904381549e1220d394bc0f12973ea9e0b72e0cb96d6949229476a27283",
+            "hash": "sha256:7fe38756db446c93c9f124b9ad804a79a4956ece2d89929ca53a14219f6b79ba",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.1.1"
           },
           "location": "packages/web/packages/ui/src/blocks/dialog-chrome.tsx",
           "platform": "web"
@@ -24478,9 +24478,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:e66e62c29c5c58fd2b8a206cad780a597a93fcf2158d46ced1a5749cc4fefbb2",
+            "hash": "sha256:53d3014c044be140421b47457715594b26aad546ffe568c20d57cd51fdcd569a",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/web/packages/ui/src/blocks/multi-step-dialog.tsx",
           "platform": "web"

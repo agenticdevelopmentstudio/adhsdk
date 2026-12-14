@@ -229,7 +229,14 @@ export {
   type MultiStepDialogAction,
   type MultiStepDialogProps,
 } from "./multi-step-dialog";
-export { DialogFooterError, DialogHelpButton, FIXED_DIALOG_SIZE } from "./dialog-chrome";
+export {
+  DialogFooterError,
+  DialogHelpButton,
+  FIXED_DIALOG_SIZE,
+  FIXED_DIALOG_SIZES,
+  LARGE_DIALOG_SIZE,
+  type FixedDialogSize,
+} from "./dialog-chrome";
 // The type-to-confirm step of a destructive action (adh-ui's DeleteEntitySection renders it).
 export { TypedConfirmDialog, type TypedConfirmDialogProps } from "./typed-confirm-dialog";
 export {

@@ -22,10 +22,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: fe16d4e0-8d92-4c13-a273-2abadb1707c2
-version: 1.1.0
+version: 1.2.0
 language: en
 created: 2026-12-03
-modified: 2026-12-03
+modified: 2026-12-14
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -62,7 +62,8 @@ the theme's step-list style.
 
 ## Integration Requirements
 
-- **one-size-every-step**: The dialog MUST keep one size across all its steps, 960 by 736 CSS pixels for a hub wizard, capped to the window. It MUST NOT grow or shrink between steps; a tall step scrolls inside the body.
+- **one-size-every-step**: The dialog MUST keep one size across all its steps, 960 by 736 CSS pixels for a hub wizard, capped to the window, unless the host opts into the larger size (size-option). It MUST NOT grow or shrink between steps; a tall step scrolls inside the body.
+- **size-option**: The dialog MUST take an optional `size`: `fixed` (the default, 960 by 736) or `large` (1280 by 864, capped to the window less a small margin), for a dialog with a step that lays out several columns. A dialog that passes no size, or `fixed`, MUST draw exactly the default size, and only the New site wizard opts into `large`; the size is still one size across every step. Pinned by `multiStepDialog.test.tsx` ("keeps the default size class exactly as it was", "draws a dialog that passes no size at the default size", "draws size=\"fixed\" the same as no size", "draws size=\"large\" at the larger size, and not the default one", "is opted into by the New site wizard alone: every other MultiStepDialog passes no size").
 - **one-footer**: Every step MUST use one footer layout: Back at the left; Cancel then the step's action at the right. The action reads "Next" on every step but the last, and names the result on the last ("Create site"). Back MUST NOT show on the first step; the place it would take stays empty, so Cancel and the action do not move.
 - **list-only-steps-that-apply**: The dialog MUST show its steps in order (a step list or step indicator), and a step that does not apply to the choices made so far MUST NOT be listed or visited. Example: choosing a template that fixes the layout removes the Arrange step.
 - **back-keeps-choices**: Back MUST return to the previous listed step with every choice made so far intact. A choice that removes or restores a later step MUST update the list at once.
@@ -88,8 +89,8 @@ the theme's step-list style.
 +------------------------------------------------------------------+
 ```
 
-- **Size**: one size for every step; 960 x 736 for a hub wizard, capped to
-  the window.
+- **Size**: one size for every step; 960 x 736 for a hub wizard, or 1280 x 864
+  when the host passes `size="large"`, capped to the window.
 - **Header**: the title, the help control, and the listed steps with the
   current one marked.
 - **Footer**: the error line (when present) above the buttons; Back at the
@@ -108,6 +109,7 @@ the theme's step-list style.
 | ID | Requirements | Input | Expected |
 |---|---|---|---|
 | msd-001 | one-size-every-step | walk every step | the dialog's size never changes |
+| msd-011 | size-option | draw the dialog with no size, with `fixed`, and with `large` | none and `fixed` draw the default 960 by 736 classes; `large` draws the 1280 by 864 classes and not the default ones; only the New site wizard passes `large` (multiStepDialog.test.tsx, "size (2.1.9, 2.1.10)") |
 | msd-002 | one-footer | open the dialog; move to step 2; reach the last step | step 1 shows Cancel and Next at the right and nothing at the left; step 2 adds Back at the left; the last step's action reads "Create site"; Cancel and the action never move |
 | msd-003 | list-only-steps-that-apply | choose a template that fixes the layout | the Arrange step disappears from the step list and Next skips it; choosing a template that leaves the layout open (in Sites, only Custom) restores it, and choosing another fixed one does not |
 | msd-004 | back-keeps-choices | fill Details, go Back twice, then Next twice | every choice is still there |
@@ -129,8 +131,10 @@ the theme's step-list style.
 
 - **React/Web**: `MultiStepDialog` in
   `packages/web/packages/ui/src/blocks/multi-step-dialog.tsx`, exported as
-  `@adh-sdk/ui/blocks/multi-step-dialog`. Built on the shared `Dialog` with the
-  fixed size, header help control and footer error line from `dialog-chrome.tsx`
+  `@adh-sdk/ui/blocks/multi-step-dialog`. Takes an optional `size` (`fixed`, the
+  default, or `large`), chosen from `FIXED_DIALOG_SIZES` in `dialog-chrome.tsx`.
+  Built on the shared `Dialog` with the
+  size, header help control and footer error line from `dialog-chrome.tsx`
   and the shared `StepTrack`; the footer is one component shared by every step,
   and the Done step swaps Back and Cancel for Close. Escape, the close control
   and the backdrop route through the guard; nothing dismisses while `busy`.
@@ -144,12 +148,6 @@ the theme's step-list style.
 - **WinUI 3**: A `ContentDialog` with custom content; its built-in buttons
   serve as Cancel and the action, and Back is a button in the content's
   footer area at the left.
-
-## Reference Implementations
-
-| Platform | Location | Conformance |
-|----------|----------|-------------|
-| web | `packages/web/packages/ui/src/blocks/multi-step-dialog.tsx` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -183,5 +181,6 @@ Measured against `MultiStepDialog` in `packages/web/packages/ui/src/blocks/multi
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.2.0 | 2026-12-14 | Mike Fullerton | Optional size: fixed (default, unchanged) or large (1280 by 864), opted into by the New site wizard alone |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | First implementation: MultiStepDialog in @adh-sdk/ui/blocks; compliance measured against it |
 | 1.0.0 | 2026-12-03 | Mike Fullerton | Initial recipe: the multi-step dialog rule beside CreateResourceDialog (one size, one footer, only the steps that apply). |

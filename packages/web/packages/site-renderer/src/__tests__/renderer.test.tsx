@@ -560,3 +560,107 @@ describe('SiteRenderer — the heading is the site\'s', () => {
     expect(screen.queryByText('Release board')).toBeNull();
   });
 });
+
+describe('SiteRenderer — a binding keeps its literal (2.5)', () => {
+  const described = (text: unknown) => doc(['d'], { d: { type: 'description', props: { text } } });
+
+  it('draws the text of a description with no Data key (2.5.1)', () => {
+    render(<SiteRenderer document={described('Typed by the owner')} data={{}} />);
+    expect(screen.getByText('Typed by the owner')).toBeInTheDocument();
+  });
+
+  it('draws the literal of a description whose Data key has no data (2.5.2)', () => {
+    render(<SiteRenderer document={described({ $data: '/description', $literal: 'Typed by the owner' })} data={{}} />);
+    expect(screen.getByText('Typed by the owner')).toBeInTheDocument();
+  });
+
+  it('draws the pushed value in place of the literal once it arrives (2.5.3)', () => {
+    const page = described({ $data: '/description', $literal: 'Typed by the owner' });
+    const { rerender } = render(<SiteRenderer document={page} data={{}} />);
+    rerender(<SiteRenderer document={page} data={{ description: 'Pushed from the run' }} />);
+    expect(screen.getByText('Pushed from the run')).toBeInTheDocument();
+    expect(screen.queryByText('Typed by the owner')).toBeNull();
+  });
+
+  it('draws the newest pushed value when it is replaced (2.5.13)', () => {
+    const page = described({ $data: '/description', $literal: 'Typed by the owner' });
+    const { rerender } = render(<SiteRenderer document={page} data={{ description: 'First' }} />);
+    rerender(<SiteRenderer document={page} data={{ description: 'Second' }} />);
+    expect(screen.getByText('Second')).toBeInTheDocument();
+    expect(screen.queryByText('First')).toBeNull();
+  });
+
+  it('draws nothing for a binding with no literal and no data, as before (2.5.4)', () => {
+    const parts: SiteEmptyPart[] = [];
+    const { container } = render(
+      <SiteRenderer
+        document={described({ $data: '/description' })}
+        data={{}}
+        renderEmptyPart={(part) => {
+          parts.push(part);
+          return null;
+        }}
+      />,
+    );
+    expect(container.textContent).toBe('');
+    expect(parts).toEqual([
+      { id: 'd', type: 'description', name: 'Description', missing: ['text'], pointers: ['/description'] },
+    ]);
+  });
+
+  it('falls back to the literal when the Data key was pushed null or an empty string (2.5.11)', () => {
+    const page = described({ $data: '/description', $literal: 'Typed by the owner' });
+    const { rerender } = render(<SiteRenderer document={page} data={{ description: null }} />);
+    expect(screen.getByText('Typed by the owner')).toBeInTheDocument();
+    rerender(<SiteRenderer document={page} data={{ description: '' }} />);
+    expect(screen.getByText('Typed by the owner')).toBeInTheDocument();
+  });
+});
+
+describe('SiteRenderer — an image or file link with no file chosen (2.2)', () => {
+  const page = doc(['img', 'link'], {
+    img: { type: 'image', props: { alt: 'Describe the image' } },
+    link: { type: 'file-link', props: {} },
+  });
+
+  it('draws nothing for a visitor, who has no renderEmptyPart (2.2.13)', () => {
+    const { container } = render(<SiteRenderer document={page} data={{}} />);
+    expect(container.textContent).toBe('');
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('a')).toBeNull();
+    expect(placeholders(container)).toEqual([]);
+  });
+
+  it('hands the host an empty part marked noFile, which a manager shows as No file chosen (2.2.12)', () => {
+    const parts: SiteEmptyPart[] = [];
+    render(
+      <SiteRenderer
+        document={page}
+        data={{}}
+        renderEmptyPart={(part) => {
+          parts.push(part);
+          return null;
+        }}
+      />,
+    );
+    expect(parts).toEqual([
+      { id: 'img', type: 'image', name: 'Image', missing: ['src'], pointers: [], noFile: true },
+      { id: 'link', type: 'file-link', name: 'File link', missing: ['file'], pointers: [], noFile: true },
+    ]);
+  });
+
+  it('does not mark a bound file prop that has no data as noFile: it waits for its data', () => {
+    const parts: SiteEmptyPart[] = [];
+    render(
+      <SiteRenderer
+        document={doc(['img'], { img: { type: 'image', props: { src: { $data: '/shot' }, alt: 'Shot' } } })}
+        data={{}}
+        renderEmptyPart={(part) => {
+          parts.push(part);
+          return null;
+        }}
+      />,
+    );
+    expect(parts).toEqual([{ id: 'img', type: 'image', name: 'Image', missing: ['src'], pointers: ['/shot'] }]);
+  });
+});

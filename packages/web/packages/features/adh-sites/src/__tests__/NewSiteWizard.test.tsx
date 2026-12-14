@@ -4,7 +4,10 @@
 // Next; a 409 `slug_taken` goes back to Name with the URL field marked as an address that is
 // taken; Done is "Site created" with Close and Open Site, the address a live link with a copy
 // button. The data hooks and the validator are mocked, and the gallery's thumbnails are not drawn.
-// The page origin is stubbed to an https one where a case needs it (`hooks.origin`).
+// The page origin is stubbed to an https one where a case needs it (`hooks.origin`). Arrange's new
+// elements carry starter values and an emptied required field is checked and sent as its starter,
+// so no needs-the-prop list appears; a fault the check still finds is one line above the footer.
+// The wizard is the MultiStepDialog that takes the large size.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhManagedSiteCreate } from "@adh-sdk/data/adh-sites";
@@ -285,7 +288,7 @@ describe("NewSiteWizard", () => {
 
   // wizard-dialog: the dialog carries the same size classes on every step, the step under it sits
   // in the scrolling DialogBody, and the track's labels are the short ones.
-  it("keeps one size from Starting point to Done and scrolls the step inside the body", () => {
+  it("keeps the large size from Starting point to Done and keeps every step inside the body (2.1.10)", () => {
     renderWizard();
     const sizeOf = () => {
       const dialog = screen.getByRole("dialog");
@@ -293,9 +296,11 @@ describe("NewSiteWizard", () => {
       return dialog.className;
     };
     const start = sizeOf();
-    for (const c of ["flex", "flex-col", "sm:h-[min(46rem,90dvh)]", "sm:w-[min(60rem,calc(100vw-2rem))]", "sm:max-w-none"]) {
+    // The wizard is the one MultiStepDialog that opts into the large size.
+    for (const c of ["flex", "flex-col", "sm:h-[min(54rem,calc(100dvh-3rem))]", "sm:w-[min(80rem,calc(100vw-2rem))]", "sm:max-w-none"]) {
       expect(start.split(/\s+/)).toContain(c);
     }
+    expect(start.split(/\s+/)).not.toContain("sm:h-[min(46rem,90dvh)]");
     // Nothing chosen yet: Arrange is listed only while Custom is chosen, so it is not listed.
     expect(trackLabels()).toEqual(["Starting point", "Name", "Access and lifespan", "Done"]);
 
@@ -309,6 +314,10 @@ describe("NewSiteWizard", () => {
     expect(screen.getByText("Drag elements into the page and set what each one reads.")).toBeInTheDocument();
     expect(sizeOf()).toBe(start);
     expect(screen.getByRole("region", { name: "Elements" }).closest('[data-slot="dialog-body"]')).not.toBeNull();
+    // Arrange fills the body, and its Page column scrolls inside itself (2.1.5).
+    const pageBody = screen.getByRole("region", { name: "Page" }).querySelector('[data-slot="site-arranger-page"]');
+    expect(pageBody).toHaveClass("md:overflow-y-auto", "md:min-h-0", "md:flex-1");
+    expect(screen.getByRole("region", { name: "Page" }).closest("fieldset")).toHaveClass("md:flex-1", "md:min-h-0");
   });
 
   // wizard-done, push-markdown: the Docs page's command is a heredoc with real line breaks and no
@@ -440,10 +449,13 @@ describe("NewSiteWizard", () => {
     expect(button("Back")).toBeEnabled();
   });
 
-  it("stays on Arrange and names the element when the layout is invalid", async () => {
+  it("stays on Arrange and names the element, on one line, when the layout is invalid", async () => {
     hooks.validate.mockResolvedValue({
       valid: false,
-      errors: [{ pointer: "/elements/title-1/props/text", code: "missing_prop", message: "text is required" }],
+      errors: [
+        { pointer: "/elements/title-1/props/text", code: "bad_value", message: "text is too long" },
+        { pointer: "/root", code: "bad_value", message: "something else" },
+      ],
     });
     renderWizard({ initialTemplateKey: "custom" });
     enterTitle("My page");
@@ -451,10 +463,100 @@ describe("NewSiteWizard", () => {
     fireEvent.click(within(screen.getByRole("region", { name: "Elements" })).getByRole("button", { name: "Title" }));
     fireEvent.click(button("Next"));
 
-    expect(await screen.findByText("text is required")).toBeInTheDocument();
-    expect(screen.getByText("Title (title-1):")).toBeInTheDocument();
-    expect(footerError()).toHaveTextContent("The page can't be saved yet:");
+    await vi.waitFor(() =>
+      expect(footerError()).toHaveTextContent("The page can't be saved yet: Title: text is too long (and 1 more)"),
+    );
+    // One line, not a list.
+    expect(footerError()!.querySelector("ul, li")).toBeNull();
     expect(currentStep()).toBe("Arrange");
+  });
+
+  describe("starters and no needs-the-prop list (2.3)", () => {
+    function toArrange() {
+      renderWizard({ initialTemplateKey: "custom" });
+      enterTitle("My page");
+      fireEvent.click(button("Next"));
+      expect(currentStep()).toBe("Arrange");
+      return within(screen.getByRole("region", { name: "Elements" }));
+    }
+
+    it("saves Description, File link and List added on Arrange, with no needs-the-prop text (2.3.1, 2.3.3)", async () => {
+      const palette = toArrange();
+      fireEvent.click(palette.getByRole("button", { name: "Description" }));
+      fireEvent.click(palette.getByRole("button", { name: "File link" }));
+      fireEvent.click(palette.getByRole("button", { name: "List" }));
+      expect(screen.queryByText(/needs the prop/)).toBeNull();
+      fireEvent.click(button("Next"));
+
+      await vi.waitFor(() => expect(currentStep()).toBe("Access and lifespan"));
+      expect(screen.queryByText(/needs the prop/)).toBeNull();
+      fireEvent.click(button("Create site"));
+      expect(currentStep()).toBe("Done");
+
+      const body = hooks.create.mutate.mock.calls[0]![0] as AdhManagedSiteCreate;
+      const doc = body.document as { root: string[]; elements: Record<string, { props: Record<string, unknown> }> };
+      expect(doc.root).toEqual(["description-1", "file-link-1", "list-1"]);
+      expect(typeof doc.elements["description-1"]!.props.text).toBe("string");
+      expect((doc.elements["list-1"]!.props.items as unknown[]).length).toBeGreaterThan(0);
+      expect(Object.hasOwn(doc.elements["file-link-1"]!.props, "file")).toBe(false);
+    });
+
+    it("checks and sends an emptied Description text as its starter, with no error (2.3.4, 2.3.6)", async () => {
+      const palette = toArrange();
+      fireEvent.click(palette.getByRole("button", { name: "Description" }));
+      const settings = within(screen.getByRole("region", { name: "Settings" }));
+      const text = settings.getByRole("textbox", { name: /^Text\s*\(required\)$/ });
+      const starter = (text as HTMLTextAreaElement | HTMLInputElement).value;
+      expect(starter.length).toBeGreaterThan(0);
+      fireEvent.change(text, { target: { value: "" } });
+      fireEvent.click(button("Next"));
+
+      await vi.waitFor(() => expect(currentStep()).toBe("Access and lifespan"));
+      const checked = hooks.validate.mock.calls[0]![1] as { elements: Record<string, { props: Record<string, unknown> }> };
+      expect(checked.elements["description-1"]!.props.text).toBe(starter);
+      expect(footerError()).toBeNull();
+
+      // Back on Arrange the field shows the starter it was saved as.
+      fireEvent.click(button("Back"));
+      fireEvent.click(screen.getByRole("region", { name: "Page" }).querySelector("button[aria-pressed]") as HTMLElement);
+      expect(
+        within(screen.getByRole("region", { name: "Settings" })).getByRole("textbox", { name: /^Text\s*\(required\)$/ }),
+      ).toHaveValue(starter);
+
+      fireEvent.click(button("Next"));
+      await vi.waitFor(() => expect(currentStep()).toBe("Access and lifespan"));
+      fireEvent.click(button("Create site"));
+      const body = hooks.create.mutate.mock.calls[0]![0] as AdhManagedSiteCreate;
+      const doc = body.document as { elements: Record<string, { props: Record<string, unknown> }> };
+      expect(doc.elements["description-1"]!.props.text).toBe(starter);
+    });
+
+    it("checks and sends an emptied List items as its starter items, with no error (2.3.5)", async () => {
+      const palette = toArrange();
+      fireEvent.click(palette.getByRole("button", { name: "List" }));
+      const settings = within(screen.getByRole("region", { name: "Settings" }));
+      fireEvent.change(settings.getByRole("textbox", { name: /^Items\s*\(required\)$/ }), { target: { value: "" } });
+      fireEvent.click(button("Next"));
+
+      await vi.waitFor(() => expect(currentStep()).toBe("Access and lifespan"));
+      const checked = hooks.validate.mock.calls[0]![1] as { elements: Record<string, { props: Record<string, unknown> }> };
+      const items = checked.elements["list-1"]!.props.items as unknown[];
+      expect(Array.isArray(items)).toBe(true);
+      expect(items.length).toBeGreaterThan(0);
+      expect(footerError()).toBeNull();
+    });
+
+    it("still shows a failed create's own error (2.3.8)", async () => {
+      hooks.create.mutate.mockImplementation((_body: AdhManagedSiteCreate, opts?: MutateOptions) => {
+        opts?.onError?.(new Error("The server is down."));
+      });
+      const palette = toArrange();
+      fireEvent.click(palette.getByRole("button", { name: "Description" }));
+      fireEvent.click(button("Next"));
+      await vi.waitFor(() => expect(currentStep()).toBe("Access and lifespan"));
+      fireEvent.click(button("Create site"));
+      expect(footerError()).toHaveTextContent("The server is down.");
+    });
   });
 
   it("shows a failed check above the footer", async () => {

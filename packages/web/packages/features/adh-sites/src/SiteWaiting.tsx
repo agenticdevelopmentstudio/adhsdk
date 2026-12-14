@@ -111,10 +111,20 @@ export function ManagerUnfed({ ecosystemId, slug }: { ecosystemId: string; slug:
 /**
  * A manager's `renderEmptyPart`: "<Name> has no data yet." with the commands of the parts it is
  * still waiting on (the keys its missing props are bound to, `siteEmptyPartsOf`), in the
- * element's place. An element that reads no part (a heading with no text) draws nothing.
+ * element's place. An image or file link nobody has chosen a file for says "<Name>: No file
+ * chosen". An element that reads no part (a heading with no text) draws nothing.
  */
 export function managerEmptyPart(parts: readonly SitePart[]): (empty: SiteEmptyPart) => ReactNode {
   return function ManagerEmptyPart(empty) {
+    if (empty.noFile) {
+      return (
+        <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-dashed border-apt-border p-4 text-sm">
+          <p className="m-0 text-apt-text-muted">
+            <span className="font-semibold text-apt-text">{empty.name}</span>: No file chosen
+          </p>
+        </div>
+      );
+    }
     const waiting = siteEmptyPartsOf(parts, empty);
     const first = waiting[0];
     if (!first) return null;

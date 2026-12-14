@@ -7,7 +7,8 @@
 //
 // Three columns, stacked below `md`: the palette (a chip per element, grouped as the catalog groups
 // them), the page (the element tree as rows, reordered by drag or by Move up and Move down), and the
-// settings of the selected element.
+// settings of the selected element. With `fill`, the arranger takes its owner's height and each
+// column scrolls inside itself (the wizard's Arrange, where the dialog body must not scroll).
 
 import { useMemo, useState, type DragEvent, type ReactElement, type ReactNode } from "react";
 import { Activity, ChartNoAxesColumn, Image as ImageIcon, PanelsTopLeft, Square, Type, X } from "lucide-react";
@@ -45,10 +46,21 @@ export interface SiteArrangerProps {
    * captured and be lost. Selecting a row still works.
    */
   disabled?: boolean;
+  /**
+   * Take the owner's height (a flex column) and scroll each column inside itself, from `md` up, so
+   * a long page scrolls in the Page column and the owner never scrolls. Off, the arranger is as
+   * tall as its content.
+   */
+  fill?: boolean;
   className?: string;
 }
 
 const RULES = siteCatalog.rules;
+
+/** With `fill`: a column as tall as the row it sits in, laid out as a heading over a body. */
+const FILL_COLUMN = "md:flex md:min-h-0 md:flex-col";
+/** With `fill`: the part of a column that scrolls inside it. */
+const FILL_SCROLL = "md:min-h-0 md:flex-1 md:overflow-y-auto";
 
 const GROUPS: readonly { group: SiteCatalogElement["group"]; label: string; Icon: LucideIcon }[] = [
   { group: "text", label: "Text", Icon: Type },
@@ -113,7 +125,14 @@ function nameOf(type: string): string {
   return elementName(type) ?? type;
 }
 
-export function SiteArranger({ document, onChange, sampleData, disabled = false, className }: SiteArrangerProps): ReactElement {
+export function SiteArranger({
+  document,
+  onChange,
+  sampleData,
+  disabled = false,
+  fill = false,
+  className,
+}: SiteArrangerProps): ReactElement {
   const [picked, setPicked] = useState<string | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const selectedId = picked !== null && Object.hasOwn(document.elements, picked) ? picked : null;
@@ -270,13 +289,14 @@ export function SiteArranger({ document, onChange, sampleData, disabled = false,
       aria-busy={disabled || undefined}
       className={cn(
         "m-0 grid min-w-0 gap-3 border-0 p-0 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,17rem)]",
+        fill && "md:min-h-0 md:flex-1 md:grid-rows-[minmax(0,1fr)]",
         disabled && "opacity-60",
         className,
       )}
     >
-      <section aria-label="Elements" className="rounded-xl border border-apt-border bg-apt-bg">
+      <section aria-label="Elements" className={cn("rounded-xl border border-apt-border bg-apt-bg", fill && FILL_COLUMN)}>
         <ColumnHeading icon={<Square className="size-3.5" aria-hidden />}>Elements</ColumnHeading>
-        <div className="flex flex-col gap-2 px-3 pt-1 pb-3">
+        <div className={cn("flex flex-col gap-2 px-3 pt-1 pb-3", fill && FILL_SCROLL)}>
           {GROUPS.map(({ group, label, Icon }) => {
             const elements = siteCatalog.elements.filter((element) => element.group === group);
             if (elements.length === 0) return null;
@@ -326,14 +346,14 @@ export function SiteArranger({ document, onChange, sampleData, disabled = false,
         </div>
       </section>
 
-      <section aria-label="Page" className="min-w-0 rounded-xl border border-apt-border bg-apt-bg">
+      <section aria-label="Page" className={cn("min-w-0 rounded-xl border border-apt-border bg-apt-bg", fill && FILL_COLUMN)}>
         <ColumnHeading
           icon={<PanelsTopLeft className="size-3.5" aria-hidden />}
           aside={<span className="text-xs font-normal text-apt-text-dim">{countText} · drag to reorder</span>}
         >
           Page
         </ColumnHeading>
-        <div className="flex flex-col gap-1 px-3 pt-1 pb-3">
+        <div data-slot="site-arranger-page" className={cn("flex flex-col gap-1 px-3 pt-1 pb-3", fill && FILL_SCROLL)}>
           <SortableSurface
             zones={zones}
             onDrop={onDrop}
@@ -369,7 +389,10 @@ export function SiteArranger({ document, onChange, sampleData, disabled = false,
         </div>
       </section>
 
-      <section aria-label="Settings" className="min-w-0 rounded-xl border border-apt-border bg-apt-bg">
+      <section
+        aria-label="Settings"
+        className={cn("min-w-0 rounded-xl border border-apt-border bg-apt-bg", fill && FILL_COLUMN, fill && FILL_SCROLL)}
+      >
         {selectedId !== null && selected ? (
           <SitePropEditor
             key={selectedId}

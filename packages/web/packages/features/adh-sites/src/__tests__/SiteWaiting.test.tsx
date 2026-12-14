@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // SiteWaiting: what a site shows before its data arrives. A manager's unfed panel names each part
 // for what a visitor sees and carries its commands; an empty part draws its own block; a visitor
-// sees no command or key; a site with no page offers a manager Settings… on Layout. The shared
+// sees no command or key; an image or file link with no file tells a manager "No file chosen"; a
+// site with no page offers a manager Settings… on Layout. The shared
 // feed is mocked: only its `site` is read here.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -131,6 +132,31 @@ describe("managerEmptyPart", () => {
       <>{managerEmptyPart(parts)({ id: "heading", type: "heading", name: "Heading", missing: ["text"], pointers: [] })}</>,
     );
     expect(container.textContent).toBe("");
+  });
+
+  it("tells a manager No file chosen for a file link with no file (2.2.12)", () => {
+    const { container } = render(
+      <>
+        {managerEmptyPart(parts)({
+          id: "file-link-1",
+          type: "file-link",
+          name: "File link",
+          missing: ["file"],
+          pointers: [],
+          noFile: true,
+        })}
+      </>,
+    );
+    expect(container.textContent).toBe("File link: No file chosen");
+  });
+
+  it("tells a manager No file chosen for an image with no file (2.2.12)", () => {
+    const { container } = render(
+      <>
+        {managerEmptyPart(parts)({ id: "image-1", type: "image", name: "Image", missing: ["src"], pointers: [], noFile: true })}
+      </>,
+    );
+    expect(container.textContent).toBe("Image: No file chosen");
   });
 });
 

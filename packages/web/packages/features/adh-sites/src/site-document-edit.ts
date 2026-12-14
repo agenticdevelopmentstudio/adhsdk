@@ -4,11 +4,20 @@
 //
 // The rules are the server validator's (adhbackend `lib/sites/document/validate.ts`) as far as an
 // edit can break them: the catalog's `maxElements`, `maxRoot` and `maxChildren`, a container's
-// `max` and `only`, and `maxDepth`, which counts the containers that enclose a container. What an
-// edit cannot settle by itself, such as a container's `min` or a required prop, is left to
-// `validate`.
+// `max` and `only`, and `maxDepth`, which counts the containers that enclose a container. A fresh
+// element starts with the catalog's starter values (`starterProps`) and a container with the
+// children its `min` asks for (`starterChildTypes`), so a page of freshly added elements validates
+// with no edits; a required prop the user emptied is filled back with its starter on save
+// (`withSiteStarters`). What an edit still cannot settle by itself is left to `validate`.
 
-import { catalogElement, isBinding, propDefaults, siteCatalog } from '@adh-sdk/site-renderer';
+import {
+  catalogElement,
+  isBinding,
+  siteCatalog,
+  starterChildTypes,
+  starterProps,
+  withStarterProps,
+} from '@adh-sdk/site-renderer';
 import type { SiteDocument, SiteElement } from '@adh-sdk/site-renderer';
 
 /** One row of the arranger's page: an element, where it sits, and how many siblings share its list. */
@@ -122,18 +131,22 @@ function listAccepts(doc: SiteDocument, type: string, parentId: string | null): 
  */
 export function canAddSiteElement(doc: SiteDocument, type: string, parentId: string | null): boolean {
   if (!catalogElement(type)) return false;
-  if (Object.keys(doc.elements).length >= RULES.maxElements) return false;
+  // A container brings its starter children with it, and they count too.
+  const children = starterChildTypes(type);
+  if (Object.keys(doc.elements).length + 1 + children.length > RULES.maxElements) return false;
   if (!listAccepts(doc, type, parentId)) return false;
   if (!isContainerType(type)) return true;
   const enclosing = parentId === null ? 0 : enclosingCount(parentsOf(doc), parentId) + 1;
-  return enclosing + 1 <= RULES.maxDepth;
+  const height = children.some(isContainerType) ? 2 : 1;
+  return enclosing + height <= RULES.maxDepth;
 }
 
 /**
- * The document with a new element of `type` at the end of the top level or of a container, its
- * props the catalog's non-null defaults and, for a container, no children yet. The id is
- * {@link newSiteElementId}'s. A refused add (see {@link canAddSiteElement}) returns the same
- * document and a null id.
+ * The document with a new element of `type` at the end of the top level or of a container. Its
+ * props are the catalog's defaults and starter values ({@link starterProps}), so it validates as it
+ * is; a container starts with the children its rule's `min` asks for ({@link starterChildTypes}),
+ * each a fresh element of its own. Ids are {@link newSiteElementId}'s. A refused add (see
+ * {@link canAddSiteElement}) returns the same document and a null id.
  */
 export function addSiteElement(
   doc: SiteDocument,
@@ -142,10 +155,56 @@ export function addSiteElement(
 ): { document: SiteDocument; id: string | null } {
   if (!canAddSiteElement(doc, type, parentId)) return { document: doc, id: null };
   const id = newSiteElementId(doc, type);
-  const props = JSON.parse(JSON.stringify(propDefaults(type))) as Record<string, unknown>;
-  const element: SiteElement = isContainerType(type) ? { type, props, children: [] } : { type, props };
-  const added: SiteDocument = { ...doc, elements: { ...doc.elements, [id]: element } };
+  const elements: Record<string, SiteElement> = { ...doc.elements };
+  // Reserve the id first, so the children's ids never take it.
+  elements[id] = { type, props: starterProps(type) };
+  if (isContainerType(type)) {
+    const children: string[] = [];
+    for (const childType of starterChildTypes(type)) {
+      const childId = newSiteElementId({ ...doc, elements }, childType);
+      elements[childId] = isContainerType(childType)
+        ? { type: childType, props: starterProps(childType), children: [] }
+        : { type: childType, props: starterProps(childType) };
+      children.push(childId);
+    }
+    elements[id] = { type, props: starterProps(type), children };
+  }
+  const added: SiteDocument = { ...doc, elements };
   return { document: withList(added, parentId, [...listOf(doc, parentId), id]), id };
+}
+
+/**
+ * The page that holds one freshly added element of every kind in the catalog snapshot, added in
+ * the snapshot's order at the top level by {@link addSiteElement}: exactly what a user gets by
+ * adding each kind once and saving with no edits. `tools/build_starter_page.py` writes it to
+ * `src/__fixtures__/starter-page.json`, the one page the adhsdk and the backend validator both
+ * test. Throws if the catalog refuses a kind, which would leave the page short of one.
+ */
+export function starterSitePage(): SiteDocument {
+  let doc = emptySiteDocument();
+  for (const { type } of siteCatalog.elements) {
+    const added = addSiteElement(doc, type, null);
+    if (added.id === null) throw new Error(`the catalog refused a fresh ${type}`);
+    doc = added.document;
+  }
+  return doc;
+}
+
+/**
+ * The document with every element's absent required props filled with their starter values
+ * (`withStarterProps`): what a save sends, so a required field the user emptied is stored as its
+ * starter and never comes back as a "needs the prop" error. An optional prop left empty stays
+ * empty. The same document when nothing was missing.
+ */
+export function withSiteStarters(doc: SiteDocument): SiteDocument {
+  let elements: Record<string, SiteElement> | null = null;
+  for (const [id, element] of Object.entries(doc.elements)) {
+    const props = withStarterProps(element.type, element.props);
+    if (props === element.props) continue;
+    elements ??= { ...doc.elements };
+    elements[id] = { ...element, props };
+  }
+  return elements === null ? doc : { ...doc, elements };
 }
 
 /**

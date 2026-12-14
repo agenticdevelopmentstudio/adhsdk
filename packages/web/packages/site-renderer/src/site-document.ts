@@ -6,9 +6,14 @@
  * element `type` is any string, so a newer element draws the placeholder instead of failing.
  */
 
-/** A bindable prop's alternative to a literal: a JSON Pointer into the site's data. */
+/**
+ * A bindable prop's alternative to a literal: a JSON Pointer into the site's data, and optionally
+ * the literal shown until that pointer has a value (`$literal`, which passes the prop's own literal
+ * schema and is never itself a binding).
+ */
 export interface SiteBinding {
   $data: string;
+  $literal?: unknown;
 }
 
 /** One element: its catalog type, its props, and its children's ids when it is a container. */
@@ -41,11 +46,27 @@ export function siteDocumentOf(value: unknown): SiteDocument | null {
   return value as unknown as SiteDocument;
 }
 
-/** Whether a value is a binding: an object whose only key is `$data`, holding a string. */
+/**
+ * Whether a value is a binding: an object holding `$data` as a string, and at most `$literal`
+ * besides it. Any other key makes it not a binding (the backend refuses it as `bad_binding`).
+ */
 export function isBinding(value: unknown): value is SiteBinding {
   if (!isPlainObject(value)) return false;
-  const keys = Object.keys(value);
-  return keys.length === 1 && keys[0] === '$data' && typeof value.$data === 'string';
+  if (typeof value.$data !== 'string') return false;
+  return Object.keys(value).every((key) => key === '$data' || key === '$literal');
+}
+
+/** The literal a binding carries beside its pointer, or undefined when it carries none. */
+export function bindingLiteral(binding: SiteBinding): unknown {
+  return Object.hasOwn(binding, '$literal') ? binding.$literal : undefined;
+}
+
+/**
+ * A binding to `pointer` carrying `literal`, or the bare `{ $data }` when the literal is undefined:
+ * the one place a binding with a literal is built, so the editor and any other writer agree.
+ */
+export function siteBinding(pointer: string, literal: unknown): SiteBinding {
+  return literal === undefined ? { $data: pointer } : { $data: pointer, $literal: literal };
 }
 
 const ARRAY_INDEX_RE = /^(?:0|[1-9][0-9]*)$/;

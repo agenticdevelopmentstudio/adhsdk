@@ -6,7 +6,8 @@
 // confirm closes that confirm alone; and a member gets no dialog. The General card labels the
 // slug field URL with the page origin's `<origin>/<handle>/sites/` prefix (cases 1.2.4, 1.2.5) and
 // shows the site's address as a live link with a copy button (1.3.4). Mocks the data hooks and the
-// page origin; the arranger is a stand-in.
+// page origin; the arranger is a stand-in. A required prop emptied in the layout is saved as its
+// starter (2.3.4).
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
@@ -58,8 +59,20 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
   };
 });
 
+// The stand-in arranger can hand the dialog a layout whose description text was emptied.
+const EMPTIED_LAYOUT = {
+  schemaVersion: 1,
+  root: ["description-1"],
+  elements: { "description-1": { type: "description", props: {} } },
+};
 vi.mock("../SiteArranger", () => ({
-  SiteArranger: () => <div data-testid="arranger" />,
+  SiteArranger: ({ onChange }: { onChange: (doc: unknown) => void }) => (
+    <div data-testid="arranger">
+      <button type="button" onClick={() => onChange(EMPTIED_LAYOUT)}>
+        Empty the description
+      </button>
+    </div>
+  ),
 }));
 
 import { SiteSettingsDialog } from "../SiteSettingsDialog";
@@ -213,6 +226,23 @@ describe("SiteSettingsDialog", () => {
       patch: { title: "Renamed" },
     });
     expect(navigate).toHaveBeenCalledWith({ kind: "site", slug: "narratives-run" });
+  });
+
+  it("saves a layout whose required text was emptied with its starter, and no error (2.3.4)", async () => {
+    const { validateManagedSiteDocument } = await import("@adh-sdk/data/adh-sites");
+    renderDialog(true, "layout");
+    fireEvent.click(screen.getByRole("button", { name: "Empty the description" }));
+    fireEvent.click(save());
+
+    await waitFor(() => expect(hooks.mutations.update.mutate).toHaveBeenCalledTimes(1));
+    const checked = vi.mocked(validateManagedSiteDocument).mock.calls.at(-1)![1] as typeof EMPTIED_LAYOUT;
+    const text = (checked.elements["description-1"].props as { text?: unknown }).text;
+    expect(typeof text).toBe("string");
+    expect((text as string).length).toBeGreaterThan(0);
+    const sent = hooks.mutations.update.mutate.mock.calls[0]![0] as { patch: { document: typeof EMPTIED_LAYOUT } };
+    expect((sent.patch.document.elements["description-1"].props as { text?: unknown }).text).toBe(text);
+    expect(screen.queryByText(/can.t be saved yet/)).toBeNull();
+    expect(screen.queryByText(/needs the prop/)).toBeNull();
   });
 
   it("refuses a reserved slug before saving and marks General", () => {

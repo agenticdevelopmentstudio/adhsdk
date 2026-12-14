@@ -2,6 +2,7 @@
 | ID | Requirements | Input | Expected |
 |---|---|---|---|
 | msd-001 | one-size-every-step | walk every step | the dialog's size never changes |
+| msd-011 | size-option | draw the dialog with no size, with `fixed`, and with `large` | none and `fixed` draw the default 960 by 736 classes; `large` draws the 1280 by 864 classes and not the default ones; only the New site wizard passes `large` (multiStepDialog.test.tsx, "size (2.1.9, 2.1.10)") |
 | msd-002 | one-footer | open the dialog; move to step 2; reach the last step | step 1 shows Cancel and Next at the right and nothing at the left; step 2 adds Back at the left; the last step's action reads "Create site"; Cancel and the action never move |
 | msd-003 | list-only-steps-that-apply | choose a template that fixes the layout | the Arrange step disappears from the step list and Next skips it; choosing a template that leaves the layout open (in Sites, only Custom) restores it, and choosing another fixed one does not |
 | msd-004 | back-keeps-choices | fill Details, go Back twice, then Next twice | every choice is still there |

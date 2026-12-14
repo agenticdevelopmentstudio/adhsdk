@@ -1,11 +1,11 @@
 "use client"
 
 // MultiStepDialog (cookbook/ui/blocks/multi-step-dialog.md): a create or setup dialog split into
-// steps. One size for every step, the steps that apply in a StepTrack, the error above the
-// footer, and one footer: Back at the left (its place kept on the first step), Cancel then the
-// step's action at the right. A Done step swaps the footer for Close and the done action. The
-// host owns the steps, the choices and the create; this block owns the frame, the footer and the
-// guard on closing part-way.
+// steps. One size for every step (the fixed size, or the large one a host opts into), the steps
+// that apply in a StepTrack, the error above the footer, and one footer: Back at the left (its
+// place kept on the first step), Cancel then the step's action at the right. A Done step swaps the
+// footer for Close and the done action. The host owns the steps, the choices and the create; this
+// block owns the frame, the footer and the guard on closing part-way.
 
 import * as React from "react"
 
@@ -19,7 +19,13 @@ import {
 } from "../components/dialog"
 import type { HelpEntry } from "../components/help-content"
 import { UnsavedChangesAlert } from "../components/unsaved-changes-alert"
-import { BusyLock, DialogFooterError, DialogHelpButton, FIXED_DIALOG_SIZE } from "./dialog-chrome"
+import {
+  BusyLock,
+  DialogFooterError,
+  DialogHelpButton,
+  FIXED_DIALOG_SIZES,
+  type FixedDialogSize,
+} from "./dialog-chrome"
 import { StepTrack } from "./step-track"
 
 export interface MultiStepDialogAction {
@@ -61,6 +67,11 @@ export interface MultiStepDialogProps {
   onClose: () => void
   /** The guard's sentence on what is lost, e.g. "The new site has not been created." */
   discardDescription?: string
+  /**
+   * The dialog's size: `fixed` (the default, 960 by 736) for every step, or `large` (1280 by 864)
+   * for a dialog with a step that lays out several columns. Either is capped to the window.
+   */
+  size?: FixedDialogSize
 }
 
 export function MultiStepDialog({
@@ -78,6 +89,7 @@ export function MultiStepDialog({
   dirty,
   onClose,
   discardDescription,
+  size = "fixed",
 }: MultiStepDialogProps): React.ReactElement {
   const [guarding, setGuarding] = React.useState(false)
 
@@ -96,7 +108,7 @@ export function MultiStepDialog({
           if (!open) requestClose()
         }}
       >
-        <DialogContent sheetOnPhone showClose={!busy} className={FIXED_DIALOG_SIZE}>
+        <DialogContent sheetOnPhone showClose={!busy} className={FIXED_DIALOG_SIZES[size]}>
           <div className="flex shrink-0 flex-col gap-3 border-b border-apt-border py-4 pr-12 pl-5">
             <div className="flex items-center gap-3">
               <DialogTitle className="min-w-0 flex-1">{title}</DialogTitle>
