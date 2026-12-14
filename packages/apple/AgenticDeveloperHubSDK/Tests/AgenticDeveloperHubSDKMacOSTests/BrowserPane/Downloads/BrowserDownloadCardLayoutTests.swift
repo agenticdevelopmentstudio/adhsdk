@@ -251,6 +251,13 @@ final class BrowserDownloadCardLayoutTests: XCTestCase {
         }
     }
 
+    /// 6.1: the toolbar popover's row truncates a long name at its tail, as
+    /// the Downloads window's cards do, so one name looks the same on both.
+    func testThePopoverRowNameEndsInAnEllipsisLikeTheCards() {
+        let row = BrowserDownloadsPopoverRow(id: UUID())
+        XCTAssertEqual(row.nameLabel.lineBreakMode, .byTruncatingTail)
+    }
+
     // MARK: - 6.2
 
     /// 6.2.8 (c), 6.2.3: the Downloads window is excluded from the Window

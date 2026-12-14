@@ -208,7 +208,7 @@ final class BrowserDownloadsPopoverRow: NSView {
         iconView.imageScaling = .scaleProportionallyUpOrDown
 
         nameLabel.font = .systemFont(ofSize: 12.5)
-        nameLabel.lineBreakMode = .byTruncatingMiddle
+        nameLabel.lineBreakMode = .byTruncatingTail
         nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         nameLabel.setAccessibilityIdentifier("browser-downloads.name")
 
