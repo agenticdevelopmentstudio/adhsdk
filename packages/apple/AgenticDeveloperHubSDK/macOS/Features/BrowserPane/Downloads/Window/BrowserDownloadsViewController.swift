@@ -229,13 +229,27 @@ public final class BrowserDownloadsViewController: NSViewController {
     /// Every reload of the table goes through here. A card's more menu still
     /// open across a reload (the list changed under it, Clear all) would stay
     /// drawn with no card behind it, unreachable to accessibility, and its
-    /// Retry would act on whatever entry the reused cell shows next; so any
-    /// open card menu is closed first.
+    /// Retry would act on whatever entry the reused cell shows next; so the
+    /// open card menu is closed first. The card reports its menu opening and
+    /// closing (its menu's delegate), so the one to close is known without
+    /// walking the table's row views, which hold only what is laid out.
     private func reloadTable() {
-        tableView.enumerateAvailableRowViews { rowView, _ in
-            (rowView.view(atColumn: 0) as? BrowserDownloadCardCell)?.closeMenu()
+        if let cell = cellWithOpenMenu {
+            cellWithOpenMenu = nil
+            cell.closeMenu()
         }
         tableView.reloadData()
+    }
+
+    /// The card whose more menu is open, if any.
+    private weak var cellWithOpenMenu: BrowserDownloadCardCell?
+
+    fileprivate func cardMenuWillOpen(_ cell: BrowserDownloadCardCell) {
+        cellWithOpenMenu = cell
+    }
+
+    fileprivate func cardMenuDidClose(_ cell: BrowserDownloadCardCell) {
+        if cellWithOpenMenu === cell { cellWithOpenMenu = nil }
     }
 
     /// A running card's progress changed: only that card is redrawn.
@@ -467,6 +481,7 @@ final class BrowserDownloadCardCell: NSTableCellView {
         retry.target = self
         retry.setAccessibilityIdentifier("browser-downloads.retry")
         moreButton.menu?.addItem(retry)
+        moreButton.menu?.delegate = self
 
         buttonStack.orientation = .horizontal
         buttonStack.spacing = 4
@@ -675,12 +690,23 @@ final class BrowserDownloadCardCell: NSTableCellView {
     }
 
     /// How many times ``closeMenu()`` ran. For tests: a menu cannot be
-    /// opened in one, since tracking it is modal.
+    /// tracked in one, since tracking it is modal, so a test opens it by
+    /// calling ``menuWillOpen(_:)`` as AppKit does.
     private(set) var menuCloses = 0
 
     /// Closes the more menu if it is open; nothing when it is not.
     func closeMenu() {
         menuCloses += 1
         moreButton.menu?.cancelTrackingWithoutAnimation()
+    }
+}
+
+extension BrowserDownloadCardCell: NSMenuDelegate {
+    func menuWillOpen(_ menu: NSMenu) {
+        controller?.cardMenuWillOpen(self)
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        controller?.cardMenuDidClose(self)
     }
 }

@@ -299,6 +299,11 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         let beforeChange = cell.menuCloses
         try await store.save(BrowserDownloadEntry(fileName: "other.zip", sourceURL: nil, state: .failed))
         await settleRows(controller, count: 3)
+        // Opened the way AppKit tells the card: tracking a menu is modal,
+        // so a test cannot pop it up.
+        let menu = try XCTUnwrap(cell.moreButton.menu)
+        XCTAssertTrue(menu.delegate === cell, "the card hears its menu open and close")
+        cell.menuWillOpen(menu)
         XCTAssertGreaterThan(cell.menuCloses, beforeChange, "a list change closes the menu")
 
         // The list's cells were made again by the reload: the card's cell now.
@@ -307,6 +312,7 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         controller.clearAll(nil)
         let deadline = Date().addingTimeInterval(5)
         while !controller.rows.isEmpty, Date() < deadline {
+        shown.menuWillOpen(try XCTUnwrap(shown.moreButton.menu))
             try? await Task.sleep(nanoseconds: 5_000_000)
         }
         XCTAssertTrue(controller.rows.isEmpty)
