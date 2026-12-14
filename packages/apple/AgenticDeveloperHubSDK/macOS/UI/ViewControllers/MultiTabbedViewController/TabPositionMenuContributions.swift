@@ -66,7 +66,13 @@ public final class TabPositionMenuFeature: AppFeature {
             settings.set(try Self.positions(from: value), for: UserSettings.tabsPositions)
         } catch let error as ScriptingError {
             error.report(to: NSScriptCommand.current())
-        } catch {}
+        } catch {
+            // Any other error still reaches the script, so a refused write
+            // never reads as a success.
+            ScriptingError.failed(class: "tab positions", operation: "changed",
+                                  reason: error.localizedDescription)
+                .report(to: NSScriptCommand.current())
+        }
     }
 
     /// The edges a script named: a list of edge names, or one name. An empty

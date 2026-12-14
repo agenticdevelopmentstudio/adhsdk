@@ -142,6 +142,12 @@ final class FileTreeOutlineViewController: NSViewController {
     /// the root under `/tmp`, and the reverse.
     private var rowIndexByCanonicalPath: [String: Int]?
 
+    /// Each spelled path's canonical path, kept across row-index rebuilds:
+    /// resolving one is a filesystem call, and expanding a folder rebuilds the
+    /// canonical map, so without it every expand paid one call for every row
+    /// already shown. Emptied by a full reload, when a link may have moved.
+    private var canonicalPathByPath: [String: String] = [:]
+
     init(
         roots: FileBrowserRootsModel,
         directories: FileBrowserDirectories,
@@ -363,6 +369,7 @@ final class FileTreeOutlineViewController: NSViewController {
         isSyncingSelection = true
         if isFiltering { recomputeFilter() }
         outline.reloadData()
+        canonicalPathByPath = [:]
         // A root's disclosure is never stored: open unless the user has closed
         // it since the pane was shown.
         expandRoots()
@@ -628,13 +635,21 @@ final class FileTreeOutlineViewController: NSViewController {
     private func row(forCanonicalPath path: String) -> Int {
         guard let rowIndexByPath else { return -1 }
         let index = rowIndexByCanonicalPath ?? rowIndexByPath.reduce(into: [String: Int]()) { result, entry in
-            let key = URL(fileURLWithPath: entry.key).canonicalFileURL.path
+            let key = canonicalPath(of: entry.key)
             result[key] = min(result[key] ?? entry.value, entry.value)
         }
         rowIndexByCanonicalPath = index
-        guard let row = index[URL(fileURLWithPath: path).canonicalFileURL.path],
+        guard let row = index[canonicalPath(of: path)],
               row < outline.numberOfRows else { return -1 }
         return row
+    }
+
+    /// `path`'s canonical spelling, resolved once per full reload.
+    private func canonicalPath(of path: String) -> String {
+        if let known = canonicalPathByPath[path] { return known }
+        let canonical = URL(fileURLWithPath: path).canonicalFileURL.path
+        canonicalPathByPath[path] = canonical
+        return canonical
     }
 
     /// Called wherever rows may have been inserted, removed or moved.

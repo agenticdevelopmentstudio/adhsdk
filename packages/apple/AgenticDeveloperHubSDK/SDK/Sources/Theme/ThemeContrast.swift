@@ -281,17 +281,34 @@ extension ColorTheme {
 extension SemanticPalette {
     /// Moves every role that falls short of `requirements` until it meets
     /// them, in the table's order (a backdrop before what is drawn on it).
+    ///
+    /// A role with several backdrops is passed over them again and again:
+    /// moving it to clear one backdrop can undo what it had against an earlier
+    /// one, so one pass is not enough. It stops when the colour meets every
+    /// backdrop's ratio, when a pass changes nothing (no further move helps),
+    /// or after `maximumEnforcePasses`, so a pair of backdrops that pull it
+    /// opposite ways cannot loop for ever.
     static func enforce(_ requirements: [ContrastRequirement], on map: inout [ThemeRole: RGBAColor]) {
         guard let window = map[.windowBackground] else { return }
         for requirement in requirements {
             guard var color = map[requirement.role] else { continue }
-            for backdropRole in requirement.backdrops {
-                guard let backdrop = map[backdropRole] else { continue }
-                color = color.ensuringContrast(requirement.minimum, against: backdrop.composited(over: window))
+            let backdrops = requirement.backdrops.compactMap { map[$0]?.composited(over: window) }
+            for _ in 0..<maximumEnforcePasses {
+                let before = color
+                for backdrop in backdrops {
+                    color = color.ensuringContrast(requirement.minimum, against: backdrop)
+                }
+                let meetsAll = backdrops.allSatisfy {
+                    color.composited(over: $0).contrastRatio(against: $0) >= requirement.minimum
+                }
+                if meetsAll || color == before { break }
             }
             map[requirement.role] = color
         }
     }
+
+    /// The most passes `enforce` makes over one role's backdrops.
+    static let maximumEnforcePasses = 8
 
     /// Every requirement of `level` this palette does not meet; empty for
     /// every palette built at that level, which is what the theme tests hold

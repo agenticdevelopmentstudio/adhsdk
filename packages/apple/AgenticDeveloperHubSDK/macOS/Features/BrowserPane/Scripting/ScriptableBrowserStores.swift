@@ -40,6 +40,9 @@ public final class ScriptableHiddenItem: NSObject, ScriptPendingElement {
 
     public private(set) var item: BrowserHiddenItem
     private var pending: Task<ScriptingError?, Never>?
+    /// The store's add, while this item is one `store` is still adding: its
+    /// stored row, which carries the id a later write needs.
+    private var adding: Task<Result<BrowserHiddenItem, any Error>, Never>?
 
     public init(item: BrowserHiddenItem) {
         self.item = item
@@ -50,12 +53,16 @@ public final class ScriptableHiddenItem: NSObject, ScriptPendingElement {
     init(adding item: BrowserHiddenItem, to store: any BrowserHiddenItemsStoring) {
         self.item = item
         super.init()
+        let adding = Task { @MainActor () -> Result<BrowserHiddenItem, any Error> in
+            do { return .success(try await store.add(item)) } catch { return .failure(error) }
+        }
+        self.adding = adding
         pending = Task { @MainActor [weak self] in
-            do {
-                let stored = try await store.add(item)
+            switch await adding.value {
+            case .success(let stored):
                 self?.item = stored
                 return nil
-            } catch {
+            case .failure(let error):
                 return .failed(
                     class: BrowserScripting.Class.hiddenItem, operation: "made", reason: error.localizedDescription)
             }
@@ -63,13 +70,18 @@ public final class ScriptableHiddenItem: NSObject, ScriptPendingElement {
     }
 
     /// Turns the item on or off at once, writing it after anything already
-    /// on its way.
+    /// on its way. The id is taken now, or from the add still on its way,
+    /// never from this wrapper later: a script's reference is often freed as
+    /// soon as the command returns, and the write must not go with it.
     func setEnabled(_ isOn: Bool, in store: any BrowserHiddenItemsStoring) {
         item.enabled = isOn
         let earlier = pending
-        pending = Task { @MainActor [weak self] in
+        let knownID = item.id
+        let adding = self.adding
+        pending = Task { @MainActor in
             if let error = await earlier?.value { return error }
-            guard let id = self?.item.id else { return nil }
+            let addedID = try? await adding?.value.get().id
+            guard let id = knownID ?? addedID else { return nil }
             do {
                 try await store.setEnabled(id, isOn)
                 return nil

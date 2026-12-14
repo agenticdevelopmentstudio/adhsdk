@@ -290,7 +290,12 @@ struct BrowserPageTools {
         guard let ref = Self.firstRef(in: found) else {
             throw Failure(description: "no element on the page matches “\(text)”.")
         }
-        return (ref, Self.generation(in: snapshot) ?? 0)
+        // A ref is only good for the snapshot it came from, so a made-up
+        // generation would send the action against the wrong page state.
+        guard let generation = Self.generation(in: snapshot) else {
+            throw Failure(description: "the page's snapshot named no generation, so “\(text)” cannot be acted on.")
+        }
+        return (ref, generation)
     }
 
     /// The first `eN` ref of a `browser_find` answer.

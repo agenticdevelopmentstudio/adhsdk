@@ -136,7 +136,13 @@ enum CommandLineToolScripting {
             try feature.scriptInstall(installing)
         } catch let error as ScriptingError {
             error.report(to: command)
-        } catch {}
+        } catch {
+            // Any other error still reaches the script, so a failed install
+            // never reads as a success.
+            ScriptingError.failed(class: "command line tool", operation: installing ? "installed" : "uninstalled",
+                                  reason: error.localizedDescription)
+                .report(to: command)
+        }
         return feature.value(forScriptingKey: CommandLineToolFeature.ScriptingKey.state)
     }
 }

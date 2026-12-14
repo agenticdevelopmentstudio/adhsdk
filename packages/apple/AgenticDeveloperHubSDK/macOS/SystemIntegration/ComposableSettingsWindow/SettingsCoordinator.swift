@@ -119,7 +119,26 @@ extension ComposableSettings {
             }
         }
 
+        /// Whether the scripting catalog has built the panels, so a panel added
+        /// later must be built into it at once (see `addPanel`).
+        private var scriptingCatalogPrepared = false
+
+        /// Builds every scriptable panel with the catalog listening before the
+        /// window can build any of them itself. The catalog learns a panel's
+        /// settings only from the reads its view makes while loading, and a view
+        /// loads once: a panel the user opened before any script asked would
+        /// otherwise read its settings unheard, and its settings would be missing
+        /// from `every setting` for the rest of the run. Building the panels a
+        /// little early, once, is the price of a catalog that is always whole.
+        private func prepareScriptingCatalog() {
+            let catalog = SettingsScriptingCatalog.shared
+            guard catalog.loader != nil else { return }
+            catalog.loadIfNeeded()
+            scriptingCatalogPrepared = true
+        }
+
         public func showWindow() {
+            prepareScriptingCatalog()
             NSApp.activateUnlessQuiet()
             settingsWindow.showWindow()
         }
@@ -130,7 +149,14 @@ extension ComposableSettings {
         public func addPanel(_ panel: any ComposableSettingsPanel) {
             panels.append(panel)
             publishTopics()
-            SettingsScriptingCatalog.shared.needsLoad = true
+            // Once the window may be showing, the user can open the new panel
+            // before any script asks, so it is built into the catalog now, for
+            // the reason `prepareScriptingCatalog` gives.
+            if scriptingCatalogPrepared {
+                loadForScripting(panel)
+            } else {
+                SettingsScriptingCatalog.shared.needsLoad = true
+            }
         }
 
         /// Hands the window its sidebar: each unsectioned panel as a topic of
@@ -223,6 +249,7 @@ extension ComposableSettings {
                 setScriptingCurrentTheme(value)
             case ScriptingKey.settingsVisible:
                 if (value as? Bool) == true {
+                    prepareScriptingCatalog()
                     settingsWindow.showWindow()
                 } else {
                     settingsWindow.dismiss()

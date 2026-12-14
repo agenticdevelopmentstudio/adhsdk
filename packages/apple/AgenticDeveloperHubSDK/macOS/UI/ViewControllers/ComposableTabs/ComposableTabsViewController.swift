@@ -1625,7 +1625,13 @@ public final class ComposableTabsViewController: ThemedSplitViewController {
         registry: ComposableTabsViewRegistry
     ) -> CGFloat {
         if let leaf = viewController as? ComposableTabsPaneViewController {
-            return registry.descriptor(for: leaf.viewID).minimumThickness
+            let declared = registry.descriptor(for: leaf.viewID).minimumThickness
+            // Across the window a pane's width holds its title bar, whose
+            // title grows with the text size: a minimum declared at the
+            // designed size is scaled up with it (never down), as the settings
+            // panel's sidebar is, so a pane title stays whole at the largest.
+            guard axis == .horizontal, declared > 0 else { return declared }
+            return (declared * max(1, ThemeManager.shared?.textScale ?? 1)).rounded()
         }
         guard let split = viewController as? ComposableTabsViewController,
               !split.layoutChildren.isEmpty else {

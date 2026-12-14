@@ -154,7 +154,10 @@ public final class SettingsScriptingCatalog: SettingsReadObserving {
 
     // MARK: - Reading
 
-    private func loadIfNeeded() {
+    /// Builds the panels once (again after a panel is added). Also run by the
+    /// settings feature before its window shows, so no panel's view loads
+    /// unheard.
+    func loadIfNeeded() {
         guard needsLoad, let loader else { return }
         needsLoad = false
         loader()

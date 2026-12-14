@@ -61,7 +61,10 @@ public final class GitRepositoryModel: GitRefsDataSource, GitHistoryDataSource, 
     private var operationGeneration = 0
     /// Refreshes running now, and who waits for none to be (`settled()`).
     private var refreshesInFlight = 0
-    private var settledWaiters: [CheckedContinuation<Void, Never>] = []
+    private var settledWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
+    /// How long `settled()` waits at most. Well under an Apple Event's 120 s, so
+    /// a script still gets an answer while refreshes keep overlapping.
+    static let settledTimeout: Duration = .seconds(30)
 
     private var observers: [WeakObserver] = []
 
@@ -152,17 +155,27 @@ public final class GitRepositoryModel: GitRefsDataSource, GitHistoryDataSource, 
     /// Returns once no refresh is running. A refresh another overtook (the watcher's,
     /// started while `perform` reloaded) applies nothing, so `perform` alone can answer
     /// before the model shows what the action did; this waits for the one that overtook it.
+    ///
+    /// The wait is bounded by `settledTimeout`: a busy repository whose watcher keeps
+    /// starting refreshes may never reach zero, and the caller then answers with the
+    /// state as it is rather than never.
     func settled() async {
         guard refreshesInFlight > 0 else { return }
-        await withCheckedContinuation { settledWaiters.append($0) }
+        let id = UUID()
+        let timeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.settledTimeout)
+            self?.settledWaiters.removeValue(forKey: id)?.resume()
+        }
+        await withCheckedContinuation { settledWaiters[id] = $0 }
+        timeout.cancel()
     }
 
     private func refreshEnded() {
         refreshesInFlight -= 1
         guard refreshesInFlight == 0 else { return }
         let waiters = settledWaiters
-        settledWaiters = []
-        for waiter in waiters { waiter.resume() }
+        settledWaiters = [:]
+        for waiter in waiters.values { waiter.resume() }
     }
 
     // MARK: Observation

@@ -73,8 +73,12 @@ public enum BeepWitness {
     @discardableResult
     public static func install() -> Bool {
         if installed { return true }
+        // The common modes, not the default one: a beep while a menu is
+        // tracking or a control is being dragged runs the loop in another
+        // mode, and a callback held back until that ends would miss it or
+        // name the wrong moment.
         let status = AudioServicesAddSystemSoundCompletion(
-            kSystemSoundID_UserPreferredAlert, CFRunLoopGetMain(), nil,
+            kSystemSoundID_UserPreferredAlert, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue,
             { _, _ in
                 // The main run loop runs this, so the main actor is current.
                 MainActor.assumeIsolated { BeepWitness.record() }

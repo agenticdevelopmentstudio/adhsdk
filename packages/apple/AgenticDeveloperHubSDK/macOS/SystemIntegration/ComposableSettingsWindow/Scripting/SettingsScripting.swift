@@ -49,7 +49,12 @@ public final class ScriptableSetting: NSObject {
             if refuse("setting the value") { return }
             do { try assign(newValue as Any) } catch let error as ScriptingError {
                 error.report(to: NSScriptCommand.current())
-            } catch {}
+            } catch {
+                // Any other error still reaches the script, so a refused write
+                // never reads as a success.
+                ScriptingError.failed(class: Self.className, operation: "set", reason: error.localizedDescription)
+                    .report(to: NSScriptCommand.current())
+            }
         }
     }
 
@@ -199,7 +204,11 @@ extension ComposableSettings.AppCoordinator {
                 return ScriptableTheme(themeID: made.id, store: manager.store)
             },
             delete: { element in
-                guard let theme = element as? ScriptableTheme, let store = ThemeManager.shared?.store else { return }
+                // With no theme store there is nothing to delete from; saying so
+                // keeps the script from reading the delete as done.
+                guard let theme = element as? ScriptableTheme, let store = ThemeManager.shared?.store else {
+                    throw ScriptingError.unsupported(class: ScriptableTheme.className, operation: "delete")
+                }
                 guard !store.isBuiltIn(id: theme.themeID) else {
                     throw ScriptingError.unsupported(
                         class: ScriptableTheme.className, operation: "deleting the built-in theme “\(theme.name)”")

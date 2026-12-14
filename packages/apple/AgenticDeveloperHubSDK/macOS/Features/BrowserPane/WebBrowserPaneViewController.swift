@@ -401,7 +401,8 @@ open class WebBrowserPaneViewController: NSViewController {
     /// the pane's own privacy button first (while the strip is hidden),
     /// then whatever `addToolbarAccessory` adds (a Safari pane's extensions).
     let installedBar = NSStackView()
-    /// The privacy eye: green while any privacy setting is in force. It
+    /// The privacy eye: green and slashed while any privacy setting is in
+    /// force, so the state never rests on colour alone. It
     /// opens the privacy settings from the address bar, where it sits while
     /// the toolbar is hidden; in the toolbar it only shows the state, and
     /// `privacySettingsButton` opens them.
@@ -1228,8 +1229,15 @@ open class WebBrowserPaneViewController: NSViewController {
             cookiesLocked: !wouldOwnDataStore(under: settings))
         // Green while any privacy setting is in force, the same green as the
         // toolbar items that are, so the state shows with the toolbar hidden.
-        privacyButton.contentTintColor = BrowserPrivacyStatus.isAnyProtecting(items)
-            ? BrowserPrivacyStripStyle.protectingColor : nil
+        // The symbol changes too (a slashed eye), so the state never rests on
+        // colour alone.
+        let protecting = BrowserPrivacyStatus.isAnyProtecting(items)
+        privacyButton.contentTintColor = protecting ? BrowserPrivacyStripStyle.protectingColor : nil
+        let symbol = protecting ? "eye.slash" : "eye"
+        if privacyButton.image?.name() != symbol {
+            privacyButton.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Privacy")
+            privacyButton.image?.setName(symbol)
+        }
         privacyButton.setAccessibilityValue(isEventsPaused ? "paused" : "active")
         secretsButton.isHidden = privacyVault == nil
         placePrivacyButton()

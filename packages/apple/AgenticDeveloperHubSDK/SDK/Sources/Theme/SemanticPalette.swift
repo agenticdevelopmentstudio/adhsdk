@@ -129,6 +129,13 @@ public enum ThemeRole: String, CaseIterable, Sendable {
 /// luminance blends for surfaces/secondary text/borders). This is what lets a
 /// plain terminal scheme drive app-wide chrome.
 public struct SemanticPalette: Equatable, Sendable {
+    /// The theme this palette resolved, which is not always the one it was
+    /// given: at `ThemeContrast.increased` it is that theme's Increase
+    /// Contrast pair (`ColorTheme.increasingContrast()`), so its colours are
+    /// the adjusted ones. Callers that draw from `theme` (the terminal's ANSI
+    /// table, a preview) then match the roles this palette hands out. A caller
+    /// that needs the theme as the user saved it (to edit, store or name it)
+    /// must keep its own copy rather than read it back from here.
     public let theme: ColorTheme
 
     /// Every role resolved once at construction (override-or-derived), so repeated

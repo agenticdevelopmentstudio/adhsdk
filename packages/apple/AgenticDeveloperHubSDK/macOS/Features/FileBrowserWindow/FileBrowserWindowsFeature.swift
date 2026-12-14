@@ -149,15 +149,18 @@ public final class FileBrowserWindowsFeature: AppFeature {
     }
 
     /// The File Browser window a script means when it names none: the
-    /// frontmost on screen, else the one opened last.
+    /// frontmost on screen, else the one opened last; nil only when none is
+    /// open. A window off the stack sorts last and `min` keeps the first of
+    /// equals, so walking newest first makes the newest win the tie (a
+    /// fallback after `min` could never run: `min` of a non-empty list is
+    /// never nil).
     var frontScriptableWindow: ScriptableFileBrowserWindow? {
-        let all = scriptableWindows
         let stack = NSApp.orderedWindows
-        return all.min { lhs, rhs in
+        return scriptableWindows.reversed().min { lhs, rhs in
             let left = lhs.controller?.window.flatMap { stack.firstIndex(of: $0) } ?? Int.max
             let right = rhs.controller?.window.flatMap { stack.firstIndex(of: $0) } ?? Int.max
             return left < right
-        } ?? all.last
+        }
     }
 
     /// The `file browser window` element: made on a folder, closed by
@@ -202,6 +205,13 @@ public final class FileBrowserWindowsFeature: AppFeature {
                 .readWrite("browserRoot", as: String.self, apply: { [weak self] element, value in
                     guard let self, let window = element as? ScriptableFileBrowserWindow else { return }
                     let path = (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    // An empty path is the process's working directory to
+                    // `URL(fileURLWithPath:)`, which would quietly open a folder
+                    // the script never named.
+                    guard !path.isEmpty else {
+                        throw ScriptingError.failed(
+                            class: className, operation: "changed", reason: "give the folder to browse as “root”.")
+                    }
                     let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
                     let replaced = window.controller?.window
                     guard let controller = self.browse(url, replacing: replaced, activates: false) else {

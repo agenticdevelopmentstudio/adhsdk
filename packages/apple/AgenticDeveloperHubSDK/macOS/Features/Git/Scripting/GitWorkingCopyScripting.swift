@@ -57,7 +57,14 @@ extension GitScripting {
         var request = GitWindowSession.Request.newBranch
         let start = trimmed(properties["startPoint"])
         if !start.isEmpty {
-            guard let ref = entry.session.model.refs.first(where: { $0.name == start || $0.fullName == start }) else {
+            // A short name can name a local branch, a tag and a remote branch at once
+            // (`main` and `origin/main`'s `main`); git resolves it to the local branch
+            // first, so the script's start point is the one git would pick: the full
+            // name given, else refs/heads, else whatever else matches.
+            let matches = entry.session.model.refs.filter { $0.name == start || $0.fullName == start }
+            guard let ref = matches.first(where: { $0.fullName == start })
+                    ?? matches.first(where: { $0.kind == .localBranch })
+                    ?? matches.first else {
                 throw branchFailure("made", "no branch or tag is named “\(start)”.")
             }
             request = .ref(.createBranch(from: ref))
@@ -87,10 +94,17 @@ extension GitScripting {
         let name = trimmed(value)
         guard !name.isEmpty else { throw branchFailure("renamed", "the name is empty.") }
         guard name != ref.name else { return }
-        branch.pending = try GitScriptRunner.run(
+        let rename = try GitScriptRunner.run(
             .ref(.rename(ref)), in: entry.session, className: Class.branch, operation: "renamed",
             answers: GitScriptAnswers(texts: [[name]]))
-        branch.renamed(to: name)
+        // The element follows the new name only once git has renamed the branch: a
+        // refused rename leaves it on the branch that still exists, not on a name
+        // that names nothing.
+        branch.pending = Task { @MainActor [weak branch] in
+            let error = await rename.value
+            if error == nil { branch?.renamed(to: name) }
+            return error
+        }
     }
 
     private static func checkOutBranch(_ element: AnyObject, _ value: Any) throws {

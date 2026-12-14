@@ -22,7 +22,7 @@ public enum AIProviderConfigEditing {
         pluginManager: AIPluginManager
     ) -> AIProviderConfiguration {
         let template = available.template
-        let base = name?.trimmingCharacters(in: .whitespaces) ?? ""
+        let base = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let config = AIProviderConfiguration(
             name: uniqueName(base.isEmpty ? template.displayName : base),
             pluginIdentifier: available.pluginIdentifier,
@@ -72,7 +72,7 @@ public enum AIProviderConfigEditing {
         let backing = AIProviderConfigStore.backing
         var configurations = backing.configurations
         guard let index = configurations.firstIndex(where: { $0.id == id }) else { return nil }
-        let trimmed = newName.trimmingCharacters(in: .whitespaces)
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != configurations[index].name else { return configurations[index] }
         configurations[index].name = uniqueName(trimmed, excluding: id)
         backing.configurations = configurations
