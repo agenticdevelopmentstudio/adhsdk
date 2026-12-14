@@ -175,11 +175,13 @@ public struct BrowserFrameKey: Hashable, Sendable {
 /// join, and `WKFrameInfo` names no frame, so sibling iframes showing the
 /// same document share one key (`BrowserFrameKey`).
 ///
-/// Two lists are kept, both by address without its fragment (a `#fragment`
-/// never reaches the server): the **click chains**, and the **unclicked
-/// loads** in flight. Both forget an entry `window` seconds after it was
-/// last touched, and both keep at most `limit` entries, the oldest going
-/// first (a chain keeps at most `limit` addresses too).
+/// Two lists of chains are kept, both by address without its fragment (a
+/// `#fragment` never reaches the server): the **click chains**, and the
+/// **unclicked chains** of loads in flight. Each is an ordered list of
+/// addresses per frame key, a load and its redirect hops in the order they
+/// came. Both forget a chain `window` seconds after it was last touched,
+/// and both keep at most `limit` chains, the oldest going first (a chain
+/// keeps at most `limit` addresses too).
 ///
 /// The invariants, which every method keeps:
 ///
@@ -205,7 +207,8 @@ public struct BrowserFrameKey: Hashable, Sendable {
 ///    (6), so its slow redirect hop counts as unclicked and saves nothing.
 /// 2. **A response takes only what led to it.** `take(address)` removes the
 ///    chain's addresses up to and including `address` (the click and the
-///    hops before it) and keeps every later one. So a redirect chain
+///    hops before it) and keeps every later one, in an unclicked chain as in
+///    a click chain. So a redirect chain
 ///    `[X, X']` answered at `X'` is cleared; a click replaced by a re-click
 ///    in the same frame, `[X, Y]` answered at `Y`, is cleared; and sibling
 ///    clicks `[X, Y]` answered at `X` leave `Y` waiting for its own
@@ -214,10 +217,13 @@ public struct BrowserFrameKey: Hashable, Sendable {
 ///    errs toward saving nothing.
 /// 3. **An unclicked load is never adopted, and never passes for a click.**
 ///    A frame action that is not a click (a page setting `src`, a reload, an
-///    ad rotation, a redirect hop of such a load) is remembered as an
-///    unclicked load of its address, and `take` consumes a waiting
-///    unclicked load of the response's address, answering "not the user's",
-///    before it looks at the chains. So an unclicked load of `X` that
+///    ad rotation, a redirect hop of such a load) is appended to its frame
+///    key's unclicked chain, and `take` consumes a waiting unclicked
+///    address of the response's, with the addresses before it in its chain
+///    (the load's earlier hops), answering "not the user's", before it
+///    looks at the click chains. So an unclicked `X` redirected to `X'`
+///    and answered at `X'` leaves no `X` behind to swallow a later click's
+///    response at `X`. So an unclicked load of `X` that
 ///    started before a click to `X` and answers first saves nothing, and
 ///    the click's own response is then still matched. When both are in
 ///    flight and the click's response happens to arrive first, it is the
@@ -236,14 +242,16 @@ public struct BrowserFrameKey: Hashable, Sendable {
 ///    brings no response: it is not remembered and drops nothing.
 /// 6. **`about:` frames never share a chain.** A frame whose key does not
 ///    identify one frame (`about:blank`, `about:srcdoc`, no address) starts
-///    a chain of its own with each click, joined by nothing.
+///    a chain of its own with each click or unclicked load, joined by
+///    nothing (so an unclicked hop there leaves its earlier address until
+///    the window, erring toward saving nothing).
 /// 7. **The window bounds memory, not safety.** The safety comes from 1–4;
 ///    the window (ten minutes by default, long enough for a slow server
 ///    such as a generated export to send its headers, since WebKit gives no
 ///    public signal that a frame's load has ended and puts no bound on a
 ///    load's wait for headers) and `limit` only bound how long an abandoned
 ///    click or a canceled unclicked load is remembered. A canceled unclicked
-///    load of `X` left waiting makes a later click's response at `X` within
+///    load of `X` (and any hop of it) left waiting makes a later click's response at `X` within
 ///    the window answer "not the user's", again erring toward saving
 ///    nothing.
 @MainActor
@@ -254,25 +262,23 @@ final class BrowserUserFrameRequests {
         var lastActivity: Date
     }
 
-    private struct Unclicked {
-        let url: URL
-        let started: Date
-    }
-
+    /// Click chains (invariant 1).
     private var pending: [Chain] = []
-    private var unclicked: [Unclicked] = []
+    /// Unclicked chains: each frame key's loads nobody clicked and their
+    /// redirect hops (invariant 3).
+    private var unclicked: [Chain] = []
     /// Enough for any burst of clicks, and for any redirect chain (WebKit
     /// itself gives up after 20 hops); the oldest goes first.
     private let limit = 16
-    /// How long a click waits for its response after its last click or hop,
-    /// and an unclicked load after it started: ten minutes by default, for a
-    /// server that takes minutes to answer.
+    /// How long a chain, clicked or not, waits for its response after its
+    /// last load or hop: ten minutes by default, for a server that takes
+    /// minutes to answer.
     let window: TimeInterval
     private let now: () -> Date
 
     /// - Parameters:
-    ///   - window: Seconds a chain lives after its last click or hop, and an
-    ///     unclicked load after it started.
+    ///   - window: Seconds a chain, clicked or not, lives after its last
+    ///     load or hop.
     ///   - now: The clock, a seam for the tests.
     init(window: TimeInterval = defaultWindow, now: @escaping () -> Date = Date.init) {
         self.window = window
@@ -303,25 +309,42 @@ final class BrowserUserFrameRequests {
     func note(_ url: URL, frame: BrowserFrameKey? = nil) -> Bool {
         let moment = now()
         dropExpired(moment)
-        let address = Self.withoutFragment(url)
         if Self.isSameDocument(url, in: frame) { return false }
+        append(Self.withoutFragment(url), frame: frame, to: &pending, at: moment)
+        return true
+    }
+
+    /// Appends `address` to `frame`'s chain in `chains` (a key that does not
+    /// identify one frame, or none, starts a chain of its own: invariant 6),
+    /// keeping `limit` addresses per chain and `limit` chains.
+    private func append(_ address: URL, frame: BrowserFrameKey?, to chains: inout [Chain], at moment: Date) {
         if let frame, frame.identifiesAFrame,
-           let index = pending.lastIndex(where: { $0.frame == frame }) {
-            if !pending[index].urls.contains(address) { pending[index].urls.append(address) }
-            if pending[index].urls.count > limit {
-                pending[index].urls.removeFirst(pending[index].urls.count - limit)
+           let index = chains.lastIndex(where: { $0.frame == frame }) {
+            if !chains[index].urls.contains(address) { chains[index].urls.append(address) }
+            if chains[index].urls.count > limit {
+                chains[index].urls.removeFirst(chains[index].urls.count - limit)
             }
-            pending[index].lastActivity = moment
-            return true
+            chains[index].lastActivity = moment
+            return
         }
-        pending.append(Chain(frame: frame, urls: [address], lastActivity: moment))
-        if pending.count > limit { pending.removeFirst(pending.count - limit) }
+        chains.append(Chain(frame: frame, urls: [address], lastActivity: moment))
+        if chains.count > limit { chains.removeFirst(chains.count - limit) }
+    }
+
+    /// Takes `address` from the first chain in `chains` that holds it, with
+    /// the addresses before it, keeping later ones (invariant 2). Returns
+    /// whether a chain held it.
+    private static func take(_ address: URL, from chains: inout [Chain]) -> Bool {
+        guard let index = chains.firstIndex(where: { $0.urls.contains(address) }),
+              let position = chains[index].urls.firstIndex(of: address) else { return false }
+        chains[index].urls.removeFirst(position + 1)
+        if chains[index].urls.isEmpty { chains.remove(at: index) }
         return true
     }
 
     /// A frame action the user did not activate, to `url` in `frame`: never
-    /// adopted. It is remembered as an unclicked load of its address, which
-    /// its response will consume (invariant 3), and it drops every chain
+    /// adopted. It is appended to `frame`'s unclicked chain, from which its
+    /// response will take it and its earlier hops (invariant 3), and it drops every chain
     /// that holds its address, in any frame, `about:` frames and frameless
     /// clicks included (invariant 4). A load to any other address drops no
     /// chain. A `#fragment` of the frame's own document is a same-document
@@ -335,8 +358,7 @@ final class BrowserUserFrameRequests {
         let address = Self.withoutFragment(url)
         // Remembered even when it drops a chain: a click to this address
         // made after it must not take its response either.
-        unclicked.append(Unclicked(url: address, started: moment))
-        if unclicked.count > limit { unclicked.removeFirst(unclicked.count - limit) }
+        append(address, frame: frame, to: &unclicked, at: moment)
         let before = pending.count
         pending.removeAll { $0.urls.contains(address) }
         return pending.count != before
@@ -352,24 +374,17 @@ final class BrowserUserFrameRequests {
         return pending.contains { $0.frame == frame }
     }
 
-    /// Whether a response for `url` is one the user asked for. A waiting
-    /// unclicked load of the address is consumed first, and answers no
-    /// (invariant 3); otherwise the first chain holding the address answers
-    /// yes and loses that address and the ones before it, keeping later
-    /// ones (invariant 2).
+    /// Whether a response for `url` is one the user asked for. The first
+    /// unclicked chain holding the address is consumed first, up to and
+    /// including it, and answers no (invariant 3); otherwise the first click
+    /// chain holding the address answers yes and loses that address and the
+    /// ones before it, keeping later ones (invariant 2).
     func take(_ url: URL?) -> Bool {
         dropExpired(now())
         guard let url else { return false }
         let address = Self.withoutFragment(url)
-        if let index = unclicked.firstIndex(where: { $0.url == address }) {
-            unclicked.remove(at: index)
-            return false
-        }
-        guard let index = pending.firstIndex(where: { $0.urls.contains(address) }),
-              let position = pending[index].urls.firstIndex(of: address) else { return false }
-        pending[index].urls.removeFirst(position + 1)
-        if pending[index].urls.isEmpty { pending.remove(at: index) }
-        return true
+        if Self.take(address, from: &unclicked) { return false }
+        return Self.take(address, from: &pending)
     }
 
     /// Whether `url` is a `#fragment` of `frame`'s own document: a
@@ -382,6 +397,6 @@ final class BrowserUserFrameRequests {
 
     private func dropExpired(_ moment: Date) {
         pending.removeAll { moment.timeIntervalSince($0.lastActivity) > window }
-        unclicked.removeAll { moment.timeIntervalSince($0.started) > window }
+        unclicked.removeAll { moment.timeIntervalSince($0.lastActivity) > window }
     }
 }

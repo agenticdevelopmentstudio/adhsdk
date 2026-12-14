@@ -753,4 +753,71 @@ final class BrowserResponsePolicyTests: XCTestCase {
         requests.note(clicked, frame: frame("about:srcdoc"))
         XCTAssertFalse(requests.hasChain(in: frame("about:srcdoc")), "an about: frame continues nothing")
     }
+
+    // MARK: - f16 an unclicked load's response takes its earlier hops
+
+    /// Reviewer order: an unclicked load of `X` is redirected to `X'` in
+    /// its frame and answered at `X'`; then the user clicks `X`. The
+    /// response took the unclicked hop `X` too, so the click's response at
+    /// `X` is the user's.
+    func testAnUnclickedRedirectAnsweredAtItsHopLeavesNoEarlierAddress() {
+        let requests = BrowserUserFrameRequests()
+        let widget = frame("https://example.com/widget.html")
+        let start = URL(string: "https://example.com/file.zip")!
+        let hop = URL(string: "https://cdn.example.net/file.zip")!
+        requests.noteFrameAction(start, frame: widget)
+        requests.noteFrameAction(hop, frame: widget)
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(hop)), .ignore,
+                       "the unclicked load's own response")
+        requests.note(start, frame: frame("https://example.com/list.html"))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(start)), .download,
+                       "no stale unclicked hop swallows the click's response")
+    }
+
+    /// An unclicked chain is taken only up to the answering address: a later
+    /// unclicked load in the same frame key still waits for its response.
+    func testAnUnclickedChainKeepsTheAddressesAfterTheAnsweringOne() {
+        let requests = BrowserUserFrameRequests()
+        let widget = frame("https://example.com/widget.html")
+        let first = URL(string: "https://example.com/a.zip")!
+        let later = URL(string: "https://example.com/b.zip")!
+        requests.noteFrameAction(first, frame: widget)
+        requests.noteFrameAction(later, frame: widget)
+        XCTAssertFalse(requests.take(first))
+        requests.note(later, frame: frame("https://example.com/list.html"))
+        XCTAssertFalse(requests.take(later), "the later unclicked load still answers first")
+        XCTAssertTrue(requests.take(later), "then the click's own response")
+    }
+
+    /// Unclicked loads in `about:` frames never share a chain: answering one
+    /// leaves the other's address waiting.
+    func testUnclickedLoadsInAboutFramesNeverShareAChain() {
+        for document in ["about:srcdoc", "about:blank"] {
+            let requests = BrowserUserFrameRequests()
+            let first = URL(string: "https://example.com/1.zip")!
+            let second = URL(string: "https://example.com/2.zip")!
+            requests.noteFrameAction(first, frame: frame(document))
+            requests.noteFrameAction(second, frame: frame(document))
+            XCTAssertFalse(requests.take(second), document)
+            requests.note(first, frame: frame("https://example.com/list.html"))
+            XCTAssertFalse(requests.take(first), "\(document): the other frame's unclicked load still answers")
+            XCTAssertTrue(requests.take(first), document)
+        }
+    }
+
+    /// Each unclicked hop restarts its chain's window, as a click's does.
+    func testEachUnclickedHopRestartsTheWindow() {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let requests = BrowserUserFrameRequests(window: 30, now: { clock })
+        let widget = frame("https://example.com/widget.html")
+        let start = URL(string: "https://example.com/get")!
+        let hop = URL(string: "https://cdn.example.net/f.zip")!
+        requests.noteFrameAction(start, frame: widget)
+        clock += 20
+        requests.noteFrameAction(hop, frame: widget)
+        clock += 20
+        requests.note(hop, frame: frame("https://example.com/list.html"))
+        XCTAssertFalse(requests.take(hop), "the unclicked chain is still alive")
+        XCTAssertTrue(requests.take(hop))
+    }
 }
