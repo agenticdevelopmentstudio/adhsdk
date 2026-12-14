@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import WebKit
 
 /// What the browser does with a response once its headers have arrived:
 /// show it, save it as a download, or drop it.
@@ -22,15 +23,16 @@ public enum BrowserResponsePolicy: Equatable, Sendable {
     ///   cannot display it; otherwise it is shown.
     /// - A frame's response (an iframe's) is shown when WebKit can display it
     ///   and the server did not mark it an attachment. Otherwise it is a
-    ///   download only when the user asked for it, by activating a link in
-    ///   that frame; a page that points an iframe at a file starts nothing,
+    ///   download only when the user asked for it, by activating a link or
+    ///   submitting a form in that frame; a page that points an iframe at a file starts nothing,
     ///   and nothing is saved.
     ///
     /// - Parameters:
     ///   - isMainFrame: Whether the response is for the tab's own document.
     ///   - canShowMIMEType: WebKit's answer for the response's type.
     ///   - contentDisposition: The response's `Content-Disposition` header.
-    ///   - userRequested: Whether the user activated the link that loaded it.
+    ///   - userRequested: Whether the user activated the link or submitted
+    ///     the form that loaded it.
     public static func decide(
         isMainFrame: Bool,
         canShowMIMEType: Bool,
@@ -72,11 +74,12 @@ public struct BrowserActionPolicy: Equatable, Sendable {
 
     /// Whether the action loads, downloads or is dropped.
     public let load: Load
-    /// Whether the action is a link the user activated in a frame (not the
-    /// main frame) that WebKit did not already mark a download: its address
-    /// is remembered so the response it brings may be saved. A frame's
-    /// `.linkActivated` alone is not enough, since a script's
-    /// `anchor.click()` is reported the same way (see `decide`).
+    /// Whether the action is a link the user activated, or a form the user
+    /// submitted, in a frame (not the main frame) that WebKit did not
+    /// already mark a download: its address is remembered so the response
+    /// it brings may be saved. A frame's user-activation type alone is not
+    /// enough, since a script's `anchor.click()` or `form.submit()` is
+    /// reported the same way (see `decide`).
     public let isUserFrameRequest: Bool
 
     public init(load: Load, isUserFrameRequest: Bool) {
@@ -84,11 +87,26 @@ public struct BrowserActionPolicy: Equatable, Sendable {
         self.isUserFrameRequest = isUserFrameRequest
     }
 
+    /// Whether a navigation type is one a user's activation is reported
+    /// as: a link (`.linkActivated`), a form submission (`.formSubmitted`)
+    /// or a form submitted again (`.formResubmitted`). WebKit reports a
+    /// script's `anchor.click()` and `form.submit()` the same way, so the
+    /// type is only half the evidence (see `decide`); a reload, a
+    /// back/forward or `.other` (a page setting `src`) is never a user's
+    /// activation.
+    public static func isUserActivation(_ type: WKNavigationType) -> Bool {
+        switch type {
+        case .linkActivated, .formSubmitted, .formResubmitted: return true
+        default: return false
+        }
+    }
+
     /// Decides one action.
     ///
-    /// WebKit reports a script's `anchor.click()` as `.linkActivated`, and a
-    /// scripted click on an `<a download>` as `shouldPerformDownload`, just
-    /// as it reports the user's; the user-gesture flag that tells them apart
+    /// WebKit reports a script's `anchor.click()` as `.linkActivated`, a
+    /// script's `form.submit()` as `.formSubmitted`, and a scripted click
+    /// on an `<a download>` as `shouldPerformDownload`, just as it reports
+    /// the user's; the user-gesture flag that tells them apart
     /// is SPI. So in a frame the evidence of the user is a real input in the
     /// page that no other frame activation has spent yet: one grant of
     /// `BrowserRecentUserInput`, spent by the action (`decide(...,
@@ -99,33 +117,38 @@ public struct BrowserActionPolicy: Equatable, Sendable {
     ///   only when it spent a real input's grant; otherwise it is canceled,
     ///   so a frame's script cannot save a file by clicking an
     ///   `<a download>`.
-    /// - A link activated in a frame that spent a real input's grant is
-    ///   allowed and remembered as asked for (`BrowserUserFrameRequests`), so its
+    /// - A user activation (`isUserActivation`: a link activated or a form
+    ///   submitted) in a frame that spent a real input's grant is allowed and
+    ///   remembered as asked for (`BrowserUserFrameRequests`), so its
     ///   response is a download if it cannot be shown or is an attachment.
-    ///   A server redirect of that load is asked about with the click's own
-    ///   action, `.linkActivated` in the same frame, possibly long after the
-    ///   input when the server is slow, so a frame's `.linkActivated` that
-    ///   continues a click chain waiting in that frame (`continuesUserChain`)
-    ///   is remembered the same way.
+    ///   A server redirect of that load is asked about with the activation's
+    ///   own action, the same navigation type in the same frame, possibly
+    ///   seconds after the input when the server is slow, so a frame's user
+    ///   activation that continues a click chain touched within the hop
+    ///   window in that frame key (`continuesUserChain`, a minute:
+    ///   `BrowserUserFrameRequests.hopWindow`) is remembered the same way.
     /// - Anything else is allowed, and a frame load that is neither (a page
-    ///   setting `src`, a script's `anchor.click()` with no input behind it)
+    ///   setting `src`, a script's `anchor.click()` or `form.submit()` with
+    ///   no input behind it)
     ///   is never remembered as asked for: its undisplayable response starts
     ///   nothing.
     ///
     /// - Parameters:
     ///   - isMainFrame: The target frame's `isMainFrame`, or nil when the
     ///     action has no target frame (a new window).
-    ///   - isLinkActivated: Whether the navigation type is `.linkActivated`.
+    ///   - isUserActivation: Whether the navigation type is a user's
+    ///     activation (`isUserActivation(_:)`: a link or a form submission).
     ///   - shouldPerformDownload: WebKit's `shouldPerformDownload`.
     ///   - hadRecentUserInput: Whether the action spent a grant of a real,
     ///     delivered, unsynthesized mouse-up or key-down
     ///     (`BrowserRecentUserInput.consume()`).
     ///   - continuesUserChain: Whether the target frame's key holds a click
-    ///     chain still waiting for its response
-    ///     (`BrowserUserFrameRequests.hasChain(in:)`).
+    ///     chain touched within the hop window, a minute
+    ///     (`BrowserUserFrameRequests.hasChain(in:)`, `hopWindow`); an older
+    ///     chain still waits for its response but continues nothing.
     public static func decide(
         isMainFrame: Bool?,
-        isLinkActivated: Bool,
+        isUserActivation: Bool,
         shouldPerformDownload: Bool,
         hadRecentUserInput: Bool,
         continuesUserChain: Bool
@@ -135,24 +158,24 @@ public struct BrowserActionPolicy: Equatable, Sendable {
             let load: Load = inFrame && !hadRecentUserInput ? .cancel : .download
             return BrowserActionPolicy(load: load, isUserFrameRequest: false)
         }
-        let isUsers = isLinkActivated && (hadRecentUserInput || continuesUserChain)
+        let isUsers = isUserActivation && (hadRecentUserInput || continuesUserChain)
         return BrowserActionPolicy(load: .allow, isUserFrameRequest: inFrame && isUsers)
     }
 
     /// Whether the action needs a real input's grant to be the user's: a
-    /// frame's `<a download>`, or a frame's `.linkActivated` that does not
-    /// continue a click chain (a hop needs none, and spends none, so the
+    /// frame's `<a download>`, or a frame's user activation (a link or a
+    /// form submission) that does not continue a click chain (a hop needs none, and spends none, so the
     /// grant stays for the activation it belongs to). The main frame and a
     /// new window need none.
     public static func needsUserInput(
         isMainFrame: Bool?,
-        isLinkActivated: Bool,
+        isUserActivation: Bool,
         shouldPerformDownload: Bool,
         continuesUserChain: Bool
     ) -> Bool {
         guard isMainFrame == false else { return false }
         if shouldPerformDownload { return true }
-        return isLinkActivated && !continuesUserChain
+        return isUserActivation && !continuesUserChain
     }
 
     /// Decides one action, spending one real input's grant
@@ -161,16 +184,16 @@ public struct BrowserActionPolicy: Equatable, Sendable {
     /// activation the user's.
     static func decide(
         isMainFrame: Bool?,
-        isLinkActivated: Bool,
+        isUserActivation: Bool,
         shouldPerformDownload: Bool,
         continuesUserChain: Bool,
         consumeUserInput: () -> Bool
     ) -> BrowserActionPolicy {
         let needs = needsUserInput(
-            isMainFrame: isMainFrame, isLinkActivated: isLinkActivated,
+            isMainFrame: isMainFrame, isUserActivation: isUserActivation,
             shouldPerformDownload: shouldPerformDownload, continuesUserChain: continuesUserChain)
         return decide(
-            isMainFrame: isMainFrame, isLinkActivated: isLinkActivated,
+            isMainFrame: isMainFrame, isUserActivation: isUserActivation,
             shouldPerformDownload: shouldPerformDownload,
             hadRecentUserInput: needs && consumeUserInput(),
             continuesUserChain: continuesUserChain)
@@ -227,18 +250,22 @@ public struct BrowserFrameKey: Hashable, Sendable {
 /// The invariants, which every method keeps:
 ///
 /// 1. **Only a click joins a chain, and a click is a real input's.** A
-///    frame's `.linkActivated` is a click only when it spends the grant of
+///    frame's user activation (`BrowserActionPolicy.isUserActivation`: a
+///    `.linkActivated`, a `.formSubmitted` or a `.formResubmitted`; "click"
+///    here covers a form submission too) is a click only when it spends the grant of
 ///    a real, delivered, unsynthesized mouse-up or key-down in the page that
 ///    no other frame activation has spent, at most ten seconds old
 ///    (`BrowserRecentUserInput`; `BrowserActionPolicy.decide`): a script's
-///    `anchor.click()` is reported as `.linkActivated` too, and with no
-///    input behind it is an unclicked load (3), never adopted. WebKit asks
+///    `anchor.click()` is reported as `.linkActivated` too, and a script's
+///    `form.submit()` as `.formSubmitted`, and with no input behind it
+///    either is an unclicked load (3), never adopted. WebKit asks
 ///    the policy again for each server redirect, in any frame, with the
 ///    action that started the load (`DocumentLoader::willSendRequest` calls
 ///    `PolicyChecker::checkNavigationPolicy`, which reuses the loader's
-///    `triggeringAction()`), so a clicked link's redirect hop is itself
-///    `.linkActivated` in the same frame, long after the input when the
-///    server is slow; a `.linkActivated` in a frame key whose click chain
+///    `triggeringAction()`), so a clicked link's or submitted form's
+///    redirect hop is itself the same user-activation type in the same
+///    frame, long after the input when the server is slow; a user
+///    activation in a frame key whose click chain
 ///    was touched within the hop window (`hasChain(in:)`, `hopWindow`, a
 ///    minute: a hop's policy check follows the previous hop's redirect
 ///    response, which a server sends as soon as it knows where to send the
@@ -246,8 +273,8 @@ public struct BrowserFrameKey: Hashable, Sendable {
 ///    a hop and appended to that chain. A chain older than that still waits
 ///    for its response by address (2), but continues nothing, so a chain
 ///    whose load died (a network failure, a block, Stop) cannot make a later
-///    script's `anchor.click()` in that frame pass for the user's.
-///    A script's `anchor.click()` in that same frame while the click still
+///    script's `anchor.click()` or `form.submit()` in that frame pass for
+///    the user's. A script's `anchor.click()` or `form.submit()` in that same frame while the click still
 ///    waits is appended too: it cannot be told from a hop, and like a
 ///    re-click it replaces the click's load. A click in a sibling with the
 ///    same key is appended to the same chain: the two cannot be told apart,
@@ -330,8 +357,8 @@ final class BrowserUserFrameRequests {
     /// last load or hop: ten minutes by default, for a server that takes
     /// minutes to answer. It bounds memory only.
     let window: TimeInterval
-    /// How long after a click chain's last load or hop a `.linkActivated`
-    /// in its frame key still continues it (invariant 1): a minute by
+    /// How long after a click chain's last load or hop a user activation
+    /// (`BrowserActionPolicy.isUserActivation`) in its frame key still continues it (invariant 1): a minute by
     /// default.
     let hopWindow: TimeInterval
     private let now: () -> TimeInterval
@@ -340,7 +367,7 @@ final class BrowserUserFrameRequests {
     ///   - window: Seconds a chain, clicked or not, lives after its last
     ///     load or hop.
     ///   - hopWindow: Seconds after its last load or hop a click chain is
-    ///     still continued by a `.linkActivated` in its frame key.
+    ///     still continued by a user activation in its frame key.
     ///   - now: The monotonic clock (`ProcessInfo.systemUptime`), a seam for
     ///     the tests: a step of the wall clock neither ages nor revives a
     ///     chain.
@@ -446,7 +473,7 @@ final class BrowserUserFrameRequests {
     }
 
     /// Whether the frame key `frame` holds a click chain touched within the
-    /// hop window: a `.linkActivated` there with no input grant is that
+    /// hop window: a user activation there with no input grant is that
     /// click's redirect hop (invariant 1). A chain older than that still
     /// waits for its response by address, but continues nothing. A key that
     /// does not identify one frame (`about:`, invariant 6) never does.

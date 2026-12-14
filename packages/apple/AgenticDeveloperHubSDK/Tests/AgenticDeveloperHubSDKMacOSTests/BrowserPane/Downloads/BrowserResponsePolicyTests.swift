@@ -1,3 +1,4 @@
+import WebKit
 import XCTest
 @testable import AgenticDeveloperHubSDKMacOS
 
@@ -78,7 +79,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// decision) answers with a download before any response.
     func testAClickedDownloadLinkInAFrameDownloadsThroughTheActionPolicy() {
         let action = BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: true,
+            isMainFrame: false, isUserActivation: true, shouldPerformDownload: true,
             hadRecentUserInput: true, continuesUserChain: false)
         XCTAssertEqual(action.load, .download)
         XCTAssertFalse(action.isUserFrameRequest, "already a download; no response to wait for")
@@ -86,13 +87,13 @@ final class BrowserResponsePolicyTests: XCTestCase {
 
     func testADownloadActionDownloadsInTheMainFrameAndANewWindowToo() {
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: true,
+            isMainFrame: true, isUserActivation: true, shouldPerformDownload: true,
             hadRecentUserInput: false, continuesUserChain: false).load, .download)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: true,
+            isMainFrame: nil, isUserActivation: true, shouldPerformDownload: true,
             hadRecentUserInput: false, continuesUserChain: false).load, .download)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: true,
+            isMainFrame: false, isUserActivation: false, shouldPerformDownload: true,
             hadRecentUserInput: true, continuesUserChain: false).load, .download)
     }
 
@@ -100,7 +101,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// as asked for, and its undisplayable response is then saved.
     func testAPlainLinkClickedInAFrameDownloadsItsUndisplayableResponse() {
         let action = BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false,
+            isMainFrame: false, isUserActivation: true, shouldPerformDownload: false,
             hadRecentUserInput: true, continuesUserChain: false)
         XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: true))
         let requests = BrowserUserFrameRequests()
@@ -113,7 +114,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// file is no click, so nothing is remembered and nothing is saved.
     func testAFrameLoadNobodyClickedIsNotRememberedAndSavesNothing() {
         let action = BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: false,
+            isMainFrame: false, isUserActivation: false, shouldPerformDownload: false,
             hadRecentUserInput: true, continuesUserChain: false)
         XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: false))
         let requests = BrowserUserFrameRequests()
@@ -125,10 +126,10 @@ final class BrowserResponsePolicyTests: XCTestCase {
     func testAMainFrameLinkIsNotRememberedAsAFrameRequest() {
         let loads = BrowserActionPolicy(load: .allow, isUserFrameRequest: false)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: false,
+            isMainFrame: true, isUserActivation: true, shouldPerformDownload: false,
             hadRecentUserInput: false, continuesUserChain: false), loads)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: false,
+            isMainFrame: nil, isUserActivation: true, shouldPerformDownload: false,
             hadRecentUserInput: false, continuesUserChain: false), loads)
     }
 
@@ -184,7 +185,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
         let cdn = URL(string: "https://cdn.example.net/files/archive.zip")!
         requests.note(clicked, frame: frame("https://example.com/frame.html#list"))
         let hopAction = BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false,
+            isMainFrame: false, isUserActivation: true, shouldPerformDownload: false,
             hadRecentUserInput: false,
             continuesUserChain: requests.hasChain(in: frame("https://example.com/frame.html")))
         XCTAssertTrue(hopAction.isUserFrameRequest,
@@ -622,7 +623,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
         chain: Bool = false
     ) -> BrowserActionPolicy {
         BrowserActionPolicy.decide(
-            isMainFrame: false, isLinkActivated: link, shouldPerformDownload: download,
+            isMainFrame: false, isUserActivation: link, shouldPerformDownload: download,
             continuesUserChain: chain, consumeUserInput: { input.consume() })
     }
 
@@ -703,7 +704,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
         pressed.record(.mouse, "mouseUp", delivered: true, synthesized: false)
         XCTAssertEqual(frameAction(download: true, input: pressed).load, .download)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: true,
+            isMainFrame: true, isUserActivation: true, shouldPerformDownload: true,
             hadRecentUserInput: false, continuesUserChain: false).load, .download,
                        "the main frame is unchanged")
     }
@@ -782,10 +783,10 @@ final class BrowserResponsePolicyTests: XCTestCase {
         XCTAssertTrue(frameAction(input: input, chain: true).isUserFrameRequest, "a hop needs no grant")
         XCTAssertFalse(frameAction(link: false, input: input).isUserFrameRequest)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: false,
+            isMainFrame: true, isUserActivation: true, shouldPerformDownload: false,
             continuesUserChain: false, consumeUserInput: { input.consume() }).load, .allow)
         XCTAssertEqual(BrowserActionPolicy.decide(
-            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: true,
+            isMainFrame: nil, isUserActivation: true, shouldPerformDownload: true,
             continuesUserChain: false, consumeUserInput: { input.consume() }).load, .download)
         XCTAssertTrue(input.hasGrant, "none of them spent the grant")
         XCTAssertTrue(frameAction(input: input).isUserFrameRequest)
@@ -794,9 +795,9 @@ final class BrowserResponsePolicyTests: XCTestCase {
         input.record(.mouse, "otherMouseUp", delivered: false, synthesized: false)
         XCTAssertFalse(input.hasGrant)
         XCTAssertFalse(BrowserActionPolicy.needsUserInput(
-            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false, continuesUserChain: true))
+            isMainFrame: false, isUserActivation: true, shouldPerformDownload: false, continuesUserChain: true))
         XCTAssertTrue(BrowserActionPolicy.needsUserInput(
-            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: true, continuesUserChain: true))
+            isMainFrame: false, isUserActivation: false, shouldPerformDownload: true, continuesUserChain: true))
     }
 
     /// A clicked link's slow redirect hop arrives long after the input, in
@@ -994,5 +995,108 @@ final class BrowserResponsePolicyTests: XCTestCase {
             requests.note(last, frame: inFrame)
         }
         XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(last)), .download)
+    }
+
+    // MARK: - f20 a form the user submits in a frame is a user activation
+
+    /// The action as the engine decides it: the navigation type goes through
+    /// `isUserActivation`, the one choke point, and one grant is spent.
+    private func frameAction(
+        type: WKNavigationType, main: Bool? = false, input: BrowserRecentUserInput, chain: Bool = false
+    ) -> BrowserActionPolicy {
+        BrowserActionPolicy.decide(
+            isMainFrame: main, isUserActivation: BrowserActionPolicy.isUserActivation(type),
+            shouldPerformDownload: false, continuesUserChain: chain, consumeUserInput: { input.consume() })
+    }
+
+    /// A link and a form submission, first or again, are a user's
+    /// activation; a reload, back/forward and `.other` (a page setting
+    /// `src`) never are.
+    func testTheUserActivationTypesAreLinksAndFormSubmissions() {
+        for type: WKNavigationType in [.linkActivated, .formSubmitted, .formResubmitted] {
+            XCTAssertTrue(BrowserActionPolicy.isUserActivation(type), "\(type.rawValue)")
+        }
+        for type: WKNavigationType in [.reload, .backForward, .other] {
+            XCTAssertFalse(BrowserActionPolicy.isUserActivation(type), "\(type.rawValue)")
+        }
+    }
+
+    /// A real click on an iframe's submit button (an Export CSV form whose
+    /// POST answers `attachment`): the submission spends the click's grant,
+    /// is remembered, and its attachment is saved. A resubmission is the same.
+    func testAFrameFormSubmitWithAGrantDownloads() {
+        for type: WKNavigationType in [.formSubmitted, .formResubmitted] {
+            var clock: TimeInterval = 1_000
+            let input = BrowserRecentUserInput(now: { clock })
+            let requests = BrowserUserFrameRequests(now: { clock })
+            let inFrame = frame("https://example.com/reports.html")
+            let export = URL(string: "https://example.com/export")!
+            input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+            clock += 0.05
+            let action = frameAction(type: type, input: input, chain: requests.hasChain(in: inFrame))
+            XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: true), "\(type.rawValue)")
+            requests.note(export, frame: inFrame)
+            XCTAssertEqual(decide(main: false, canShow: true, disposition: "attachment; filename=report.csv",
+                                  user: requests.take(export)), .download, "\(type.rawValue)")
+            XCTAssertFalse(frameAction(type: type, input: input).isUserFrameRequest,
+                           "the submission spent the one grant")
+        }
+    }
+
+    /// A script's `form.submit()` in an iframe with no real input behind it
+    /// is `.formSubmitted` to WebKit, but not the user's: an unclicked load,
+    /// and its attachment is not saved, just like a script's `anchor.click()`.
+    func testAFrameFormSubmitWithoutAGrantDoesNotDownload() {
+        let input = BrowserRecentUserInput()
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/ad.html")
+        let export = URL(string: "https://example.com/export")!
+        let action = frameAction(type: .formSubmitted, input: input, chain: requests.hasChain(in: inFrame))
+        XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: false))
+        requests.noteFrameAction(export, frame: inFrame)
+        XCTAssertEqual(decide(main: false, canShow: true, disposition: "attachment",
+                              user: requests.take(export)), .ignore)
+    }
+
+    /// WebKit asks about a submitted form's redirect hop with the
+    /// submission's own action (`.formSubmitted`, same frame): within the hop
+    /// window it continues the chain with no grant, spends none, and the
+    /// final address's attachment is saved.
+    func testAFrameFormSubmitsRedirectHopContinuesTheChain() {
+        var clock: TimeInterval = 1_000
+        let input = BrowserRecentUserInput(now: { clock })
+        let requests = BrowserUserFrameRequests(now: { clock })
+        let inFrame = frame("https://example.com/reports.html")
+        let export = URL(string: "https://example.com/export")!
+        let hop = URL(string: "https://cdn.example.net/report-1.csv")!
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertTrue(frameAction(type: .formSubmitted, input: input,
+                                  chain: requests.hasChain(in: inFrame)).isUserFrameRequest)
+        requests.note(export, frame: inFrame)
+        clock += 20
+        let hopAction = frameAction(type: .formSubmitted, input: input, chain: requests.hasChain(in: inFrame))
+        XCTAssertTrue(hopAction.isUserFrameRequest, "the hop continues the submission's chain")
+        requests.note(hop, frame: inFrame)
+        XCTAssertEqual(decide(main: false, canShow: true, disposition: "attachment",
+                              user: requests.take(hop)), .download)
+        XCTAssertFalse(requests.take(export), "the response took the whole chain")
+    }
+
+    /// The main frame is unchanged: a form submitted there needs no grant,
+    /// spends none, is never a frame request, and its attachment is saved by
+    /// the main-frame rule as before.
+    func testAMainFrameFormSubmitIsUnchanged() {
+        let input = BrowserRecentUserInput()
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        for type: WKNavigationType in [.formSubmitted, .formResubmitted] {
+            XCTAssertFalse(BrowserActionPolicy.needsUserInput(
+                isMainFrame: true, isUserActivation: BrowserActionPolicy.isUserActivation(type),
+                shouldPerformDownload: false, continuesUserChain: false))
+            XCTAssertEqual(frameAction(type: type, main: true, input: input),
+                           BrowserActionPolicy(load: .allow, isUserFrameRequest: false))
+        }
+        XCTAssertTrue(input.consume(), "the main frame spent no grant")
+        XCTAssertEqual(decide(main: true, canShow: true, disposition: "attachment"), .download)
+        XCTAssertEqual(decide(main: true, canShow: true), .show)
     }
 }

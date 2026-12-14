@@ -949,7 +949,7 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
         }
         let action = BrowserActionPolicy.decide(
             isMainFrame: navigationAction.targetFrame?.isMainFrame,
-            isLinkActivated: navigationAction.navigationType == .linkActivated,
+            isUserActivation: BrowserActionPolicy.isUserActivation(navigationAction.navigationType),
             shouldPerformDownload: navigationAction.shouldPerformDownload,
             continuesUserChain: navigationAction.targetFrame.map {
                 userFrameRequests.hasChain(in: Self.frameKey($0))
@@ -958,10 +958,10 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
         if let url = navigationAction.request.url, let frame = navigationAction.targetFrame,
            !frame.isMainFrame, action.load == .allow {
             if action.isUserFrameRequest {
-                // A link the user activated inside a frame: its response may
-                // be saved as a download (`BrowserResponsePolicy`). WebKit
-                // asks again for each server redirect with the click's own
-                // action, so a hop arrives here too and joins the click's
+                // A link the user activated, or a form the user submitted,
+                // inside a frame: its response may be saved as a download
+                // (`BrowserResponsePolicy`). WebKit asks again for each
+                // server redirect with the activation's own action, so a hop arrives here too and joins the click's
                 // chain (`BrowserUserFrameRequests`).
                 userFrameRequests.note(url, frame: Self.frameKey(frame))
             } else {
