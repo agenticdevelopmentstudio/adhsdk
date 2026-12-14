@@ -155,8 +155,9 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
     private let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserPane")
     private var observations: [NSKeyValueObservation] = []
     private var cancellables: Set<AnyCancellable> = []
-    /// The links the user activated inside a frame, so a frame's response
-    /// that would be a download is saved only when it was asked for.
+    /// The links the user activated inside a frame, with the redirect hops
+    /// that followed each in its frame, so a frame's response that would be
+    /// a download is saved only when it was asked for.
     private let userFrameRequests = BrowserUserFrameRequests()
     /// The theme's window background, for the area around a blank page and
     /// the backdrop under every page.
@@ -944,10 +945,18 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
             isMainFrame: navigationAction.targetFrame?.isMainFrame,
             isLinkActivated: navigationAction.navigationType == .linkActivated,
             shouldPerformDownload: navigationAction.shouldPerformDownload)
-        if action.isUserFrameRequest, let url = navigationAction.request.url {
-            // A link the user activated inside a frame: its response may be
-            // saved as a download (`BrowserResponsePolicy`).
-            userFrameRequests.note(url)
+        if let url = navigationAction.request.url, let frame = navigationAction.targetFrame,
+           !frame.isMainFrame, action.load == .allow {
+            if action.isUserFrameRequest {
+                // A link the user activated inside a frame: its response may
+                // be saved as a download (`BrowserResponsePolicy`).
+                userFrameRequests.note(url, frame: Self.frameKey(frame))
+            } else {
+                // Not a click: a redirect hop of a click still waiting in
+                // this frame joins its chain; any other frame load is not
+                // remembered (`BrowserUserFrameRequests`).
+                userFrameRequests.noteFrameAction(url, frame: Self.frameKey(frame))
+            }
         }
         if navigationAction.targetFrame?.isMainFrame == true {
             let type = navigationAction.navigationType
@@ -965,6 +974,14 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
             }
         }
         return (action.load == .download ? .download : .allow, preferences)
+    }
+
+    /// The frame an action targets, from `WKFrameInfo`'s public facts
+    /// (`BrowserFrameKey`): a new `WKFrameInfo` comes with every decision.
+    private static func frameKey(_ frame: WKFrameInfo) -> BrowserFrameKey {
+        BrowserFrameKey(
+            documentURL: frame.request.url, originScheme: frame.securityOrigin.`protocol`,
+            originHost: frame.securityOrigin.host, originPort: frame.securityOrigin.port)
     }
 
     /// A response the web view cannot show — a zip, a disk image — or one

@@ -107,27 +107,94 @@ public struct BrowserActionPolicy: Equatable, Sendable {
     }
 }
 
+/// Which frame an action targets, from the public facts of its
+/// `WKFrameInfo`: the frame's current document address (fragment dropped)
+/// and its security origin. WebKit hands each decision a new `WKFrameInfo`,
+/// so the object itself is no identity; two actions whose frames show the
+/// same document from the same origin are taken to be in the same frame.
+public struct BrowserFrameKey: Hashable, Sendable {
+    public let documentURL: URL?
+    public let originScheme: String
+    public let originHost: String
+    public let originPort: Int
+
+    public init(documentURL: URL?, originScheme: String, originHost: String, originPort: Int) {
+        self.documentURL = documentURL.map(BrowserUserFrameRequests.withoutFragment)
+        self.originScheme = originScheme.lowercased()
+        self.originHost = originHost.lowercased()
+        self.originPort = originPort
+    }
+}
+
 /// The frame navigations the user started by activating a link, remembered
 /// from the action decision until the response for that address arrives, so
 /// the response policy can tell a clicked link in an iframe from a page that
 /// pointed an iframe at a file. WebKit hands the response no trace of the
 /// action that caused it, so the address is the join.
+///
+/// The address the user clicked is not always the address that answers: a
+/// `#fragment` never reaches the server, and a link to a download page may
+/// be redirected to a CDN. So addresses are compared without their
+/// fragment, and each click is a chain: while it waits for its response, a
+/// later frame action in the same frame (`BrowserFrameKey`) that is not
+/// itself a click is taken as a redirect hop and its address joins the
+/// chain. WebKit may report a server redirect's action as `.linkActivated`
+/// or as `.other`; the first starts a chain of its own, the second extends
+/// this one, and either way the final address is found. A frame load in
+/// another frame is never adopted, so a page that points an iframe at a
+/// file still saves nothing. Any address of a chain answers one response
+/// and the whole chain goes with it: one click answers one response.
 @MainActor
 final class BrowserUserFrameRequests {
-    private var pending: [URL] = []
-    /// Enough for any burst of clicks; the oldest goes first.
+    private struct Chain {
+        let frame: BrowserFrameKey?
+        var urls: [URL]
+    }
+
+    private var pending: [Chain] = []
+    /// Enough for any burst of clicks, and for any redirect chain (WebKit
+    /// itself gives up after 20 hops); the oldest goes first.
     private let limit = 16
 
-    /// Remembers that the user activated a link to `url` in a frame.
-    func note(_ url: URL) {
-        pending.append(url)
+    /// `url` with its fragment dropped, the form every address is kept and
+    /// compared in.
+    nonisolated static func withoutFragment(_ url: URL) -> URL {
+        guard url.fragment != nil, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return url
+        }
+        parts.fragment = nil
+        return parts.url ?? url
+    }
+
+    /// Remembers that the user activated a link to `url` in the frame
+    /// `frame` (nil when the frame is unknown: such a click adopts no hops).
+    func note(_ url: URL, frame: BrowserFrameKey? = nil) {
+        pending.append(Chain(frame: frame, urls: [Self.withoutFragment(url)]))
         if pending.count > limit { pending.removeFirst(pending.count - limit) }
     }
 
-    /// Whether a response for `url` is one the user asked for, forgetting it:
-    /// one click answers one response.
+    /// A frame action the user did not activate, to `url` in `frame`: when a
+    /// click in that same frame still waits for its response, `url` is a
+    /// redirect hop of it and joins its chain (the newest such click).
+    /// Returns whether it was adopted.
+    @discardableResult
+    func noteFrameAction(_ url: URL, frame: BrowserFrameKey) -> Bool {
+        guard let index = pending.lastIndex(where: { $0.frame == frame }) else { return false }
+        let address = Self.withoutFragment(url)
+        guard !pending[index].urls.contains(address) else { return true }
+        pending[index].urls.append(address)
+        if pending[index].urls.count > limit {
+            pending[index].urls.removeFirst(pending[index].urls.count - limit)
+        }
+        return true
+    }
+
+    /// Whether a response for `url` is one the user asked for, forgetting
+    /// its whole chain: one click answers one response.
     func take(_ url: URL?) -> Bool {
-        guard let url, let index = pending.firstIndex(of: url) else { return false }
+        guard let url else { return false }
+        let address = Self.withoutFragment(url)
+        guard let index = pending.firstIndex(where: { $0.urls.contains(address) }) else { return false }
         pending.remove(at: index)
         return true
     }

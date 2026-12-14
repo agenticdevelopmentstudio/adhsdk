@@ -145,4 +145,66 @@ final class BrowserResponsePolicyTests: XCTestCase {
         XCTAssertFalse(requests.take(first))
         XCTAssertTrue(requests.take(URL(string: "https://example.com/16")!))
     }
+
+    // MARK: - f7 the click is joined across fragments and redirects
+
+    private func frame(_ document: String, host: String = "example.com") -> BrowserFrameKey {
+        BrowserFrameKey(
+            documentURL: URL(string: document), originScheme: "https", originHost: host, originPort: 0)
+    }
+
+    /// A `#fragment` never reaches the server, so the response's address
+    /// has none; the click is still found, either way round.
+    func testAFragmentClickIsMatched() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        requests.note(URL(string: "https://example.com/file.zip#part")!, frame: inFrame)
+        XCTAssertTrue(requests.take(URL(string: "https://example.com/file.zip")!))
+        XCTAssertFalse(requests.take(URL(string: "https://example.com/file.zip")!), "one click answers one response")
+
+        requests.note(URL(string: "https://example.com/other.zip")!, frame: inFrame)
+        XCTAssertTrue(requests.take(URL(string: "https://example.com/other.zip#top")!))
+    }
+
+    /// A link to a download page redirected to a CDN: the hop WebKit asks
+    /// about in the same frame, not as a click, joins the click's chain, the
+    /// final address's response is the user's, and it takes the whole chain.
+    func testARedirectHopInTheSameFrameIsMatchedAndConsumesTheChain() {
+        let requests = BrowserUserFrameRequests()
+        let clicked = URL(string: "https://example.com/download?id=7")!
+        let cdn = URL(string: "https://cdn.example.net/files/archive.zip")!
+        requests.note(clicked, frame: frame("https://example.com/frame.html#list"))
+        let hopAction = BrowserActionPolicy.decide(
+            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: false)
+        XCTAssertFalse(hopAction.isUserFrameRequest)
+        // The frame still shows the page the link was in (its fragment aside).
+        XCTAssertTrue(requests.noteFrameAction(cdn, frame: frame("https://example.com/frame.html")))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(cdn)), .download)
+        XCTAssertFalse(requests.take(clicked), "taking one address of a chain takes all of it")
+        XCTAssertFalse(requests.take(cdn))
+        XCTAssertFalse(requests.noteFrameAction(cdn, frame: frame("https://example.com/frame.html")),
+                       "no click waits any more, so nothing is adopted")
+    }
+
+    /// A frame load in another frame (another document or another origin)
+    /// is no hop of the click, so a page that points a second iframe at a
+    /// file while a click waits still saves nothing.
+    func testAFrameActionInADifferentFrameIsNotAdoptedAndItsDownloadIsIgnored() {
+        let requests = BrowserUserFrameRequests()
+        requests.note(URL(string: "https://example.com/page.html")!, frame: frame("https://example.com/frame.html"))
+        let file = URL(string: "https://ads.example.org/payload.zip")!
+        XCTAssertFalse(requests.noteFrameAction(file, frame: frame("https://example.com/other-frame.html")))
+        XCTAssertFalse(requests.noteFrameAction(
+            file, frame: frame("https://example.com/frame.html", host: "ads.example.org")))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .ignore)
+        XCTAssertTrue(requests.take(URL(string: "https://example.com/page.html")!), "the click itself still waits")
+    }
+
+    /// A click noted with no frame (the old `note(_:)`) adopts no hops.
+    func testAClickWithNoFrameAdoptsNoHops() {
+        let requests = BrowserUserFrameRequests()
+        requests.note(URL(string: "https://example.com/a")!)
+        XCTAssertFalse(requests.noteFrameAction(
+            URL(string: "https://example.com/b")!, frame: frame("https://example.com/frame.html")))
+    }
 }
