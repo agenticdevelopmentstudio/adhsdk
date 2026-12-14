@@ -27,11 +27,11 @@
   **Rationale**: The bar's buttons sit in the pane, directly under the title row, so the failure shows beside what caused it; one place for failures means one message, the newest.
   **Approved**: pending
 
-- **Decision**: The settings dialog diffs against the site it was seeded from.
+- **Decision**: The Settings topic diffs against the site it was seeded from.
   **Rationale**: The site read polls, so diffing against the latest read would turn someone else's change into a pending edit that Save would revert.
   **Approved**: pending
 
-- **Decision**: The settings dialog refuses a reserved slug (`RESERVED_SITE_SLUGS` in `sites-path.ts`) before saving, though the backend refuses it too.
+- **Decision**: The Settings topic refuses a reserved slug (`RESERVED_SITE_SLUGS` in `sites-path.ts`) before saving, though the backend refuses it too.
   **Rationale**: The grammar owns those first segments, so a site slugged `archived` could not be opened from these paths, and `new` opens the new site wizard. Checking in the client fails faster and keeps the list beside the grammar that needs it.
   **Approved**: pending
 
@@ -55,7 +55,7 @@
   **Rationale**: Most people never need to touch the slug, and a slug checked in the client as it is typed means the backend's refusal is the rare case of a site created elsewhere in the meantime. Building on the grammar's own list keeps the two from drifting: a segment the grammar claims is reserved in the wizard too.
   **Approved**: pending
 
-- **Decision**: The arranger is one component, used by the wizard and by the settings dialog's Layout section, over pure document edits that refuse in place of erroring.
+- **Decision**: The arranger is one component, used by the wizard and by the Design topic's Layout, over pure document edits that refuse in place of erroring.
   **Rationale**: One arranger means one set of rules for creating and changing a page; pure edits test without a render, and a refused edit returning the same document lets the component tell "nothing happened" by identity.
   **Approved**: pending
 
@@ -79,7 +79,7 @@
   **Rationale**: A file that would be refused never costs an upload; one PUT through the hub keeps the browser off the storage origin; and the reader is told what to do, not a code.
   **Approved**: pending
 
-- **Decision**: Access and Lifespan are shared fields (`SiteVisibilityField`, `SiteLifespanFields`) used by the settings dialog and the wizard.
+- **Decision**: Access and Lifespan are shared fields (`SiteVisibilityField`, `SiteLifespanFields`) used by the Settings topic and the wizard.
   **Rationale**: The same choices read the same way in both places, and a fix to one is a fix to both.
   **Approved**: pending
 
@@ -103,7 +103,7 @@
   **Rationale**: The former list table repeated the rail beside it, and row subtitles (template, state, time) made every row two lines that said what the summary line says. The no-row-subtitles rule holds for every hub list; this redesign fixes Sites, and the other lists are named as known gaps in the planning record.
   **Approved**: yes
 
-- **Decision**: A site opens three topics for a manager, Page, Data and Files, each under a title row and a button bar; Page's bar is the site's, with the summary line under it, and Data's and Files' bars hold only their rows' actions, as the approved site-detail mockup draws them.
+- **Decision**: A site opens six topics for a manager, Page, Settings, Design, Data, Files and CLI, each under a title row and a button bar; Page's bar is the site's, with the summary line under it, and the other bars hold only their own actions, as the approved site-detail mockup draws them.
   **Rationale**: The Data and Files cards were stacked on the settings page, away from the page they feed; as topics they sit one click from the page, and the frame tells the reader which site they are in.
   **Approved**: yes
 
@@ -115,8 +115,8 @@
   **Rationale**: The former header held a state menu, a visibility menu and a lifespan control, three ways to change settings outside Settings; a line of facts tells the reader where the site stands without inviting a change by accident.
   **Approved**: yes
 
-- **Decision**: Settings is a dialog over the page, built to the settings-dialog block, with Layout as one of its sections; there is no settings page and no layout page.
-  **Rationale**: A site's settings are a short bounded set, edited beside the site, which stays in view behind the dialog. Teams, Organizations and Ecosystems keep their settings panes, because theirs are places with sub-topics. Phase 4 shipped two interim full panes so the topics could land first; phase 5 replaced them with the dialog.
+- **Decision**: Settings and Design are topics of their own, panes beside Page, Data, Files and CLI; there is no settings dialog. Settings is one scrolling pane of cards with one Save; the layout is the Design topic's, with a Layout and a Preview.
+  **Rationale**: A modal hid the site it was editing and held three unrelated jobs (naming, access and lifespan, the layout). As topics they sit one click from the page and from each other, the layout can be previewed with the site's live data while it is edited, and the settings stay a short set of cards. This replaces the phase 5 dialog, which had itself replaced two interim panes.
   **Approved**: yes
 
 - **Decision**: The retention for archived sites is 1 to 90 days in the dialog, set for every site at once from the Archived bar.
@@ -127,23 +127,23 @@
   **Rationale**: The starters repeated the wizard's first step; one action leads to the same gallery with the room to show it.
   **Approved**: pending
 
-- **Decision**: A site with a page and no data tells a manager, per part of the page, what is missing in a visitor's words and the command that sends it; a visitor sees one plain empty state and never a hole.
-  **Rationale**: The former placeholder, "<Element type>: waiting for data", named an internal type and said nothing of how to fix it (empty-state `no-internal-names`). The commands come from one place (`sitePartCommands`) so the Done step, the Data bar and the waiting states never disagree. Phase 6 builds this; until then the Data bar copies an interim command per key, filled with the key's current value.
+- **Decision**: A site with a page and no data tells a manager, per part of the page, what is missing in a visitor's words and the way to the Data topic, where it is filled in; a visitor sees one plain empty state and never a hole.
+  **Rationale**: The former placeholder, "<Element type>: waiting for data", named an internal type and said nothing of how to fix it (empty-state `no-internal-names`). The commands come from one place (`sitePartCommands`, shown only in the CLI topic through `siteCliCommands`), so no other topic names the command line or MCP. Phase 6 builds this; until then the Data bar copies an interim command per key, filled with the key's current value.
   **Approved**: yes
 
 - **Decision**: The Data and Files feet name the count and the total size and no limit.
   **Rationale**: The site's data and storage limits are not on the wire to the feature, so a foot that named them would be guessing; the backend's refusal still names the storage limit when an upload hits it.
   **Approved**: pending
 
-- **Decision**: A site's Page, Data and Files frames draw from the site's row in the live list (`frameFromList`) while its own read runs; Settings and Layout wait for the read.
-  **Rationale**: The frame is the row's facts, so drawing it at once removes a flash of loading on every rail click; the settings and layout forms need the fields the row does not carry, so they wait rather than seed a form that would change under the reader.
+- **Decision**: A site's Page, Data and Files frames draw from the site's row in the live list (`frameFromList`) while its own read runs; Design and CLI wait for the read.
+  **Rationale**: The frame is the row's facts, so drawing it at once removes a flash of loading on every rail click; the Design and CLI topics need the document the row does not carry, so they wait rather than seed an editor that would change under the reader.
   **Approved**: pending
 
 - **Decision**: A part's name and line come from a table of element types in the Sites feature, not from the site catalog.
   **Rationale**: The catalog names element types for the person arranging a page ("Markdown", "File link"), and it is a snapshot of the backend's, so words added to it would be lost on the next sync. A waiting state speaks about what a visitor sees there, which is the feature's to say.
   **Approved**: pending
 
-- **Decision**: "Copy push command" copies the page's own commands for a row, and is off for a key or stream the page does not read.
-  **Rationale**: A command built from the value a key holds pushed back what was already there; the part's commands show the shape the page reads. A key the page does not read has no part, so there is nothing true to copy, and the tooltip says why.
+- **Decision**: The Data topic has no "Copy push command"; the CLI topic is where the commands live, one per data key the page reads, plus an upload and a log append.
+  **Rationale**: A manager who is on the Data topic is filling in values, which Edit does in a form with no command to learn; the commands are for sending data from a terminal, which is its own topic, and showing them in the waiting states and the wizard taught a command line to people who had not asked for one.
   **Approved**: pending
 

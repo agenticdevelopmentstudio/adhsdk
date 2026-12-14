@@ -19,7 +19,7 @@
 // as a live link with a copy button, and its Open Site action opens it in a new tab.
 
 import { useId, useState, type ReactElement, type ReactNode } from "react";
-import { Bot, Clock, ExternalLink } from "lucide-react";
+import { Clock, Database, ExternalLink } from "lucide-react";
 import {
   siteRefusalCode,
   useAdhSiteMutations,
@@ -33,7 +33,6 @@ import {
 import { useRailExitGuard } from "@adh-sdk/resource";
 import { elementName, siteTemplates, type SiteDocument, type SiteTemplate } from "@adh-sdk/site-renderer";
 import { MultiStepDialog } from "@adh-sdk/ui/blocks/multi-step-dialog";
-import { CodeSnippet } from "@adh-sdk/ui/components/code-snippet";
 import { CopyableLink } from "@adh-sdk/ui/components/copyable-link";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import type { HelpEntry } from "@adh-sdk/ui/components/help-content";
@@ -45,7 +44,6 @@ import { cn } from "@adh-sdk/ui/lib/utils";
 import { siteAddressUrl, siteUrlPrefix, usePageOrigin } from "./site-address";
 import { openSite } from "./OpenSiteButton";
 import { emptySiteDocument, siteElementAtPointer, withSiteStarters } from "./site-document-edit";
-import { sitePushCommands } from "./site-push-commands";
 import { SITE_DEFAULT_SPAN_MINUTES } from "./site-settings-form";
 import { siteSlugFromTitle, siteSlugProblem } from "./site-slug";
 import { spanLabel } from "./site-time";
@@ -85,7 +83,7 @@ const STEP_LINE: Partial<Record<Step, string>> = {
 const HELP: HelpEntry = {
   title: "New site",
   body:
-    "Pick a template or Custom, name the site, arrange its page (Custom only), and choose who can open it and how long it stays live. Nothing is created until Create site; the layout, access and lifespan can all be changed later in the site's settings.",
+    "Pick a template or Custom, name the site, arrange its page (Custom only), and choose who can open it and how long it stays live. Nothing is created until Create site; the layout can be changed later in the site's Design, and access and lifespan in its Settings.",
 };
 
 const DEFAULT_LIFESPAN: AdhSiteLifespan = {
@@ -365,8 +363,6 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
           // The created site's own address, as the backend answers it; null when neither it nor
           // the ecosystem's handle is known, so no half-built address is offered to copy.
           siteUrl={createdUrl}
-          ecosystemId={ecosystemId}
-          document={isCustom ? document : (template?.document ?? emptySiteDocument())}
         />
       )}
     </MultiStepDialog>
@@ -405,20 +401,11 @@ function LifespanLine({ lifespan }: { lifespan: AdhSiteLifespan }) {
   );
 }
 
-/** The Done step: the site's address as a live link (when it is known), the commands that push it data, and two notes. */
-function DoneStep({
-  site,
-  siteUrl,
-  ecosystemId,
-  document,
-}: {
-  site: AdhManagedSite;
-  siteUrl: string | null;
-  ecosystemId: string;
-  document: SiteDocument;
-}) {
-  // Built from the new site alone (its ecosystem, slug and document), never a template's sample data.
-  const { dataPut, logAppend } = sitePushCommands({ ecosystemId, slug: site.slug, document });
+/**
+ * The Done step: the site's address as a live link (when it is known), where its data is filled
+ * in, and when it goes inactive. No command and no MCP line: those are the site's CLI topic's.
+ */
+function DoneStep({ site, siteUrl }: { site: AdhManagedSite; siteUrl: string | null }) {
   return (
     <div className="flex flex-col gap-4">
       {siteUrl !== null && (
@@ -427,12 +414,10 @@ function DoneStep({
           <CopyableLink url={siteUrl} />
         </div>
       )}
-      <Snippet label="Set a value" code={dataPut} />
-      {logAppend !== null && <Snippet label="Append a log line" code={logAppend} />}
       <div className="flex flex-col gap-1.5 text-xs text-apt-text-muted">
         <p className="flex items-start gap-1.5">
-          <Bot className="mt-px size-3.5 shrink-0" aria-hidden />
-          A model connected through MCP can do the same with its sites tools.
+          <Database className="mt-px size-3.5 shrink-0" aria-hidden />
+          Fill in what it shows from the site&apos;s Data topic.
         </p>
         <p className="flex items-start gap-1.5">
           <Clock className="mt-px size-3.5 shrink-0" aria-hidden />
@@ -441,15 +426,6 @@ function DoneStep({
           </span>
         </p>
       </div>
-    </div>
-  );
-}
-
-function Snippet({ label, code }: { label: string; code: string }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-apt-text-muted">{label}</span>
-      <CodeSnippet code={code} wrap />
     </div>
   );
 }

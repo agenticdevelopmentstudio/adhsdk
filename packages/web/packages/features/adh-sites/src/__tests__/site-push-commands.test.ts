@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { siteReadsData, siteTemplates, type SiteDocument } from '@adh-sdk/site-renderer';
-import { sitePartCommands, sitePartOf, sitePushCommands } from '../site-push-commands';
+import { siteCliCommands, sitePartCommands, sitePartOf, sitePushCommands } from '../site-push-commands';
 
 const ECO = 'eco-123';
 
@@ -297,6 +297,96 @@ describe('sitePartCommands', () => {
     for (const document of docs) {
       const parts = sitePartCommands({ ecosystemId: ECO, slug: 's', document });
       expect(parts.length > 0).toBe(siteReadsData(document));
+    }
+  });
+});
+
+/**
+ * The words a POSIX shell reads from one command line: plain words, and single- or double-quoted
+ * ones with the quotes taken off. Enough for the commands this module writes, which use no other
+ * quoting. A heredoc's `<<'EOF'` stays one word.
+ */
+function shellWords(line: string): string[] {
+  const words: string[] = [];
+  const pattern = /'((?:[^']|'\\'')*)'|"([^"]*)"|(\S+)/g;
+  for (const match of line.matchAll(pattern)) {
+    words.push(match[1] !== undefined ? match[1].replace(/'\\''/g, "'") : (match[2] ?? match[3] ?? ''));
+  }
+  return words;
+}
+
+// 3.5(g): the grammar of `tools/adh-tools/tools/adh/scripts/sites/commands.py`, as its --help prints it:
+//   adh sites data put -E ECOSYSTEM SITE KEY [VALUE|@FILE|-] [--markdown]
+//   adh sites files upload -E ECOSYSTEM SITE LOCAL [--name] [--content-type]
+//   adh sites log append -E ECOSYSTEM SITE STREAM [LINE] [--kind]
+const GRAMMAR: Record<string, { positional: [number, number]; flags: string[] }> = {
+  // The arguments after SITE: their least and most count.
+  'data put': { positional: [1, 2], flags: ['--markdown'] },
+  'files upload': { positional: [1, 1], flags: [] },
+  'log append': { positional: [1, 2], flags: [] },
+};
+
+/** Checks one command line against {@link GRAMMAR}: its subcommand, `-E <eco>`, then its arguments. */
+function checkCommandLine(line: string, eco: string, slug: string): string {
+  const words = shellWords(line);
+  expect(words.slice(0, 2)).toEqual(['adh', 'sites']);
+  const sub = `${words[2]} ${words[3]}`;
+  const rule = GRAMMAR[sub];
+  expect(rule, `unknown command ${sub}`).toBeDefined();
+  expect(words[4]).toBe('-E');
+  expect(words[5]).toBe(eco);
+  expect(words[6]).toBe(slug);
+  const rest = words.slice(7).filter((w) => !w.startsWith('<<'));
+  const flags = rest.filter((w) => w.startsWith('--'));
+  const positional = rest.filter((w) => !w.startsWith('--'));
+  for (const flag of flags) expect(rule!.flags).toContain(flag);
+  expect(positional.length).toBeGreaterThanOrEqual(rule!.positional[0]);
+  expect(positional.length).toBeLessThanOrEqual(rule!.positional[1]);
+  return sub;
+}
+
+describe('siteCliCommands', () => {
+  const run = template('run-monitor');
+
+  it('3.5(a) gives one data put per data key the page reads, the upload, and the log append', () => {
+    const commands = siteCliCommands({ ecosystemId: ECO, slug: 'narratives-run', document: run.document });
+    const parts = sitePartCommands({ ecosystemId: ECO, slug: 'narratives-run', document: run.document });
+    const keys = parts.filter((p) => p.key !== null).map((p) => p.key);
+    const puts = commands.filter((c) => c.ref.startsWith('data:'));
+    expect(puts.map((c) => c.ref)).toEqual(keys.map((k) => `data:${k}`));
+    for (const put of puts) expect(put.command).toContain(`adh sites data put -E ${ECO} narratives-run `);
+    expect(commands.find((c) => c.ref === 'files:upload')?.command).toBe(
+      `adh sites files upload -E ${ECO} narratives-run ./report.pdf`,
+    );
+    expect(commands.find((c) => c.ref === 'log:main')?.command).toBe(
+      `adh sites log append -E ${ECO} narratives-run main "Started"`,
+    );
+  });
+
+  it('3.5(a) has no log append when the page shows no log', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['h'],
+      elements: { h: { type: 'heading', props: { text: { $data: '/headline' } } } },
+    };
+    const commands = siteCliCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(commands.map((c) => c.ref)).toEqual(['data:headline', 'files:upload']);
+    expect(commands.some((c) => c.command.includes('log append'))).toBe(false);
+  });
+
+  it("3.5(a) carries the site's real -E <ecosystem> <slug>, quoted when the shell needs it", () => {
+    const commands = siteCliCommands({ ecosystemId: 'eco 9', slug: 'my-site', document: run.document });
+    for (const c of commands) expect(c.command).toContain(`-E 'eco 9' my-site `);
+  });
+
+  it('3.5(g) writes every command line in the grammar commands.py defines, for every template', () => {
+    for (const t of siteTemplates) {
+      for (const c of siteCliCommands({ ecosystemId: ECO, slug: 'site-1', document: t.document })) {
+        // A heredoc's body lines are the value, not command lines.
+        const lines = c.command.split('\n').filter((line) => line.startsWith('adh '));
+        expect(lines.length).toBeGreaterThan(0);
+        for (const line of lines) checkCommandLine(line, ECO, 'site-1');
+      }
     }
   });
 });

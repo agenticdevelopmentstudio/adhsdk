@@ -258,8 +258,7 @@ describe("NewSiteWizard", () => {
     expect(currentStep()).toBe("Done");
     expect(screen.getByText("Narratives run is live.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: `${window.location.origin}/acme-docs/sites/narratives-run` })).toBeInTheDocument();
-    expect(screen.getByText(/^adh sites data put -E eco-1 narratives-run /)).toBeInTheDocument();
-    expect(screen.getByText("A model connected through MCP can do the same with its sites tools.")).toBeInTheDocument();
+    expect(screen.getByText("Fill in what it shows from the site's Data topic.")).toBeInTheDocument();
     expect(screen.getByText(/It goes inactive/).textContent).toBe(
       "It goes inactive 24 hours after the last push, and is archived 24 hours after that.",
     );
@@ -320,40 +319,25 @@ describe("NewSiteWizard", () => {
     expect(screen.getByRole("region", { name: "Page" }).closest("fieldset")).toHaveClass("md:flex-1", "md:min-h-0");
   });
 
-  // wizard-done, push-markdown: the Docs page's command is a heredoc with real line breaks and no
-  // sample text, wrapped inside its box, and Copy copies exactly what is shown.
-  it("shows the Docs page command wrapped, with real line breaks, and copies it whole", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    renderWizard({ initialTemplateKey: "docs-page" });
-    const before = screen.getByRole("dialog").className;
-    enterTitle("Team notes");
-    fireEvent.click(button("Next"));
-    fireEvent.click(button("Create site"));
-    expect(currentStep()).toBe("Done");
-    expect(screen.getByRole("dialog").className).toBe(before);
-
-    const command = [
-      "adh sites data put -E eco-1 team-notes content --markdown <<'EOF'",
-      "# <heading>",
-      "",
-      "<your Markdown>",
-      "EOF",
-    ].join("\n");
-    const snippets = [...document.querySelectorAll('[data-slot="code-snippet"]')] as HTMLElement[];
-    // The commands only: the site's address is a link now, not a code block.
-    expect(snippets.length).toBeGreaterThanOrEqual(1);
-    for (const snippet of snippets) {
-      expect(snippet.closest('[data-slot="dialog-body"]')).not.toBeNull();
-      expect(snippet.querySelector("pre")).toHaveClass("whitespace-pre-wrap");
-      expect(snippet.querySelector("pre")).not.toHaveClass("overflow-x-auto");
-      expect(snippet.querySelector("code")!.textContent).not.toContain("\\n");
-    }
-    const data = snippets.find((s) => s.querySelector("code")!.textContent!.startsWith("adh sites data put"))!;
-    expect(data.querySelector("code")!.textContent).toBe(command);
-    fireEvent.click(within(data).getByRole("button", { name: "Copy code" }));
-    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(command));
-  });
+  // 3.5(c): the commands moved to the site's CLI topic. Done shows no command snippet and no MCP
+  // line, for a template whose page reads data, one that shows a log, and Custom.
+  it.each(["docs-page", "run-monitor", "progress"])(
+    "3.5(c) shows no command snippet and no MCP line on Done for %s",
+    (key) => {
+      renderWizard({ initialTemplateKey: key });
+      enterTitle("Team notes");
+      fireEvent.click(button("Next"));
+      fireEvent.click(button("Create site"));
+      expect(currentStep()).toBe("Done");
+      const body = screen.getByRole("dialog");
+      expect(body.querySelector('[data-slot="code-snippet"]')).toBeNull();
+      expect(within(body).queryByRole("button", { name: "Copy code" })).toBeNull();
+      const text = body.textContent ?? "";
+      expect(text).not.toContain("adh ");
+      expect(text).not.toContain("MCP");
+      expect(text).not.toContain("CLI");
+    },
+  );
 
   it("opens on Name with the template chosen", () => {
     renderWizard({ initialTemplateKey: "run-monitor" });

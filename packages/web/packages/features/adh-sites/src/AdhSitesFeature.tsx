@@ -5,7 +5,20 @@
 // stack; with no host, RailHostBoundary renders the stack itself (as ResourceExplorer does).
 
 import { useEffect, useMemo, useRef, type ReactElement } from "react";
-import { Archive, Boxes, Database, File, Folder, PanelsTopLeft, Pause, Plus, type LucideIcon } from "lucide-react";
+import {
+  Archive,
+  Boxes,
+  Database,
+  File,
+  Folder,
+  LayoutTemplate,
+  PanelsTopLeft,
+  Pause,
+  Plus,
+  Settings,
+  Terminal,
+  type LucideIcon,
+} from "lucide-react";
 import { Button, buttonVariants } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
@@ -34,7 +47,10 @@ import { PaneReadError } from "./site-pane-parts";
 import { SiteViewPane } from "./SiteViewPane";
 import { SiteDataPane } from "./SiteDataPane";
 import { SiteFilesPane } from "./SiteFilesPane";
-import { SiteSettingsDialog } from "./SiteSettingsDialog";
+import { SiteSettingsPane } from "./SiteSettingsPane";
+import { SiteDesignPane } from "./SiteDesignPane";
+import { SiteCliPane } from "./SiteCliPane";
+import type { SiteTopicName } from "./SiteTopicFrame";
 import { NewSiteWizard } from "./NewSiteWizard";
 
 export interface AdhSitesFeatureProps {
@@ -64,24 +80,29 @@ export interface AdhSitesFeatureProps {
  *  with a site's row. */
 const ARCHIVED_ROW_ID = "@archived";
 
+/** A managed site's topic: the view kind it opens (`site` is the Page topic). */
+type SiteTopicId = "site" | "settings" | "design" | "data" | "files" | "cli";
+
 /** A managed site's topics, in order: the child level a site row opens. */
-const SITE_TOPICS: ReadonlyArray<{ id: "page" | "data" | "files"; label: string; Icon: LucideIcon }> = [
-  { id: "page", label: "Page", Icon: File },
+const SITE_TOPICS: ReadonlyArray<{ id: SiteTopicId; label: SiteTopicName; Icon: LucideIcon }> = [
+  { id: "site", label: "Page", Icon: File },
+  { id: "settings", label: "Settings", Icon: Settings },
+  { id: "design", label: "Design", Icon: LayoutTemplate },
   { id: "data", label: "Data", Icon: Database },
   { id: "files", label: "Files", Icon: Folder },
+  { id: "cli", label: "CLI", Icon: Terminal },
 ];
 
-/** The topic a site's view shows: Data and Files their own, Page for the page, its settings and
- *  its layout; none for a view of no site. */
-function topicOf(view: SitesView): "page" | "data" | "files" | null {
+/** The topic a site's view shows; none for a view of no site. */
+function topicOf(view: SitesView): SiteTopicId | null {
   switch (view.kind) {
-    case "data":
-    case "files":
-      return view.kind;
     case "site":
     case "settings":
-    case "layout":
-      return "page";
+    case "design":
+    case "data":
+    case "files":
+    case "cli":
+      return view.kind;
     default:
       return null;
   }
@@ -165,8 +186,7 @@ function NoSitesYet({
           <>
             A site is a small live page at{" "}
             <code className={code}>{`${host}/${siteHandle ?? "…"}/sites/<name>`}</code>. You pick a
-            starting layout, then push data to it from the <code className={code}>adh</code> command line or from a
-            model through MCP. The page updates as the data arrives.
+            starting layout, then send it data. The page updates as the data arrives.
           </>
         }
         action={
@@ -231,8 +251,8 @@ function useMovedSite(
   return movedTo;
 }
 
-/** The Sites feature: the "Sites" rail level and the list, site, settings or layout pane the path
- *  names, with the new site wizard over the list for `["new"]`. */
+/** The Sites feature: the "Sites" rail level and the list, or a site's topic pane, the path names,
+ *  with the new site wizard over the list for `["new"]`. */
 export function AdhSitesFeature(props: AdhSitesFeatureProps): ReactElement {
   return (
     <RailHostBoundary>
@@ -360,7 +380,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
     },
   };
 
-  // A manager's site opens a child level of its three topics; a member's site is its page alone.
+  // A manager's site opens a child level of its six topics; a member's site is its page alone.
   const openSlug = manager && "slug" in view ? view.slug : undefined;
   const openSite = openSlug !== undefined ? sites.find((s) => s.slug === openSlug) : undefined;
   const topicsLevel: TopicLevel | null =
@@ -370,14 +390,10 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
           title: openSite ? siteDisplayName(openSite) : openSlug,
           items: SITE_TOPICS.map(({ id, label, Icon }) => ({ id, label, icon: <Icon size={16} aria-hidden /> })),
           selectedId: topicOf(view),
-          onSelect: (id) =>
-            go(
-              id === "data"
-                ? { kind: "data", slug: openSlug }
-                : id === "files"
-                  ? { kind: "files", slug: openSlug }
-                  : { kind: "site", slug: openSlug },
-            ),
+          onSelect: (id) => {
+            const topic = SITE_TOPICS.find((t) => t.id === id)?.id ?? "site";
+            go({ kind: topic, slug: openSlug });
+          },
           // The site's own address is its Page topic, so this level always has a selection:
           // clearing it lands on Page, and the narrow stack's Back reveals the topics instead.
           onClear: () => go({ kind: "site", slug: openSlug }),
@@ -428,17 +444,19 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
         {handleError && (
           <ErrorText error={`Couldn't read this ecosystem's site address: ${handleError}`} className="px-6 pt-4 text-xs" />
         )}
-        {view.kind === "site" ||
-        view.kind === "settings" ||
-        view.kind === "layout" ||
-        (!scope.canManage && "slug" in view) ? (
-          // A member's every view of a site is its page: data, files, settings and layout are a
-          // manager's. A manager's settings and layout are the page with the settings dialog over it.
+        {view.kind === "site" || (!scope.canManage && "slug" in view) ? (
+          // A member's every view of a site is its page: the other topics are a manager's.
           <SiteViewPane key={`view-${view.slug}`} slug={view.slug} />
+        ) : view.kind === "settings" ? (
+          <SiteSettingsPane key={`settings-${view.slug}`} slug={view.slug} />
+        ) : view.kind === "design" ? (
+          <SiteDesignPane key={`design-${view.slug}`} slug={view.slug} />
         ) : view.kind === "data" ? (
           <SiteDataPane key={`data-${view.slug}`} slug={view.slug} />
         ) : view.kind === "files" ? (
           <SiteFilesPane key={`files-${view.slug}`} slug={view.slug} />
+        ) : view.kind === "cli" ? (
+          <SiteCliPane key={`cli-${view.slug}`} slug={view.slug} />
         ) : view.kind === "list" && view.archived && scope.canManage ? (
           <ArchivedSitesPane />
         ) : list.isPending ? (
@@ -452,13 +470,6 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
         ) : sites.length === 0 ? (
           <NoSitesYet siteHandle={siteHandle} canManage={scope.canManage} onNew={() => go({ kind: "new" })} />
         ) : null}
-        {(view.kind === "settings" || view.kind === "layout") && scope.canManage && (
-          <SiteSettingsDialog
-            key={`settings-${view.slug}`}
-            slug={view.slug}
-            initialSection={view.kind === "layout" ? "layout" : "general"}
-          />
-        )}
         {view.kind === "new" && scope.canManage && (
           <NewSiteWizard
             key={view.templateKey ?? ""}

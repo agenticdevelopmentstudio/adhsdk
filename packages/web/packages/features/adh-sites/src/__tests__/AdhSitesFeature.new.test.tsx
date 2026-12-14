@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 // AdhSitesFeature's new views: `["new"]` draws the wizard over the list for a manager and the list
-// only for a member; `["new", "progress"]` opens the wizard on Name; `[slug, "settings"]` and
-// `[slug, "layout"]` draw the site's page with the settings dialog over it, on General or Layout,
-// for a manager only. The rail stack is a pass-through that draws each row and the level's `+` as
-// the rail does (named `<newLabel>`, or `<newLabel> (<reason>)` while disabled); the data hooks are
-// mocked, the gallery's thumbnails are not drawn, and the settings dialog is a stand-in (its own
-// test covers it).
+// only for a member; `["new", "progress"]` opens the wizard on Name. A manager's site opens a child
+// level of six topics, Page, Settings, Design, Data, Files and CLI, each opening its own pane
+// (3.1(a)); the old `[slug, "settings"]` and `[slug, "layout"]` URLs open the Settings and Design
+// topics (3.1(c)); a member's site is its page alone (3.1(d)), and no settings dialog opens
+// anywhere (3.2(d)). The rail stack is a pass-through that draws each row and the level's `+` as
+// the rail does (named `<newLabel>`, or `<newLabel> (<reason>)` while disabled), and the topics
+// level's rows (`Topic: <label>`); the data hooks are mocked, the gallery's thumbnails are not
+// drawn, and the topic panes other than Page are stand-ins (their own tests cover them).
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -106,6 +108,16 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
           onClick={() => levels[0]?.onSelect?.(item.id)}
         />
       ))}
+      {/* The site's topics level, when one is open: its rows in order, and the one selected. */}
+      {levels[1] ? (
+        <nav aria-label="Topics" data-selected={levels[1].selectedId ?? ""}>
+          {levels[1].items.map((item) => (
+            <button key={item.id} type="button" onClick={() => levels[1]?.onSelect?.(item.id)}>
+              {`Topic: ${String(item.label)}`}
+            </button>
+          ))}
+        </nav>
+      ) : null}
       {levels[0] && (levels[0].onNew || levels[0].newDisabled) ? (
         <button
           type="button"
@@ -128,10 +140,21 @@ vi.mock("@adh-sdk/site-renderer", async (importOriginal) => {
   return { ...actual, SiteRenderer: () => null };
 });
 
-vi.mock("../SiteSettingsDialog", () => ({
-  SiteSettingsDialog: ({ slug, initialSection }: { slug: string; initialSection?: string }) => (
-    <div data-testid="settings-dialog">{`${slug} ${initialSection ?? ""}`}</div>
-  ),
+// The topic panes other than Page, as stand-ins that say which pane is open, and for which site.
+vi.mock("../SiteSettingsPane", () => ({
+  SiteSettingsPane: ({ slug }: { slug: string }) => <div data-testid="pane">{`settings ${slug}`}</div>,
+}));
+vi.mock("../SiteDesignPane", () => ({
+  SiteDesignPane: ({ slug }: { slug: string }) => <div data-testid="pane">{`design ${slug}`}</div>,
+}));
+vi.mock("../SiteDataPane", () => ({
+  SiteDataPane: ({ slug }: { slug: string }) => <div data-testid="pane">{`data ${slug}`}</div>,
+}));
+vi.mock("../SiteFilesPane", () => ({
+  SiteFilesPane: ({ slug }: { slug: string }) => <div data-testid="pane">{`files ${slug}`}</div>,
+}));
+vi.mock("../SiteCliPane", () => ({
+  SiteCliPane: ({ slug }: { slug: string }) => <div data-testid="pane">{`cli ${slug}`}</div>,
 }));
 
 import { AdhSitesFeature } from "../AdhSitesFeature";
@@ -217,21 +240,83 @@ describe("AdhSitesFeature new, settings and layout views", () => {
     expect(wizardStep()).toBe("Name");
   });
 
-  it("opens the settings dialog on Layout for [slug, \"layout\"] and selects the slug in the rail", () => {
-    renderFeature(["narratives-run", "layout"]);
-    expect(screen.getByTestId("settings-dialog").textContent).toBe("narratives-run layout");
+  it("3.1(a) shows a manager's site as the topics Page, Settings, Design, Data, Files, CLI, in that order", () => {
+    renderFeature(["narratives-run"]);
+    const topics = screen.getByRole("navigation", { name: "Topics" });
+    expect([...topics.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+      "Topic: Page",
+      "Topic: Settings",
+      "Topic: Design",
+      "Topic: Data",
+      "Topic: Files",
+      "Topic: CLI",
+    ]);
+    expect(topics.getAttribute("data-selected")).toBe("site");
+  });
+
+  it("3.1(a) opens each topic's own pane, and selects that topic", () => {
+    const expected: Record<string, { path: string[]; pane: string | null }> = {
+      Page: { path: ["narratives-run"], pane: null },
+      Settings: { path: ["narratives-run", "settings"], pane: "settings narratives-run" },
+      Design: { path: ["narratives-run", "design"], pane: "design narratives-run" },
+      Data: { path: ["narratives-run", "data"], pane: "data narratives-run" },
+      Files: { path: ["narratives-run", "files"], pane: "files narratives-run" },
+      CLI: { path: ["narratives-run", "cli"], pane: "cli narratives-run" },
+    };
+    for (const [label, { path, pane }] of Object.entries(expected)) {
+      navigate.mockReset();
+      const view = renderFeature(["narratives-run"]);
+      fireEvent.click(screen.getByRole("button", { name: `Topic: ${label}` }));
+      expect(navigate).toHaveBeenCalledWith(path);
+      view.unmount();
+
+      renderFeature(path);
+      const topics = screen.getByRole("navigation", { name: "Topics" });
+      expect(topics.getAttribute("data-selected")).toBe(path[1] ?? "site");
+      if (pane === null) expect(screen.queryByTestId("pane")).toBeNull();
+      else expect(screen.getByTestId("pane").textContent).toBe(pane);
+      cleanup();
+    }
+  });
+
+  it("3.1(c) opens the Settings topic for the old [slug, \"settings\"] URL", () => {
+    renderFeature(["narratives-run", "settings"]);
+    expect(screen.getByTestId("pane").textContent).toBe("settings narratives-run");
+    expect(screen.getByRole("navigation", { name: "Topics" }).getAttribute("data-selected")).toBe("settings");
     expect(screen.getByTestId("rail-selected").textContent).toBe("narratives-run");
   });
 
-  it("opens the settings dialog on General for [slug, \"settings\"]", () => {
-    renderFeature(["narratives-run", "settings"]);
-    expect(screen.getByTestId("settings-dialog").textContent).toBe("narratives-run general");
+  it("3.1(c) opens the Design topic for the old [slug, \"layout\"] URL", () => {
+    renderFeature(["narratives-run", "layout"]);
+    expect(screen.getByTestId("pane").textContent).toBe("design narratives-run");
+    expect(screen.getByRole("navigation", { name: "Topics" }).getAttribute("data-selected")).toBe("design");
   });
 
-  it("opens no settings dialog for a member", () => {
+  it("3.1(d) keeps a member's site its page alone: no topics, and every topic URL shows the page", () => {
     hooks.canManage = false;
-    renderFeature(["narratives-run", "settings"]);
-    expect(screen.queryByTestId("settings-dialog")).toBeNull();
+    for (const second of [undefined, "settings", "layout", "design", "data", "files", "cli"]) {
+      renderFeature(second ? ["narratives-run", second] : ["narratives-run"]);
+      expect(screen.queryByRole("navigation", { name: "Topics" })).toBeNull();
+      expect(screen.queryByTestId("pane")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("3.2(d) opens no settings dialog, for the Settings topic or any other", () => {
+    for (const second of ["settings", "layout", "design"]) {
+      renderFeature(["narratives-run", second]);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("3.5(d) says nothing of adh or MCP in the empty state", () => {
+    hooks.sites = [];
+    const { container } = renderFeature([]);
+    expect(screen.getByText("No sites yet")).toBeInTheDocument();
+    const text = container.textContent ?? "";
+    expect(text).not.toContain("adh");
+    expect(text).not.toContain("MCP");
   });
 
   it("opens [\"new\"] from the level's + for a manager, and keeps a member's disabled with its reason", () => {

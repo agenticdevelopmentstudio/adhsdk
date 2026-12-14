@@ -19,6 +19,7 @@ import {
   fetchSiteEcosystemAddress,
   fetchSitesSettings,
   isSitesFeatureOff,
+  putManagedSiteData,
   saveSiteEcosystemAddress,
   saveSitesSettings,
   setManagedSiteState,
@@ -152,6 +153,26 @@ describe('the single site calls', () => {
       method: 'DELETE',
       path: '/api/ecosystem/sites/eco_1/status/data/a%2Fb',
       body: undefined,
+    })
+  })
+
+  it('putManagedSiteData puts the whole value at the encoded data key', async () => {
+    answer = () => json({ document: { key: 'a/b', format: 'json', revision: 2 } })
+    await putManagedSiteData('eco_1', 'status', 'a/b', { done: 3, total: 9 })
+    expect(only()).toEqual({
+      method: 'PUT',
+      path: '/api/ecosystem/sites/eco_1/status/data/a%2Fb',
+      body: { value: { done: 3, total: 9 } },
+    })
+  })
+
+  it('putManagedSiteData sends the markdown format with a Markdown value', async () => {
+    answer = () => json({ document: { key: 'notes', format: 'markdown', revision: 1 } }, 201)
+    await putManagedSiteData('eco_1', 'status', 'notes', '# Notes', 'markdown')
+    expect(only()).toEqual({
+      method: 'PUT',
+      path: '/api/ecosystem/sites/eco_1/status/data/notes',
+      body: { value: '# Notes', format: 'markdown' },
     })
   })
 })

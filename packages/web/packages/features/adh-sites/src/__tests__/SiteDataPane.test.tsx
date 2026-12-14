@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-// SiteDataPane: the Data topic. Its table of data keys and log streams with the footer, the empty
-// state and a failed read, View on a key (its value as text) and on a log stream (its lines),
-// Copy push command for each kind (the page's own commands; off for a key the page does not
-// read), and Clear… held on a log stream and on a site that is not
-// active, then clearing only after the confirm. Open Site opens the site's public address in a new
-// tab (case 1.4.5) and is held while the address is not known (1.4.11). The site hook and the mutations are mocked; the
-// reads go through a real query client over mocked fetchers.
+// SiteDataPane: the Data topic. A row for each element on the page that holds content, with Edit
+// (3.4 a); Edit writing a bound prop's data key with no layout save (3.4 b) and an unbound prop
+// into the layout (3.4 c); the editor each value shape gets (3.4 d); a structured value refused
+// while it is not JSON or does not fit its element (3.4 e); log streams with View and no Edit
+// (3.4 f); no row for an element with no content (3.4 g); a key no element reads, with View and
+// Clear… after a confirm on an active site only (3.4 h); and no push command or tool names
+// anywhere (3.5 f). Also the title and footer, the empty state, a failed read, and Open Site
+// (1.4.5, 1.4.11). The site hook and the mutations are mocked; the reads go through a real query
+// client over mocked fetchers.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
@@ -25,7 +27,7 @@ const hooks = vi.hoisted(() => {
     error: null as Error | null,
   });
   return {
-    mutations: { clearData: mutation() },
+    mutations: { clearData: mutation(), putData: mutation(), update: mutation() },
     site: { current: null as AdhManagedSite | null },
     fetchSiteData: vi.fn(),
     fetchSiteLogStreams: vi.fn(),
@@ -60,6 +62,49 @@ vi.mock("@adh-sdk/data/query", async (importOriginal) => {
 import { SiteDataPane } from "../SiteDataPane";
 import { SitesScopeContext, type SitesScopeValue } from "../sites-scope";
 
+/**
+ * A page with a content element of each shape the topic edits, three elements with no content (a
+ * divider with no label, columns and an accordion) and a log stream. It reads `status`, `progress`
+ * and `notes`; it reads no `extra`.
+ */
+const PAGE = {
+  schemaVersion: 1,
+  root: [
+    "heading-1",
+    "badge-1",
+    "progress-bar-1",
+    "list-1",
+    "table-1",
+    "markdown-1",
+    "divider-1",
+    "columns-1",
+    "accordion-1",
+    "log-stream-1",
+  ],
+  elements: {
+    "heading-1": { type: "heading", props: { text: "Overview", level: 2 } },
+    "badge-1": { type: "badge", props: { text: { $data: "/status/phase" } } },
+    "progress-bar-1": { type: "progress-bar", props: { progress: { $data: "/progress" }, label: "documents" } },
+    "list-1": { type: "list", props: { items: ["Plan", "Build"] } },
+    "table-1": {
+      type: "table",
+      props: { columns: [{ key: "name", label: "Name" }], rows: [{ name: "alpha" }] },
+    },
+    "markdown-1": { type: "markdown", props: { content: { $data: "/notes" } } },
+    "divider-1": { type: "divider", props: {} },
+    "columns-1": { type: "columns", props: { split: "equal" }, children: [] },
+    "accordion-1": { type: "accordion", props: { openFirst: true }, children: [] },
+    "log-stream-1": { type: "log-stream", props: { stream: "build" } },
+  },
+};
+
+/** An element of the saved document, as the layout save hands it over. */
+type SavedPatch = { slug: string; patch: { document: { root: string[]; elements: Record<string, { type: string; props: Record<string, unknown> }> } } };
+
+function savedPatch(): SavedPatch {
+  return hooks.mutations.update.mutateAsync.mock.calls[0]![0] as SavedPatch;
+}
+
 function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
   return {
     id: "s1",
@@ -87,21 +132,18 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
   };
 }
 
-/** A page that reads `status` and shows the `build` log; it reads no `extra`. */
-const PAGE = {
-  schemaVersion: 1,
-  root: ["phase", "log"],
-  elements: {
-    phase: { type: "badge", props: { text: { $data: "/status/phase" } } },
-    log: { type: "log-stream", props: { stream: "build" } },
-  },
-};
-
 const DATA: AdhSiteDataResponse = {
-  data: { status: { phase: "running", step: 3 }, extra: 1 },
+  data: {
+    status: { phase: "running", step: 3 },
+    progress: { done: 3, total: 9 },
+    notes: "# Notes",
+    extra: { n: 1 },
+  },
   documents: [
     { key: "status", format: "json", revision: 2, bytes: 2048, updatedAt: null },
-    { key: "extra", format: "json", revision: 1, bytes: 1, updatedAt: null },
+    { key: "progress", format: "json", revision: 1, bytes: 20, updatedAt: null },
+    { key: "notes", format: "markdown", revision: 1, bytes: 7, updatedAt: null },
+    { key: "extra", format: "json", revision: 1, bytes: 7, updatedAt: null },
   ],
 };
 
@@ -130,15 +172,20 @@ function renderPane(siteHandle: string | undefined = "mikefullerton") {
 }
 
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-const select = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name: `Select ${name}` }));
 
 /** The pane once its reads have landed. */
 async function renderLoaded() {
   renderPane();
-  await screen.findByRole("checkbox", { name: "Select status" });
+  await screen.findByRole("button", { name: "Edit Heading (heading-1)" });
 }
 
-const writeText = vi.fn(async () => undefined);
+/** Opens an element's Edit dialog. */
+function openEdit(name: string): HTMLElement {
+  fireEvent.click(button(`Edit ${name}`));
+  return screen.getByRole("dialog");
+}
+
+const save = (dialog: HTMLElement) => within(dialog).getByRole("button", { name: "Save" }) as HTMLButtonElement;
 
 beforeEach(() => {
   hooks.client.current = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -148,29 +195,264 @@ beforeEach(() => {
   hooks.fetchSiteLogLines.mockReset().mockResolvedValue(LINES);
   for (const m of Object.values(hooks.mutations)) {
     m.mutate.mockReset();
+    m.mutateAsync.mockReset().mockResolvedValue(undefined);
     m.reset.mockReset();
     m.isPending = false;
     m.error = null;
   }
-  writeText.mockClear();
-  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 });
 afterEach(cleanup);
 
 describe("SiteDataPane", () => {
-  it("titles the topic and lists each data key and log stream, with the footer", async () => {
+  it("titles the topic and counts its rows in the footer", async () => {
     await renderLoaded();
     expect(screen.getByRole("heading", { name: "Data (Narratives run)" })).toBeTruthy();
-    expect(screen.getByText("status")).toBeTruthy();
-    expect(screen.getAllByText("json")).toHaveLength(2);
-    expect(screen.getByText("log: build")).toBeTruthy();
-    expect(screen.getByText("2 lines")).toBeTruthy();
-    expect(screen.getByText(/3 keys and logs/)).toBeTruthy();
+    // Six content elements, one key no element reads, one log stream.
+    expect(screen.getByText(/8 entries/)).toBeTruthy();
     // The reads are the manager's, for this site.
     expect(hooks.fetchSiteData).toHaveBeenCalledWith({ kind: "manager", ecosystemId: "eco-1", slug: "narratives-run" });
   });
 
-  it("says so when nothing has been pushed", async () => {
+  it("3.4(a) lists a row naming each content element, with Edit", async () => {
+    await renderLoaded();
+    for (const [name, id] of [
+      ["Heading", "heading-1"],
+      ["Badge", "badge-1"],
+      ["Progress bar", "progress-bar-1"],
+      ["List", "list-1"],
+      ["Table", "table-1"],
+      ["Markdown", "markdown-1"],
+    ] as const) {
+      expect(screen.getByText(name)).toBeTruthy();
+      expect(screen.getByText(id)).toBeTruthy();
+      expect(button(`Edit ${name} (${id})`).disabled).toBe(false);
+    }
+    // Where each saves: its data key, or the page's layout.
+    expect(screen.getAllByText("Page layout")).toHaveLength(3);
+  });
+
+  it("3.4(b) Edit on a bound prop puts the key's value, the sub-path set inside it, with no layout save", async () => {
+    await renderLoaded();
+    const dialog = openEdit("Badge (badge-1)");
+    const field = within(dialog).getByLabelText("Text") as HTMLInputElement;
+    expect(field.value).toBe("running");
+    fireEvent.change(field, { target: { value: "done" } });
+    fireEvent.click(save(dialog));
+    await waitFor(() =>
+      expect(hooks.mutations.putData.mutateAsync).toHaveBeenCalledWith({
+        slug: "narratives-run",
+        key: "status",
+        value: { phase: "done", step: 3 },
+      }),
+    );
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("3.4(b) Edit on a Markdown text bound to a whole key puts it as markdown", async () => {
+    await renderLoaded();
+    const dialog = openEdit("Markdown (markdown-1)");
+    const field = within(dialog).getByLabelText("Content") as HTMLTextAreaElement;
+    expect(field.value).toBe("# Notes");
+    fireEvent.change(field, { target: { value: "# New notes" } });
+    fireEvent.click(save(dialog));
+    await waitFor(() =>
+      expect(hooks.mutations.putData.mutateAsync).toHaveBeenCalledWith({
+        slug: "narratives-run",
+        key: "notes",
+        value: "# New notes",
+        format: "markdown",
+      }),
+    );
+    expect(hooks.mutations.update.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("3.4(c) Edit on a prop with no data key writes it into the layout and saves the site", async () => {
+    await renderLoaded();
+    const dialog = openEdit("Heading (heading-1)");
+    const field = within(dialog).getByLabelText("Text") as HTMLInputElement;
+    expect(field.value).toBe("Overview");
+    fireEvent.change(field, { target: { value: "Summary" } });
+    fireEvent.click(save(dialog));
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    const { slug, patch } = savedPatch();
+    expect(slug).toBe("narratives-run");
+    expect(patch.document.elements["heading-1"]).toEqual({ type: "heading", props: { text: "Summary", level: 2 } });
+    // Everything else on the page is as it was.
+    expect(patch.document.root).toEqual(PAGE.root);
+    expect(patch.document.elements["badge-1"]).toEqual(PAGE.elements["badge-1"]);
+    expect(hooks.mutations.putData.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("3.4(c) shows a failed layout save in the dialog and keeps it open", async () => {
+    hooks.mutations.update.mutateAsync.mockRejectedValue(new Error("The layout was refused"));
+    await renderLoaded();
+    const dialog = openEdit("Heading (heading-1)");
+    fireEvent.change(within(dialog).getByLabelText("Text"), { target: { value: "Summary" } });
+    fireEvent.click(save(dialog));
+    expect(await within(dialog).findByText("The layout was refused")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("3.4(d) edits text in a text field and long text in a text area", async () => {
+    await renderLoaded();
+    let dialog = openEdit("Heading (heading-1)");
+    expect(within(dialog).getByLabelText("Text").tagName).toBe("INPUT");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dialog = openEdit("Markdown (markdown-1)");
+    expect(within(dialog).getByLabelText("Content").tagName).toBe("TEXTAREA");
+  });
+
+  it("3.4(d) edits a list of strings as rows that can be added and removed", async () => {
+    await renderLoaded();
+    const dialog = openEdit("List (list-1)");
+    expect((within(dialog).getByLabelText("Items 1") as HTMLInputElement).value).toBe("Plan");
+    expect((within(dialog).getByLabelText("Items 2") as HTMLInputElement).value).toBe("Build");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add item" }));
+    fireEvent.change(within(dialog).getByLabelText("Items 3"), { target: { value: "Ship" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove items 1" }));
+    expect(within(dialog).queryByLabelText("Items 3")).toBeNull();
+    fireEvent.click(save(dialog));
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedPatch().patch.document.elements["list-1"]!.props.items).toEqual(["Build", "Ship"]);
+  });
+
+  it("3.4(d) edits a progress bar's done and total in number fields", async () => {
+    await renderLoaded();
+    const dialog = openEdit("Progress bar (progress-bar-1)");
+    const done = within(dialog).getByLabelText("Done") as HTMLInputElement;
+    const total = within(dialog).getByLabelText("Total") as HTMLInputElement;
+    expect(done.type).toBe("number");
+    expect(total.type).toBe("number");
+    expect(done.value).toBe("3");
+    expect(total.value).toBe("9");
+    fireEvent.change(done, { target: { value: "4" } });
+    fireEvent.click(save(dialog));
+    await waitFor(() =>
+      expect(hooks.mutations.putData.mutateAsync).toHaveBeenCalledWith({
+        slug: "narratives-run",
+        key: "progress",
+        value: { done: 4, total: 9 },
+      }),
+    );
+  });
+
+  it("3.4(e) edits a table's rows as JSON, refused while it isn't JSON or doesn't fit, with Save held", async () => {
+    await renderLoaded();
+    const dialog = openEdit("Table (table-1)");
+    const rows = within(dialog).getByLabelText("Rows") as HTMLTextAreaElement;
+    expect(rows.tagName).toBe("TEXTAREA");
+    expect(JSON.parse(rows.value)).toEqual([{ name: "alpha" }]);
+    expect(save(dialog).disabled).toBe(true);
+
+    fireEvent.change(rows, { target: { value: "[{" } });
+    expect(within(dialog).getByText("This isn't valid JSON.")).toBeTruthy();
+    expect(save(dialog).disabled).toBe(true);
+
+    fireEvent.change(rows, { target: { value: '{"name": "alpha"}' } });
+    expect(within(dialog).getByText("This doesn't fit a Table: rows must be a list.")).toBeTruthy();
+    expect(save(dialog).disabled).toBe(true);
+
+    fireEvent.change(rows, { target: { value: '[{"name": "beta"}]' } });
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(save(dialog).disabled).toBe(false);
+    fireEvent.click(save(dialog));
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedPatch().patch.document.elements["table-1"]!.props.rows).toEqual([{ name: "beta" }]);
+  });
+
+  it("3.4(f) a log stream row keeps View, which shows its lines, and has no Edit", async () => {
+    await renderLoaded();
+    expect(screen.getByText("log: build")).toBeTruthy();
+    expect(screen.getByText("2 lines")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Edit .*build/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit Log stream/ })).toBeNull();
+    fireEvent.click(button("View log: build"));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(dialog.querySelector("pre")!.textContent).toBe("Build started\nBuild finished"));
+    expect(hooks.fetchSiteLogLines).toHaveBeenCalledWith(
+      { kind: "manager", ecosystemId: "eco-1", slug: "narratives-run" },
+      "build",
+    );
+  });
+
+  it("3.4(g) has no row for an element with no content: a divider with no label, columns, an accordion", async () => {
+    await renderLoaded();
+    for (const id of ["divider-1", "columns-1", "accordion-1", "log-stream-1"]) {
+      expect(screen.queryByText(id)).toBeNull();
+    }
+    expect(screen.queryByRole("button", { name: /^Edit (Divider|Columns|Accordion)/ })).toBeNull();
+  });
+
+  it("3.4(h) lists a data key no element reads, with View showing its value", async () => {
+    await renderLoaded();
+    expect(screen.getByText("extra")).toBeTruthy();
+    // A key an element reads is edited through its element, not listed again.
+    expect(screen.queryByRole("button", { name: "View status" })).toBeNull();
+    fireEvent.click(button("View extra"));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector("pre")!.textContent).toBe(JSON.stringify(DATA.data.extra, null, 2));
+  });
+
+  it("3.4(h) clears an unread key only after the confirm", async () => {
+    await renderLoaded();
+    fireEvent.click(button("Clear extra…"));
+    expect(hooks.mutations.clearData.mutate).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Clear extra?")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clear" }));
+    expect(hooks.mutations.clearData.mutate).toHaveBeenCalledWith(
+      { slug: "narratives-run", key: "extra" },
+      expect.anything(),
+    );
+  });
+
+  it("3.4(h) cancelling the confirm clears nothing", async () => {
+    await renderLoaded();
+    fireEvent.click(button("Clear extra…"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(hooks.mutations.clearData.mutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("3.4(h) holds Clear… on a site that is not active, and says why", async () => {
+    hooks.site.current = managed({ state: "inactive" });
+    await renderLoaded();
+    expect(button("Clear extra…").disabled).toBe(true);
+    expect(screen.getByTitle("Activate the site to clear its data")).toBeTruthy();
+  });
+
+  it("3.4(h) lists every key while the frame is the list's row, which has no page", async () => {
+    hooks.site.current = managed({ document: undefined });
+    renderPane();
+    expect(await screen.findByRole("button", { name: "View status" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
+  });
+
+  it("3.5(f) has no Copy push command, and says nothing of adh, the CLI or MCP", async () => {
+    await renderLoaded();
+    expect(screen.queryByRole("button", { name: /push command/i })).toBeNull();
+    const check = () => {
+      const text = document.body.textContent ?? "";
+      expect(text).not.toContain("adh ");
+      expect(text).not.toContain("CLI");
+      expect(text).not.toContain("MCP");
+    };
+    check();
+    // Nor in an Edit dialog, for a data key or for the layout.
+    openEdit("Badge (badge-1)");
+    check();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    openEdit("Heading (heading-1)");
+    check();
+  });
+
+  it("says so when the page holds no content and nothing has been pushed", async () => {
+    hooks.site.current = managed({
+      document: { schemaVersion: 1, root: ["divider-1"], elements: { "divider-1": { type: "divider", props: {} } } },
+    });
     hooks.fetchSiteData.mockResolvedValue({ data: {}, documents: [] });
     hooks.fetchSiteLogStreams.mockResolvedValue([]);
     renderPane();
@@ -185,112 +467,7 @@ describe("SiteDataPane", () => {
     expect(screen.getByText("Internal server error")).toBeTruthy();
     hooks.fetchSiteData.mockResolvedValue(DATA);
     fireEvent.click(button("Try again"));
-    expect(await screen.findByText("status")).toBeTruthy();
-  });
-
-  it("holds View, Copy push command and Clear… until a row is selected", async () => {
-    await renderLoaded();
-    expect(button("View").disabled).toBe(true);
-    expect(button("Copy push command").disabled).toBe(true);
-    expect(button("Clear…").disabled).toBe(true);
-    select("status");
-    expect(button("View").disabled).toBe(false);
-    expect(button("Copy push command").disabled).toBe(false);
-    expect(button("Clear…").disabled).toBe(false);
-  });
-
-  it("View shows a key's value as text", async () => {
-    await renderLoaded();
-    select("status");
-    fireEvent.click(button("View"));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("status")).toBeTruthy();
-    expect(dialog.querySelector("pre")!.textContent).toBe(JSON.stringify(DATA.data.status, null, 2));
-  });
-
-  it("View on a log stream reads and shows its lines", async () => {
-    await renderLoaded();
-    select("log: build");
-    fireEvent.click(button("View"));
-    const dialog = screen.getByRole("dialog");
-    await waitFor(() => expect(dialog.querySelector("pre")!.textContent).toBe("Build started\nBuild finished"));
-    expect(hooks.fetchSiteLogLines).toHaveBeenCalledWith(
-      { kind: "manager", ecosystemId: "eco-1", slug: "narratives-run" },
-      "build",
-    );
-  });
-
-  it("copies a log stream's append command", async () => {
-    await renderLoaded();
-    select("log: build");
-    fireEvent.click(button("Copy push command"));
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    expect(writeText.mock.calls[0]![0]).toBe('adh sites log append -E eco-1 narratives-run build "Started"');
-  });
-
-  it("copies a key's push command", async () => {
-    await renderLoaded();
-    select("status");
-    fireEvent.click(button("Copy push command"));
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    // The page's own part for the key: a placeholder shaped by what it binds, never the value held.
-    expect(writeText.mock.calls[0]![0]).toBe(
-      `adh sites data put -E eco-1 narratives-run status '{"phase":"<text>"}'`,
-    );
-  });
-
-  it("holds Copy push command on a key the page does not read, and says why", async () => {
-    await renderLoaded();
-    select("extra");
-    expect(button("Copy push command").disabled).toBe(true);
-    expect(screen.getByTitle("The page does not read this key")).toBeTruthy();
-  });
-
-  it("holds Copy push command with no reason while the frame is the list's row, which has no page", async () => {
-    // The list's row carries no document: the page's parts are not known yet, not none.
-    hooks.site.current = managed({ document: undefined });
-    await renderLoaded();
-    select("status");
-    expect(button("Copy push command").disabled).toBe(true);
-    expect(screen.queryByTitle("The page does not read this key")).toBeNull();
-  });
-
-  it("holds Clear… on a log stream, which can't be cleared", async () => {
-    await renderLoaded();
-    select("log: build");
-    expect(button("Clear…").disabled).toBe(true);
-    expect(screen.getByTitle("A log stream can't be cleared")).toBeTruthy();
-  });
-
-  it("holds Clear… on a site that is not active", async () => {
-    hooks.site.current = managed({ state: "inactive" });
-    await renderLoaded();
-    select("status");
-    expect(button("Clear…").disabled).toBe(true);
-    expect(screen.getByTitle("Activate the site to clear its data")).toBeTruthy();
-  });
-
-  it("clears a key only after the confirm", async () => {
-    await renderLoaded();
-    select("status");
-    fireEvent.click(button("Clear…"));
-    expect(hooks.mutations.clearData.mutate).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Clear status?")).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Clear" }));
-    expect(hooks.mutations.clearData.mutate).toHaveBeenCalledWith(
-      { slug: "narratives-run", key: "status" },
-      expect.anything(),
-    );
-  });
-
-  it("cancelling the confirm clears nothing", async () => {
-    await renderLoaded();
-    select("status");
-    fireEvent.click(button("Clear…"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
-    expect(hooks.mutations.clearData.mutate).not.toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByText("extra")).toBeTruthy();
   });
 
   it("1.4.5 1.4.13 has an Open Site button that opens the site's address in a new tab", () => {
@@ -305,11 +482,6 @@ describe("SiteDataPane", () => {
       "noopener",
     );
     open.mockRestore();
-  });
-
-  it("1.4.5 1.4.13 keeps Open Site enabled with no row selected (it is the site's, not a row's)", () => {
-    renderPane();
-    expect(button("Open Site").disabled).toBe(false);
   });
 
   it("1.4.11 1.4.14 holds Open Site while the site's address is not known, and opens nothing", () => {

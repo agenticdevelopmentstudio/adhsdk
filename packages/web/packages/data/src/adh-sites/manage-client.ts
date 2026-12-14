@@ -186,6 +186,26 @@ export async function saveSiteEcosystemAddress(
   return body.address
 }
 
+/** How a data document's value is stored: JSON, or a Markdown string the markdown rule checks. */
+export type AdhSiteDataPutFormat = 'json' | 'markdown'
+
+/**
+ * Write one data document of a site: the whole value at its key, a new revision. `format` is left
+ * out for JSON, which the backend takes as the default; `markdown` needs a string value.
+ */
+export async function putManagedSiteData(
+  ecosystemId: string,
+  slug: string,
+  key: string,
+  value: unknown,
+  format?: AdhSiteDataPutFormat,
+): Promise<void> {
+  await authedRequest(
+    `${managedSitePath(ecosystemId, slug)}/data/${encodeURIComponent(key)}`,
+    jsonInit('PUT', format === undefined ? { value } : { value, format }),
+  )
+}
+
 /** Delete one data document of a site. */
 export async function clearManagedSiteData(
   ecosystemId: string,

@@ -1,10 +1,10 @@
 "use client";
 
 // A managed site's button bar, under its title row on the Page topic: Deactivate or Activate,
-// Extend (a menu, only while active), Open Site, and Settings… at the right. Every other
-// change to the site is made in Settings.
+// Extend (a menu, only while active) and Open Site. Every other change to the site is made in its
+// Settings topic.
 
-import { ChevronDown, Pause, Play, RefreshCw, Settings, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, Pause, Play, RefreshCw, X, type LucideIcon } from "lucide-react";
 import { ButtonBar } from "@adh-sdk/ui/blocks";
 import { Button } from "@adh-sdk/ui/components/button";
 import {
@@ -37,7 +37,7 @@ function MenuRow({ Icon, label, onClick }: { Icon: LucideIcon; label: string; on
 
 /** The site's button bar. */
 export function SiteButtonBar({ site, mutations }: SiteButtonBarProps) {
-  const { navigate, siteHandle } = useSitesContext();
+  const { siteHandle } = useSitesContext();
   const origin = usePageOrigin();
   const { setState, update, extend } = mutations;
   const slug = site.slug;
@@ -47,8 +47,8 @@ export function SiteButtonBar({ site, mutations }: SiteButtonBarProps) {
   const url = siteAddressUrl(origin, site, siteHandle);
 
   return (
-    // Four labelled actions are wider than a phone: the bar wraps onto a second line rather than
-    // run off the window or hide an action behind a menu.
+    // Three labelled actions can be wider than a phone: the bar wraps onto a second line rather
+    // than run off the window or hide an action behind a menu.
     <ButtonBar ariaLabel="Site actions" className="flex-wrap gap-y-2">
       {active ? (
         <Button
@@ -95,18 +95,6 @@ export function SiteButtonBar({ site, mutations }: SiteButtonBarProps) {
         </DropdownMenu>
       )}
       <OpenSiteButton url={url} />
-      {/* ml-auto, not a flex-1 spacer: a spacer stays on the first line when the bar wraps, and
-          Settings… wrapped alone would start at the left; the margin puts it at the right of
-          whichever line it lands on. */}
-      <Button
-        variant="outline"
-        size="sm"
-        className="ml-auto"
-        onClick={() => navigate({ kind: "settings", slug })}
-      >
-        <Settings data-icon="inline-start" />
-        Settings…
-      </Button>
     </ButtonBar>
   );
 }

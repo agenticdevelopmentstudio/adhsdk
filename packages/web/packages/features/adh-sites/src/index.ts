@@ -9,7 +9,9 @@ export { AdhSitesFeature, type AdhSitesFeatureProps } from "./AdhSitesFeature";
 export { AdhSitesVisitorFeature, type AdhSitesVisitorFeatureProps } from "./AdhSitesVisitorFeature";
 export { NewSiteWizard, type NewSiteWizardProps } from "./NewSiteWizard";
 export { SiteArranger, type SiteArrangerProps } from "./SiteArranger";
-export { SiteSettingsDialog, type SiteSettingsDialogProps } from "./SiteSettingsDialog";
+export { SiteSettingsPane, type SiteSettingsPaneProps } from "./SiteSettingsPane";
+export { SiteDesignPane, type SiteDesignPaneProps } from "./SiteDesignPane";
+export { SiteCliPane, type SiteCliPaneProps } from "./SiteCliPane";
 export { ArchivedSitesPane } from "./ArchivedSitesPane";
 export { SiteDataPane, type SiteDataPaneProps } from "./SiteDataPane";
 export { SiteFilesPane, type SiteFilesPaneProps } from "./SiteFilesPane";
@@ -36,7 +38,7 @@ export {
   siteElementRows,
   type SiteElementRow,
 } from "./site-document-edit";
-export { sitePushCommands } from "./site-push-commands";
+export { siteCliCommands, sitePushCommands, type SiteCliCommand } from "./site-push-commands";
 export {
   agoText,
   lifespanText,

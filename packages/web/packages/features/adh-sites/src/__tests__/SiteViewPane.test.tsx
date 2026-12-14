@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // SiteViewPane: the Page topic. A manager gets "Page (<name>)", SiteButtonBar (Deactivate or
-// Activate, Extend only while active, Open Site, Settings…), SiteSummaryLine, the inactive
+// Activate, Extend only while active, Open Site; no Settings…, 3.1(b)), SiteSummaryLine, the inactive
 // notice and the live page; a member gets the name, a bar with Open Site alone, and the visitor
 // page. Mocks the data hooks and LiveSite.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -176,7 +176,6 @@ describe("SiteViewPane", () => {
       "Deactivate",
       "Extend",
       "Open Site",
-      "Settings…",
     ]);
     expect(screen.getByRole("group", { name: "Summary" })).toBeTruthy();
     expect(screen.getByText("Goes inactive in 21 h")).toBeTruthy();
@@ -332,10 +331,18 @@ describe("SiteViewPane", () => {
     expect(screen.queryByRole("button", { name: "Open Site" })).toBeNull();
   });
 
-  it("Settings… opens the site's settings", () => {
+  it("3.1(b) has no Settings… button in the Page topic's header", () => {
     renderPane(true);
-    fireEvent.click(screen.getByRole("button", { name: "Settings…" }));
-    expect(navigate).toHaveBeenCalledWith({ kind: "settings", slug: "narratives-run" });
+    expect(screen.queryByRole("button", { name: "Settings…" })).toBeNull();
+    expect(within(bar()).queryByText(/Settings/)).toBeNull();
+  });
+
+  it("3.5 the Page topic names neither the command line nor MCP", () => {
+    const { container } = renderPane(true);
+    const text = container.textContent ?? "";
+    expect(text).not.toContain("adh ");
+    expect(text).not.toContain("CLI");
+    expect(text).not.toContain("MCP");
   });
 
   it("shows a failed call's message under the bar", () => {

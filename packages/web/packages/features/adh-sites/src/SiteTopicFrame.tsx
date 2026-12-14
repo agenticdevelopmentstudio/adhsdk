@@ -8,8 +8,14 @@ import type { ReactNode } from "react";
 import { useDetailTitle } from "@adh-sdk/ui/blocks/detail-title";
 import { cn } from "@adh-sdk/ui/lib/utils";
 
+/** A managed site's topics, in the order its child level lists them. */
+export const SITE_TOPIC_NAMES = ["Page", "Settings", "Design", "Data", "Files", "CLI"] as const;
+
+/** One of {@link SITE_TOPIC_NAMES}. */
+export type SiteTopicName = (typeof SITE_TOPIC_NAMES)[number];
+
 /** A topic's pane title: "Page (Narratives run)". */
-export function siteTopicTitle(topic: "Page" | "Data" | "Files", siteName: string): string {
+export function siteTopicTitle(topic: SiteTopicName, siteName: string): string {
   return `${topic} (${siteName})`;
 }
 

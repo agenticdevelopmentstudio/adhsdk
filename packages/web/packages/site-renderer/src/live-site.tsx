@@ -51,6 +51,12 @@ export interface LiveSiteProps {
   noPage?: ReactNode;
   /** Passed to SiteRenderer: drawn in place of one part still without its data. */
   renderEmptyPart?: ((part: SiteEmptyPart) => ReactNode) | null;
+  /**
+   * A page to draw instead of the site's stored one, with the site's live data, logs and files: a
+   * layout being edited and not yet saved (the manager's Design topic previews its draft this
+   * way). Absent or null: the stored page.
+   */
+  document?: SiteDocument | null;
 }
 
 function SiteNote({ text, className, alert }: { text: string; className?: string; alert?: boolean }) {
@@ -80,7 +86,15 @@ function holdsPushed(feed: AdhSiteFeed, reads: SiteDataReads): boolean {
 
 const NO_IDS: readonly string[] = Object.freeze([]);
 
-export function LiveSite({ target, className, gone, unfed, noPage, renderEmptyPart = null }: LiveSiteProps) {
+export function LiveSite({
+  target,
+  className,
+  gone,
+  unfed,
+  noPage,
+  renderEmptyPart = null,
+  document: draft = null,
+}: LiveSiteProps) {
   const feed = useSiteFeed(target);
 
   // Each site file's id by path, and the ids of the files the page's images show.
@@ -89,7 +103,7 @@ export function LiveSite({ target, className, gone, unfed, noPage, renderEmptyPa
     for (const [path, file] of Object.entries(feed.files)) out[path] = file.id;
     return out;
   }, [feed.files]);
-  const document = feed.site ? siteDocumentOf(feed.site.document) : null;
+  const document = draft ?? (feed.site ? siteDocumentOf(feed.site.document) : null);
   const imageIds = useMemo(() => {
     if (!document) return NO_IDS;
     const ids: string[] = [];

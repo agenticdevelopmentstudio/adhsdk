@@ -1367,9 +1367,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:19d565569e1eae971b5c96e000c88a3883919154dc365725280c2083f96dd57a",
+            "hash": "sha256:2713a1e641539ba33ab4877167418168a2d89201b8a44367ab0b2522a80abbfe",
             "state": "confirmed",
-            "version": "1.4.0"
+            "version": "1.6.0"
           },
           "location": "packages/web/packages/site-renderer/src/",
           "platform": "web"
@@ -1378,7 +1378,7 @@
           "conformance": {
             "hash": "sha256:e8f3af93c8b6ecf1531bf27ffb86ed0283be753f43da829e8aa6301a0ffb08a9",
             "state": "confirmed",
-            "version": "1.4.0"
+            "version": "1.6.0"
           },
           "location": "packages/web/packages/site-renderer/tools/",
           "platform": "python"
@@ -13835,27 +13835,27 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:ec2d8adab66a1a6f3bc7255626564593622480f0b01b9c4f14e76a21376d3970",
+            "hash": "sha256:a8a9b31a1a5743f9215740a3677e4a9d0f7b8e758f1b09bdfd86f66fc96db6b5",
             "state": "confirmed",
-            "version": "2.2.0"
+            "version": "3.1.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/manage-client.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:0ea4d268d5057969a254de8c9500fbb629d752d0f315a79f4b1d893237cdf233",
+            "hash": "sha256:9c8347b701073265369712c36ae87934bd70f0e8bca6b1ab07f4dae566715047",
             "state": "confirmed",
-            "version": "2.2.0"
+            "version": "3.1.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/use-managed-sites.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:2c91f50404790696e88ea347c1f7efa1ccbcd0a6f18b05e7f31b50e5a3b75476",
+            "hash": "sha256:fb1e40750946ba84c1916d92498eda8d6a3d2bbc68c385f490103e52451f7e42",
             "state": "confirmed",
-            "version": "2.2.0"
+            "version": "3.1.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/wire.ts",
           "platform": "web"
@@ -13864,7 +13864,7 @@
           "conformance": {
             "hash": "sha256:d8e69122359fac9bb8d553344084d483b216ddb5cd693d571fb5376e88e1b5f4",
             "state": "confirmed",
-            "version": "2.2.0"
+            "version": "3.1.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/public-site-meta.ts",
           "platform": "web"
@@ -13873,7 +13873,7 @@
           "conformance": {
             "hash": "sha256:0ed574abe09b2de70fbc9170c6488829138aa6ebd6807c5ff7cc4cb855f9cb2d",
             "state": "confirmed",
-            "version": "2.2.0"
+            "version": "3.1.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/owner-site-pick.ts",
           "platform": "web"
@@ -18894,9 +18894,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:7a314f68291d9ed3008f743038099b1d1c004d11e39389122927920fe4b9956f",
+            "hash": "sha256:b6ae5b3237d4bc3650e916c73154434f93b905a50c08cc76398e722c3e60085d",
             "state": "confirmed",
-            "version": "2.4.0"
+            "version": "2.6.0"
           },
           "location": "packages/web/packages/features/adh-sites/src/",
           "platform": "web"

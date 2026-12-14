@@ -5,13 +5,17 @@
  * from a small in-memory backend (`page.route`), so a flow runs end to end: the read, the button
  * bar on the selected row, the confirm, the write, and the list redrawn from the refetch.
  *
- *   Data:     view a key's value, view a log stream's lines, clear a key after the confirm.
+ *   Data:     view a key's value, view a log stream's lines, clear a key after the confirm, edit a
+ *             bound prop into its key and a literal prop into the layout (3.4).
  *   Files:    upload a file (one PUT of the bytes), see it listed with its thumbnail read from
  *             the content route, delete it after the confirm;
  *             a refused file is never sent.
  *   Archived: activate a site, permanently delete one after the confirm, change the retention.
- *   Settings: edit and save, the guard on a dirty Cancel, a Danger zone confirm that Escape closes
- *             alone (the settings dialog stays, unguarded), and a delete after the typed slug.
+ *   Settings: the Settings topic's cards; General, Access and Lifespan saved as one update; Cancel;
+ *             archive after the confirm; a delete confirm that Escape closes alone; a delete after
+ *             the typed slug.
+ *   Design:   Layout and Preview side by side at 1024 and 1440 with no sideways scroll in Layout,
+ *             two tabs below 64rem, the unsaved draft previewed with the site's data, and Save.
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
 
@@ -123,6 +127,8 @@ class FakeBackend {
       return this.json(route, { settings: this.settings });
     }
     if (path === `${SITES}/address`) return this.json(route, { address: { handle: "acme" } });
+    // The layout check: every layout these specs save is valid.
+    if (path === `${SITES}/validate` && method === "POST") return this.json(route, { valid: true });
 
     const match = path.match(/^\/api\/ecosystem\/sites\/eco-1\/([^/]+)(\/.*)?$/);
     if (!match) return this.json(route, { error: "not_found" }, 404);
@@ -156,6 +162,10 @@ class FakeBackend {
       }));
       return this.json(route, { data: this.data, documents });
     }
+    if (rest.startsWith("/data/") && method === "PUT") {
+      this.data[rest.slice("/data/".length)] = body().value;
+      return this.json(route, { document: { key: rest.slice("/data/".length), format: body().format ?? "json" } });
+    }
     if (rest.startsWith("/data/") && method === "DELETE") {
       delete this.data[rest.slice("/data/".length)];
       return route.fulfill({ status: 204 });
@@ -188,7 +198,7 @@ class FakeBackend {
 
 async function open(
   page: Page,
-  pane: "data" | "files" | "archived" | "settings",
+  pane: "data" | "files" | "archived" | "settings" | "design" | "cli",
   backend = new FakeBackend(),
 ) {
   await backend.install(page);
@@ -205,27 +215,25 @@ test.describe("Data", () => {
   test("views a key's value and a log stream's lines", async ({ page }) => {
     await open(page, "data");
     await expect(page.getByRole("heading", { name: "Data (Narratives run)" })).toBeVisible();
-    await expect(page.getByText(/2 keys and logs/)).toBeVisible();
+    await expect(page.getByText(/2 entries/)).toBeVisible();
 
-    await select(page, "status");
-    await page.getByRole("button", { name: "View" }).click();
+    await page.getByRole("button", { name: "View status" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.locator("pre")).toContainText('"phase": "running"');
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
-    await select(page, "log: build");
-    await page.getByRole("button", { name: "View" }).click();
+    await page.getByRole("button", { name: "View log: build" }).click();
     await expect(page.getByRole("dialog").locator("pre")).toHaveText("Build started\nBuild finished");
   });
 
   test("clears a key only after the confirm, and the table redraws without it", async ({ page }) => {
     const backend = await open(page, "data");
-    await select(page, "log: build");
-    await expect(page.getByRole("button", { name: "Clear…" })).toBeDisabled();
+    // A log stream is appended to: it has View and no Clear.
+    await expect(page.getByRole("button", { name: "View log: build" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Clear log/ })).toHaveCount(0);
 
-    await select(page, "status");
-    await page.getByRole("button", { name: "Clear…" }).click();
+    await page.getByRole("button", { name: "Clear status…" }).click();
     const confirm = page.getByRole("dialog");
     await expect(confirm.getByText("Clear status?")).toBeVisible();
     expect(backend.writes).toEqual([]);
@@ -233,8 +241,55 @@ test.describe("Data", () => {
 
     await expect(confirm).toBeHidden();
     expect(backend.writes).toEqual([`DELETE ${SITE}/data/status`]);
-    await expect(page.getByRole("checkbox", { name: "Select status" })).toHaveCount(0);
-    await expect(page.getByText(/1 key and log/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "View status" })).toHaveCount(0);
+    await expect(page.getByText(/1 entry/)).toBeVisible();
+  });
+
+  // 3.4: a row per element that holds content, each with Edit. A prop bound to a data key writes the
+  // key (no layout save); a prop with no key writes the layout.
+  test("3.4 edits a bound prop into its data key and a literal prop into the layout", async ({ page }) => {
+    const backend = new FakeBackend();
+    backend.data = { headline: "Old headline" };
+    Object.assign(backend.sites[0]!, {
+      document: {
+        schemaVersion: 1,
+        root: ["heading-1", "description-1", "divider-1"],
+        elements: {
+          "heading-1": { type: "heading", props: { text: { $data: "/headline" } } },
+          "description-1": { type: "description", props: { text: "Old words" } },
+          "divider-1": { type: "divider", props: {} },
+        },
+      },
+    });
+    await open(page, "data", backend);
+
+    await expect(page.getByRole("button", { name: "Edit Heading (heading-1)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit Description (description-1)" })).toBeVisible();
+    // A divider with no label holds no content: no row.
+    await expect(page.getByRole("button", { name: /divider-1/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Copy push command" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Edit Heading (heading-1)" }).click();
+    let dialog = page.getByRole("dialog", { name: "Edit Heading (heading-1)" });
+    await expect(dialog.getByLabel("Text")).toHaveValue("Old headline");
+    await dialog.getByLabel("Text").fill("New headline");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    expect(backend.writes).toEqual([`PUT ${SITE}/data/headline`]);
+    expect(backend.data.headline).toBe("New headline");
+
+    await page.getByRole("button", { name: "Edit Description (description-1)" }).click();
+    dialog = page.getByRole("dialog", { name: "Edit Description (description-1)" });
+    await expect(dialog.getByLabel("Text")).toHaveValue("Old words");
+    await dialog.getByLabel("Text").fill("New words");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    expect(backend.writes).toEqual([`PUT ${SITE}/data/headline`, `PATCH ${SITE}`]);
+    const saved = backend.sites[0] as unknown as {
+      document: { elements: Record<string, { props: Record<string, unknown> }> };
+    };
+    expect(saved.document.elements["description-1"]!.props.text).toBe("New words");
+    expect(saved.document.elements["heading-1"]!.props.text).toMatchObject({ $data: "/headline" });
   });
 });
 
@@ -348,80 +403,97 @@ test.describe("Settings", () => {
     return page.locator('output[name="navigated"]');
   }
 
+  /** The Settings topic: one pane of cards, the bar's Cancel and Save over them. */
   async function openSettings(page: Page, backend = new FakeBackend()) {
     await open(page, "settings", backend);
-    const dialog = page.getByRole("dialog", { name: "Site settings" });
-    await expect(dialog.getByLabel("Title")).toHaveValue("Narratives run");
-    return { backend, dialog };
+    await expect(page.getByRole("heading", { name: "Settings (Narratives run)" })).toBeVisible();
+    const general = page.getByRole("region", { name: "General" });
+    await expect(general.getByLabel("Title")).toHaveValue("Narratives run");
+    return { backend, general };
   }
 
-  test("edits the title and saves it, then goes to the site", async ({ page }) => {
-    const { backend, dialog } = await openSettings(page);
-    const save = dialog.getByRole("button", { name: "Save", exact: true });
-    await expect(save).toBeDisabled();
-    await dialog.getByLabel("Title").fill("Narratives run 2");
-    await expect(dialog.getByRole("img", { name: "unsaved changes" })).toBeVisible();
-    await save.click();
-
-    await expect(navigated(page)).toHaveText(JSON.stringify({ kind: "site", slug: "narratives-run" }));
-    expect(backend.writes).toEqual([`PATCH ${SITE}`]);
-    expect(backend.sites[0]!.title).toBe("Narratives run 2");
+  test("3.2(a) is one scrolling pane of the cards General, Access, Lifespan and Danger zone, no dialog", async ({
+    page,
+  }) => {
+    await openSettings(page);
+    const cards = page.locator("[data-settings-card]");
+    await expect(cards).toHaveCount(4);
+    expect(await cards.evaluateAll((els) => els.map((el) => el.getAttribute("data-settings-card")))).toEqual([
+      "General",
+      "Access",
+      "Lifespan",
+      "Danger zone",
+    ]);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // The Danger zone is reached by scrolling the pane, below the other three.
+    const danger = page.getByRole("region", { name: "Danger zone" });
+    await danger.scrollIntoViewIfNeeded();
+    await expect(danger.getByRole("button", { name: "Delete…" })).toBeVisible();
+    const lifespan = await page.getByRole("region", { name: "Lifespan" }).boundingBox();
+    const dangerBox = await danger.boundingBox();
+    expect(dangerBox!.y).toBeGreaterThan(lifespan!.y);
   });
 
-  test("guards a dirty Cancel, and Discard leaves without saving", async ({ page }) => {
-    const { backend, dialog } = await openSettings(page);
-    await dialog.getByLabel("Title").fill("Changed");
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    const guard = page.getByRole("dialog", { name: "Discard unsaved changes?" });
-    await guard.getByRole("button", { name: "Stay" }).click();
-    await expect(dialog.getByLabel("Title")).toHaveValue("Changed");
-    await expect(navigated(page)).toHaveText("");
+  test("3.2(b) saves General, Access and Lifespan together as one update, and stays on the topic", async ({
+    page,
+  }) => {
+    const { backend, general } = await openSettings(page);
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await expect(save).toBeDisabled();
+    await general.getByLabel("Title").fill("Narratives run 2");
+    await page.getByRole("region", { name: "Access" }).getByText("Public", { exact: true }).click();
+    await page.getByRole("switch", { name: "Make inactive after a time" }).click();
+    await save.click();
 
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await guard.getByRole("button", { name: "Discard" }).click();
-    await expect(navigated(page)).toHaveText(JSON.stringify({ kind: "site", slug: "narratives-run" }));
+    await expect(save).toBeDisabled();
+    expect(backend.writes).toEqual([`PATCH ${SITE}`]);
+    expect(backend.sites[0]!.title).toBe("Narratives run 2");
+    expect(backend.sites[0]!.visibility).toBe("public");
+    expect(backend.sites[0]!.lifespan).toMatchObject({ inactiveAfterMinutes: null });
+    await expect(navigated(page)).toHaveText("");
+  });
+
+  test("Cancel drops the draft without saving", async ({ page }) => {
+    const { backend, general } = await openSettings(page);
+    await general.getByLabel("Title").fill("Changed");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(general.getByLabel("Title")).toHaveValue("Narratives run");
     expect(backend.writes).toEqual([]);
   });
 
-  // The confirms are drawn beside the settings dialog, not inside it. Escape on one must close that
-  // confirm alone: the settings dialog stays, raises no guard and asks for no navigation.
-  for (const dirty of [false, true]) {
-    test(`Escape in a Danger zone confirm closes only the confirm${dirty ? ", with unsaved edits" : ""}`, async ({
-      page,
-    }) => {
-      const { backend, dialog } = await openSettings(page);
-      if (dirty) await dialog.getByLabel("Title").fill("Changed");
-      await dialog.getByRole("button", { name: "Danger zone" }).click();
+  test("3.2(c) archives only after the confirm, then goes to the list", async ({ page }) => {
+    const { backend } = await openSettings(page);
+    const danger = page.getByRole("region", { name: "Danger zone" });
+    await danger.getByRole("button", { name: "Archive…" }).click();
+    const archive = page.getByRole("dialog", { name: "Archive “Narratives run”?" });
+    await expect(archive).toBeVisible();
+    expect(backend.writes).toEqual([]);
+    await archive.getByRole("button", { name: "Cancel" }).click();
+    await expect(archive).toBeHidden();
+    expect(backend.writes).toEqual([]);
 
-      await dialog.getByRole("button", { name: "Delete…" }).click();
-      const remove = page.getByRole("dialog", { name: "Permanently delete “Narratives run”?" });
-      await expect(remove.getByLabel("Type narratives-run to confirm")).toBeFocused();
-      await page.keyboard.press("Escape");
-      await expect(remove).toBeHidden();
-      await expect(dialog.getByRole("button", { name: "Delete…" })).toBeFocused();
+    await danger.getByRole("button", { name: "Archive…" }).click();
+    await archive.getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(navigated(page)).toHaveText(JSON.stringify({ kind: "list" }));
+    expect(backend.writes).toEqual([`POST ${SITE}/state`]);
+  });
 
-      await dialog.getByRole("button", { name: "Archive…" }).click();
-      const archive = page.getByRole("dialog", { name: "Archive “Narratives run”?" });
-      await expect(archive).toBeVisible();
-      // A destructive AlertModal ignores Escape by its own contract: it stays open, and so does
-      // the settings dialog under it. Its Cancel closes it alone.
-      await page.keyboard.press("Escape");
-      await expect(archive).toBeVisible();
-      await expect(page.getByRole("dialog", { name: "Discard unsaved changes?" })).toHaveCount(0);
-      await archive.getByRole("button", { name: "Cancel" }).click();
-      await expect(archive).toBeHidden();
+  test("Escape in the delete confirm closes only the confirm", async ({ page }) => {
+    const { backend } = await openSettings(page);
+    const danger = page.getByRole("region", { name: "Danger zone" });
+    await danger.getByRole("button", { name: "Delete…" }).click();
+    const remove = page.getByRole("dialog", { name: "Permanently delete “Narratives run”?" });
+    await expect(remove.getByLabel("Type narratives-run to confirm")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(remove).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Settings (Narratives run)" })).toBeVisible();
+    await expect(navigated(page)).toHaveText("");
+    expect(backend.writes).toEqual([]);
+  });
 
-      await expect(dialog).toBeVisible();
-      await expect(page.getByRole("dialog", { name: "Discard unsaved changes?" })).toHaveCount(0);
-      await expect(navigated(page)).toHaveText("");
-      expect(backend.writes).toEqual([]);
-    });
-  }
-
-  test("deletes the site only once its slug is typed, then goes to the list", async ({ page }) => {
-    const { backend, dialog } = await openSettings(page);
-    await dialog.getByRole("button", { name: "Danger zone" }).click();
-    await dialog.getByRole("button", { name: "Delete…" }).click();
+  test("3.2(c) deletes the site only once its slug is typed, then goes to the list", async ({ page }) => {
+    const { backend } = await openSettings(page);
+    await page.getByRole("region", { name: "Danger zone" }).getByRole("button", { name: "Delete…" }).click();
     const remove = page.getByRole("dialog", { name: "Permanently delete “Narratives run”?" });
     const confirm = remove.getByRole("button", { name: "Permanently delete" });
     await remove.getByLabel("Type narratives-run to confirm").fill("narratives");
@@ -431,5 +503,75 @@ test.describe("Settings", () => {
 
     await expect(navigated(page)).toHaveText(JSON.stringify({ kind: "list" }));
     expect(backend.writes).toEqual([`DELETE ${SITE}`]);
+  });
+});
+
+test.describe("Design", () => {
+  /** The site's page: a heading bound to `headline`, which the backend holds. */
+  function designBackend() {
+    const backend = new FakeBackend();
+    backend.data = { headline: "Live headline" };
+    Object.assign(backend.sites[0]!, {
+      document: {
+        schemaVersion: 1,
+        root: ["h"],
+        elements: { h: { type: "heading", props: { text: { $data: "/headline" } } } },
+      },
+    });
+    return backend;
+  }
+
+  // 3.3(f): side by side at 1024px wide, the Layout pane has no horizontal scrollbar; and at 1440.
+  for (const width of [1024, 1440]) {
+    test(`3.3(c) 3.3(f) at ${width}px side by side, the Layout pane does not scroll sideways`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, "design", designBackend());
+      await expect(page.getByRole("heading", { name: "Design (Narratives run)" })).toBeVisible();
+      await expect(page.getByLabel("Side by side view")).toBeVisible();
+      await expect(page.locator('[data-split-layout="split"]')).toBeVisible();
+      const layout = page.locator('[data-slot="design-layout"]');
+      await expect(layout.getByRole("region", { name: "Elements" })).toBeVisible();
+      const overflow = await layout.evaluate((el) => {
+        const all = [el, ...el.querySelectorAll<HTMLElement>("*")];
+        return all
+          .filter((node) => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflowX !== "visible")
+          .map((node) => node.tagName)
+          .concat(el.scrollWidth > el.clientWidth + 1 ? ["layout pane"] : []);
+      });
+      expect(overflow).toEqual([]);
+      await expect(page.locator('[data-slot="design-preview"]')).toContainText("Live headline");
+    });
+  }
+
+  test("3.3(b) below 64rem it is two tabs, Layout and Preview", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await open(page, "design", designBackend());
+    await expect(page.getByLabel("Side by side view")).toHaveCount(0);
+    const control = page.locator('[data-slot="split-view-control"]');
+    await expect(control.getByText("Layout")).toBeVisible();
+    await control.getByText("Preview").click();
+    await expect(page.locator('[data-slot="design-preview"]')).toContainText("Live headline");
+    await expect(page.locator('[data-slot="design-layout"]')).toHaveCount(0);
+  });
+
+  test("3.3(d) 3.3(e) the preview draws the unsaved layout with the site's data, and Save sends it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const backend = designBackend();
+    await open(page, "design", backend);
+    const preview = page.locator('[data-slot="design-preview"]');
+    await expect(preview).toContainText("Live headline");
+    // Add a Divider from the palette: the preview draws it before anything is saved.
+    const separators = preview.locator('[data-slot="separator"]');
+    const before = await separators.count();
+    await page.locator('[data-slot="design-layout"]').getByRole("button", { name: "Divider", exact: true }).click();
+    await expect(separators).toHaveCount(before + 1);
+    expect(backend.writes.filter((w) => w.startsWith("PATCH"))).toEqual([]);
+
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(() => backend.writes.filter((w) => w.startsWith("PATCH"))).toEqual([`PATCH ${SITE}`]);
+    const saved = backend.sites[0] as unknown as { document: { root: string[] } };
+    expect(saved.document.root.length).toBe(2);
   });
 });

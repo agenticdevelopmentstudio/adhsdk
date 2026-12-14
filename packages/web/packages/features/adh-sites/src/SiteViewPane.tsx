@@ -4,7 +4,7 @@
 // row, the site's button bar under it, the summary line, the inactive notice, and the live page
 // through the manager routes. For a member: the site's name, a bar with Open Site alone, and the
 // live page through the visitor routes. Before its data arrives the page shows the waiting states in
-// ./SiteWaiting.tsx: a manager's has the commands for each part, a member's has none.
+// ./SiteWaiting.tsx: a manager's names each part and offers the way to the Data topic.
 
 import { useMemo } from "react";
 import { ArrowLeft, PanelsTopLeft } from "lucide-react";
@@ -68,7 +68,7 @@ export function MissingSite() {
 }
 
 function ManagedSiteView({ slug }: { slug: string }) {
-  const { ecosystemId } = useSitesContext();
+  const { ecosystemId, navigate } = useSitesContext();
   // The frame (name, bar, summary) draws from the list's row until the site's own read lands.
   const query = useManagedSite(ecosystemId, slug, { frameFromList: true });
   const mutations = useAdhSiteMutations(ecosystemId);
@@ -79,7 +79,10 @@ function ManagedSiteView({ slug }: { slug: string }) {
   const failed = query.isError && !site;
   const showsPage = !missing && !failed;
   const parts = useManagedSiteParts(showsPage ? { ecosystemId, slug } : null);
-  const renderEmptyPart = useMemo(() => managerEmptyPart(parts), [parts]);
+  const renderEmptyPart = useMemo(
+    () => managerEmptyPart(parts, () => navigate({ kind: "data", slug })),
+    [parts, navigate, slug],
+  );
 
   return (
     <SiteTopicFrame

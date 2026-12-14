@@ -13,6 +13,7 @@ import { prefetchQueryQuietly } from '../query/prefetch-quietly'
 import { useTenantId } from '../tenant'
 import {
   clearManagedSiteData,
+  putManagedSiteData,
   createManagedSite,
   deleteManagedSite,
   deleteManagedSiteFile,
@@ -27,6 +28,7 @@ import {
   setManagedSiteState,
   updateManagedSite,
   uploadManagedSiteFile,
+  type AdhSiteDataPutFormat,
   type UploadManagedSiteFileOptions,
 } from './manage-client'
 import { fetchSiteData, fetchSiteFiles, isSiteReaderSignedIn } from './site-client'
@@ -336,6 +338,9 @@ export function useManagedSiteFiles(
   )
 }
 
+/** The variables of `putData`: the site, the key, its whole value, and its format (JSON when left out). */
+type PutDataVars = { slug: string; key: string; value: unknown; format?: AdhSiteDataPutFormat }
+
 /** The variables of `uploadFile`: the site, the file, and the upload's options. */
 type UploadFileVars = { slug: string; file: File } & UploadManagedSiteFileOptions
 
@@ -349,6 +354,8 @@ export interface AdhSiteMutations {
   /** Change the ecosystem's address handle; every site's `address` moves with it. */
   saveAddress: UseMutationResult<AdhSiteEcosystemAddress, Error, { handle: string }>
   clearData: UseMutationResult<void, Error, { slug: string; key: string }>
+  /** Write one data key's whole value; the live page shows it with no layout save. */
+  putData: UseMutationResult<void, Error, PutDataVars>
   uploadFile: UseMutationResult<AdhSiteFile, Error, UploadFileVars>
   deleteFile: UseMutationResult<void, Error, { slug: string; fileId: string }>
 }
@@ -475,6 +482,14 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     },
     client,
   )
+  const putData = useMutation(
+    {
+      mutationFn: ({ slug, key, value, format }: PutDataVars) =>
+        putManagedSiteData(eco(), slug, key, value, format),
+      onSuccess: (_, { slug }) => invalidate(adhSitesKeys.data(tenant, ecosystemId ?? '', slug), true),
+    },
+    client,
+  )
   const uploadFile = useMutation(
     {
       mutationFn: ({ slug, file, ...opts }: UploadFileVars) =>
@@ -500,6 +515,7 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     saveSettings,
     saveAddress,
     clearData,
+    putData,
     uploadFile,
     deleteFile,
   }

@@ -92,6 +92,28 @@ describe('LiveSite', () => {
     expect(container.querySelector('[data-site-scope]')).not.toBeNull();
   });
 
+  // 3.3(d): the Design topic previews its unsaved layout with the site's live data.
+  it('3.3(d) draws a given document instead of the stored one, with the feed\'s data', () => {
+    useSiteFeed.mockReturnValue(
+      feed({ status: 'ready', site: SITE, data: { headline: 'Live headline', other: 'Other value' } }),
+    );
+    const draft = {
+      schemaVersion: 1,
+      root: ['h', 'p'],
+      elements: {
+        h: { type: 'heading', props: { text: { $data: '/headline' } } },
+        p: { type: 'heading', props: { text: { $data: '/other' } } },
+      },
+    };
+    const { rerender } = render(<LiveSite target={TARGET} document={draft} />);
+    expect(screen.getByText('Live headline')).toBeInTheDocument();
+    expect(screen.getByText('Other value')).toBeInTheDocument();
+    // An edit to the draft redraws at once.
+    rerender(<LiveSite target={TARGET} document={{ ...draft, root: ['p'] }} />);
+    expect(screen.queryByText('Live headline')).not.toBeInTheDocument();
+    expect(screen.getByText('Other value')).toBeInTheDocument();
+  });
+
   // The page's heading is the site's: a title and subtitle with no text draw the feed site's.
   const HEADED: AdhSiteRecord = {
     ...SITE,

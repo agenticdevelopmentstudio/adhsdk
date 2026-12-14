@@ -168,6 +168,15 @@ afterEach(() => {
 });
 
 describe("SiteFilesPane", () => {
+  it("3.5 names neither the command line nor MCP", async () => {
+    const { container } = renderPane();
+    expect(await screen.findByText("run-diagram.png")).toBeTruthy();
+    const text = container.textContent ?? "";
+    expect(text).not.toContain("adh ");
+    expect(text).not.toContain("CLI");
+    expect(text).not.toContain("MCP");
+  });
+
   it("titles the topic and lists each file with its name over its path, its size, and a thumbnail for an image", async () => {
     const { container } = renderPane();
     expect(screen.getByRole("heading", { name: "Files (Narratives run)" })).toBeTruthy();

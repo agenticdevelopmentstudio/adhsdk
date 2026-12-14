@@ -1,8 +1,9 @@
 /**
  * The waiting states of a live site (adh-sites-ui phase 6) in a real browser over the real data
- * tier and the real feed: the page a manager sees before anything is pushed (a block per part with
- * its commands and Copy), the part still empty once some data has arrived, and the page a visitor
- * sees (never a command), each at a phone, a tablet and a desktop width.
+ * tier and the real feed: the page a manager sees before anything is pushed (a line per part and
+ * the way to the Data topic, never a command: those are the CLI topic's, 3.5(e)), the part still
+ * empty once some data has arrived, and the page a visitor sees (never a command), each at a
+ * phone, a tablet and a desktop width.
  *
  * The fixture host draws the Page topic (`?pane=page`, a manager) or the visitor's site
  * (`?pane=visitor`, signed out) and a small in-memory backend answers its reads (`page.route`). The
@@ -143,7 +144,9 @@ for (const size of WIDTHS) {
       await page.setViewportSize({ width: size.width, height: size.height });
     });
 
-    test("a manager's unfed page names each part with its commands, and fits the width", async ({ page }) => {
+    test("a manager's unfed page names each part, offers the Data topic, shows no command, and fits the width", async ({
+      page,
+    }) => {
       await open(page, "page");
       await expect(page.getByRole("heading", { level: 1, name: "Narratives run" })).toBeVisible();
       await expect(page.getByText("Where the run stands")).toBeVisible();
@@ -153,17 +156,22 @@ for (const size of WIDTHS) {
       await expect(panel.getByText("Page text", { exact: true })).toBeVisible();
       await expect(panel.getByText("Links", { exact: true })).toBeVisible();
       await expect(panel.getByText("no data yet", { exact: true })).toHaveCount(2);
-      await expect(panel.getByText(/adh sites data put -E eco-1 narratives-run content/)).toBeVisible();
-      await expect(panel.getByText(/adh sites data put -E eco-1 narratives-run links/)).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Copy code" })).toHaveCount(2);
+      await expect(panel.getByText(/adh sites/)).toHaveCount(0);
+      await expect(panel.getByText(/MCP/)).toHaveCount(0);
+      await expect(panel.getByRole("button", { name: "Copy code" })).toHaveCount(0);
+      await panel.getByRole("button", { name: "Open Data" }).click();
+      await expect(page.locator('output[name="navigated"]')).toHaveText(
+        JSON.stringify({ kind: "data", slug: "narratives-run" }),
+      );
       await expect(panel.getByText(/^Listening\./)).toBeVisible();
       await expectFitsTheWidth(panel);
       await expectFitsTheWidth(page.getByRole("heading", { level: 1, name: "Narratives run" }));
       // The site's button bar keeps every labelled action on screen: it wraps rather than run off.
       const bar = page.getByRole("toolbar", { name: "Site actions" });
-      for (const name of ["Deactivate", "Extend", "Open Site", "Settings…"]) {
+      for (const name of ["Deactivate", "Extend", "Open Site"]) {
         await expect(bar.getByRole("button", { name })).toBeVisible();
       }
+      await expect(bar.getByRole("button", { name: "Settings…" })).toHaveCount(0);
       await expectFitsTheWidth(bar);
     });
 
@@ -180,44 +188,19 @@ for (const size of WIDTHS) {
   });
 }
 
-// Settings… stays at the right however the bar wraps: at a narrow width it shares a later line
-// with other actions or wraps alone, which is where a spacer left it at the left.
+// The site's button bar wraps at a narrow width rather than run off it.
 for (const width of [320, 420]) {
-  test(`at ${width}, the site's button bar wraps and keeps Settings… at the right`, async ({ page }) => {
+  test(`at ${width}, the site's button bar wraps and keeps every action on screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await open(page, "page");
     const bar = page.getByRole("toolbar", { name: "Site actions" });
-    await expect(bar.getByRole("button", { name: "Settings…" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Open Site" })).toBeVisible();
     await expectFitsTheWidth(bar);
-    // Settings… ends at the bar's content edge (inside its right padding) on whichever line it
-    // lands, rather than starting at the left of a line of its own.
-    const gap = await bar.evaluate((el) => {
-      const contentRight = el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
-      const button = [...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Settings…"))!;
-      return contentRight - button.getBoundingClientRect().right;
-    });
-    expect(Math.abs(gap), "Settings… is not at the right end of the bar").toBeLessThanOrEqual(2);
   });
 }
 
-test.describe("Copy", () => {
-  test("copies a part's commands exactly as they are shown", async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await open(page, "page");
-    const panel = page.getByRole("region", { name: "This site has no data yet" });
-    const block = panel.locator("li").filter({ hasText: "Page text" });
-    const shown = await block.locator("pre code").textContent();
-    expect(shown).toMatch(/^adh sites data put -E eco-1 narratives-run content /);
-
-    const copy = block.getByRole("button", { name: "Copy code" });
-    await copy.click();
-    await expect(copy).toHaveAttribute("title", "Copied!");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shown);
-  });
-});
-
 test.describe("Fed", () => {
-  test("a manager's page redraws once data arrives, and the part still empty shows its own commands", async ({
+  test("a manager's page redraws once data arrives, and the part still empty says so, with no command", async ({
     page,
   }) => {
     const backend = await open(page, "page");
@@ -226,8 +209,8 @@ test.describe("Fed", () => {
     await pushAndPoll(page, backend, "content", "The run is on step three.", "The run is on step three.");
     await expect(page.getByRole("region", { name: "This site has no data yet" })).toHaveCount(0);
     await expect(page.getByText(/has no data yet\./)).toContainText("Links has no data yet.");
-    await expect(page.getByText(/adh sites data put -E eco-1 narratives-run links/)).toBeVisible();
-    await expect(page.getByText(/adh sites data put -E eco-1 narratives-run content/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open Data" })).toBeVisible();
+    await expect(page.getByText(/adh sites/)).toHaveCount(0);
   });
 
   test("a visitor's page redraws once data arrives, and the part still empty draws nothing", async ({ page }) => {

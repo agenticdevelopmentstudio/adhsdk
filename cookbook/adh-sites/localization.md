@@ -14,10 +14,10 @@
 | detail.feature-off-body | "Sites is a feature of the workspace's ecosystem. Someone who manages the ecosystem can turn it on under Ecosystems, in the ecosystem's Features." / "Open Ecosystems" | Feature guard |
 | hint.manager | "Select a site to view or edit it here." / "A site is a small live page that you or your models publish and feed with data. Pick one from the list, or add one with + in the list's toolbar." | Select hint, manager |
 | hint.member | "Select a site to view it here." / "These are the sites this workspace shares with you." | Select hint, member |
-| list.empty-body | "A site is a small live page at <address>. You pick a starting layout, then push data to it from the `adh` command line or from a model through MCP. The page updates as the data arrives." | "No sites yet" |
+| list.empty-body | "A site is a small live page at <address>. You pick a starting layout, then send it data. The page updates as the data arrives." | "No sites yet" |
 | topic.names | "Page", "Data", "Files" | A site's topics |
 | topic.title | "<Topic> (<site name>)" | Topic pane title |
-| bar.buttons | "Deactivate", "Activate", "Extend", "Open in new tab", "Settings…" | A site's button bar |
+| bar.buttons | "Deactivate", "Activate", "Extend", "Open in new tab" | A site's button bar |
 | summary.lifespan | "Goes inactive in <until>", "Archived in <until>", "Deleted in <until>", "Never goes inactive", "Never archived", "Never deleted" | Summary line |
 | summary.last-data | "Last data <ago>" / "No data yet" | Summary line |
 | summary.copy | "Copy address" | Summary line |
@@ -32,9 +32,12 @@
 | delete.body | "Removes the page, its data, its logs and its files now. This cannot be undone." | Danger zone delete |
 | view.missing | "This site doesn't exist" / "It may have been deleted or renamed." / "Back to Sites" | Missing site, on the Page topic |
 | view.error | "Couldn't load this site" / "Try again" | Site read failed |
-| pane.loading | "Loading data", "Loading files", "Loading archived sites", "Loading the layout" | `TableSkeleton` accessible names |
-| settings.title | "Site settings" | Settings dialog header |
-| settings.sections | "General", "Access", "Lifespan", "Layout", "Danger zone" | Settings section list |
+| pane.loading | "Loading data", "Loading files", "Loading archived sites", "Loading the settings", "Loading the layout", "Loading the commands" | `TableSkeleton` accessible names |
+| settings.title | "Settings (<site name>)" | Settings topic title |
+| settings.cards | "General", "Access", "Lifespan", "Danger zone" | Settings topic cards |
+| design.views | "Layout", "Preview" | Design topic's split-view control |
+| design.faults | "The layout can't be saved yet:" / "There are more problems than these." / "Couldn't check the layout." | Design Save refused |
+| cli.lines | "Send this site its data from a terminal with the `adh` command line. Each command is ready to copy." / "A model connected through MCP can do the same with its sites tools." | CLI topic |
 | settings.section-lines | "How the site is named and how it looks.", "Who can open the site.", "When the site goes inactive and when it is archived.", "What the page shows and in what order. Saved with the rest of the settings.", "These act at once, after a confirmation. They are not part of Save." | Each section's opening line |
 | settings.markers | "unsaved changes", "has an error" | Section dots' accessible names |
 | settings.footer | "Cancel", "Save", "Saving…", "Checking…" | Settings footer |
@@ -52,8 +55,8 @@
 | data.clear-log | "A log stream can't be cleared" | Clear… tooltip on a log stream |
 | data.title | "Data (<site name>)" | Data topic title |
 | data.error | "Couldn't load this site's data" / "Try again" | Data or log read failed |
-| data.bar | "View", "Copy push command", "Clear…" | Data topic bar |
-| data.copy-off | "The page does not read this key" / "The page does not show this log" | Copy push command on a row the page does not read |
+| data.row-actions | "Edit", "View", "Clear…" | Data topic rows |
+| data.clear-off | "Activate the site to clear its data" | Clear… on a site that is not active |
 | data.foot | "<n> keys and logs · <size>" / "1 key and log · <size>" | Data table foot |
 | data.empty | "No data yet" / "Nothing has been pushed to this site." | Data topic |
 | data.clear | "Clear <key>?" / "Removes this data key from the site. The page shows it as empty until data is pushed again." | Data clear confirm |
@@ -74,11 +77,11 @@
 | wizard.guard | "The new site has not been created." | Wizard exit guard |
 | wizard.slug-taken | "The site was not created: the slug <slug> was taken a moment ago. Go back to Name and choose another." | Wizard create refused |
 | wizard.done | "Site created" / "<title> is live and waiting for data." / "Close" / "Open site" | Wizard Done |
-| wizard.mcp | "A model connected through MCP can do the same with its sites tools." | Wizard Done |
-| waiting.manager | "This site has no data yet" / "The page is live, and it is empty because nothing has been sent to it. It has <n> parts. Run a command below, or have a model send the same thing, and that part appears here at once." / "Listening. This page redraws by itself the moment the first value arrives." | Manager waiting state |
-| waiting.part | "<Part name> has no data yet." / "no data yet" | A part with no data |
+| wizard.data | "Fill in what it shows from the site's Data topic." | Wizard Done |
+| waiting.manager | "This site has no data yet" / "The page is live, and it is empty because nothing has been sent to it. It has <n> parts. Fill them in from the Data topic, and each part appears here at once." / "Open Data" / "Listening. This page redraws by itself the moment the first value arrives." | Manager waiting state |
+| waiting.part | "<Part name> has no data yet." / "no data yet" / "Open Data" | A part with no data |
 | waiting.visitor | "Nothing has been published here yet" / "This page is set up but has not been sent anything to show. It fills in by itself when something arrives, so you can leave it open." | Visitor waiting state |
-| waiting.no-page | "This site has no page yet" / "Its layout is empty, so there is nothing to draw. Add elements in Settings, under Layout." | A site with no element |
+| waiting.no-page | "This site has no page yet" / "Its layout is empty, so there is nothing to draw. Add elements in its Design." / "Open Design" | A site with no element |
 | visitor.empty | "Nothing to see here" / "<owner> has no public sites right now." | Visitor list with no active site |
 | visitor.subtitle | "@<owner> · Sites" | Visitor list header |
 | visitor.updated | "Updated <ago>" | Visitor site card |
@@ -93,4 +96,4 @@
 | prop.remove | "Remove element" | Prop editor |
 | time.units | "s", "min", "h", "day"/"days", "ago", "no timer" | `site-time.ts` wording |
 
-The `waiting.*` keys are the strings of the waiting states (`SiteWaiting.tsx`); the part names and lines are the feature's table in `site-push-commands.ts`. These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.
+The `waiting.*` keys are the strings of the waiting states (`SiteWaiting.tsx`); the part names and lines are the feature's table in `site-push-commands.ts`; `cli.*` are the strings of `SiteCliPane.tsx`. These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.

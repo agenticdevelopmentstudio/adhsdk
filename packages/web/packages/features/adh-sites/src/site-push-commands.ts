@@ -425,3 +425,56 @@ export function sitePushCommands({
     logAppend: log?.commands ?? null,
   };
 }
+
+/** The example file the CLI topic's upload command names. */
+const UPLOAD_EXAMPLE_FILE = './report.pdf';
+
+/** One command the CLI topic shows: what it does, and the command itself, ready to copy. */
+export interface SiteCliCommand {
+  /** Unique on the topic: `data:<key>`, `files:upload` or `log:<stream>`. */
+  ref: string;
+  /** What the command does, in a line ("Page text: writes the data key body"). */
+  label: string;
+  /** The command, one or more lines. */
+  command: string;
+}
+
+/**
+ * The `adh` commands the CLI topic shows for a site: one `adh sites data put` per data key the
+ * page reads, in page order (a part that shows a file uploads it first, as its waiting block does);
+ * one `adh sites files upload`; and one `adh sites log append` per log stream the page shows, only
+ * when it shows one. Every command carries the site's own `-E <ecosystem> <slug>`.
+ */
+export function siteCliCommands({
+  ecosystemId,
+  slug,
+  document,
+}: {
+  ecosystemId: string;
+  slug: string;
+  document: SiteDocument;
+}): SiteCliCommand[] {
+  const target = commandTarget(ecosystemId, slug);
+  const parts = sitePartCommands({ ecosystemId, slug, document });
+  const commands: SiteCliCommand[] = parts
+    .filter((part) => part.key !== null)
+    .map((part) => ({
+      ref: part.ref,
+      label: `${part.name}: writes the data key ${part.key}`,
+      command: part.commands,
+    }));
+  commands.push({
+    ref: 'files:upload',
+    label: 'Uploads a file to the site, for an image or a file link to show',
+    command: `adh sites files upload ${target} ${UPLOAD_EXAMPLE_FILE}`,
+  });
+  for (const part of parts) {
+    if (part.stream === null) continue;
+    commands.push({
+      ref: part.ref,
+      label: `${part.name}: appends a line to the log ${part.stream}`,
+      command: part.commands,
+    });
+  }
+  return commands;
+}

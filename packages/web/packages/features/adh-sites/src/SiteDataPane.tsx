@@ -1,15 +1,24 @@
 "use client";
 
-// A site's Data topic, at `[<slug>, "data"]`: "Data (<name>)" over the topic's button bar (View,
-// Copy push command and Clear…, acting on the selected row), then one full-pane table of the
-// site's data keys and log streams and the footer under it. The push command is the page's own
-// for the part that reads the row, so a key or stream the page does not read has none. Read
-// through the manager's routes, cached under the site's data and logs keys, which a clear
-// refreshes. Log streams have no Clear: the backend has no route for it. Managers only; a member
-// at this path sees the page.
+// A site's Data topic, at `[<slug>, "data"]`: "Data (<name>)" over the topic's button bar (Open
+// Site), then one full-pane action list and the footer under it. The list has a row for each
+// element on the page that holds content (`siteContentRows`), named by its catalog name and its
+// id, with Edit; a row for each data key no element reads, with View and Clear…; and a row for
+// each log stream, with View. A log is appended to, never edited, so its row has no Edit.
+//
+// Edit opens the element's content props, each with the field its shape calls for
+// (`SiteValueEditor`). Save writes each prop where its value lives: a prop bound to a data key
+// puts that key's whole value (the bound sub-path set inside the value held now), which the live
+// page shows with no layout save; a prop with no key is set in the layout, which is saved as the
+// Settings save does (`withSiteStarters`, then `update`). A value that does not parse or does not
+// fit its element is refused in the field, and Save waits for it.
+//
+// Read through the manager's routes, cached under the site's data and logs keys, which a write
+// refreshes. Clear is only for an active site, after a confirm; log streams have no Clear (the
+// backend has no route for it). Managers only; a member at this path sees the page.
 
 import { useState } from "react";
-import { Copy, Eye, X } from "lucide-react";
+import { Eye, Pencil, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { isNotFound, useTenantId } from "@adh-sdk/data";
 import { useToolkitQueryClient } from "@adh-sdk/data/query";
@@ -25,29 +34,37 @@ import {
   type AdhSiteLogStream,
   type AdhSiteTarget,
 } from "@adh-sdk/data/adh-sites";
+import { siteDocumentOf, type SiteDocument } from "@adh-sdk/site-renderer";
 import { ButtonBar, TableSkeleton } from "@adh-sdk/ui/blocks";
 import { AlertModal } from "@adh-sdk/ui/components/alert-modal";
 import { Button } from "@adh-sdk/ui/components/button";
 import { DataTable, type DataTableColumn } from "@adh-sdk/ui/components/data-table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@adh-sdk/ui/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@adh-sdk/ui/components/dialog";
+import { DialogActions } from "@adh-sdk/ui/components/dialog-actions";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
-import { useClipboard } from "@adh-sdk/ui/hooks/useClipboard";
 import { formatBytes } from "@adh-sdk/ui/lib/quantities";
 import { siteDisplayName } from "./site-badges";
 import { OpenSiteButton } from "./OpenSiteButton";
 import { siteAddressUrl, usePageOrigin } from "./site-address";
-import { siteDocumentOf } from "@adh-sdk/site-renderer";
-import { sitePartCommands, type SitePart } from "./site-push-commands";
 import {
-  FULL_PANE_BODY,
-  FULL_PANE_TABLE,
-  PaneFoot,
-  PaneReadError,
-  WithTitle,
-} from "./site-pane-parts";
+  siteContentRows,
+  siteContentValue,
+  siteContentWrites,
+  unreadSiteDataKeys,
+  type SiteContentRow,
+} from "./site-data-edit";
+import { FULL_PANE_BODY, FULL_PANE_TABLE, PaneFoot, PaneReadError, WithTitle } from "./site-pane-parts";
 import { agoText } from "./site-time";
 import { SiteTopicFrame, siteTopicTitle } from "./SiteTopicFrame";
+import { SiteValueEditor } from "./SiteValueEditor";
 import { MissingSite } from "./SiteViewPane";
 import { useSitesContext } from "./sites-scope";
 
@@ -58,21 +75,22 @@ export interface SiteDataPaneProps {
 /** Why Clear is off on a site that is not active: the backend refuses data writes there. */
 const CLEAR_NEEDS_ACTIVE = "Activate the site to clear its data";
 
-/** Why Clear is off on a log stream: the backend has no route that clears one. */
-const CLEAR_NOT_FOR_LOGS = "A log stream can't be cleared";
-
-/** Why Copy push command is off on a row the page does not read: it has no part to push. */
-const NOT_ON_PAGE_KEY = "The page does not read this key";
-const NOT_ON_PAGE_LOG = "The page does not show this log";
-
-/** One row of the Data table: a data key or a log stream. */
+/** One row of the Data list: an element that holds content, a data key no element reads, or a log. */
 type DataRow =
+  | { id: string; kind: "element"; content: SiteContentRow }
   | { id: string; kind: "data"; doc: AdhSiteDataDocument }
   | { id: string; kind: "log"; stream: AdhSiteLogStream };
 
-/** A row's Key cell, and the View dialog's title: the key, or `log: <stream>`. */
+/** A row's name, as its buttons and the View dialog say it. */
 function rowName(row: DataRow): string {
-  return row.kind === "data" ? row.doc.key : `log: ${row.stream.stream}`;
+  switch (row.kind) {
+    case "element":
+      return `${row.content.name} (${row.content.id})`;
+    case "data":
+      return row.doc.key;
+    default:
+      return `log: ${row.stream.stream}`;
+  }
 }
 
 /** A data value as text, pretty-printed. Drawn in a `<pre>` as text, never as HTML. */
@@ -85,9 +103,9 @@ function valueText(value: unknown): string {
   }
 }
 
-/** "1 key and log" / "7 keys and logs". */
+/** "1 entry" / "7 entries". */
 function rowCount(n: number): string {
-  return n === 1 ? "1 key and log" : `${n} keys and logs`;
+  return n === 1 ? "1 entry" : `${n} entries`;
 }
 
 /** A site's Data topic. */
@@ -139,9 +157,8 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
   const logs = useQuery({ queryKey: logsKey, queryFn: () => fetchSiteLogStreams(target) }, client);
 
   const { clearData } = useAdhSiteMutations(ecosystemId);
-  const { copy } = useClipboard();
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [viewing, setViewing] = useState<DataRow | null>(null);
+  const [editing, setEditing] = useState<SiteContentRow | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
 
   const viewingStream = viewing?.kind === "log" ? viewing.stream.stream : null;
@@ -155,109 +172,114 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
   );
 
   const active = site.state === "active";
+  // The frame can still be the list's row, which carries no document (it comes only on the
+  // site's own read): until then the page's elements are unknown, so every key is listed as one.
+  const document = siteDocumentOf(site.document);
   const documents = data.data?.documents ?? [];
+  const values = data.data?.data ?? {};
   const streams = logs.data ?? [];
+  const unread = new Set(unreadSiteDataKeys(document, documents.map((doc) => doc.key)));
   const rows: DataRow[] = [
-    ...documents.map((doc): DataRow => ({ id: `data:${doc.key}`, kind: "data", doc })),
+    ...(document ? siteContentRows(document) : []).map(
+      (content): DataRow => ({ id: `element:${content.id}`, kind: "element", content }),
+    ),
+    ...documents
+      .filter((doc) => unread.has(doc.key))
+      .map((doc): DataRow => ({ id: `data:${doc.key}`, kind: "data", doc })),
     ...streams.map((stream): DataRow => ({ id: `log:${stream.stream}`, kind: "log", stream })),
   ];
   const totalBytes = documents.reduce((sum, doc) => sum + doc.bytes, 0);
-  const current = rows.find((row) => selected.has(row.id)) ?? null;
+  const updatedOf = (row: DataRow): string | null => {
+    if (row.kind === "data") return row.doc.updatedAt;
+    if (row.kind === "log") return row.stream.updatedAt;
+    const [only, ...more] = row.content.keys;
+    if (only === undefined || more.length > 0) return null;
+    return documents.find((doc) => doc.key === only)?.updatedAt ?? null;
+  };
 
   const columns: DataTableColumn<DataRow>[] = [
     {
-      key: "key",
-      header: "Key",
-      width: "minmax(8rem, 2fr)",
-      render: (row) => <code className="font-mono text-xs text-apt-text">{rowName(row)}</code>,
+      key: "name",
+      header: "Name",
+      width: "minmax(10rem, 2fr)",
+      render: (row) =>
+        row.kind === "element" ? (
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="text-apt-text">{row.content.name}</span>
+            <code className="truncate font-mono text-xs text-apt-text-muted">{row.content.id}</code>
+          </span>
+        ) : (
+          <code className="font-mono text-xs text-apt-text">{rowName(row)}</code>
+        ),
     },
     {
-      key: "type",
-      header: "Type",
+      key: "source",
+      header: "Details",
       render: (row) => (
         <span className="text-apt-text-muted">
-          {row.kind === "data"
-            ? row.doc.format
-            : `${row.stream.lastSeq} ${row.stream.lastSeq === 1 ? "line" : "lines"}`}
-        </span>
-      ),
-    },
-    {
-      key: "size",
-      header: "Size",
-      align: "end",
-      render: (row) => (
-        <span className="text-apt-text-muted tabular-nums">
-          {row.kind === "data" ? formatBytes(row.doc.bytes) : "—"}
+          {row.kind === "element"
+            ? row.content.keys.length > 0
+              ? row.content.keys.join(", ")
+              : "Page layout"
+            : row.kind === "data"
+              ? `${row.doc.format}, ${formatBytes(row.doc.bytes)}`
+              : `${row.stream.lastSeq} ${row.stream.lastSeq === 1 ? "line" : "lines"}`}
         </span>
       ),
     },
     {
       key: "updated",
       header: "Last updated",
+      render: (row) => <span className="text-apt-text-muted">{agoText(updatedOf(row), now)}</span>,
+    },
+    {
+      key: "actions",
+      header: <span className="sr-only">Actions</span>,
+      align: "end",
+      resizable: false,
       render: (row) => (
-        <span className="text-apt-text-muted">
-          {agoText(row.kind === "data" ? row.doc.updatedAt : row.stream.updatedAt, now)}
+        <span className="flex items-center justify-end gap-1.5">
+          {row.kind === "element" ? (
+            <Button
+              variant="outline"
+              size="xs"
+              aria-label={`Edit ${rowName(row)}`}
+              onClick={() => setEditing(row.content)}
+            >
+              <Pencil data-icon="inline-start" aria-hidden />
+              Edit
+            </Button>
+          ) : (
+            <Button variant="outline" size="xs" aria-label={`View ${rowName(row)}`} onClick={() => setViewing(row)}>
+              <Eye data-icon="inline-start" aria-hidden />
+              View
+            </Button>
+          )}
+          {row.kind === "data" ? (
+            <WithTitle title={active ? undefined : CLEAR_NEEDS_ACTIVE}>
+              <Button
+                variant="destructive"
+                size="xs"
+                aria-label={`Clear ${row.doc.key}…`}
+                disabled={!active}
+                onClick={() => {
+                  clearData.reset();
+                  setConfirm(row.doc.key);
+                }}
+              >
+                <X data-icon="inline-start" aria-hidden />
+                Clear…
+              </Button>
+            </WithTitle>
+          ) : null}
         </span>
       ),
     },
   ];
 
-  // The frame can still be the list's row, which carries no document (it comes only on the
-  // site's own read): until then the page's parts are unknown, not none, so Copy push command is
-  // off with no "not on the page" title.
-  const pageKnown = site.document !== undefined;
-  const document = siteDocumentOf(site.document);
-  const parts: SitePart[] = document ? sitePartCommands({ ecosystemId, slug: site.slug, document }) : [];
-  const partOf = (row: DataRow): SitePart | null => parts.find((part) => part.ref === row.id) ?? null;
-  const currentPart = current ? partOf(current) : null;
-  const copyTitle =
-    current && !currentPart && pageKnown ? (current.kind === "data" ? NOT_ON_PAGE_KEY : NOT_ON_PAGE_LOG) : undefined;
-
-  const clearTitle = !current
-    ? undefined
-    : current.kind === "log"
-      ? CLEAR_NOT_FOR_LOGS
-      : !active
-        ? CLEAR_NEEDS_ACTIVE
-        : undefined;
-
   const bar = (
     <ButtonBar ariaLabel="Data actions">
-      <Button variant="outline" size="sm" disabled={!current} onClick={() => setViewing(current)}>
-        <Eye data-icon="inline-start" aria-hidden />
-        View
-      </Button>
-      <WithTitle title={copyTitle}>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!currentPart}
-          onClick={() => {
-            if (currentPart) void copy(currentPart.commands);
-          }}
-        >
-          <Copy data-icon="inline-start" aria-hidden />
-          Copy push command
-        </Button>
-      </WithTitle>
       <OpenSiteButton url={siteUrl} />
-      <div className="flex-1" />
-      <WithTitle title={clearTitle}>
-        <Button
-          variant="destructive"
-          size="sm"
-          disabled={!current || current.kind === "log" || !active}
-          onClick={() => {
-            if (current?.kind !== "data") return;
-            clearData.reset();
-            setConfirm(current.doc.key);
-          }}
-        >
-          <X data-icon="inline-start" aria-hidden />
-          Clear…
-        </Button>
-      </WithTitle>
     </ButtonBar>
   );
 
@@ -292,11 +314,6 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
             rows={rows}
             getRowId={(row) => row.id}
             describeRow={rowName}
-            selectedIds={selected}
-            onSelectionChange={setSelected}
-            selectionMode="single"
-            onRowActivate={(id) => setViewing(rows.find((row) => row.id === id) ?? null)}
-            showSelectionCheckboxes
             autoSizeColumns
           />
           <PaneFoot parts={[rowCount(rows.length), formatBytes(totalBytes)]} />
@@ -310,18 +327,31 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
           </DialogHeader>
           {viewing?.kind === "log" ? <ErrorText error={lines.error?.message} className="text-xs" /> : null}
           <pre className="max-h-[60vh] overflow-auto rounded-lg bg-apt-surface-2 p-3 font-mono text-xs whitespace-pre-wrap break-words text-apt-text">
-            {viewing === null
-              ? ""
-              : viewing.kind === "data"
-                ? valueText(data.data?.data[viewing.doc.key])
-                : lines.isPending
+            {viewing?.kind === "data"
+              ? valueText(values[viewing.doc.key])
+              : viewing?.kind === "log"
+                ? lines.isPending
                   ? "Loading…"
                   : (lines.data ?? []).length === 0
                     ? "No lines yet."
-                    : (lines.data ?? []).map((line) => line.text).join("\n")}
+                    : (lines.data ?? []).map((line) => line.text).join("\n")
+                : ""}
           </pre>
         </DialogContent>
       </Dialog>
+
+      {editing !== null && document !== null ? (
+        <EditContentDialog
+          key={editing.id}
+          slug={site.slug}
+          ecosystemId={ecosystemId}
+          document={document}
+          row={editing}
+          values={values}
+          formats={Object.fromEntries(documents.map((doc) => [doc.key, doc.format]))}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
 
       <AlertModal
         open={confirm !== null}
@@ -338,15 +368,7 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
         busy={clearData.isPending}
         onConfirm={() => {
           if (confirm === null) return;
-          clearData.mutate(
-            { slug: site.slug, key: confirm },
-            {
-              onSuccess: () => {
-                setConfirm(null);
-                setSelected(new Set());
-              },
-            },
-          );
+          clearData.mutate({ slug: site.slug, key: confirm }, { onSuccess: () => setConfirm(null) });
         }}
         onCancel={() => {
           setConfirm(null);
@@ -354,5 +376,105 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
         }}
       />
     </SiteTopicFrame>
+  );
+}
+
+/** Same value, by its JSON: a field back where it started is no change. */
+function sameValue(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Edit for one element: a field per content prop, Save held while nothing changed or any field is
+ * refused. Save puts each changed data key, then saves the layout when a layout prop changed.
+ */
+function EditContentDialog({
+  slug,
+  ecosystemId,
+  document,
+  row,
+  values,
+  formats,
+  onClose,
+}: {
+  slug: string;
+  ecosystemId: string;
+  document: SiteDocument;
+  row: SiteContentRow;
+  values: Readonly<Record<string, unknown>>;
+  formats: Readonly<Record<string, string>>;
+  onClose: () => void;
+}) {
+  const { putData, update } = useAdhSiteMutations(ecosystemId);
+  // The values the fields start from, fixed when the dialog opens.
+  const [initial] = useState(
+    () => new Map(row.props.map((prop) => [prop.name, siteContentValue(prop, values)] as const)),
+  );
+  const [changes, setChanges] = useState<Map<string, unknown>>(() => new Map());
+  const [faults, setFaults] = useState<Map<string, string>>(() => new Map());
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | undefined>(undefined);
+
+  const change = (name: string, value: unknown, fault: string | null) => {
+    setChanges((old) => {
+      const next = new Map(old);
+      if (fault === null && sameValue(value, initial.get(name))) next.delete(name);
+      else next.set(name, value);
+      return next;
+    });
+    setFaults((old) => {
+      const next = new Map(old);
+      if (fault === null) next.delete(name);
+      else next.set(name, fault);
+      return next;
+    });
+  };
+
+  const save = async () => {
+    const writes = siteContentWrites(document, row, changes, values, formats);
+    setSaving(true);
+    setError(undefined);
+    try {
+      for (const put of writes.puts) await putData.mutateAsync({ slug, ...put });
+      if (writes.document) await update.mutateAsync({ slug, patch: { document: writes.document } });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{`Edit ${row.name} (${row.id})`}</DialogTitle>
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-4">
+          {row.props.map((prop) => (
+            <SiteValueEditor
+              key={prop.name}
+              elementName={row.name}
+              prop={prop}
+              initial={initial.get(prop.name)}
+              onChange={(value, fault) => change(prop.name, value, fault)}
+            />
+          ))}
+          <DialogErrorText error={error} />
+        </DialogBody>
+        <DialogFooter>
+          <DialogActions
+            cancelLabel="Cancel"
+            onCancel={onClose}
+            confirmLabel="Save"
+            onConfirm={() => void save()}
+            busy={saving}
+            confirmDisabled={changes.size === 0 || faults.size > 0}
+            focusOnMount={false}
+          />
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

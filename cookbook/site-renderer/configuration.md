@@ -26,6 +26,7 @@ LiveSite props:
 | `unfed` | `ReactNode` | undefined | Drawn in place of the page when the page reads data and nothing has been pushed to what it reads (none of the data keys it binds, no line on a log stream it shows; a file never counts), once the feed's logs have loaded for a page that shows a log stream; the skeleton draws until they have. Not given, or on a page with no part that reads data, the page draws. |
 | `noPage` | `ReactNode` | undefined | Drawn as it is instead of the default `This site has no page yet.` note when the site has nothing to draw: its document is not a page, or its `root` names no element. Not given, the default note draws. |
 | `gone` | `ReactNode` | undefined | Drawn as it is instead of the default `This site is not available.` note when the feed is gone (a site the reader may not see, or one that does not exist). Not given, the default note draws. |
+| `document` | `SiteDocument \| null` | null | A page to draw instead of the site's stored one, with the site's live data, logs and files: a layout being edited and not yet saved. Absent or null, the stored page draws. |
 
 Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) `./live` (`./src/live-site.tsx`, `./dist/live-site.js`) and `./skeleton` (`./src/live-skeleton.tsx`, `./dist/live-skeleton.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
 

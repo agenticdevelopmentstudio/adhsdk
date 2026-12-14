@@ -1,0 +1,25 @@
+
+- **Null and empty input, document**: A `root` that is not an array, or an `elements` that is not an object, MUST draw an empty page. An `elements` entry that is an array or not an object MUST be treated as missing and draw the `Element "<id>"` placeholder. See **tolerate-malformed-document** and **placeholder-for-missing-id**.
+- **Null and empty input, props**: `props` that is absent or not a plain object MUST fall back to the defaults (**ignore-non-object-props**). A non-string element `type` is converted with `String(type)` and draws the unknown-type placeholder.
+- **Null and empty input, data**: Omitted `data`, `logs` and `files` MUST be empty objects. A `log-stream` naming a stream absent from `logs` draws its empty label `No log lines yet.`
+- **Empty children**: A container with no children MUST draw its own frame with no child wrapper; `children` that is not an array MUST count as empty.
+- **Boundary values, depth**: Containers at depth zero through seven MUST draw; the container enclosed by `maxDepth` (eight) others MUST draw the too-deep placeholder. Non-container elements are never refused for depth.
+- **Boundary values, pointers**: An array index equal to the array length MUST resolve to `undefined`; an index with a leading zero MUST resolve to `undefined`.
+- **Boundary values, file paths**: A site file path is accepted only as 1 to 256 characters after `/files/`; the empty pointer (`''`) resolves to all of `data`.
+- **Error states, bound data of the wrong type**: A bound value of the wrong shape MUST draw the shape-error placeholder with the adapter's reason and MUST NOT stop the rest of the page (**shape-error-reason**).
+- **Error states, throws**: An adapter or component that throws MUST draw `could not be drawn`; the source records it with `console.error` and does not report it further.
+- **Error states, id consumed by a failure**: The id is marked drawn before the adapter runs, so an element that fails still counts as drawn and a second placement draws `drawn twice`, not a second attempt.
+- **Error states, order of checks**: The source checks, in this order, missing id, unknown type, drawn twice, too deep, the title and subtitle fallbacks, missing required prop (an empty part, drawn by the host or not at all), then the adapter; the first that applies decides what draws.
+- **Title and subtitle text**: A `title` whose text is an empty string or only spaces draws the site's title, the same as one with no text; a site whose description is only spaces draws no subtitle. A bound `text` that resolves to a non-empty string draws that string.
+- **Empty part in a container**: An empty part inside a container takes the part's own slot; with no `renderEmptyPart` the container draws its frame around the parts that remain, and a container whose children are all empty draws its frame alone.
+- **renderEmptyPart throws**: The empty part MUST sit in the element's error boundary (**empty-part-for-missing-required**), so a throw from the host's node draws `<Name>: could not be drawn`, like any other component.
+- **Error states, error boundary retry**: The boundary's reset key is `propsResetKey(props)`, a serialization of the resolved props, so a failed element is tried again only when its resolved props change, not on every render. Props holding a bigint or a repeated reference still serialize; props whose serialization throws get the fixed key `[unserializable]` and stay failed.
+- **Repeated ids in an accordion**: A child id listed twice in an accordion gives two panels keyed `0:<id>` and `1:<id>`, each with its own open state; the second draws `drawn twice` inside its panel.
+- **Hostile values**: A bound or literal link, file path or markdown with `javascript:`, `data:`, a protocol-relative `//` path, encoded `..` segments or raw HTML MUST be refused by the sinks (**apply-sinks-to-bound-values**).
+- **Concurrent access**: Not applicable. SiteRenderer is a React function component; adapters have no hooks and the walk runs synchronously inside one render, which is what makes the first-placement-wins rule well defined. The document and props are never mutated.
+- **Offline or disconnected state, renderer**: Not applicable. The root entry fetches nothing, so it has no network state; it draws what it is given.
+- **Offline or disconnected state, LiveSite**: The data layer's feed owns connectivity. LiveSite shows the skeleton while loading and the error note when the feed reports `error`; it adds no retry of its own.
+- **Unknown newer element**: A document written with an element type newer than this SDK MUST draw the unknown-type placeholder instead of failing (the `type` is typed as any string).
+- **Sync tool, bad ref or checkout**: Covered by **sync-requires-checkout**, **sync-reads-at-ref** and **sync-error-exit**.
+- **Sync tool, concurrent runs**: Not applicable. The tool is a one-shot command that writes in a private temporary directory and only then overwrites the two tracked files.
+

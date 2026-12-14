@@ -2,7 +2,7 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.5.0
+version: 1.6.0
 status: review
 language: en
 created: 2026-12-01
@@ -117,6 +117,7 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 - **live-no-page**: When the feed's site `document` is not an object with an array `root` and an object `elements` (`siteDocumentOf` answers null), or its `root` names no id that is a key of `elements`, LiveSite MUST render the muted note `This site has no page yet.`, unless its `noPage` prop is given.
 - **live-no-page-slot**: In the states of **live-no-page**, when the `noPage` prop is not `undefined`, LiveSite MUST render that node in place of the default note, with no wrapper and without its `className`.
 - **live-render-ready**: When the feed holds a site whose document has that shape and a `root` naming at least one element, LiveSite MUST render SiteRenderer with the document, and the feed's `data`, `logs`, `files`, the site's `themeKey` and `colorMode`, `site` set to the feed site's `title`, `slug` and `description`, its own `renderEmptyPart`, and its own `className`.
+- **live-document-draft**: When the `document` prop is given and not null, LiveSite MUST read it, in place of the feed site's own `document`, wherever the stored one is read: the shape check of **live-no-page**, the render of **live-render-ready** and the reads of **live-unfed-slot**. The feed's `data`, `logs`, `files`, theme and site facts MUST stay the site's own, so a layout being edited and not yet saved (the manager's Design topic previews its draft this way) is drawn with the site's live data, and an edit to the prop MUST redraw at once. The prop is read only once the feed holds a site: a skeleton, gone or error feed MUST draw as it does without it. Absent or null, the stored page draws.
 - **data-reads**: `siteDataReads(document)` MUST return `{ keys, streams }`, each in page order and each once, over the elements drawn from `document.root` through containers: `keys` holds `siteDataKeyOf` of each top-level prop that is a binding (per **binding-shape**), and `streams` holds `siteLogStreamOf` of each element. `siteDataKeyOf(pointer)` MUST return the pointer's first token, unescaped (`~1` is `/`, `~0` is `~`), or null for a pointer that names no key a push writes: `""` (the whole data), one not starting with `/`, or one whose first token is empty. `siteLogStreamOf(element)` MUST return, for a `log-stream`, its `stream` when written, else the catalog default `main`, as the element itself resolves it, and null for any other element or for a stream that is not non-empty text. `siteReadsData(document)` MUST be true exactly when `keys` or `streams` is non-empty. A host that lists a page's parts MUST use these same rules, so a page that reads data always has a part.
 - **live-unfed-slot**: When the feed holds a site whose document has that shape, the page reads data (`siteReadsData`: `siteDataReads` finds at least one data key or log stream, per **data-reads**), nothing has been pushed to what it reads (`data` holds none of the keys in `siteDataReads`'s `keys`, and none of the streams in its `streams` has a line in `logs`; a key it never binds, a line on another stream, or a file MUST NOT count, since none of them feeds a part) and the `unfed` prop is not `undefined`, LiveSite MUST render the skeleton of **live-skeleton** while the page shows a log stream and the feed's `logsLoaded` is false, and otherwise MUST render that node in place of SiteRenderer, with no wrapper and without its `className`, so it never flashes the unfed state, nor the page's empty parts, before the logs are in. It MUST NOT wait on `filesLoaded`. A page with no part that reads data (static text, images, headings only) MUST render SiteRenderer as in **live-render-ready** whatever has been pushed, so its content always draws. Without `unfed`, it MUST render SiteRenderer as in **live-render-ready**.
 - **live-class-name**: LiveSite MUST apply its `className` to the skeleton container and to each note.
@@ -290,6 +291,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-086 | literal-fallback | `renderer.test.tsx` > "falls back to the literal when the Data key was pushed null or an empty string (2.5.11)" | The literal draws for data `null` and for `""` |
 | site-renderer-087 | no-file-chosen, empty-part-for-missing-required | `renderer.test.tsx` > "SiteRenderer — an image or file link with no file chosen (2.2)": "draws nothing for a visitor, who has no renderEmptyPart (2.2.13)", "hands the host an empty part marked noFile, which a manager shows as No file chosen (2.2.12)", "does not mark a bound file prop that has no data as noFile: it waits for its data" | Nothing draws for a visitor; the host gets parts with `noFile: true` for an `image` with no `src` and a `file-link` with no `file`; a bound `file` with no data has no `noFile` |
 | site-renderer-088 | starter-values | `features/adh-sites/src/__tests__/site-element-starters.test.ts` > "every kind in the catalog snapshot, freshly added": "saves a page holding one %s with no edits (2.2.1)", "saves a page holding one element of every kind at once (2.2.2)", "gives every required prop of %s a starter (2.2.6, 2.2.15)" | Each kind's starter element, and one of every kind together, pass the catalog's `documentSchema` and container rules; every required prop with no default has a starter |
+| site-renderer-089 | live-document-draft | `live.test.tsx` > "3.3(d) draws a given document instead of the stored one, with the feed's data": a ready feed with `headline` and `other` data, a draft binding both, then the draft rerendered with a shorter `root` | both live values draw from the draft; after the rerender only the remaining element's value draws |
 ## Edge Cases
 
 - **Null and empty input, document**: A `root` that is not an array, or an `elements` that is not an object, MUST draw an empty page. An `elements` entry that is an array or not an object MUST be treated as missing and draw the `Element "<id>"` placeholder. See **tolerate-malformed-document** and **placeholder-for-missing-id**.
@@ -345,6 +347,7 @@ LiveSite props:
 | `unfed` | `ReactNode` | undefined | Drawn in place of the page when the page reads data and nothing has been pushed to what it reads (none of the data keys it binds, no line on a log stream it shows; a file never counts), once the feed's logs have loaded for a page that shows a log stream; the skeleton draws until they have. Not given, or on a page with no part that reads data, the page draws. |
 | `noPage` | `ReactNode` | undefined | Drawn as it is instead of the default `This site has no page yet.` note when the site has nothing to draw: its document is not a page, or its `root` names no element. Not given, the default note draws. |
 | `gone` | `ReactNode` | undefined | Drawn as it is instead of the default `This site is not available.` note when the feed is gone (a site the reader may not see, or one that does not exist). Not given, the default note draws. |
+| `document` | `SiteDocument \| null` | null | A page to draw instead of the site's stored one, with the site's live data, logs and files: a layout being edited and not yet saved. Absent or null, the stored page draws. |
 
 Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) `./live` (`./src/live-site.tsx`, `./dist/live-site.js`) and `./skeleton` (`./src/live-skeleton.tsx`, `./dist/live-skeleton.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
 
@@ -424,8 +427,8 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/site-renderer/src/` | confirmed (1.4.0) |
-| python | `packages/web/packages/site-renderer/tools/` | confirmed (1.4.0) |
+| web | `packages/web/packages/site-renderer/src/` | confirmed (1.6.0) |
+| python | `packages/web/packages/site-renderer/tools/` | confirmed (1.6.0) |
 
 ## Design Decisions
 
@@ -518,6 +521,7 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.6.0 | 2026-12-14 | Mike Fullerton | LiveSite takes an optional document prop: draws a given page instead of the stored one, with the feed's live data |
 | 1.5.0 | 2026-12-14 | Mike Fullerton | A binding may carry $literal, drawn when its data is undefined, null or empty; an image or file link with no file is an empty part marked noFile; starter values for every kind (adh-sites-ux-fixes phase 2) |
 | 1.4.1 | 2026-12-07 | Mike Fullerton | SiteRenderer takes file ids as fileIds (renamed from files) |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | LiveSite noPage slot (also for a root naming no element); the unfed slot waits for logs and files; siteDocumentOf and siteReadsData exported; the planned empty-part vectors built |

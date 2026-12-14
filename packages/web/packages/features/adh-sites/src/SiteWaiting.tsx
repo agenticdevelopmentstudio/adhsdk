@@ -4,17 +4,17 @@
 // (unfed, no page, an empty part); these are the what.
 //
 // - A manager whose page has had nothing pushed sees one panel: "This site has no data yet", a
-//   block per part named for what a visitor will see, each with its exact, copyable commands, the
-//   MCP line and "Listening.".
-// - Once some data has arrived, each part still empty draws its own block in its place.
-// - A visitor or member sees "Nothing has been published here yet", never a command or a key, and
-//   an empty part draws nothing.
-// - A site with nothing to draw says its layout is empty; a manager gets Settings… on Layout.
+//   line per part named for what a visitor will see, the way to the Data topic, and "Listening.".
+// - Once some data has arrived, each part still empty draws its own block in its place, saying it
+//   has no data yet, with the way to the Data topic.
+// - Neither shows a command or names the command line or MCP: those are the CLI topic's.
+// - A visitor or member sees "Nothing has been published here yet", never a key, and an empty part
+//   draws nothing.
+// - A site with nothing to draw says its layout is empty; a manager gets the way to Design.
 
 import { useMemo, type ReactNode } from "react";
-import { PanelsTopLeft } from "lucide-react";
+import { Database, LayoutTemplate, PanelsTopLeft } from "lucide-react";
 import { Button } from "@adh-sdk/ui/components/button";
-import { CodeSnippet } from "@adh-sdk/ui/components/code-snippet";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { useSiteFeed } from "@adh-sdk/data/adh-sites";
 import { siteDocumentOf, type SiteEmptyPart } from "@adh-sdk/site-renderer";
@@ -47,30 +47,33 @@ export function useManagedSiteParts(site: { ecosystemId: string; slug: string } 
   );
 }
 
-/** A part's commands, in a code block with Copy. Long lines wrap rather than widen the page. */
-function PartCommands({ part }: { part: SitePart }) {
-  return <CodeSnippet code={part.commands} wrap />;
+/** The way from a waiting state to the site's Data topic, where each part's data is written. */
+function OpenDataButton({ onOpenData }: { onOpenData: () => void }) {
+  return (
+    <Button variant="outline" size="sm" className="self-start" onClick={onOpenData}>
+      <Database data-icon="inline-start" aria-hidden />
+      Open Data
+    </Button>
+  );
 }
 
-/** One block of the unfed panel: the part's name, its line, "no data yet", then its commands. */
+/** One line of the unfed panel: the part's name, its line, and "no data yet". */
 function UnfedPartBlock({ part }: { part: SitePart }) {
   return (
-    <li className="flex min-w-0 flex-col gap-2">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="font-semibold text-apt-text">{part.name}</span>
-        <span className="text-apt-text-muted">{part.line}</span>
-        <span className="ml-auto text-xs text-apt-text-dim">no data yet</span>
-      </div>
-      <PartCommands part={part} />
+    <li className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <span className="font-semibold text-apt-text">{part.name}</span>
+      <span className="text-apt-text-muted">{part.line}</span>
+      <span className="ml-auto text-xs text-apt-text-dim">no data yet</span>
     </li>
   );
 }
 
 /**
  * A manager's page when it reads data and nothing has been pushed: the site's title (and its
- * description, when it has one), then the panel with a block per part.
+ * description, when it has one), then the panel with a line per part and the way to Data.
  */
 export function ManagerUnfed({ ecosystemId, slug }: { ecosystemId: string; slug: string }) {
+  const { navigate } = useSitesContext();
   const feed = useSiteFeed({ kind: "manager", ecosystemId, slug });
   const parts = useManagedSiteParts({ ecosystemId, slug });
   const site = feed.site;
@@ -89,19 +92,16 @@ export function ManagerUnfed({ ecosystemId, slug }: { ecosystemId: string; slug:
         <div className="flex flex-col gap-1">
           <h2 className="m-0 text-base font-semibold text-apt-text">This site has no data yet</h2>
           <p className="m-0 text-apt-text-muted">
-            The page is live, and it is empty because nothing has been sent to it. {partCountLine(parts.length)} Run
-            a command below, or have a model send the same thing, and that part appears here at once.
+            The page is live, and it is empty because nothing has been sent to it. {partCountLine(parts.length)} Fill
+            them in from the Data topic, and each part appears here at once.
           </p>
         </div>
-        <ul className="m-0 flex list-none flex-col gap-4 p-0">
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {parts.map((part) => (
             <UnfedPartBlock key={part.ref} part={part} />
           ))}
         </ul>
-        <p className="m-0 text-apt-text-muted">
-          A model connected through MCP sends the same data with its sites tools. The API button above shows the HTTP
-          calls.
-        </p>
+        <OpenDataButton onOpenData={() => navigate({ kind: "data", slug })} />
         <p className="m-0 text-apt-text-dim">Listening. This page redraws by itself the moment the first value arrives.</p>
       </section>
     </div>
@@ -109,12 +109,16 @@ export function ManagerUnfed({ ecosystemId, slug }: { ecosystemId: string; slug:
 }
 
 /**
- * A manager's `renderEmptyPart`: "<Name> has no data yet." with the commands of the parts it is
- * still waiting on (the keys its missing props are bound to, `siteEmptyPartsOf`), in the
- * element's place. An image or file link nobody has chosen a file for says "<Name>: No file
- * chosen". An element that reads no part (a heading with no text) draws nothing.
+ * A manager's `renderEmptyPart`: "<Name> has no data yet." for the part it is still waiting on
+ * (the first key its missing props are bound to, `siteEmptyPartsOf`), in the element's place, with
+ * the way to the Data topic (`onOpenData`). An image or file link nobody has chosen a file for
+ * says "<Name>: No file chosen". An element that reads no part (a heading with no text) draws
+ * nothing.
  */
-export function managerEmptyPart(parts: readonly SitePart[]): (empty: SiteEmptyPart) => ReactNode {
+export function managerEmptyPart(
+  parts: readonly SitePart[],
+  onOpenData: () => void,
+): (empty: SiteEmptyPart) => ReactNode {
   return function ManagerEmptyPart(empty) {
     if (empty.noFile) {
       return (
@@ -133,9 +137,7 @@ export function managerEmptyPart(parts: readonly SitePart[]): (empty: SiteEmptyP
         <p className="m-0 text-apt-text-muted">
           <span className="font-semibold text-apt-text">{first.name}</span> has no data yet.
         </p>
-        {waiting.map((part) => (
-          <PartCommands key={part.ref} part={part} />
-        ))}
+        <OpenDataButton onOpenData={onOpenData} />
       </div>
     );
   };
@@ -152,17 +154,18 @@ export function VisitorUnfed() {
   );
 }
 
-/** A manager's site with nothing to draw: its layout is empty. Settings… opens it on Layout. */
+/** A manager's site with nothing to draw: its layout is empty. The button opens its Design topic. */
 export function ManagerNoPage({ slug }: { slug: string }) {
   const { navigate } = useSitesContext();
   return (
     <EmptyState
       icon={<PanelsTopLeft aria-hidden />}
       title={<span className="text-base font-semibold text-apt-text">This site has no page yet</span>}
-      description="Its layout is empty, so there is nothing to draw. Add elements in Settings, under Layout."
+      description="Its layout is empty, so there is nothing to draw. Add elements in its Design."
       action={
-        <Button variant="outline" size="sm" onClick={() => navigate({ kind: "layout", slug })}>
-          Settings…
+        <Button variant="outline" size="sm" onClick={() => navigate({ kind: "design", slug })}>
+          <LayoutTemplate data-icon="inline-start" aria-hidden />
+          Open Design
         </Button>
       }
     />
