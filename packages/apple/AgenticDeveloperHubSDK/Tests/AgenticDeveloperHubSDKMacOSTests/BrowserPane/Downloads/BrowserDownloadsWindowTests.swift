@@ -285,6 +285,34 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         XCTAssertTrue(cell.moreButton.itemArray.first?.image === BrowserDownloadCardCell.verticalEllipsis)
     }
 
+    /// Review f5: a card's more menu does not outlive its card. Clear all
+    /// and a list change both reload the table, and each reload closes any
+    /// open card menu first, so no drawn Retry is left aimed at a reused cell.
+    func testReloadingTheListClosesAnOpenCardMenu() async throws {
+        let entry = BrowserDownloadEntry(
+            fileName: "again.zip", sourceURL: URL(string: "https://example.com/again.zip"), state: .canceled)
+        try await store.save(entry)
+        let controller = makeView()
+        await settleRows(controller, count: 2)
+        let cell = try XCTUnwrap(controller.cardCell(id: entry.id))
+
+        let beforeChange = cell.menuCloses
+        try await store.save(BrowserDownloadEntry(fileName: "other.zip", sourceURL: nil, state: .failed))
+        await settleRows(controller, count: 3)
+        XCTAssertGreaterThan(cell.menuCloses, beforeChange, "a list change closes the menu")
+
+        // The list's cells were made again by the reload: the card's cell now.
+        let shown = try XCTUnwrap(controller.cardCell(id: entry.id))
+        let beforeClear = shown.menuCloses
+        controller.clearAll(nil)
+        let deadline = Date().addingTimeInterval(5)
+        while !controller.rows.isEmpty, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertTrue(controller.rows.isEmpty)
+        XCTAssertGreaterThan(shown.menuCloses, beforeClear, "Clear all closes the menu")
+    }
+
     // MARK: - Retry and copy link, for real
 
     // 2.5.8, 2.5.9: a new entry, saved in the Download Folder.

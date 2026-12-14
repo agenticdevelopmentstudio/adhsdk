@@ -211,7 +211,7 @@ public final class BrowserDownloadsViewController: NSViewController {
         searchField.applyTheme(palette)
         titleLabel.font = palette.font(.title, weight: .semibold)
         titleLabel.textColor = palette.primaryTextColor
-        tableView.reloadData()
+        reloadTable()
     }
 
     // MARK: - Rows
@@ -223,6 +223,18 @@ public final class BrowserDownloadsViewController: NSViewController {
 
     private func reloadRows() {
         rows = Self.rows(for: model.sections)
+        reloadTable()
+    }
+
+    /// Every reload of the table goes through here. A card's more menu still
+    /// open across a reload (the list changed under it, Clear all) would stay
+    /// drawn with no card behind it, unreachable to accessibility, and its
+    /// Retry would act on whatever entry the reused cell shows next; so any
+    /// open card menu is closed first.
+    private func reloadTable() {
+        tableView.enumerateAvailableRowViews { rowView, _ in
+            (rowView.view(atColumn: 0) as? BrowserDownloadCardCell)?.closeMenu()
+        }
         tableView.reloadData()
     }
 
@@ -655,5 +667,15 @@ final class BrowserDownloadCardCell: NSTableCellView {
     @objc func retry(_ sender: Any?) {
         guard let content else { return }
         controller?.retry(content)
+    }
+
+    /// How many times ``closeMenu()`` ran. For tests: a menu cannot be
+    /// opened in one, since tracking it is modal.
+    private(set) var menuCloses = 0
+
+    /// Closes the more menu if it is open; nothing when it is not.
+    func closeMenu() {
+        menuCloses += 1
+        moreButton.menu?.cancelTrackingWithoutAnimation()
     }
 }
