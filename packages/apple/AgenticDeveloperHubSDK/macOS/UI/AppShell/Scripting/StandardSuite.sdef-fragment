@@ -41,6 +41,14 @@
             <cocoa class="ScriptQuitCommand"/>
         </command>
 
+        <!-- Cocoa's own close: it sends handleCloseScriptCommand: to each
+             object the direct parameter names, so only a class that declares
+             `responds-to close` can be closed (today a document). -->
+        <command name="close" code="coreclos" description="Close an object.">
+            <cocoa class="NSCloseCommand"/>
+            <direct-parameter type="specifier" description="The object to close."/>
+        </command>
+
         <command name="count" code="corecnte" description="Return the number of elements of a particular class within an object.">
             <cocoa class="NSCountCommand"/>
             <direct-parameter type="specifier" description="The objects to be counted."/>

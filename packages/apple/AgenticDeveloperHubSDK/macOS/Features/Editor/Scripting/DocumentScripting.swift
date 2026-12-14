@@ -75,6 +75,20 @@ public final class ScriptableDocument: NSObject {
             reason: "no editor showing it has loaded it yet; try again once it is shown.")
     }
 
+    /// The Standard Suite's `close document …`: closes the file's tabs, as
+    /// `delete` does.
+    @objc func handleCloseScriptCommand(_ command: NSScriptCommand) -> Any? {
+        do {
+            try DocumentScripting.close(self)
+        } catch let error as ScriptingError {
+            error.report(to: command)
+        } catch {
+            ScriptingError.failed(class: DocumentScripting.className, operation: "closed",
+                                  reason: error.localizedDescription).report(to: command)
+        }
+        return nil
+    }
+
     public override nonisolated var objectSpecifier: NSScriptObjectSpecifier? {
         applicationElementSpecifier(key: DocumentScripting.scriptingKey) { self.uniqueID }
     }
@@ -141,6 +155,16 @@ public enum DocumentScripting {
         return editors(showing: url).isEmpty ? nil : ScriptableDocument(url: url)
     }
 
+    /// Closes every tab showing the document (`delete` and `close`).
+    /// Closing a tab flushes its pending save first, as the tab's close
+    /// button does.
+    static func close(_ document: ScriptableDocument) throws {
+        let closed = allTabsControllers().map { $0.closeDocument(document.url) }
+        guard closed.contains(true) else {
+            throw ScriptingError.noSuchElement(class: className, id: document.uniqueID)
+        }
+    }
+
     // MARK: - Registration
 
     static func collection() -> ScriptableElementCollection {
@@ -153,12 +177,7 @@ public enum DocumentScripting {
                 guard let document = element as? ScriptableDocument else {
                     throw ScriptingError.unsupported(class: className, operation: "delete")
                 }
-                // Closing a tab flushes its pending save first, as the
-                // tab's close button does.
-                let closed = allTabsControllers().map { $0.closeDocument(document.url) }
-                guard closed.contains(true) else {
-                    throw ScriptingError.noSuchElement(class: className, id: document.uniqueID)
-                }
+                try close(document)
             },
             properties: ["uniqueID", "name", "modified"].map { ScriptableProperty.readOnly($0) } + [
                 // The file is chosen when the document is made; a document never moves.

@@ -43,6 +43,9 @@
             <property name="modified" code="imod" type="boolean" access="r" description="Does the document have changes not yet written to its file?">
                 <cocoa key="modified" />
             </property>
+            <responds-to command="close">
+                <cocoa method="handleCloseScriptCommand:" />
+            </responds-to>
         </class>
         <command name="save" code="WptSvDoc" description="Write a document's changes to its file now, and answer once they are written. Without a document, every modified document. Never brings the app forward.">
             <cocoa class="SaveDocumentCommand" />
