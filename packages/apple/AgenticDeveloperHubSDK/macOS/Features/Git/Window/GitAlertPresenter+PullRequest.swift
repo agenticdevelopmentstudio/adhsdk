@@ -30,6 +30,9 @@ extension GitAlertPresenter {
         return form.draft
     }
 
+    /// The base pop-up's one item when there is no branch to choose: `gh` picks the default.
+    static let defaultBaseTitle = "Default Branch"
+
     /// The form's alert and its controls, Create first and enabled only while the title
     /// holds something other than whitespace.
     static func pullRequestForm(head: String, title: String, body: String, bases: [String]) -> PullRequestForm {
@@ -65,7 +68,9 @@ extension GitAlertPresenter {
         bodyScroll.heightAnchor.constraint(equalToConstant: 140).isActive = true
 
         let basePopUp = KeyboardReachablePopUpButton(frame: .zero, pullsDown: false)
-        basePopUp.addItems(withTitles: bases)
+        // With no branch to offer, one disabled item says what `gh` will do, so the
+        // pop-up still shows (and reads out) a value.
+        basePopUp.addItems(withTitles: bases.isEmpty ? [defaultBaseTitle] : bases)
         basePopUp.isEnabled = !bases.isEmpty
         basePopUp.setAccessibilityLabel("Base")
         basePopUp.setAccessibilityIdentifier("git.pullRequest.form.base")

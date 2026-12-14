@@ -436,3 +436,24 @@ struct GitWindowSessionPullRequestTests {
         #expect(list.headPullRequest == nil)
     }
 }
+
+/// The new pull request form's base pop-up.
+@MainActor
+@Suite("Pull request form")
+struct GitPullRequestFormTests {
+    @Test("with no branches the base pop-up shows the default branch, disabled, and answers nil")
+    func noBasesShowsTheDefaultBranch() {
+        let form = GitAlertPresenter.pullRequestForm(head: "feature", title: "T", body: "", bases: [])
+        #expect(form.basePopUp.titleOfSelectedItem == GitAlertPresenter.defaultBaseTitle)
+        #expect(!form.basePopUp.isEnabled)
+        #expect(form.draft.base == nil)
+    }
+
+    @Test("with branches the base pop-up offers them and answers the one chosen")
+    func basesAreOffered() {
+        let form = GitAlertPresenter.pullRequestForm(head: "feature", title: "T", body: "", bases: ["main", "dev"])
+        #expect(form.basePopUp.itemTitles == ["main", "dev"])
+        form.basePopUp.selectItem(withTitle: "dev")
+        #expect(form.draft.base == "dev")
+    }
+}
