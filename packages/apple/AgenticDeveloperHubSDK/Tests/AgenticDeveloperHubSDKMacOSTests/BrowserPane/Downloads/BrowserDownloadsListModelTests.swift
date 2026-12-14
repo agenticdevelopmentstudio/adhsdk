@@ -53,6 +53,38 @@ final class BrowserDownloadsListModelTests: XCTestCase {
         }
     }
 
+    // MARK: - 3.3(d) the store never waits on the main thread
+
+    /// 3.3(d): a history write committed off the main thread returns while
+    /// the main thread is held (as it is inside a quit), with a window's
+    /// list observing the store: the observer never makes the write wait for
+    /// the main thread. Observed with `queue: .main`, the save blocked in
+    /// `-[NSOperation waitUntilFinished]` and this wait timed out.
+    func testAHistoryWriteNeverWaitsForTheMainThread() throws {
+        let store: BrowserDownloadsStore = self.store
+        let written = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .utility).async {
+            try? store.save(BrowserDownloadEntry(
+                fileName: "late.zip", destinationPath: nil, sourceURL: nil, startedAt: Date(), state: .canceled))
+            written.signal()
+        }
+        // The main thread is held here and runs nothing until the write returns.
+        XCTAssertEqual(written.wait(timeout: .now() + 3), .success,
+                       "the store's write waited on the held main thread")
+    }
+
+    /// The write above still reaches the list once the main thread is free.
+    func testAHistoryWriteOffTheMainThreadStillReloadsTheList() async throws {
+        await model.reload()
+        let store: BrowserDownloadsStore = self.store
+        DispatchQueue.global(qos: .utility).async {
+            try? store.save(BrowserDownloadEntry(
+                fileName: "late.zip", destinationPath: nil, sourceURL: nil, startedAt: Date(), state: .canceled))
+        }
+        await settle(until: { [unowned self] in names() == ["late.zip"] })
+        XCTAssertEqual(names(), ["late.zip"])
+    }
+
     // MARK: - 2.2 filter
 
     func testTheFullHistoryNewestFirst() async throws {

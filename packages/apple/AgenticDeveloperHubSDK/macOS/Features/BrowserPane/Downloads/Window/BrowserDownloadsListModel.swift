@@ -71,10 +71,17 @@ public final class BrowserDownloadsListModel {
         self.now = now
         self.calendar = calendar
         self.locale = locale
+        // Observed on the posting thread and hopped to the main actor, never
+        // `queue: .main`: a notification observed on a queue makes `post`
+        // wait for the block, so each history write (posted from the
+        // store's background thread) would block until the main thread ran
+        // it, and wedge for good whenever the main thread was itself waiting
+        // (the quit, contract adbrowser-downloads 3.3(d)). The store never
+        // waits on the main thread.
         storeObserver = NotificationCenter.default.addObserver(
-            forName: .browserDownloadsDidChange, object: store, queue: .main
+            forName: .browserDownloadsDidChange, object: store, queue: nil
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scheduleReload() }
+            Task { @MainActor in self?.scheduleReload() }
         }
         managerObservation = manager.addObserver { [weak self] entry in
             self?.managerChanged(entry)

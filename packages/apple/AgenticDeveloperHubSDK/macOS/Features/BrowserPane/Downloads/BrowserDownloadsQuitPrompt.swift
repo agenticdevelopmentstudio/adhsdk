@@ -36,8 +36,14 @@ public final class BrowserDownloadsQuitPrompt {
     /// sheet, or an app-modal alert. Tests answer it themselves.
     typealias Presenter = @MainActor (_ alert: NSAlert, _ choose: @escaping @MainActor (Choice) -> Void) -> Void
 
+    /// Runs the retried quit once the current event is done: on the main
+    /// run loop's next turn, never as a main-queue job (see
+    /// ``onTheNextRunLoopTurn(_:)``). Tests may swap it.
+    typealias RetryScheduler = @MainActor (_ retry: @escaping @MainActor () -> Void) -> Void
+
     private let manager: BrowserDownloadManager
     private let present: Presenter
+    private let scheduleRetry: RetryScheduler
     /// Whether the alert is up now: a second quit while it shows is held
     /// without a second alert.
     private(set) var isShowing = false
@@ -46,9 +52,14 @@ public final class BrowserDownloadsQuitPrompt {
         self.init(manager: manager, present: BrowserDownloadsQuitPrompt.presentOnAWindow)
     }
 
-    init(manager: BrowserDownloadManager, present: @escaping Presenter) {
+    init(
+        manager: BrowserDownloadManager,
+        present: @escaping Presenter,
+        scheduleRetry: @escaping RetryScheduler = BrowserDownloadsQuitPrompt.onTheNextRunLoopTurn
+    ) {
         self.manager = manager
         self.present = present
+        self.scheduleRetry = scheduleRetry
     }
 
     /// Whether the quit asked for now must stop here.
@@ -76,10 +87,31 @@ public final class BrowserDownloadsQuitPrompt {
                 // On the next turn of the run loop: the alert may have
                 // answered inside this very quit's `applicationShouldTerminate`
                 // (the app-modal path), which must return before a new quit.
-                Task { @MainActor in retry() }
+                self.scheduleRetry(retry)
             }
         }
         return true
+    }
+
+    /// Runs `retry` on the main run loop's next turn, as a run-loop block
+    /// rather than a main-queue job (`Task { @MainActor }`,
+    /// `DispatchQueue.main.async`).
+    ///
+    /// The retry is `NSApp.terminate(nil)`, and a host whose delegate answers
+    /// `.terminateLater` (the toolkit's `ApplicationShutdownCoordinator`)
+    /// makes `terminate` spin a nested run loop until the reply comes. A run
+    /// loop nested inside a main-queue job never drains the main queue (it is
+    /// serial and not re-entered), so neither the main actor's flush and its
+    /// budget timer nor an `OperationQueue.main` observer could ever run: the
+    /// quit hung for good, a history write blocked behind it (contract
+    /// adbrowser-downloads, 3.3(d)). A run-loop block is not a main-queue job,
+    /// so the nested loop drains the main queue as the outer one does.
+    static func onTheNextRunLoopTurn(_ retry: @escaping @MainActor () -> Void) {
+        let main = CFRunLoopGetMain()
+        CFRunLoopPerformBlock(main, CFRunLoopMode.commonModes.rawValue) {
+            MainActor.assumeIsolated { retry() }
+        }
+        CFRunLoopWakeUp(main)
     }
 
     // MARK: - The alert

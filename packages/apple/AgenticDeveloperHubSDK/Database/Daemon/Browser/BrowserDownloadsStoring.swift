@@ -15,7 +15,10 @@ extension Notification.Name {
 /// nothing is recorded (the Kitchen). Every method is async because the
 /// store answers off the caller's thread. After every committed write a
 /// conformer posts `Notification.Name.browserDownloadsDidChange` with itself
-/// as the object, and ``changes`` yields once for each.
+/// as the object, and ``changes`` yields once for each. It posts on the
+/// thread that wrote, which is not the main thread, so an observer never
+/// passes `queue: .main` (that makes the write wait on the main thread);
+/// it observes with `queue: nil` and hops to the main actor itself.
 public protocol BrowserDownloadsStoring: AnyObject, Sendable {
     /// Records `entry`, or replaces the entry with its id.
     func save(_ entry: BrowserDownloadEntry) async throws

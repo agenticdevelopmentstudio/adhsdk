@@ -169,6 +169,43 @@ final class BrowserDownloadsQuitPromptTests: XCTestCase {
         XCTAssertEqual(saved?.state, .finished)
     }
 
+    /// 3.3(d): Cancel Downloads and Quit retries the quit where a run loop
+    /// nested inside it still drains the main queue. The retry is
+    /// `NSApp.terminate(nil)`, which, with the host answering
+    /// `.terminateLater`, spins a nested run loop until the shutdown flush
+    /// replies; the flush, its budget and the history's observers are
+    /// main-queue work. Run from a main-actor `Task` (a main-queue job) the
+    /// nested loop drained nothing and the quit hung for good, so this test
+    /// spins a nested loop inside the retry, as `terminate` does, and needs a
+    /// main-actor job to run in it.
+    func testTheRetriedQuitRunsWhereANestedRunLoopDrainsTheMainQueue() async throws {
+        await start("stuck.iso")
+        let prompt = BrowserDownloadsQuitPrompt(manager: manager) { [unowned self] alert, choose in
+            shown.append(alert)
+            answer = choose
+        }
+        let mainJobRan = Flag()
+        let retried = Flag()
+        XCTAssertTrue(prompt.holdsQuit(retry: {
+            retried.value = true
+            // What a `.terminateLater` reply waits on: a main-actor job.
+            Task { @MainActor in mainJobRan.value = true }
+            let deadline = Date().addingTimeInterval(2)
+            while !mainJobRan.value, Date() < deadline {
+                _ = CFRunLoopRunInMode(.defaultMode, 0.05, true)
+            }
+        }))
+        try XCTUnwrap(answer)(.cancelDownloadsAndQuit)
+        let deadline = Date().addingTimeInterval(5)
+        while !retried.value, Date() < deadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertTrue(retried.value, "the quit was retried")
+        XCTAssertTrue(mainJobRan.value, "the main queue ran inside the retried quit's nested run loop")
+        await manager.flushHistory()
+        XCTAssertTrue(manager.running.isEmpty)
+    }
+
     /// The alert's answer: the second button cancels and quits; anything
     /// else (the first, Return) finishes downloading.
     func testTheResponseMapping() {
@@ -177,4 +214,10 @@ final class BrowserDownloadsQuitPromptTests: XCTestCase {
         XCTAssertEqual(BrowserDownloadsQuitPrompt.informativeText(names: ["a", "b"]),
                        "If you quit now, \u{201C}a\u{201D} and 1 other download will be canceled.")
     }
+}
+
+/// A main-actor flag a closure can set and a test read.
+@MainActor
+private final class Flag {
+    var value = false
 }
