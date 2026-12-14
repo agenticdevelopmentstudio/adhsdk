@@ -949,12 +949,15 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
            !frame.isMainFrame, action.load == .allow {
             if action.isUserFrameRequest {
                 // A link the user activated inside a frame: its response may
-                // be saved as a download (`BrowserResponsePolicy`).
+                // be saved as a download (`BrowserResponsePolicy`). WebKit
+                // asks again for each server redirect with the click's own
+                // action, so a hop arrives here too and joins the click's
+                // chain (`BrowserUserFrameRequests`).
                 userFrameRequests.note(url, frame: Self.frameKey(frame))
             } else {
-                // Not a click: a redirect hop of a click still waiting in
-                // this frame joins its chain; any other frame load is not
-                // remembered (`BrowserUserFrameRequests`).
+                // Not a click: never adopted. It replaces any click's load
+                // still waiting in this frame, so that chain is dropped
+                // (`BrowserUserFrameRequests`).
                 userFrameRequests.noteFrameAction(url, frame: Self.frameKey(frame))
             }
         }
