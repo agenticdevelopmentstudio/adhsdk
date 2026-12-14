@@ -88,8 +88,8 @@ public struct BrowserActionPolicy: Equatable, Sendable {
     ///   download if it cannot be shown or is an attachment. A server
     ///   redirect of that load is asked about with the click's own action,
     ///   so it is `.linkActivated` too and is remembered the same way.
-    /// - Anything else is allowed, and a frame load nobody clicked is not
-    ///   remembered: its undisplayable response starts nothing.
+    /// - Anything else is allowed, and a frame load nobody clicked is never
+    ///   remembered as asked for: its undisplayable response starts nothing.
     ///
     /// - Parameters:
     ///   - isMainFrame: The target frame's `isMainFrame`, or nil when the
@@ -145,53 +145,69 @@ public struct BrowserFrameKey: Hashable, Sendable {
 /// pointed an iframe at a file. WebKit hands the response no trace of the
 /// action that caused it (`WKNavigationResponse` has no frame, and
 /// `mainFrameNavigation` is nil for a frame's load), so the address is the
-/// join.
+/// join, and `WKFrameInfo` names no frame, so sibling iframes showing the
+/// same document share one key (`BrowserFrameKey`).
 ///
-/// The address the user clicked is not always the address that answers: a
-/// `#fragment` never reaches the server, and a link to a download page may
-/// be redirected to a CDN. So addresses are compared without their
-/// fragment, and a click is a chain of addresses. **Only a click joins a
-/// chain**: WebKit asks the policy again for each server redirect, in any
-/// frame, with the action that started the load (`DocumentLoader::
-/// willSendRequest` calls `PolicyChecker::checkNavigationPolicy`, which
-/// reuses the loader's `triggeringAction()`), so a clicked link's redirect
-/// hop is itself `.linkActivated` in the same frame, and joins the chain the
-/// click in that frame started. A frame action that is not a click is never
-/// adopted. It drops a chain only when its own address (without its
-/// fragment) is one of that chain's addresses, in whatever frame it runs:
-/// its response would arrive at an address the click is waiting for, and
-/// would otherwise be taken as the click's. Any other non-click load leaves
-/// every chain alone, so an unrelated reload or ad rotation in a sibling
-/// iframe that shows the same document (`WKFrameInfo` names no frame, so
-/// the two have one key) never drops the other frame's click.
+/// Two lists are kept, both by address without its fragment (a `#fragment`
+/// never reaches the server): the **click chains**, and the **unclicked
+/// loads** in flight. Both forget an entry `window` seconds after it was
+/// last touched, and both keep at most `limit` entries, the oldest going
+/// first (a chain keeps at most `limit` addresses too).
 ///
-/// So that nothing the user did not ask for is ever saved:
-/// - a click to a `#fragment` of the frame's own document is a
-///   same-document navigation, which brings no response, so it is not
-///   remembered at all;
-/// - a chain expires `window` seconds after its last click or hop. The
-///   safety comes from "only a click joins", so the window only bounds how
-///   long an abandoned click is remembered (with `limit`); it is long enough
-///   for a slow server, such as a generated export, to send its headers,
-///   because WebKit gives no public signal that a frame's load has ended
-///   (`WKNavigationDelegate` reports the main frame's navigations only, and
-///   `WKFrameInfo` names no frame) and puts no bound of its own on a load's
-///   wait for headers;
-/// - a frame whose key does not identify one frame (`about:blank`,
-///   `about:srcdoc`) never shares a chain: each of its clicks is a chain of
-///   its own, joined by nothing;
-/// - a click in a sibling with the same key joins the same chain, so a
-///   chain is ordered, and a response takes only the chain's addresses up
-///   to and including its own (the click and the hops that led to it),
-///   keeping later ones: a redirect chain answered at its last hop, or a
-///   re-click in the same frame answered at the later address, is cleared,
-///   while a sibling's later click waits for its own response.
+/// The invariants, which every method keeps:
 ///
-/// A click the frame's later load replaced, whose response never comes, is
-/// not dropped by that load (its address differs); it waits out the window
-/// or the limit, and answers only a response at one of its own addresses,
-/// which only another click or a hop of it could bring, since a non-click
-/// load of such an address drops it first.
+/// 1. **Only a click joins a chain.** WebKit asks the policy again for each
+///    server redirect, in any frame, with the action that started the load
+///    (`DocumentLoader::willSendRequest` calls `PolicyChecker::
+///    checkNavigationPolicy`, which reuses the loader's
+///    `triggeringAction()`), so a clicked link's redirect hop is itself
+///    `.linkActivated` in the same frame, and is appended to that frame
+///    key's chain. A click in a sibling with the same key is appended to the
+///    same chain: the two cannot be told apart, so a chain is an *ordered*
+///    list of addresses, each a click or a hop, in the order they came.
+/// 2. **A response takes only what led to it.** `take(address)` removes the
+///    chain's addresses up to and including `address` (the click and the
+///    hops before it) and keeps every later one. So a redirect chain
+///    `[X, X']` answered at `X'` is cleared; a click replaced by a re-click
+///    in the same frame, `[X, Y]` answered at `Y`, is cleared; and sibling
+///    clicks `[X, Y]` answered at `X` leave `Y` waiting for its own
+///    response. Sibling clicks answered the other way round (`Y` first)
+///    lose `X`: the order cannot tell them from a re-click, and the choice
+///    errs toward saving nothing.
+/// 3. **An unclicked load is never adopted, and never passes for a click.**
+///    A frame action that is not a click (a page setting `src`, a reload, an
+///    ad rotation, a redirect hop of such a load) is remembered as an
+///    unclicked load of its address, and `take` consumes a waiting
+///    unclicked load of the response's address, answering "not the user's",
+///    before it looks at the chains. So an unclicked load of `X` that
+///    started before a click to `X` and answers first saves nothing, and
+///    the click's own response is then still matched. When both are in
+///    flight and the click's response happens to arrive first, it is the
+///    one taken as the unclicked load's, and is not saved (the same frame's
+///    click replaces the unclicked load, whose response then never comes,
+///    so nothing is saved; a sibling's unclicked response that does come is
+///    then taken as the click's, a response at the address the user
+///    clicked).
+/// 4. **An unclicked load of a chain address drops the whole chain**, in
+///    whatever frame it runs: its response would arrive at an address a
+///    click is waiting for. A load to any other address drops no chain, so
+///    a sibling iframe with the same key reloading or rotating never wipes
+///    the other frame's click.
+/// 5. **A same-document `#fragment` is nothing.** A click to, or a script
+///    setting `location.hash` to, a fragment of the frame's own document
+///    brings no response: it is not remembered and drops nothing.
+/// 6. **`about:` frames never share a chain.** A frame whose key does not
+///    identify one frame (`about:blank`, `about:srcdoc`, no address) starts
+///    a chain of its own with each click, joined by nothing.
+/// 7. **The window bounds memory, not safety.** The safety comes from 1–4;
+///    the window (ten minutes by default, long enough for a slow server
+///    such as a generated export to send its headers, since WebKit gives no
+///    public signal that a frame's load has ended and puts no bound on a
+///    load's wait for headers) and `limit` only bound how long an abandoned
+///    click or a canceled unclicked load is remembered. A canceled unclicked
+///    load of `X` left waiting makes a later click's response at `X` within
+///    the window answer "not the user's", again erring toward saving
+///    nothing.
 @MainActor
 final class BrowserUserFrameRequests {
     private struct Chain {
@@ -200,17 +216,25 @@ final class BrowserUserFrameRequests {
         var lastActivity: Date
     }
 
+    private struct Unclicked {
+        let url: URL
+        let started: Date
+    }
+
     private var pending: [Chain] = []
+    private var unclicked: [Unclicked] = []
     /// Enough for any burst of clicks, and for any redirect chain (WebKit
     /// itself gives up after 20 hops); the oldest goes first.
     private let limit = 16
-    /// How long a click waits for its response after its last click or hop:
-    /// ten minutes by default, for a server that takes minutes to answer.
+    /// How long a click waits for its response after its last click or hop,
+    /// and an unclicked load after it started: ten minutes by default, for a
+    /// server that takes minutes to answer.
     let window: TimeInterval
     private let now: () -> Date
 
     /// - Parameters:
-    ///   - window: Seconds a chain lives after its last click or hop.
+    ///   - window: Seconds a chain lives after its last click or hop, and an
+    ///     unclicked load after it started.
     ///   - now: The clock, a seam for the tests.
     init(window: TimeInterval = defaultWindow, now: @escaping () -> Date = Date.init) {
         self.window = window
@@ -234,8 +258,9 @@ final class BrowserUserFrameRequests {
     /// Remembers that the user activated a link to `url` in the frame
     /// `frame` (nil when the frame is unknown: such a click joins no chain).
     /// A redirect hop of a click arrives here too, as a click in the same
-    /// frame, and joins that frame's chain. Returns whether it was
-    /// remembered: a fragment of the frame's own document is not.
+    /// frame, and is appended to that frame key's chain (invariant 1).
+    /// Returns whether it was remembered: a fragment of the frame's own
+    /// document is not (invariant 5).
     @discardableResult
     func note(_ url: URL, frame: BrowserFrameKey? = nil) -> Bool {
         let moment = now()
@@ -257,33 +282,41 @@ final class BrowserUserFrameRequests {
     }
 
     /// A frame action the user did not activate, to `url` in `frame`: never
-    /// adopted. It drops every chain that holds its address (compared
-    /// without the fragment), in any frame, `about:` frames and frameless
-    /// clicks included, because its response would come back at that
-    /// address and `take` would match it as the click's. A load to any
-    /// other address drops nothing, so a sibling iframe with the same key
-    /// reloading or rotating never wipes the other frame's click. A
-    /// `#fragment` of the frame's own document (a script setting
-    /// `location.hash`) is a same-document navigation that brings no
-    /// response, so it drops nothing either. Returns whether a chain was
-    /// dropped.
+    /// adopted. It is remembered as an unclicked load of its address, which
+    /// its response will consume (invariant 3), and it drops every chain
+    /// that holds its address, in any frame, `about:` frames and frameless
+    /// clicks included (invariant 4). A load to any other address drops no
+    /// chain. A `#fragment` of the frame's own document is a same-document
+    /// navigation that brings no response: it is neither remembered nor
+    /// drops anything (invariant 5). Returns whether a chain was dropped.
     @discardableResult
     func noteFrameAction(_ url: URL, frame: BrowserFrameKey) -> Bool {
-        dropExpired(now())
+        let moment = now()
+        dropExpired(moment)
         guard !Self.isSameDocument(url, in: frame) else { return false }
         let address = Self.withoutFragment(url)
+        // Remembered even when it drops a chain: a click to this address
+        // made after it must not take its response either.
+        unclicked.append(Unclicked(url: address, started: moment))
+        if unclicked.count > limit { unclicked.removeFirst(unclicked.count - limit) }
         let before = pending.count
         pending.removeAll { $0.urls.contains(address) }
         return pending.count != before
     }
 
-    /// Whether a response for `url` is one the user asked for: the first
-    /// chain holding the address answers yes and loses that address and the
-    /// ones before it, keeping later ones.
+    /// Whether a response for `url` is one the user asked for. A waiting
+    /// unclicked load of the address is consumed first, and answers no
+    /// (invariant 3); otherwise the first chain holding the address answers
+    /// yes and loses that address and the ones before it, keeping later
+    /// ones (invariant 2).
     func take(_ url: URL?) -> Bool {
         dropExpired(now())
         guard let url else { return false }
         let address = Self.withoutFragment(url)
+        if let index = unclicked.firstIndex(where: { $0.url == address }) {
+            unclicked.remove(at: index)
+            return false
+        }
         guard let index = pending.firstIndex(where: { $0.urls.contains(address) }),
               let position = pending[index].urls.firstIndex(of: address) else { return false }
         pending[index].urls.removeFirst(position + 1)
@@ -301,5 +334,6 @@ final class BrowserUserFrameRequests {
 
     private func dropExpired(_ moment: Date) {
         pending.removeAll { moment.timeIntervalSince($0.lastActivity) > window }
+        unclicked.removeAll { moment.timeIntervalSince($0.started) > window }
     }
 }

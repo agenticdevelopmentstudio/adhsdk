@@ -527,4 +527,80 @@ final class BrowserResponsePolicyTests: XCTestCase {
         clock += 31
         XCTAssertFalse(requests.take(addresses[2]), "what is kept still expires with the window")
     }
+
+    // MARK: - f14 an unclicked load never passes for a later click
+
+    /// Reviewer order: an unclicked load of `X` starts, then the user clicks
+    /// `X` in a sibling; the unclicked response arrives first and is not
+    /// saved, and the click's own response after it is.
+    func testAnUnclickedLoadStartedBeforeAClickIsNotTakenAsTheClick() {
+        let requests = BrowserUserFrameRequests()
+        let widget = frame("https://example.com/widget.html")
+        let file = URL(string: "https://example.com/file.zip")!
+        XCTAssertFalse(requests.noteFrameAction(file, frame: widget), "no chain to drop yet")
+        requests.note(file, frame: frame("https://example.com/widget.html"))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .ignore,
+                       "the unclicked load's response is not the user's")
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .download,
+                       "the click's own response still is")
+    }
+
+    /// The same frame's click replaces the unclicked load, whose response
+    /// never comes: the click's response is consumed as the unclicked
+    /// load's, and nothing is saved (the documented side to err on).
+    func testAClickReplacingAnUnclickedLoadOfItsAddressSavesNothing() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let file = URL(string: "https://example.com/file.zip#a")!
+        requests.noteFrameAction(file, frame: inFrame)
+        requests.note(file, frame: inFrame)
+        XCTAssertEqual(decide(main: false, canShow: false,
+                              user: requests.take(URL(string: "https://example.com/file.zip")!)), .ignore)
+    }
+
+    /// An unclicked load of a chain address that starts after the click
+    /// still drops the chain, and a click made after that load cannot take
+    /// its response.
+    func testAnUnclickedLoadAfterTheClickDropsItAndIsRememberedForALaterClick() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.note(file, frame: inFrame)
+        XCTAssertTrue(requests.noteFrameAction(file, frame: frame("https://example.com/ad.html")))
+        requests.note(file, frame: inFrame)
+        XCTAssertFalse(requests.take(file), "the unclicked load's response is not the new click's")
+        XCTAssertTrue(requests.take(file), "the new click's own response is")
+    }
+
+    /// Unclicked loads are bounded like clicks: they expire with the window
+    /// and keep at most sixteen, the oldest going first.
+    func testUnclickedLoadsExpireAndAreCapped() {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let requests = BrowserUserFrameRequests(window: 30, now: { clock })
+        let inFrame = frame("https://example.com/frame.html")
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.noteFrameAction(file, frame: inFrame)
+        clock += 31
+        requests.note(file, frame: inFrame)
+        XCTAssertTrue(requests.take(file), "an expired unclicked load answers nothing")
+
+        let oldest = URL(string: "https://example.com/u0")!
+        requests.noteFrameAction(oldest, frame: inFrame)
+        for index in 1...16 {
+            requests.noteFrameAction(URL(string: "https://example.com/u\(index)")!, frame: inFrame)
+        }
+        requests.note(oldest, frame: frame("about:srcdoc"))
+        XCTAssertTrue(requests.take(oldest), "the oldest unclicked load went past the cap")
+    }
+
+    /// A same-document fragment is not an unclicked load: a click to the
+    /// document's address keeps its response.
+    func testASameDocumentFragmentIsNotRememberedAsAnUnclickedLoad() {
+        let requests = BrowserUserFrameRequests()
+        let page = URL(string: "https://example.com/frame.html")!
+        XCTAssertFalse(requests.noteFrameAction(
+            URL(string: "https://example.com/frame.html#s2")!, frame: frame("https://example.com/frame.html")))
+        requests.note(page, frame: frame("https://example.com/list.html"))
+        XCTAssertTrue(requests.take(page))
+    }
 }
