@@ -304,7 +304,9 @@ final class BrowserDownloadCardLayoutTests: XCTestCase {
         ordinary.isReleasedWhenClosed = false
         ordinary.title = "Ordinary"
         windows.append(ordinary)
-        ordinary.orderFront(nil)
+        // Quietly, behind the desktop: a sunk window is still ordered in,
+        // so AppKit still lists it, and it never takes the screen.
+        ordinary.orderFrontQuietly()
 
         let listed = windowMenu.items.compactMap { $0.target as? NSWindow }
         XCTAssertTrue(listed.contains { $0 === ordinary }, "AppKit lists the ordinary window")
