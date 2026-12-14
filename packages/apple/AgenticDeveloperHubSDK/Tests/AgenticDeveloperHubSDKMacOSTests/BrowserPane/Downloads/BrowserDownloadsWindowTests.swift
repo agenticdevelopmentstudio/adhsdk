@@ -313,6 +313,19 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         XCTAssertGreaterThan(shown.menuCloses, beforeClear, "Clear all closes the menu")
     }
 
+    /// Review f6: the more button's accessibility title is a word, not the
+    /// class name `NSMenuItem` an untitled title item gave it; the words are
+    /// not drawn, the button being image-only.
+    func testTheMoreButtonHasARealAccessibilityTitle() {
+        let cell = BrowserDownloadCardCell()
+        XCTAssertEqual(cell.moreButton.accessibilityTitle(), "More Actions")
+        XCTAssertEqual(cell.moreButton.itemArray.first?.title, "More Actions")
+        XCTAssertEqual(cell.moreButton.title, "More Actions")
+        XCTAssertNotEqual(cell.moreButton.accessibilityTitle(), "NSMenuItem")
+        XCTAssertEqual(cell.moreButton.imagePosition, .imageOnly, "the title is never drawn")
+        XCTAssertEqual(cell.moreButton.itemArray.dropFirst().map(\.title), ["Retry"])
+    }
+
     // MARK: - Retry and copy link, for real
 
     // 2.5.8, 2.5.9: a new entry, saved in the Download Folder.

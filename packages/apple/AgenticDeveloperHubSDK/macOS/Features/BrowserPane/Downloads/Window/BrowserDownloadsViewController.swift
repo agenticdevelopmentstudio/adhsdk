@@ -455,9 +455,14 @@ final class BrowserDownloadCardCell: NSTableCellView {
         // Image only: a pull-down draws its title item's text beside the
         // image otherwise, which at 28pt squeezes to `⋮...`.
         moreButton.imagePosition = .imageOnly
-        let moreTitle = NSMenuItem()
+        // The title item names the button: a pull-down's accessibility title
+        // is its title item's, and an untitled item read as `NSMenuItem`.
+        // The button is image-only, so the words are never drawn.
+        let moreTitle = NSMenuItem(title: BrowserDownloadCardContent.Button.more.label, action: nil, keyEquivalent: "")
         moreTitle.image = Self.verticalEllipsis
+        moreTitle.setAccessibilityTitle(BrowserDownloadCardContent.Button.more.label)
         moreButton.menu?.addItem(moreTitle)
+        moreButton.setAccessibilityTitle(BrowserDownloadCardContent.Button.more.label)
         let retry = NSMenuItem(title: "Retry", action: #selector(retry(_:)), keyEquivalent: "")
         retry.target = self
         retry.setAccessibilityIdentifier("browser-downloads.retry")
