@@ -24,7 +24,8 @@ public final class BrowserWebView: BrowserMenuWebView {
     public var onInputDecision: ((BrowserInputChannel, String, Bool, Bool, String) -> Void)?
 
     /// Told every decision too, so each real input the user presses in the
-    /// page grants one frame link activation (`BrowserRecentUserInput`).
+    /// page grants one frame user activation, a link activated or a form
+    /// submitted (`BrowserRecentUserInput`).
     var recentUserInput: BrowserRecentUserInput?
 
     /// Offered every key equivalent the page could have, before WebKit: a

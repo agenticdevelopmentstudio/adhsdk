@@ -155,14 +155,15 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
     private let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserPane")
     private var observations: [NSKeyValueObservation] = []
     private var cancellables: Set<AnyCancellable> = []
-    /// The links the user activated inside a frame, with the redirect hops
-    /// that followed each in its frame, so a frame's response that would be
-    /// a download is saved only when it was asked for.
+    /// The links the user activated and the forms the user submitted inside
+    /// a frame, with the redirect hops that followed each in its frame, so a
+    /// frame's response that would be a download is saved only when it was
+    /// asked for.
     private let userFrameRequests = BrowserUserFrameRequests()
     /// The real inputs pressed in this page that no frame activation has
     /// spent yet, fed by the `BrowserWebView`'s input gate: a frame's link
-    /// activation, or its `<a download>`, is the user's only when it spends
-    /// one (one input, one activation).
+    /// activation or form submission, or its `<a download>`, is the user's
+    /// only when it spends one (one input, one activation).
     private let recentUserInput = BrowserRecentUserInput()
     /// The theme's window background, for the area around a blank page and
     /// the backdrop under every page.
@@ -1004,8 +1005,9 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
 
     /// A response the web view cannot show — a zip, a disk image — or one
     /// the server marks `Content-Disposition: attachment` is a download in
-    /// the main frame; in a frame it is a download only when the user
-    /// activated the link that loaded it, and otherwise nothing is saved
+    /// the main frame; in a frame it is a download only when it answers a
+    /// link the user activated or a form the user submitted (with its
+    /// redirect hops), and otherwise nothing is saved
     /// (`BrowserResponsePolicy`).
     public func webView(
         _ webView: WKWebView,

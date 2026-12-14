@@ -5,9 +5,10 @@
 
 import Foundation
 
-/// The real inputs the user pressed in the page that no frame link
-/// activation has used yet: the public evidence that a frame's link
-/// activation was the user's.
+/// The real inputs the user pressed in the page that no frame user
+/// activation (a link activated or a form submitted) has used yet: the
+/// public evidence that a frame's link activation or form submission was
+/// the user's.
 ///
 /// WebKit reports a script's `anchor.click()` in an iframe, and a scripted
 /// click on an `<a download>`, exactly as it reports a real click
@@ -38,8 +39,8 @@ final class BrowserRecentUserInput {
     /// goes first.
     nonisolated static let grantLimit = 8
 
-    /// The events that activate a link: a mouse button released over it, or
-    /// a key (Return) pressed on a focused one.
+    /// The events that activate a link or submit a form: a mouse button
+    /// released over it, or a key (Return) pressed on a focused one.
     nonisolated static let activatingEvents: Set<String> = ["mouseUp", "otherMouseUp", "keyDown"]
 
     /// The monotonic clock every window here is timed on.
@@ -60,8 +61,8 @@ final class BrowserRecentUserInput {
     }
 
     /// One input decision of the web view's gate (the input source): a
-    /// delivered, unsynthesized activating event grants one frame link
-    /// activation.
+    /// delivered, unsynthesized activating event grants one frame user
+    /// activation (a link activated or a form submitted).
     func record(_ channel: BrowserInputChannel, _ event: String, delivered: Bool, synthesized: Bool) {
         guard delivered, !synthesized, Self.activatingEvents.contains(event) else { return }
         let moment = now()

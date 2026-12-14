@@ -230,10 +230,11 @@ public struct BrowserFrameKey: Hashable, Sendable {
     }
 }
 
-/// The frame navigations the user started by activating a link, remembered
-/// from the action decision until the response for that address arrives, so
-/// the response policy can tell a clicked link in an iframe from a page that
-/// pointed an iframe at a file. WebKit hands the response no trace of the
+/// The frame navigations the user started, a link the user activated or a
+/// form the user submitted (with its redirect hops), remembered from the
+/// action decision until the response for that address arrives, so the
+/// response policy can tell a clicked link or a submitted form in an iframe
+/// from a page that pointed an iframe at a file. WebKit hands the response no trace of the
 /// action that caused it (`WKNavigationResponse` has no frame, and
 /// `mainFrameNavigation` is nil for a frame's load), so the address is the
 /// join, and `WKFrameInfo` names no frame, so sibling iframes showing the
@@ -407,10 +408,11 @@ final class BrowserUserFrameRequests {
         return parts.url ?? url
     }
 
-    /// Remembers that the user activated a link to `url` in the frame
-    /// `frame` (nil when the frame is unknown: such a click joins no chain).
-    /// A redirect hop of a click arrives here too, as a click in the same
-    /// frame, and is appended to that frame key's chain (invariant 1).
+    /// Remembers that the user activated a link to `url`, or submitted a
+    /// form to it, in the frame `frame` (nil when the frame is unknown: such
+    /// a click joins no chain). A redirect hop of a click or a submission
+    /// arrives here too, as a click in the same frame, and is appended to
+    /// that frame key's chain (invariant 1).
     /// Returns whether it was remembered: a fragment of the frame's own
     /// document is not (invariant 5).
     @discardableResult
