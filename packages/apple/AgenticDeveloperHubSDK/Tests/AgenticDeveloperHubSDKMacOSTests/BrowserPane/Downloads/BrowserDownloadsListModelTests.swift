@@ -190,6 +190,53 @@ final class BrowserDownloadsListModelTests: XCTestCase {
         XCTAssertEqual(reopened.entries.map(\.id), [kept.id])
     }
 
+    // MARK: - Review f8: a stale running entry
+
+    /// Saves a running entry as another process would, through a second
+    /// store over the same file whose owner is `pid`.
+    private func saveRunning(_ name: String, ownedBy pid: Int32) throws -> BrowserDownloadEntry {
+        let other = try BrowserDownloadsStore(
+            database: BoundedDatabase(path: store.databasePath), ownerPID: pid, isLiveAppCopy: { _ in true })
+        let entry = BrowserDownloadEntry(fileName: name, sourceURL: URL(string: "https://example.com/\(name)"))
+        try other.save(entry)
+        return entry
+    }
+
+    /// Review f8: a running entry no manager here runs, whose owner is not a
+    /// live copy of the app, is listed failed (so its card offers Remove),
+    /// and Remove drops it; one a live copy owns is still listed running.
+    func testAStaleRunningEntryIsListedFailedAndCanBeRemoved() async throws {
+        let stale = try saveRunning("orphan.zip", ownedBy: 4_242)
+        let live = try saveRunning("other-copy.zip", ownedBy: 5_353)
+        let model = BrowserDownloadsListModel(
+            store: store, manager: manager, isLiveAppCopy: { $0 == 5_353 })
+        await model.reload()
+
+        XCTAssertEqual(model.entry(id: stale.id)?.state, .failed, "running nowhere")
+        XCTAssertEqual(model.entry(id: live.id)?.state, .running, "another copy's, left to it")
+        let card = BrowserDownloadCardContent(entry: try XCTUnwrap(model.entry(id: stale.id)))
+        XCTAssertTrue(card.buttons.contains(.remove), "its card offers Remove")
+        XCTAssertFalse(card.buttons.contains(.cancel), "not a Cancel nothing would answer")
+
+        await model.remove(id: stale.id)
+        XCTAssertNil(model.entry(id: stale.id))
+        XCTAssertNil(try store.entry(id: stale.id), "gone from the history")
+        XCTAssertNotNil(model.entry(id: live.id))
+    }
+
+    /// Review f8: Clear all drops a stale running entry with the ended ones,
+    /// as it is listed failed, and leaves another live copy's running one.
+    func testClearAllDropsAStaleRunningEntry() async throws {
+        let stale = try saveRunning("orphan.zip", ownedBy: 4_242)
+        let live = try saveRunning("other-copy.zip", ownedBy: 5_353)
+        let model = BrowserDownloadsListModel(
+            store: store, manager: manager, isLiveAppCopy: { $0 == 5_353 })
+        await model.reload()
+        await model.clearAll()
+        XCTAssertNil(try store.entry(id: stale.id))
+        XCTAssertEqual(model.entries.map(\.id), [live.id])
+    }
+
     // MARK: - 2.6 live
 
     private func adopt(_ transfer: FakeDownloadTransfer) -> UUID {

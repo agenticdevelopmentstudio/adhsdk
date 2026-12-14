@@ -27,7 +27,7 @@ final class BrowserDownloadsStoreTests: XCTestCase {
         alive: @escaping (Int32) -> Bool = { _ in false }
     ) throws -> (BrowserDownloadsStore, AppDatabase) {
         let database = try AppDatabase(url: databaseURL)
-        let store = try BrowserDownloadsStore(database: database.pool, ownerPID: ownerPID, isProcessAlive: alive)
+        let store = try BrowserDownloadsStore(database: database.pool, ownerPID: ownerPID, isLiveAppCopy: alive)
         return (store, database)
     }
 
@@ -172,6 +172,59 @@ final class BrowserDownloadsStoreTests: XCTestCase {
         let (reopened, _) = try openStore(ownerPID: 5_678, alive: { $0 == 1_234 })
         XCTAssertEqual(try reopened.entry(id: live.id)?.state, .running)
         XCTAssertEqual(reopened.staleEntriesFailedAtOpen, 0)
+    }
+
+    /// Review f8: a pid outlives its process. A running row whose owner's
+    /// pid now names a live process that is not this app (launchd, pid 1,
+    /// which is always alive) is failed at open by the default check, not
+    /// left running forever.
+    func testARunningEntryWhosePidIsAliveButNotThisAppIsFailedAtOpen() throws {
+        XCTAssertTrue(BrowserDownloadsStore.isProcessAlive(1), "pid 1 is alive")
+        XCTAssertFalse(BrowserDownloadsStore.isLiveAppCopy(1), "and is not a copy of this app")
+        let orphan = entry("orphan.zip")
+        do {
+            let (store, _) = try openStore(ownerPID: 1)
+            try store.save(orphan)
+        }
+        let database = try AppDatabase(url: databaseURL)
+        let reopened = try BrowserDownloadsStore(database: database.pool, ownerPID: 777)
+        XCTAssertEqual(reopened.staleEntriesFailedAtOpen, 1)
+        XCTAssertEqual(try reopened.entry(id: orphan.id)?.state, .failed)
+    }
+
+    /// Review f8: the default check still recognises a live copy of the app
+    /// (here this very test process, standing in for a second copy).
+    func testARunningEntryALiveCopyOwnsIsLeftRunningByTheDefaultCheck() throws {
+        let own = ProcessInfo.processInfo.processIdentifier
+        XCTAssertTrue(BrowserDownloadsStore.isLiveAppCopy(own))
+        let live = entry("live-copy.zip")
+        do {
+            let (store, _) = try openStore(ownerPID: own)
+            try store.save(live)
+        }
+        let database = try AppDatabase(url: databaseURL)
+        let reopened = try BrowserDownloadsStore(database: database.pool, ownerPID: 777)
+        XCTAssertEqual(try reopened.entry(id: live.id)?.state, .running)
+    }
+
+    /// Review f8: an app is its bundle identifier when its executable sits in
+    /// an app bundle, else its executable's name.
+    func testAnExecutableOutsideAnAppBundleIsKnownByItsName() {
+        XCTAssertEqual(BrowserDownloadsStore.appIdentity(ofExecutable: "/usr/bin/xctest"), "executable:xctest")
+        XCTAssertNotEqual(BrowserDownloadsStore.appIdentity(ofExecutable: "/usr/bin/xctest"),
+                          BrowserDownloadsStore.appIdentity(ofExecutable: "/sbin/launchd"))
+        XCTAssertNil(BrowserDownloadsStore.executablePath(of: 0))
+    }
+
+    /// Review f8: the owners of the running rows, for the Downloads window
+    /// to tell a stale one from another copy's.
+    func testRunningOwnersNamesTheOwnerOfEachRunningRowOnly() throws {
+        let running = entry("going.zip")
+        let done = entry("done.zip", state: .finished)
+        let (store, _) = try openStore(ownerPID: 4_321)
+        try store.save(running)
+        try store.save(done)
+        XCTAssertEqual(try store.runningOwners(), [running.id: 4_321])
     }
 
     func testEndedEntriesAreNotTouchedAtOpen() throws {

@@ -32,6 +32,11 @@ public protocol BrowserDownloadsStoring: AnyObject, Sendable {
     /// Entries whose file name or source address contains `text`, ignoring
     /// case, newest first.
     func search(_ text: String, limit: Int) async throws -> [BrowserDownloadEntry]
+    /// The process that owns each `running` entry, by id, for the entries
+    /// that record one: how the Downloads window tells a download another
+    /// live copy of the app is running from one nothing will ever finish. An
+    /// entry absent from the answer is shown as stored.
+    func runningOwners() async throws -> [UUID: Int32]
     /// One element per committed write, for as long as it is iterated.
     var changes: AsyncStream<Void> { get }
 }
@@ -40,5 +45,9 @@ extension BrowserDownloadsStoring {
     public var changes: AsyncStream<Void> {
         BrowserStoreChanges.stream(of: .browserDownloadsDidChange, from: self)
     }
+
+    /// A store that records no owners: every running entry is shown as
+    /// stored.
+    public func runningOwners() async throws -> [UUID: Int32] { [:] }
 }
 #endif

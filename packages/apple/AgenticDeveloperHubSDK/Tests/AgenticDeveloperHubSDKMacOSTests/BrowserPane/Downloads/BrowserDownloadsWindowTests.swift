@@ -326,6 +326,30 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         XCTAssertEqual(cell.moreButton.itemArray.dropFirst().map(\.title), ["Retry"])
     }
 
+    /// Review f8: a running row that nothing runs, its owner's pid now held
+    /// by another program (launchd, pid 1, under the default check), shows
+    /// as failed in the window with Remove, and Remove drops it.
+    func testAStaleRunningRowOffersRemoveInTheWindow() async throws {
+        let other = try BrowserDownloadsStore(
+            database: BoundedDatabase(path: store.databasePath), ownerPID: 1, isLiveAppCopy: { _ in true })
+        let entry = BrowserDownloadEntry(
+            fileName: "orphan.zip", sourceURL: URL(string: "https://example.com/orphan.zip"))
+        try other.save(entry)
+        let controller = makeView()
+        await settleRows(controller, count: 2)
+        let cell = try XCTUnwrap(controller.cardCell(id: entry.id))
+
+        let visible = Set(cell.buttons.filter { !$0.value.isHidden }.keys)
+        XCTAssertTrue(visible.contains(.remove), "\(visible)")
+        XCTAssertFalse(visible.contains(.cancel), "\(visible)")
+        XCTAssertEqual(cell.statusLabel.stringValue, "Failed")
+
+        (cell.buttons[.remove] as? NSButton)?.performClick(nil)
+        await settleRows(controller, count: 0)
+        XCTAssertTrue(controller.rows.isEmpty)
+        XCTAssertNil(try store.entry(id: entry.id))
+    }
+
     // MARK: - Retry and copy link, for real
 
     // 2.5.8, 2.5.9: a new entry, saved in the Download Folder.

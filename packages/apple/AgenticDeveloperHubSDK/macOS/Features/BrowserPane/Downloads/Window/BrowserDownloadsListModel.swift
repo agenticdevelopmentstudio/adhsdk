@@ -52,6 +52,11 @@ public final class BrowserDownloadsListModel {
     private let now: () -> Date
     private let calendar: Calendar
     private let locale: Locale
+    private let ownPID: Int32
+    private let isLiveAppCopy: (Int32) -> Bool
+    /// The listed entries the store calls running and nothing is running:
+    /// shown failed, and dropped by Clear all with the ended ones.
+    private var staleIDs: Set<UUID> = []
     private var generation = 0
     private var reloadTask: Task<Void, Never>?
     nonisolated(unsafe) private var storeObserver: NSObjectProtocol?
@@ -63,7 +68,9 @@ public final class BrowserDownloadsListModel {
         pageSize: Int = 500,
         now: @escaping () -> Date = Date.init,
         calendar: Calendar = .current,
-        locale: Locale = .current
+        locale: Locale = .current,
+        ownPID: Int32 = ProcessInfo.processInfo.processIdentifier,
+        isLiveAppCopy: @escaping (Int32) -> Bool = BrowserDownloadsStore.isLiveAppCopy
     ) {
         self.store = store
         self.manager = manager
@@ -71,6 +78,8 @@ public final class BrowserDownloadsListModel {
         self.now = now
         self.calendar = calendar
         self.locale = locale
+        self.ownPID = ownPID
+        self.isLiveAppCopy = isLiveAppCopy
         // Observed on the posting thread and hopped to the main actor, never
         // `queue: .main`: a notification observed on a queue makes `post`
         // wait for the block, so each history write (posted from the
@@ -112,10 +121,14 @@ public final class BrowserDownloadsListModel {
         await write("remove a download") { try await $0.remove(id: id) }
     }
 
-    /// `Clear all`: drops every entry that has ended, leaving the running
-    /// ones. The files stay on disk.
+    /// `Clear all`: drops every entry that has ended, and every stale one
+    /// listed as failed, leaving the running ones. The files stay on disk.
     public func clearAll() async {
-        await write("clear downloads") { try await $0.removeEnded() }
+        let stale = staleIDs
+        await write("clear downloads") { store in
+            try await store.removeEnded()
+            for id in stale { try await store.remove(id: id) }
+        }
     }
 
     // MARK: - Private
@@ -153,12 +166,28 @@ public final class BrowserDownloadsListModel {
 
     /// The store's answer with each running entry replaced by the manager's
     /// live one, so its bytes are current. A running row the manager does not
-    /// know is another copy's (Debug builds run several), shown as stored.
-    private func overlaid(_ stored: [BrowserDownloadEntry]) -> [BrowserDownloadEntry] {
-        stored.map { entry in
-            guard entry.state == .running, let live = manager.entry(id: entry.id) else { return entry }
-            return live
+    /// know is another copy's (Debug builds run several), shown as stored,
+    /// while that copy is alive. One whose owner is gone, or whose pid now
+    /// names some other program, is running nowhere and never will be: it is
+    /// shown `failed`, as the next launch's store will record it, so its card
+    /// offers Remove rather than a Cancel nothing would answer. The row this
+    /// process owns is the manager's to report (its end may not have landed
+    /// yet), so it is never judged stale here; the store fails a reused pid's
+    /// rows when it opens.
+    private func overlaid(
+        _ stored: [BrowserDownloadEntry], owners: [UUID: Int32]
+    ) -> (entries: [BrowserDownloadEntry], stale: Set<UUID>) {
+        var stale: Set<UUID> = []
+        let entries = stored.map { entry -> BrowserDownloadEntry in
+            guard entry.state == .running else { return entry }
+            if let live = manager.entry(id: entry.id) { return live }
+            guard let owner = owners[entry.id], owner != ownPID, !isLiveAppCopy(owner) else { return entry }
+            stale.insert(entry.id)
+            var failed = entry
+            failed.state = .failed
+            return failed
         }
+        return (entries, stale)
     }
 
     private func scheduleReload() {
@@ -168,18 +197,24 @@ public final class BrowserDownloadsListModel {
         let limit = pageSize
         let store = store
         reloadTask = Task { [weak self] in
-            let answer: Result<[BrowserDownloadEntry], Error>
+            let answer: Result<([BrowserDownloadEntry], [UUID: Int32]), Error>
             do {
-                answer = .success(query.isEmpty
+                let stored = query.isEmpty
                     ? try await store.recent(limit: limit)
-                    : try await store.search(query, limit: limit))
+                    : try await store.search(query, limit: limit)
+                // Read after the list, so every running row listed was in
+                // the file before its owner was looked up.
+                let owners = stored.contains { $0.state == .running } ? try await store.runningOwners() : [:]
+                answer = .success((stored, owners))
             } catch {
                 answer = .failure(error)
             }
             guard let self, self.generation == generation else { return }
             switch answer {
-            case .success(let stored):
-                self.entries = self.overlaid(stored)
+            case .success(let (stored, owners)):
+                let shown = self.overlaid(stored, owners: owners)
+                self.entries = shown.entries
+                self.staleIDs = shown.stale
                 self.onChange?()
             case .failure(let error):
                 // The list keeps what it showed: a failed read is no reason

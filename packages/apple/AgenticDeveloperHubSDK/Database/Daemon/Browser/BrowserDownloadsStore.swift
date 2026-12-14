@@ -73,11 +73,11 @@ public struct BrowserDownloadEntry: Equatable, Sendable, Identifiable {
 /// ended ones, never touches the file it names: the files are the user's.
 ///
 /// A row is written `running` with the process that owns it. When the store
-/// opens, a `running` row whose process is gone (a crash, a forced quit) or is
-/// this very process (which owns nothing yet: its pid was reused) is marked
-/// `failed`, since nothing will ever finish it; a row another live copy of the
-/// app owns is left to that copy (Debug builds run several copies over one
-/// file).
+/// opens, a `running` row whose process is gone (a crash, a forced quit), is
+/// this very process (which owns nothing yet: its pid was reused), or is some
+/// other program that now has the pid, is marked `failed`, since nothing will
+/// ever finish it; a row another live copy of the app owns is left to that
+/// copy (Debug builds run several copies over one file).
 ///
 /// Every method here runs on the caller's thread and returns when the file
 /// has answered; callers on the main actor go through
@@ -110,13 +110,13 @@ public final class BrowserDownloadsStore: @unchecked Sendable {
     ///   - ownerPID: The process recorded as each new row's owner; this
     ///     process by default. A test passes another to stand in for a
     ///     second copy of the app.
-    ///   - isProcessAlive: Whether a pid names a running process. `kill(pid,
-    ///     0)` by default; a test injects its own.
+    ///   - isLiveAppCopy: Whether a pid names a running copy of this app.
+    ///     ``isLiveAppCopy(_:)`` by default; a test injects its own.
     ///   - now: The time a stale row is marked as having ended.
     public init(
         database: BoundedDatabase,
         ownerPID: Int32 = ProcessInfo.processInfo.processIdentifier,
-        isProcessAlive: (Int32) -> Bool = BrowserDownloadsStore.isProcessAlive,
+        isLiveAppCopy: (Int32) -> Bool = BrowserDownloadsStore.isLiveAppCopy,
         now: Date = Date()
     ) throws {
         self.databasePath = database.path
@@ -130,7 +130,7 @@ public final class BrowserDownloadsStore: @unchecked Sendable {
             var failed = 0
             for row in owners {
                 let pid: Int32? = row["owner_pid"]
-                if let pid, pid != ownerPID, isProcessAlive(pid) { continue }
+                if let pid, pid != ownerPID, isLiveAppCopy(pid) { continue }
                 try connection.execute(sql: """
                     UPDATE \(Self.tableName) SET state = ?, ended_at = ? WHERE id = ?
                 """, arguments: [BrowserDownloadState.failed.rawValue, now.timeIntervalSince1970, row["id"] as String])
@@ -155,6 +155,44 @@ public final class BrowserDownloadsStore: @unchecked Sendable {
     public static func isProcessAlive(_ pid: Int32) -> Bool {
         guard pid > 0 else { return false }
         return kill(pid, 0) == 0 || errno == EPERM
+    }
+
+    /// Whether `pid` names a running copy of this app, not merely a live
+    /// process: a pid outlives its process and is handed to the next one, so
+    /// a row whose owner crashed would otherwise stay `running` for as long
+    /// as some unrelated program held the number. The process's executable
+    /// (`proc_pidpath`) must be this app's: the same bundle identifier when
+    /// both are app bundles, else the same executable name.
+    public static func isLiveAppCopy(_ pid: Int32) -> Bool {
+        guard isProcessAlive(pid), let path = executablePath(of: pid),
+              let own = executablePath(of: getpid()) else { return false }
+        return appIdentity(ofExecutable: path) == appIdentity(ofExecutable: own)
+    }
+
+    /// The executable a process runs, or `nil` when it cannot be read (gone,
+    /// or not ours to inspect).
+    static func executablePath(of pid: Int32) -> String? {
+        guard pid > 0 else { return nil }
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        guard length > 0 else { return nil }
+        return String(bytes: buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }, encoding: .utf8)
+    }
+
+    /// What makes two executables the same app: the bundle identifier of the
+    /// `.app` whose `Contents/MacOS` holds it (so every Debug copy of the app,
+    /// from whichever worktree, is one app), else its file name (a test
+    /// runner, a tool).
+    static func appIdentity(ofExecutable path: String) -> String {
+        let executable = URL(fileURLWithPath: path)
+        let macOS = executable.deletingLastPathComponent()
+        let contents = macOS.deletingLastPathComponent()
+        let bundle = contents.deletingLastPathComponent()
+        if macOS.lastPathComponent == "MacOS", contents.lastPathComponent == "Contents",
+           bundle.pathExtension == "app", let identifier = Bundle(url: bundle)?.bundleIdentifier {
+            return "bundle:\(identifier)"
+        }
+        return "executable:\(executable.lastPathComponent)"
     }
 
     private static func migrator() -> DatabaseMigrator {
@@ -285,6 +323,23 @@ public final class BrowserDownloadsStore: @unchecked Sendable {
         return false
     }
 
+    /// The owner of each `running` row that names one, by entry id: what a
+    /// reader needs to tell a download another live copy of the app is
+    /// running from one nothing will finish.
+    public func runningOwners() throws -> [UUID: Int32] {
+        try database.read { connection in
+            let rows = try Row.fetchAll(connection, sql: """
+                SELECT id, owner_pid FROM \(Self.tableName) WHERE state = ? AND owner_pid IS NOT NULL
+            """, arguments: [BrowserDownloadState.running.rawValue])
+            var owners: [UUID: Int32] = [:]
+            for row in rows {
+                guard let id = UUID(uuidString: row["id"]), let pid: Int32 = row["owner_pid"] else { continue }
+                owners[id] = pid
+            }
+            return owners
+        }
+    }
+
     public func count() throws -> Int {
         try database.read { connection in
             try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM \(Self.tableName)") ?? 0
@@ -334,6 +389,10 @@ extension BrowserDownloadsStore: BrowserDownloadsStoring {
 
     public func search(_ text: String, limit: Int) async throws -> [BrowserDownloadEntry] {
         try await perform { try $0.search(text, limit: limit) }
+    }
+
+    public func runningOwners() async throws -> [UUID: Int32] {
+        try await perform { try $0.runningOwners() }
     }
 }
 #endif
