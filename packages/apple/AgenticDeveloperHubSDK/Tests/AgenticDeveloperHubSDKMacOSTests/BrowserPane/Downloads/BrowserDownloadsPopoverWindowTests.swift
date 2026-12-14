@@ -177,4 +177,26 @@ final class BrowserDownloadsPopoverWindowTests: XCTestCase {
         XCTAssertEqual(popover.rows.map(\.id), [second])
         XCTAssertTrue(controller.window === window)
     }
+
+    // MARK: - 3.3(d) after Cancel Downloads and Quit
+
+    /// 3.3.12, 3.3.13, 3.3.14: what Cancel Downloads and Quit cancels
+    /// (`cancelAll()`, then the history flushed before the store closes) is
+    /// what the next launch's Downloads window lists: every one Canceled,
+    /// none running or resumed. The next launch is a new store over the same
+    /// file and a manager that knows no downloads.
+    func testDownloadsCanceledAtQuitAreCanceledInTheNextLaunchsWindow() async throws {
+        let first = await start("one.zip")
+        let second = await start("two.zip")
+        manager.cancelAll()
+        await manager.flushHistory()
+        store = nil
+
+        let relaunched = try BrowserDownloadsStore(path: directory.appendingPathComponent("History.db").path)
+        let model = BrowserDownloadsListModel(store: relaunched, manager: BrowserDownloadManager())
+        await model.reload()
+        XCTAssertEqual(model.entry(id: first)?.state, .canceled)
+        XCTAssertEqual(model.entry(id: second)?.state, .canceled)
+        XCTAssertFalse(model.entries.contains { $0.state == .running }, "nothing resumes")
+    }
 }
