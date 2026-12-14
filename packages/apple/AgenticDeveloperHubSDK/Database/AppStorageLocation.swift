@@ -86,7 +86,18 @@ public enum AppStorageLocation {
         environment: [String: String] = ProcessInfo.processInfo.environment,
         default home: URL = AppStorageLocation.currentUserHome
     ) -> URL {
-        environment[testHomeVariable].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) } ?? home
+        testHome(environment: environment) ?? home
+    }
+
+    /// The scratch home `APP_TEST_HOME` names, or `nil` in a run with none.
+    /// An empty value counts as unset. For a store that must pick a different
+    /// backing altogether in a scratch run, not just a different folder (the
+    /// window state, which otherwise lives in the app's real defaults domain).
+    public static func testHome(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> URL? {
+        guard let path = environment[testHomeVariable], !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
     }
 
     /// `"Coffee Grinder"` -> `"Coffee Grinder"`, `"A/B"` -> `"A-B"`: the

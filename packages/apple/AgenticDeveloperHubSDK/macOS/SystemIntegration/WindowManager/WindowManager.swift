@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import os
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKDatabase
 
 /// Top-level coordinator for window infrastructure. Owns a
 /// `WindowFrameManager` (frame persistence + screen-change handling),
@@ -92,7 +93,7 @@ public final class WindowManager {
 
     public init(
         screenProvider: ScreenProvider = RealScreenProvider(),
-        storage: WindowStateStorage = SettingsStoreWindowStateStorage(settings: UserSettings.shared),
+        storage: WindowStateStorage = WindowManager.defaultStorage(),
         screenManager: ScreenManager? = nil,
         recentDocumentsDefaults: RecentDocumentsLimitWriting = UserDefaults.standard
     ) {
@@ -121,6 +122,32 @@ public final class WindowManager {
             name: NSApplication.willTerminateNotification,
             object: nil
         )
+    }
+
+    /// The window-state storage a manager gets when its host names none: the
+    /// app's settings (`UserSettings.shared`, its real defaults domain), or,
+    /// under `APP_TEST_HOME`, a file in the scratch home's support folder.
+    ///
+    /// A scratch home moves the app's database but not its defaults domain, so
+    /// a test copy keeping its windows in `UserSettings.shared` would write its
+    /// frames and visibility over the owner's (every app, every window: the
+    /// browser's Downloads window, the notes, the settings) and reopen the
+    /// owner's windows at its own launch. Chosen here, the one place every
+    /// manager's default storage is made, rather than in each window.
+    public static func defaultStorage(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        sharedSettings: SettingsStore = UserSettings.shared
+    ) -> WindowStateStorage {
+        guard let testHome = AppStorageLocation.testHome(environment: environment) else {
+            return SettingsStoreWindowStateStorage(settings: sharedSettings)
+        }
+        return PropertyListWindowStateStorage(fileURL: testHomeStorageURL(inHome: testHome))
+    }
+
+    /// `<test home>/Library/Application Support/<app>/WindowState.plist`.
+    public static func testHomeStorageURL(inHome home: URL) -> URL {
+        AppStorageLocation.supportDirectory(inHome: home)
+            .appendingPathComponent("WindowState.plist", isDirectory: false)
     }
 
     @objc private func handleAppWillTerminate() {
