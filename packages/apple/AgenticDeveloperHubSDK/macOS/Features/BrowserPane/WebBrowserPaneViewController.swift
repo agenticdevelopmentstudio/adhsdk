@@ -201,10 +201,29 @@ open class WebBrowserPaneViewController: NSViewController {
     /// download history (ADWeb, `AppDataStores.browserDownloads()`); `nil`
     /// records nothing (the Kitchen). Either way the downloads themselves
     /// belong to the download manager, not to the pane.
-    public var downloadHistory: (any BrowserDownloadsStoring)?
+    ///
+    /// It is also the host's opt-in to the downloads UI: a pane with a
+    /// history shows the Downloads button beside the address bar
+    /// (`browser.downloads-button`) and its popover; one without shows none.
+    public var downloadHistory: (any BrowserDownloadsStoring)? {
+        didSet { refreshDownloadsButton() }
+    }
     /// Who owns the pane's downloads: the process-wide manager, which a test
     /// swaps for its own.
-    var downloadManager: BrowserDownloadManager = .shared
+    var downloadManager: BrowserDownloadManager = .shared {
+        didSet {
+            downloadsObservation = nil
+            refreshDownloadsButton()
+        }
+    }
+    /// The Downloads button beside the address bar, shown while the pane has
+    /// a ``downloadHistory``: still while nothing runs, animated while any
+    /// download of the manager runs (`BrowserDownloadsButton`).
+    let downloadsButton = BrowserDownloadsButton()
+    /// The running downloads' popover, while one has been opened.
+    private(set) var downloadsPopover: BrowserDownloadsPopover?
+    /// Follows the manager while the button shows.
+    private var downloadsObservation: BrowserDownloadManager.Observation?
     /// The privacy words, shared with the private terminals. The host sets
     /// it; a pane without one that turns Agent Privacy on is closed to models
     /// (`BrowserAgentPrivacy.unavailable`) rather than left unconcealed.
@@ -1070,8 +1089,11 @@ open class WebBrowserPaneViewController: NSViewController {
         hideFromAgentButton.action = #selector(hideFromAgentButtonClicked(_:))
         updateHideItemsAvailability()
         configureInstalledBar()
+        downloadsButton.target = self
+        downloadsButton.action = #selector(downloadsButtonClicked(_:))
+        refreshDownloadsButton()
         let bar = NSStackView(views: [
-            backButton, forwardButton, reloadButton, addressBox, refusalNotice, drivenBadge,
+            backButton, forwardButton, reloadButton, addressBox, downloadsButton, refusalNotice, drivenBadge,
             installedBar, menuButton
         ])
         bar.orientation = .horizontal
@@ -1463,7 +1485,40 @@ open class WebBrowserPaneViewController: NSViewController {
     private func applyToolbarOwnership() {
         let hidden = engine.providesOwnToolbar
         [backButton, forwardButton, reloadButton, addressBox].forEach { $0.isHidden = hidden }
+        refreshDownloadsButton()
         refreshBarInsets()
+    }
+
+    // MARK: - Downloads button
+
+    /// Shows the Downloads button while the host keeps a download history
+    /// and the pane draws its own address row, following the manager's
+    /// running downloads; hides it and stops following otherwise.
+    func refreshDownloadsButton() {
+        let shows = downloadHistory != nil && !engine.providesOwnToolbar
+        downloadsButton.isHidden = !shows
+        guard shows else {
+            downloadsObservation = nil
+            downloadsPopover?.popover.performClose(nil)
+            downloadsPopover = nil
+            return
+        }
+        if downloadsObservation == nil {
+            downloadsObservation = downloadManager.addObserver { [weak self] _ in
+                guard let self else { return }
+                self.downloadsButton.showRunning(self.downloadManager.running.count)
+            }
+        }
+        downloadsButton.showRunning(downloadManager.running.count)
+    }
+
+    /// The Downloads button: closes the popover when it is open (the
+    /// toggle), and otherwise opens it under the button.
+    @objc func downloadsButtonClicked(_ sender: Any?) {
+        if downloadsPopover?.closesOnAnchorClick(NSApp.currentEvent) == true { return }
+        let popover = downloadsPopover ?? BrowserDownloadsPopover(manager: downloadManager)
+        downloadsPopover = popover
+        popover.show(relativeTo: downloadsButton)
     }
 
     private static let barInsets = NSEdgeInsets(top: 6, left: 8, bottom: 6, right: 8)

@@ -46,10 +46,10 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
     private var loadGeneration = 0
     /// The button the popover opened from, for the toggle.
     weak var anchor: NSView?
-    /// The event number of the press on `anchor` that closed the popover:
-    /// the click it begins (its mouse-up carries the same number) closes it
-    /// rather than opening it again, and no later click does.
-    private(set) var closingPressNumber: Int?
+    /// Makes a click on `anchor` close the popover rather than reopen it.
+    private let toggle = BrowserPopoverAnchorToggle()
+    /// The event number of the press on `anchor` that closed the popover.
+    var closingPressNumber: Int? { toggle.closingPressNumber }
     private static let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserPane")
 
     init(list: BrowserHiddenItemList, store: any BrowserHiddenItemsStoring, url: URL?,
@@ -81,7 +81,7 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
     func show(relativeTo button: NSView) {
         _ = view
         anchor = button
-        closingPressNumber = nil
+        toggle.reset()
         reload()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
     }
@@ -89,21 +89,10 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
     // MARK: - Toggle
 
     /// A click on the button the popover opened from: whether it is the
-    /// toggle that closes the popover, so the caller does not open it again.
-    /// True while the popover shows (it is closed now), and when the click's
-    /// own press is what just closed it: a transient popover closes on the
-    /// mouse-down, before the button's action runs on the mouse-up. The
-    /// press is matched by event number, so a press released off the button
-    /// (no action) leaves nothing that swallows a later click.
+    /// toggle that closes the popover (``BrowserPopoverAnchorToggle``), so
+    /// the caller does not open it again.
     func closesOnAnchorClick(_ event: NSEvent?) -> Bool {
-        if popover.isShown {
-            popover.performClose(nil)
-            return true
-        }
-        guard let pressNumber = closingPressNumber else { return false }
-        closingPressNumber = nil
-        guard let event, Self.isMouseEvent(event) else { return false }
-        return event.eventNumber == pressNumber
+        toggle.closesOnAnchorClick(event, popover: popover)
     }
 
     func popoverWillClose(_ notification: Notification) {
@@ -113,15 +102,7 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
     /// Records whether `event`, the event closing the popover, is a press on
     /// `anchor`.
     func noteClosing(by event: NSEvent?) {
-        closingPressNumber = nil
-        guard let event, event.type == .leftMouseDown,
-              let anchor, let window = anchor.window, event.window === window,
-              anchor.bounds.contains(anchor.convert(event.locationInWindow, from: nil)) else { return }
-        closingPressNumber = event.eventNumber
-    }
-
-    private static func isMouseEvent(_ event: NSEvent) -> Bool {
-        event.type == .leftMouseUp || event.type == .leftMouseDown
+        toggle.noteClosing(by: event, anchor: anchor)
     }
 
     // MARK: - View
