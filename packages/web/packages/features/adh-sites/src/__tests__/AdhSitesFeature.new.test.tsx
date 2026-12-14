@@ -289,15 +289,15 @@ describe("AdhSitesFeature scoped to a named ecosystem", () => {
     hooks.sites = [];
     renderScoped([]);
     expect(hooks.addressEcosystemIds).toContain("eco-product");
-    expect(screen.getByText("agenticdeveloperhub.com/acme-product/sites/<name>")).toBeInTheDocument();
-    expect(screen.queryByText("agenticdeveloperhub.com/acme/sites/<name>")).not.toBeInTheDocument();
+    expect(screen.getByText(`${window.location.host}/acme-product/sites/<name>`)).toBeInTheDocument();
+    expect(screen.queryByText(`${window.location.host}/acme/sites/<name>`)).not.toBeInTheDocument();
   });
 
   it("shows no handle while the named ecosystem's is still being read", () => {
     hooks.sites = [];
     hooks.handle = null;
     renderScoped([]);
-    expect(screen.getByText("agenticdeveloperhub.com/…/sites/<name>")).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.host}/…/sites/<name>`)).toBeInTheDocument();
   });
 
   it("says so when the named ecosystem's handle cannot be read", () => {

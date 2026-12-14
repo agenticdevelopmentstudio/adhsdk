@@ -35,6 +35,8 @@ import { useClipboard } from "@adh-sdk/ui/hooks/useClipboard";
 import { formatBytes } from "@adh-sdk/ui/lib/quantities";
 import { cn } from "@adh-sdk/ui/lib/utils";
 import { siteDisplayName } from "./site-badges";
+import { OpenSiteButton } from "./OpenSiteButton";
+import { siteAddressUrl, usePageOrigin } from "./site-address";
 import { SITE_FILE_ACCEPT, siteFileContentType, siteFileProblem } from "./site-file-accept";
 import {
   FULL_PANE_BODY,
@@ -139,7 +141,8 @@ export function SiteFilesPane({ slug }: SiteFilesPaneProps) {
 
 /** The Files topic of a site that has loaded. */
 function SiteFilesTopic({ site }: { site: AdhManagedSite }) {
-  const { ecosystemId, now } = useSitesContext();
+  const { ecosystemId, now, siteHandle } = useSitesContext();
+  const siteUrl = siteAddressUrl(usePageOrigin(), site, siteHandle);
   const files = useManagedSiteFiles(ecosystemId, site.slug);
   const { uploadFile, deleteFile } = useAdhSiteMutations(ecosystemId);
   const { copy } = useClipboard();
@@ -358,6 +361,7 @@ function SiteFilesTopic({ site }: { site: AdhManagedSite }) {
         <ExternalLink data-icon="inline-start" aria-hidden />
         Open
       </Button>
+      <OpenSiteButton url={siteUrl} />
       <div className="flex-1" />
       <Button
         variant="destructive"

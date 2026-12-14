@@ -25,6 +25,7 @@ import { RecordSettingsDialog, type RecordSettingsSection } from "@adh-sdk/ui/bl
 import { TypedConfirmDialog } from "@adh-sdk/ui/blocks/typed-confirm-dialog";
 import { AlertModal } from "@adh-sdk/ui/components/alert-modal";
 import { Button } from "@adh-sdk/ui/components/button";
+import { CopyableLink } from "@adh-sdk/ui/components/copyable-link";
 import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
 import type { HelpEntry } from "@adh-sdk/ui/components/help-content";
 import { fieldShellClass, Input } from "@adh-sdk/ui/components/input";
@@ -48,6 +49,7 @@ import { nextSweepStep, untilText } from "./site-time";
 import { SiteLifespanFields, SiteVisibilityField } from "./SiteAccessFields";
 import { SiteArranger } from "./SiteArranger";
 import { RESERVED_SITE_SLUG_SET } from "./site-slug";
+import { siteAddressUrl, siteUrlPrefix, usePageOrigin } from "./site-address";
 import { useSitesContext } from "./sites-scope";
 
 export interface SiteSettingsDialogProps {
@@ -154,6 +156,9 @@ function SiteSettingsEditor({
   initialSection: SiteSettingsSectionKey;
 }): ReactElement {
   const { ecosystemId, siteHandle, navigate, now } = useSitesContext();
+  const origin = usePageOrigin();
+  // The address the site answers now (the saved slug, not the draft), as a live link.
+  const siteUrl = siteAddressUrl(origin, site, siteHandle);
   const settings = useSitesSettings(ecosystemId);
   const { update, setState, remove } = useAdhSiteMutations(ecosystemId);
   const ids = useId();
@@ -263,7 +268,14 @@ function SiteSettingsEditor({
           <Field label="Title" htmlFor={`${ids}-title`}>
             <Input id={`${ids}-title`} value={form.title} onChange={(e) => set({ title: e.target.value })} />
           </Field>
-          <Field label="Slug" htmlFor={`${ids}-slug`}>
+          <Field label="Address">
+            {siteUrl !== null ? (
+              <CopyableLink url={siteUrl} className="self-start" />
+            ) : (
+              <span className="font-mono text-xs text-apt-text-dim">{`…/sites/${site.slug}`}</span>
+            )}
+          </Field>
+          <Field label="URL" htmlFor={`${ids}-slug`}>
             <div
               className={cn(
                 fieldShellClass,
@@ -272,7 +284,7 @@ function SiteSettingsEditor({
               )}
             >
               <span className="shrink-0 pl-3 font-mono text-xs whitespace-nowrap text-apt-text-dim">
-                agenticdeveloperhub.com/{site.address?.ecosystem ?? siteHandle ?? "…"}/sites/
+                {siteUrlPrefix(origin, site.address?.ecosystem ?? siteHandle)}
               </span>
               <Input
                 id={`${ids}-slug`}
@@ -284,7 +296,7 @@ function SiteSettingsEditor({
               />
             </div>
             <p id={`${ids}-slug-hint`} className="text-xs text-apt-text-dim">
-              Changing the slug changes the address. The old one stops working.
+              Changing the URL changes the address. The old one stops working.
             </p>
             <ErrorText error={slugError} className="text-xs" />
           </Field>

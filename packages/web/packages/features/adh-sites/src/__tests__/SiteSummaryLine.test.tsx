@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// SiteSummaryLine: the facts it reads out, and the address it shows being the one "Copy address"
-// copies (adh-sites-016, adh-sites-115, adh-sites-128).
+// SiteSummaryLine: the facts it reads out, and the address it shows, a live link to the full URL,
+// being the one "Copy address" copies (adh-sites-016, adh-sites-115, adh-sites-128,
+// adh-sites-ux-fixes 1.3.3).
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
@@ -95,7 +96,7 @@ describe("SiteSummaryLine", () => {
   // adh-sites-128, review f4: the address shown is the one copied, on the page's own host.
   it("shows the page origin's address and copies that same address", async () => {
     renderLine(managed());
-    expect(screen.getByText("staging.example/acme/sites/run")).toBeTruthy();
+    expect(screen.getByText("https://staging.example/acme/sites/run")).toBeTruthy();
     expect(screen.queryByText(/agenticdeveloperhub\.com/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://staging.example/acme/sites/run"));
@@ -103,12 +104,24 @@ describe("SiteSummaryLine", () => {
 
   it("prefers the address the backend answered", () => {
     renderLine(managed({ address: { ecosystem: "acme-docs", site: "run", path: "/acme-docs/sites/run" } }));
-    expect(screen.getByText("staging.example/acme-docs/sites/run")).toBeTruthy();
+    expect(screen.getByText("https://staging.example/acme-docs/sites/run")).toBeTruthy();
+  });
+
+  it("1.3.3 1.3.8 shows the address as a live link: full href, target=_blank, and a copy button", () => {
+    renderLine(managed());
+    const line = screen.getByRole("group", { name: "Summary" });
+    const link = within(line).getByRole("link", { name: "https://staging.example/acme/sites/run" });
+    expect(link).toHaveAttribute("href", "https://staging.example/acme/sites/run");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("href")).toMatch(/^https:\/\//);
+    expect(within(line).getByRole("button", { name: "Copy address" })).toBeTruthy();
   });
 
   it("offers no Copy address while no address can be built", () => {
     renderLine(managed(), null);
     expect(screen.getByText("…/sites/run")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Copy address" })).toBeNull();
+    // 1.3.10: no half-built link either.
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

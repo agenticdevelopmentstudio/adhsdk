@@ -24,9 +24,24 @@ function noSubscribe(): () => void {
  */
 export function siteAddressUrl(
   origin: string,
-  site: Pick<AdhManagedSite, "slug" | "address">,
+  // A member's list row may carry no address at all; a managed site carries one or null.
+  site: { slug: string; address?: AdhManagedSite["address"] },
   siteHandle: string | undefined,
 ): string | null {
   if (site.address?.path) return `${origin}${site.address.path}`;
   return siteHandle ? `${origin}/${siteHandle}/sites/${site.slug}` : null;
+}
+
+/**
+ * What the URL field shows before its editable last part: the page origin with its scheme kept,
+ * then the handle (`…` until it is known), then `/sites/`. So a https page shows
+ * `https://<host>/<handle>/sites/`.
+ */
+export function siteUrlPrefix(origin: string, siteHandle: string | undefined): string {
+  return `${origin}/${siteHandle ?? "…"}/sites/`;
+}
+
+/** The origin's host (and port), its scheme dropped: the empty state's example address. */
+export function pageHost(origin: string): string {
+  return origin.replace(/^[a-z][a-z\d+.-]*:\/\//i, "");
 }

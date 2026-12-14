@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 // NewSiteWizard: a template walks Starting point, Name, Access and Done with no Arrange in the track
 // and sends `templateKey` only; Custom lists Arrange and sends `document`; a taken slug disables
-// Next; a 409 `slug_taken` stays on Access and lifespan with its error above the footer and marks
-// the slug taken on Name; Done is "Site created" with Close and Open site. The data hooks and the
-// validator are mocked, and the gallery's thumbnails are not drawn.
+// Next; a 409 `slug_taken` goes back to Name with the URL field marked as an address that is
+// taken; Done is "Site created" with Close and Open Site, the address a live link with a copy
+// button. The data hooks and the validator are mocked, and the gallery's thumbnails are not drawn.
+// The page origin is stubbed to an https one where a case needs it (`hooks.origin`).
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhManagedSiteCreate } from "@adh-sdk/data/adh-sites";
@@ -22,7 +23,16 @@ const hooks = vi.hoisted(() => ({
   },
   validate: vi.fn(),
   railExitGuard: vi.fn(),
+  /** The page origin the wizard reads; null is jsdom's own. */
+  origin: null as string | null,
+  /** What the create answers as the site's address; undefined keeps the default, null names none. */
+  address: undefined as AdhManagedSite["address"] | undefined,
 }));
+
+vi.mock("../site-address", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../site-address")>();
+  return { ...actual, usePageOrigin: () => hooks.origin ?? window.location.origin };
+});
 
 vi.mock("@adh-sdk/resource", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/resource")>()),
@@ -57,11 +67,14 @@ function created(body: AdhManagedSiteCreate): AdhManagedSite {
     ecosystemId: "eco-1",
     owner: { kind: "customer", id: "c1" },
     // The backend's answer, under the ecosystem's handle (never the workspace's `acme`).
-    address: {
-      ecosystem: "acme-docs",
-      site: body.slug ?? "site",
-      path: `/acme-docs/sites/${body.slug ?? "site"}`,
-    },
+    address:
+      hooks.address !== undefined
+        ? hooks.address
+        : {
+            ecosystem: "acme-docs",
+            site: body.slug ?? "site",
+            path: `/acme-docs/sites/${body.slug ?? "site"}`,
+          },
     slug: body.slug ?? "site",
     title: body.title,
     description: body.description ?? "",
@@ -153,6 +166,8 @@ beforeEach(() => {
   hooks.validate.mockReset();
   hooks.validate.mockResolvedValue({ valid: true });
   hooks.railExitGuard.mockReset();
+  hooks.origin = null;
+  hooks.address = undefined;
   navigate.mockReset();
   onClose.mockReset();
   onCreated.mockReset();
@@ -166,7 +181,17 @@ afterEach(() => {
   cleanup();
   if (clipboardBefore) Object.defineProperty(navigator, "clipboard", clipboardBefore);
   else Reflect.deleteProperty(navigator, "clipboard");
+  vi.restoreAllMocks();
 });
+
+/** Through a template's Name and Access to Done, creating `Narratives run`. */
+function createNarrativesRun(props: Parameters<typeof renderWizard>[0] = {}) {
+  renderWizard({ initialTemplateKey: "progress", ...props });
+  enterTitle("Narratives run");
+  fireEvent.click(button("Next"));
+  fireEvent.click(button("Create site"));
+  expect(currentStep()).toBe("Done");
+}
 
 describe("NewSiteWizard", () => {
   it("names the ecosystem, not the workspace, in the address prefix", () => {
@@ -174,7 +199,7 @@ describe("NewSiteWizard", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^Progress/ }));
     fireEvent.click(button("Next"));
     enterTitle("Narratives run");
-    expect(screen.getByText(`${window.location.host}/acme-docs/sites/`)).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/acme-docs/sites/`)).toBeInTheDocument();
     expect(screen.queryByText(`${window.location.origin}/acme/sites/narratives-run`)).not.toBeInTheDocument();
   });
 
@@ -183,7 +208,7 @@ describe("NewSiteWizard", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^Progress/ }));
     fireEvent.click(button("Next"));
     enterTitle("Narratives run");
-    expect(screen.getByText(`${window.location.host}/…/sites/`)).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/…/sites/`)).toBeInTheDocument();
     expect(screen.queryByText(new RegExp("/acme/sites/"))).not.toBeInTheDocument();
     expect(
       screen.getByText("Lower-case letters, numbers and dashes. This is the address, and the name you push data to."),
@@ -208,7 +233,7 @@ describe("NewSiteWizard", () => {
     expect(screen.getByText("What the site is called and where it lives.")).toBeInTheDocument();
 
     enterTitle("Narratives run");
-    expect(screen.getByLabelText("Slug")).toHaveValue("narratives-run");
+    expect(screen.getByLabelText("URL")).toHaveValue("narratives-run");
     fireEvent.click(button("Next"));
 
     expect(currentStep()).toBe("Access and lifespan");
@@ -228,20 +253,23 @@ describe("NewSiteWizard", () => {
 
     expect(screen.getByRole("dialog", { name: "Site created" })).toBeInTheDocument();
     expect(currentStep()).toBe("Done");
-    expect(screen.getByText("Narratives run is live and waiting for data.")).toBeInTheDocument();
-    expect(screen.getByText(`${window.location.origin}/acme-docs/sites/narratives-run`)).toBeInTheDocument();
+    expect(screen.getByText("Narratives run is live.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: `${window.location.origin}/acme-docs/sites/narratives-run` })).toBeInTheDocument();
     expect(screen.getByText(/^adh sites data put -E eco-1 narratives-run /)).toBeInTheDocument();
     expect(screen.getByText("A model connected through MCP can do the same with its sites tools.")).toBeInTheDocument();
     expect(screen.getByText(/It goes inactive/).textContent).toBe(
       "It goes inactive 24 hours after the last push, and is archived 24 hours after that.",
     );
-    // Close and Open site only: no Back, no Cancel, no Settings.
+    // Close and Open Site only: no Back, no Cancel, no Settings.
     expect(footerClose()).toBeInTheDocument();
     for (const name of ["Back", "Cancel", "Settings"]) expect(screen.queryByRole("button", { name })).toBeNull();
 
-    fireEvent.click(button("Open site"));
-    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ slug: "narratives-run" }));
-    expect(navigate).toHaveBeenCalledWith({ kind: "site", slug: "narratives-run" });
+    // Open Site opens the public address in a new tab, and does not move inside the hub.
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    fireEvent.click(button("Open Site"));
+    expect(open).toHaveBeenCalledWith(`${window.location.origin}/acme-docs/sites/narratives-run`, "_blank", "noopener");
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("opens the new site on Close from Done", () => {
@@ -304,7 +332,8 @@ describe("NewSiteWizard", () => {
       "EOF",
     ].join("\n");
     const snippets = [...document.querySelectorAll('[data-slot="code-snippet"]')] as HTMLElement[];
-    expect(snippets.length).toBeGreaterThanOrEqual(2);
+    // The commands only: the site's address is a link now, not a code block.
+    expect(snippets.length).toBeGreaterThanOrEqual(1);
     for (const snippet of snippets) {
       expect(snippet.closest('[data-slot="dialog-body"]')).not.toBeNull();
       expect(snippet.querySelector("pre")).toHaveClass("whitespace-pre-wrap");
@@ -446,7 +475,9 @@ describe("NewSiteWizard", () => {
     expect(button("Next")).toBeDisabled();
   });
 
-  it("stays on Access with the error above the footer on a 409 slug_taken, and marks the slug on Name", () => {
+  // 1.1.7: the server refuses a slug the lists did not hold (another site of this ecosystem made a
+  // moment ago, or one the same account uses in its other personal or workspace ecosystem).
+  it("goes back to Name on a 409 slug_taken and marks the URL field as an address that is taken", () => {
     hooks.create.mutate.mockImplementation((_body: AdhManagedSiteCreate, opts?: MutateOptions) => {
       opts?.onError?.(Object.assign(new Error("Slug taken"), { code: "slug_taken", status: 409 }));
     });
@@ -455,22 +486,22 @@ describe("NewSiteWizard", () => {
     fireEvent.click(button("Next"));
     fireEvent.click(button("Create site"));
 
-    expect(currentStep()).toBe("Access and lifespan");
-    expect(footerError()).toHaveTextContent(
-      "The site was not created: the slug narratives-run was taken a moment ago. Go back to Name and choose another.",
+    // On Name, with the refusal on the URL field, not only above Access's footer.
+    expect(currentStep()).toBe("Name");
+    expect(footerError()).toBeNull();
+    const field = screen.getByLabelText("URL");
+    expect(field).toHaveValue("narratives-run");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(document.getElementById(field.getAttribute("aria-describedby")!)).toHaveTextContent(
+      "That address is taken. Choose another.",
     );
     // The refused slug is not sent again.
-    expect(button("Create site")).toBeDisabled();
-    fireEvent.click(button("Create site"));
+    expect(button("Next")).toBeDisabled();
     expect(hooks.create.mutate).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(button("Back"));
-    expect(currentStep()).toBe("Name");
-    expect(screen.getByText("A site already uses that address.")).toBeInTheDocument();
-    expect(button("Next")).toBeDisabled();
-
-    // A new slug returns to Access with no word of the old one, and Create site armed.
-    fireEvent.change(screen.getByLabelText("Slug"), { target: { value: "narratives-run-2" } });
+    // A new slug goes on to Access with Create site armed.
+    fireEvent.change(field, { target: { value: "narratives-run-2" } });
+    expect(screen.queryByText("That address is taken. Choose another.")).toBeNull();
     fireEvent.click(button("Next"));
     expect(currentStep()).toBe("Access and lifespan");
     expect(footerError()).toBeNull();
@@ -532,6 +563,112 @@ describe("NewSiteWizard", () => {
     renderWizard();
     fireEvent.click(button("Cancel"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// adh-sites-ux-fixes 1.2, 1.3, 1.4 and 1.5 on the wizard.
+describe("NewSiteWizard URL field and Done step", () => {
+  it("1.2.1 labels the address field URL", () => {
+    renderWizard({ initialTemplateKey: "progress" });
+    expect(screen.getByLabelText("URL")).toBeInTheDocument();
+  });
+
+  it("1.2.2 no longer labels it Slug", () => {
+    renderWizard({ initialTemplateKey: "progress" });
+    expect(screen.queryByLabelText("Slug")).toBeNull();
+    expect(screen.queryByText("Slug")).toBeNull();
+  });
+
+  it("1.2.3 1.2.5 shows https://<page host>/<handle>/sites/ before the editable part", () => {
+    hooks.origin = "https://hub.example.test";
+    renderWizard({ initialTemplateKey: "progress" });
+    enterTitle("Test page");
+    expect(screen.getByText("https://hub.example.test/acme-docs/sites/")).toBeInTheDocument();
+    expect(screen.getByLabelText("URL")).toHaveValue("test-page");
+    expect(screen.queryByText(/agenticdeveloperhub\.com/)).toBeNull();
+  });
+
+  it("1.2.7 shows the prefix with … while the handle is not known", () => {
+    hooks.origin = "https://hub.example.test";
+    renderWizard({ initialTemplateKey: "progress", siteHandle: null });
+    expect(screen.getByText("https://hub.example.test/…/sites/")).toBeInTheDocument();
+  });
+
+  it("1.2.8 keeps an origin's port in the prefix", () => {
+    hooks.origin = "http://localhost:5173";
+    renderWizard({ initialTemplateKey: "progress" });
+    expect(screen.getByText("http://localhost:5173/acme-docs/sites/")).toBeInTheDocument();
+  });
+
+  it("1.3.1 shows the address as a link in place of the code block", () => {
+    hooks.origin = "https://hub.example.test";
+    createNarrativesRun();
+    const url = "https://hub.example.test/acme-docs/sites/narratives-run";
+    expect(screen.getByRole("link", { name: url })).toBeInTheDocument();
+    const codes = [...document.querySelectorAll('[data-slot="code-snippet"] code')].map((c) => c.textContent);
+    expect(codes).not.toContain(url);
+  });
+
+  it("1.3.2 the Done link has the full href, target=_blank and a copy button that copies it", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    hooks.origin = "https://hub.example.test";
+    createNarrativesRun();
+    const url = "https://hub.example.test/acme-docs/sites/narratives-run";
+    const link = screen.getByRole("link", { name: url });
+    expect(link).toHaveAttribute("href", url);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    fireEvent.click(button("Copy address"));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(url));
+  });
+
+  it("1.3.10 offers no link while the address is not known", () => {
+    hooks.address = null;
+    createNarrativesRun({ siteHandle: null });
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copy address" })).toBeNull();
+  });
+
+  it("1.4.9 1.4.13 Open Site opens the public address in a new tab", () => {
+    hooks.origin = "https://hub.example.test";
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    createNarrativesRun();
+    fireEvent.click(button("Open Site"));
+    expect(open).toHaveBeenCalledWith("https://hub.example.test/acme-docs/sites/narratives-run", "_blank", "noopener");
+  });
+
+  it("1.4.10 Open Site does not move inside the hub", () => {
+    vi.spyOn(window, "open").mockReturnValue(null);
+    createNarrativesRun();
+    fireEvent.click(button("Open Site"));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(currentStep()).toBe("Done");
+  });
+
+  it("1.4.11 1.4.14 Open Site is disabled while the address is not known, and opens nothing", () => {
+    hooks.address = null;
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    createNarrativesRun({ siteHandle: null });
+    expect(button("Open Site")).toBeDisabled();
+    fireEvent.click(button("Open Site"));
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("1.4.12 Open Site is enabled once the address is known", () => {
+    createNarrativesRun();
+    expect(button("Open Site")).toBeEnabled();
+  });
+
+  it("1.5.1 1.5.2 Done reads `<title> is live.`", () => {
+    createNarrativesRun();
+    expect(screen.getByText("Narratives run is live.")).toBeInTheDocument();
+  });
+
+  it("1.5.4 says nothing about waiting", () => {
+    createNarrativesRun();
+    expect(screen.getByRole("dialog").textContent).not.toMatch(/waiting/i);
   });
 });
 

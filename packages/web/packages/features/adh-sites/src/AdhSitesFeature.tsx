@@ -29,6 +29,7 @@ import { parseSitesPath, sitesPathOf, type SitesView } from "./sites-path";
 import { SitesScopeProvider, useSitesScope } from "./sites-scope";
 import { ArchivedSitesPane } from "./ArchivedSitesPane";
 import { siteDisplayName } from "./site-badges";
+import { pageHost, usePageOrigin } from "./site-address";
 import { PaneReadError } from "./site-pane-parts";
 import { SiteViewPane } from "./SiteViewPane";
 import { SiteDataPane } from "./SiteDataPane";
@@ -153,6 +154,8 @@ function NoSitesYet({
   onNew: () => void;
 }) {
   const code = "rounded bg-apt-surface-2 px-1 font-mono";
+  // An example, not a real site: the page's own host as plain text, never a link.
+  const host = pageHost(usePageOrigin());
   return (
     <div className="p-6">
       <EmptyState
@@ -161,7 +164,7 @@ function NoSitesYet({
         description={
           <>
             A site is a small live page at{" "}
-            <code className={code}>agenticdeveloperhub.com/{siteHandle ?? "…"}/sites/&lt;name&gt;</code>. You pick a
+            <code className={code}>{`${host}/${siteHandle ?? "…"}/sites/<name>`}</code>. You pick a
             starting layout, then push data to it from the <code className={code}>adh</code> command line or from a
             model through MCP. The page updates as the data arrives.
           </>

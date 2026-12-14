@@ -3,7 +3,8 @@
 // state and a failed read, View on a key (its value as text) and on a log stream (its lines),
 // Copy push command for each kind (the page's own commands; off for a key the page does not
 // read), and Clear… held on a log stream and on a site that is not
-// active, then clearing only after the confirm. The site hook and the mutations are mocked; the
+// active, then clearing only after the confirm. Open Site opens the site's public address in a new
+// tab (case 1.4.5) and is held while the address is not known (1.4.11). The site hook and the mutations are mocked; the
 // reads go through a real query client over mocked fetchers.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,12 +112,12 @@ const LINES: AdhSiteLogLine[] = [
   { seq: 2, kind: "ok", text: "Build finished", at: null },
 ];
 
-function renderPane() {
+function renderPane(siteHandle: string | undefined = "mikefullerton") {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage: true,
     owner: "mikefullerton",
-    siteHandle: "mikefullerton",
+    siteHandle,
     workspaceSlug: "mikefullerton",
     navigate: vi.fn(),
     now: Date.parse("2026-12-01T12:00:00Z"),
@@ -290,5 +291,35 @@ describe("SiteDataPane", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     expect(hooks.mutations.clearData.mutate).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("1.4.5 1.4.13 has an Open Site button that opens the site's address in a new tab", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane();
+    const openSite = button("Open Site");
+    expect(openSite.disabled).toBe(false);
+    fireEvent.click(openSite);
+    expect(open).toHaveBeenCalledWith(
+      `${window.location.origin}/mikefullerton/sites/narratives-run`,
+      "_blank",
+      "noopener",
+    );
+    open.mockRestore();
+  });
+
+  it("1.4.5 1.4.13 keeps Open Site enabled with no row selected (it is the site's, not a row's)", () => {
+    renderPane();
+    expect(button("Open Site").disabled).toBe(false);
+  });
+
+  it("1.4.11 1.4.14 holds Open Site while the site's address is not known, and opens nothing", () => {
+    hooks.site.current = managed({ address: null });
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane(undefined);
+    const openSite = button("Open Site");
+    expect(openSite.disabled).toBe(true);
+    fireEvent.click(openSite);
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 });

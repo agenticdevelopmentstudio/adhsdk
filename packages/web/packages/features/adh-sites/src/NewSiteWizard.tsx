@@ -5,10 +5,12 @@
 // Create sends `templateKey` for a template and `document` for Custom, never both; the backend
 // fills a template's document itself. The slug is checked here first (`siteSlugProblem`, against
 // the ecosystem's sites), then by the server: a 409 `slug_taken` (a site the lists did not hold
-// yet) stays on Access and lifespan with its error above the footer and marks the slug taken, so
-// Name shows it.
+// yet, or one the same account uses in its other personal or workspace ecosystem) takes the wizard
+// back to Name with the URL field marked as an address that is taken.
 //
-// The site's address is built from the page's own origin, so staging shows staging's address.
+// The site's address is built from the page's own origin, so staging shows staging's address. The
+// URL field shows that origin, scheme kept, before its editable last part; Done shows the address
+// as a live link with a copy button, and its Open Site action opens it in a new tab.
 
 import { useId, useState, type ReactElement, type ReactNode } from "react";
 import { Bot, Clock, ExternalLink } from "lucide-react";
@@ -26,6 +28,7 @@ import { useRailExitGuard } from "@adh-sdk/resource";
 import { elementName, siteTemplates, type SiteDocument, type SiteTemplate } from "@adh-sdk/site-renderer";
 import { MultiStepDialog } from "@adh-sdk/ui/blocks/multi-step-dialog";
 import { CodeSnippet } from "@adh-sdk/ui/components/code-snippet";
+import { CopyableLink } from "@adh-sdk/ui/components/copyable-link";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import type { HelpEntry } from "@adh-sdk/ui/components/help-content";
 import { fieldShellClass, Input } from "@adh-sdk/ui/components/input";
@@ -33,7 +36,8 @@ import { Label } from "@adh-sdk/ui/components/label";
 import { Textarea } from "@adh-sdk/ui/components/textarea";
 import { cn } from "@adh-sdk/ui/lib/utils";
 
-import { siteAddressUrl, usePageOrigin } from "./site-address";
+import { siteAddressUrl, siteUrlPrefix, usePageOrigin } from "./site-address";
+import { openSite } from "./OpenSiteButton";
 import { emptySiteDocument, siteElementAtPointer } from "./site-document-edit";
 import { sitePushCommands } from "./site-push-commands";
 import { SITE_DEFAULT_SPAN_MINUTES } from "./site-settings-form";
@@ -84,7 +88,8 @@ const DEFAULT_LIFESPAN: AdhSiteLifespan = {
   archiveAfterMinutes: SITE_DEFAULT_SPAN_MINUTES,
 };
 
-const SLUG_TAKEN = "A site already uses that address.";
+/** The URL field's line for an address the lists or the server say is taken. */
+const SLUG_TAKEN = "That address is taken. Choose another.";
 const SLUG_HINT = "Lower-case letters, numbers and dashes. This is the address, and the name you push data to.";
 
 function templateOf(key: string | null | undefined): SiteTemplate | undefined {
@@ -119,7 +124,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
   const slug = slugInput ?? siteSlugFromTitle(title);
   const slugProblem =
     siteSlugProblem(slug, takenSlugs) ?? (serverTaken.has(slug) ? SLUG_TAKEN : null);
-  const host = origin.replace(/^[a-z]+:\/\//, "");
+  const createdUrl = created ? createdSiteUrl(origin, created, siteHandle) : null;
 
   // Arrange is listed only while Custom is chosen: a template removes it from the track and its
   // numbering, and choosing Custom again restores it.
@@ -180,10 +185,10 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
       },
       onError: (err) => {
         if (siteRefusalCode(err) === "slug_taken") {
+          // Back to Name, where the URL field says the address is taken: the refusal belongs on
+          // the field that fixes it, not above Access's footer.
           setServerTaken((prev) => new Set(prev).add(slug));
-          setCreateError(
-            `The site was not created: the slug ${slug} was taken a moment ago. Go back to Name and choose another.`,
-          );
+          setStep("name");
         } else {
           setCreateError(err.message);
         }
@@ -214,14 +219,17 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
                 onClick: submit,
               }
             : {
+                // Opens the public address in a new tab; the wizard stays on Done, and Close takes
+                // the hub to the new site.
                 label: (
                   <>
                     <ExternalLink aria-hidden />
-                    Open site
+                    Open Site
                   </>
                 ),
+                disabled: createdUrl === null,
                 onClick: () => {
-                  if (created) openCreated(created);
+                  if (createdUrl) openSite(createdUrl);
                 },
               };
 
@@ -244,7 +252,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
       steps={steps.map((s) => STEP_LABEL[s])}
       current={steps.indexOf(step)}
       description={
-        step === "done" && created ? `${created.title} is live and waiting for data.` : STEP_LINE[step]
+        step === "done" && created ? `${created.title} is live.` : STEP_LINE[step]
       }
       error={error}
       onBack={step === "start" || step === "done" ? undefined : back}
@@ -267,7 +275,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
           <Field label="Title" htmlFor={`${ids}-title`}>
             <Input id={`${ids}-title`} value={title} autoFocus onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field label="Slug" htmlFor={`${ids}-slug`}>
+          <Field label="URL" htmlFor={`${ids}-slug`}>
             <div
               className={cn(
                 fieldShellClass,
@@ -276,7 +284,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
               )}
             >
               <span className="shrink-0 pl-3 font-mono text-xs whitespace-nowrap text-apt-text-dim">
-                {host}/{siteHandle ?? "…"}/sites/
+                {siteUrlPrefix(origin, siteHandle)}
               </span>
               <Input
                 id={`${ids}-slug`}
@@ -345,7 +353,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
           site={created}
           // The created site's own address, as the backend answers it; null when neither it nor
           // the ecosystem's handle is known, so no half-built address is offered to copy.
-          siteUrl={createdSiteUrl(origin, created, siteHandle)}
+          siteUrl={createdUrl}
           ecosystemId={ecosystemId}
           document={isCustom ? document : (template?.document ?? emptySiteDocument())}
         />
@@ -401,7 +409,7 @@ function LifespanLine({ lifespan }: { lifespan: AdhSiteLifespan }) {
   );
 }
 
-/** The Done step: the site's address (when it is known), the commands that push it data, and two notes. */
+/** The Done step: the site's address as a live link (when it is known), the commands that push it data, and two notes. */
 function DoneStep({
   site,
   siteUrl,
@@ -417,7 +425,12 @@ function DoneStep({
   const { dataPut, logAppend } = sitePushCommands({ ecosystemId, slug: site.slug, document });
   return (
     <div className="flex flex-col gap-4">
-      {siteUrl !== null && <Snippet label="Site address" code={siteUrl} />}
+      {siteUrl !== null && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-apt-text-muted">Site address</span>
+          <CopyableLink url={siteUrl} />
+        </div>
+      )}
       <Snippet label="Set a value" code={dataPut} />
       {logAppend !== null && <Snippet label="Append a log line" code={logAppend} />}
       <div className="flex flex-col gap-1.5 text-xs text-apt-text-muted">

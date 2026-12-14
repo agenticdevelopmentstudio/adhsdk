@@ -3,8 +3,11 @@
 // sends one update with only the changed fields and goes to the saved slug; a reserved slug and a
 // slug_taken refusal show under the slug field and mark General; a dirty Cancel asks Discard or
 // Stay; Archive… confirms and goes to the list, or stays open on unsaved edits; Escape in the delete
-// confirm closes that confirm alone; and a member gets no dialog. Mocks the data hooks; the arranger is a stand-in.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// confirm closes that confirm alone; and a member gets no dialog. The General card labels the
+// slug field URL with the page origin's `<origin>/<handle>/sites/` prefix (cases 1.2.4, 1.2.5) and
+// shows the site's address as a live link with a copy button (1.3.4). Mocks the data hooks and the
+// page origin; the arranger is a stand-in.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
 
@@ -28,7 +31,14 @@ const hooks = vi.hoisted(() => {
     site: null as AdhManagedSite | null,
     placeholder: false,
     readError: null as Error | null,
+    /** The page origin the dialog reads; null means jsdom's own. */
+    origin: null as string | null,
   };
+});
+
+vi.mock("../site-address", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../site-address")>();
+  return { ...actual, usePageOrigin: () => hooks.origin ?? window.location.origin };
 });
 
 vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
@@ -85,12 +95,16 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
   };
 }
 
-function renderDialog(canManage = true, initialSection?: "general" | "layout") {
+function renderDialog(
+  canManage = true,
+  initialSection?: "general" | "layout",
+  siteHandle: string | undefined = "mikefullerton",
+) {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage,
     owner: "mikefullerton",
-    siteHandle: "mikefullerton",
+    siteHandle,
     workspaceSlug: "mikefullerton",
     navigate,
     now: NOW,
@@ -117,6 +131,7 @@ beforeEach(() => {
   hooks.site = managed();
   hooks.placeholder = false;
   hooks.readError = null;
+  hooks.origin = null;
   for (const m of Object.values(hooks.mutations)) {
     m.mutate.mockReset();
     m.reset.mockReset();
@@ -202,7 +217,7 @@ describe("SiteSettingsDialog", () => {
 
   it("refuses a reserved slug before saving and marks General", () => {
     renderDialog();
-    fireEvent.change(screen.getByLabelText("Slug"), { target: { value: "catalog" } });
+    fireEvent.change(screen.getByLabelText("URL"), { target: { value: "catalog" } });
     expect(screen.getByText("This slug is reserved. Choose another.")).toBeInTheDocument();
     expect(section("General").querySelector('[aria-label="has an error"]')).not.toBeNull();
     fireEvent.click(save());
@@ -274,5 +289,54 @@ describe("SiteSettingsDialog", () => {
   it("draws nothing for a member", () => {
     renderDialog(false);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("1.2.4 labels the General card's slug field URL, with the full <origin>/<handle>/sites/ prefix", () => {
+    hooks.origin = "https://hub.example.test";
+    renderDialog();
+    const field = screen.getByLabelText("URL");
+    expect(field).toHaveValue("narratives-run");
+    expect(screen.queryByLabelText("Slug")).toBeNull();
+    expect(screen.getByText("https://hub.example.test/mikefullerton/sites/")).toBeInTheDocument();
+    expect(field.parentElement!.textContent).toBe("https://hub.example.test/mikefullerton/sites/");
+  });
+
+  it("1.2.5 shows the page origin it runs on, scheme and port kept, never a hard-coded host", () => {
+    hooks.origin = "http://localhost:5173";
+    renderDialog();
+    expect(screen.getByText("http://localhost:5173/mikefullerton/sites/")).toBeInTheDocument();
+    expect(screen.queryByText(/agenticdeveloperhub\.com/)).toBeNull();
+  });
+
+  it("1.2.4 names the site's own ecosystem in the prefix, not the workspace", () => {
+    hooks.origin = "https://hub.example.test";
+    hooks.site = managed({
+      address: { ecosystem: "narratives", site: "narratives-run", path: "/narratives/sites/narratives-run" },
+    });
+    renderDialog();
+    expect(screen.getByText("https://hub.example.test/narratives/sites/")).toBeInTheDocument();
+  });
+
+  it("1.3.4 shows the site's address on the General card as a live link with a copy button", async () => {
+    hooks.origin = "https://hub.example.test";
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderDialog();
+    const url = "https://hub.example.test/mikefullerton/sites/narratives-run";
+    const link = screen.getByRole("link", { name: url });
+    expect(link).toHaveAttribute("href", url);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("href")).toMatch(/^https:\/\//);
+    const holder = link.parentElement!;
+    fireEvent.click(within(holder).getByRole("button", { name: "Copy address" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(url));
+  });
+
+  it("1.3.10 shows no broken link on the General card while the address is not known", () => {
+    hooks.site = managed({ address: null });
+    renderDialog(true, "general", undefined);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copy address" })).toBeNull();
+    expect(screen.getByText("…/sites/narratives-run")).toBeInTheDocument();
   });
 });

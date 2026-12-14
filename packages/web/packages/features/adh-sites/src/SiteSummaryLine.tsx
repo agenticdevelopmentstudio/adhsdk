@@ -2,10 +2,10 @@
 
 // A managed site's summary line, under its button bar: its state, visibility, lifespan, template,
 // last data and address, as facts. None of them is a control; each is changed in Settings. The
-// address carries the one control, "Copy address".
+// address is a live link to the public site, opening in a new tab, with "Copy address" beside it.
 
 import { Clock } from "lucide-react";
-import { CopyButton } from "@adh-sdk/ui/components/copy-button";
+import { CopyableLink } from "@adh-sdk/ui/components/copyable-link";
 import { cn } from "@adh-sdk/ui/lib/utils";
 import type { AdhManagedSite, AdhSiteVisibility } from "@adh-sdk/data/adh-sites";
 import { siteAddressUrl, usePageOrigin } from "./site-address";
@@ -22,14 +22,6 @@ const VISIBILITY_LABEL: Record<AdhSiteVisibility, string> = {
   hub: "Hub",
   public: "Public",
 };
-
-/**
- * The address as the summary line names it: the one "Copy address" copies, without its scheme, so
- * staging names staging's host; `…/sites/<slug>` while no address can be built yet.
- */
-function addressText(url: string | null, slug: string): string {
-  return url === null ? `…/sites/${slug}` : url.replace(/^[a-z][a-z\d+.-]*:\/\//i, "");
-}
 
 /** The summary line. */
 export function SiteSummaryLine({ site }: SiteSummaryLineProps) {
@@ -52,10 +44,13 @@ export function SiteSummaryLine({ site }: SiteSummaryLineProps) {
       </span>
       <span>{siteTemplateName(site.templateKey)}</span>
       <span>{site.lastActivityAt === null ? "No data yet" : `Last data ${agoText(site.lastActivityAt, now)}`}</span>
-      <span className="ml-auto inline-flex min-w-0 items-center gap-1.5 text-apt-text-dim">
-        <span className="min-w-0 truncate">{addressText(url, site.slug)}</span>
-        {url !== null && <CopyButton label="Copy address" getText={() => url} />}
-      </span>
+      {/* The full address, scheme included, as a link; `…/sites/<slug>` as plain text while no
+          address can be built yet, so nothing half-built is offered to open or copy. */}
+      {url !== null ? (
+        <CopyableLink url={url} className="ml-auto" />
+      ) : (
+        <span className="ml-auto min-w-0 truncate text-apt-text-dim">{`…/sites/${site.slug}`}</span>
+      )}
     </div>
   );
 }

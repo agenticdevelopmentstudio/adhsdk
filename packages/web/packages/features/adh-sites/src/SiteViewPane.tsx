@@ -2,12 +2,13 @@
 
 // One site in the detail panel. For a manager it is the Page topic: "Page (<name>)" in the title
 // row, the site's button bar under it, the summary line, the inactive notice, and the live page
-// through the manager routes. For a member: the site's name and the live page through the visitor
-// routes, with no bar. Before its data arrives the page shows the waiting states in
+// through the manager routes. For a member: the site's name, a bar with Open Site alone, and the
+// live page through the visitor routes. Before its data arrives the page shows the waiting states in
 // ./SiteWaiting.tsx: a manager's has the commands for each part, a member's has none.
 
 import { useMemo } from "react";
 import { ArrowLeft, PanelsTopLeft } from "lucide-react";
+import { ButtonBar } from "@adh-sdk/ui/blocks";
 import { Button } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
@@ -21,6 +22,8 @@ import {
 } from "@adh-sdk/data/adh-sites";
 import { LiveSite } from "@adh-sdk/site-renderer/live";
 import { siteDisplayName } from "./site-badges";
+import { OpenSiteButton } from "./OpenSiteButton";
+import { siteAddressUrl, usePageOrigin } from "./site-address";
 import { SiteButtonBar } from "./SiteButtonBar";
 import { SiteStateBanner } from "./SiteStateBanner";
 import { SiteSummaryLine } from "./SiteSummaryLine";
@@ -123,9 +126,22 @@ function MemberSiteView({ slug }: { slug: string }) {
   // The list can hold the slug twice, once per ecosystem: the same row the rail shows.
   const { site } = ownerSiteAt(owned.data, owner, slug);
   const missing = owned.isSuccess && !site;
+  const origin = usePageOrigin();
+  // The site's public address, once the list names it: the one it answers, else its handle's.
+  const url = site ? siteAddressUrl(origin, site, site.address?.ecosystem ?? owner) : null;
 
   return (
-    <SiteTopicFrame title={site ? siteDisplayName(site) : slug}>
+    <SiteTopicFrame
+      title={site ? siteDisplayName(site) : slug}
+      // The page alone otherwise: Open Site is the member's one action.
+      bar={
+        missing ? null : (
+          <ButtonBar ariaLabel="Site actions">
+            <OpenSiteButton url={url} />
+          </ButtonBar>
+        )
+      }
+    >
       {missing ? (
         <MissingSite />
       ) : (

@@ -1,10 +1,10 @@
 "use client";
 
 // A managed site's button bar, under its title row on the Page topic: Deactivate or Activate,
-// Extend (a menu, only while active), Open in new tab, and Settings… at the right. Every other
+// Extend (a menu, only while active), Open Site, and Settings… at the right. Every other
 // change to the site is made in Settings.
 
-import { ChevronDown, ExternalLink, Pause, Play, RefreshCw, Settings, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, Pause, Play, RefreshCw, Settings, X, type LucideIcon } from "lucide-react";
 import { ButtonBar } from "@adh-sdk/ui/blocks";
 import { Button } from "@adh-sdk/ui/components/button";
 import {
@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@adh-sdk/ui/components/dropdown-menu";
 import type { AdhManagedSite, AdhSiteMutations } from "@adh-sdk/data/adh-sites";
+import { OpenSiteButton } from "./OpenSiteButton";
 import { siteAddressUrl, usePageOrigin } from "./site-address";
 import { spanLabel } from "./site-time";
 import { useSitesContext } from "./sites-scope";
@@ -93,17 +94,7 @@ export function SiteButtonBar({ site, mutations }: SiteButtonBarProps) {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={url === null}
-        onClick={() => {
-          if (url) window.open(url, "_blank", "noopener");
-        }}
-      >
-        <ExternalLink data-icon="inline-start" />
-        Open in new tab
-      </Button>
+      <OpenSiteButton url={url} />
       {/* ml-auto, not a flex-1 spacer: a spacer stays on the first line when the bar wraps, and
           Settings… wrapped alone would start at the left; the margin puts it at the right of
           whichever line it lands on. */}

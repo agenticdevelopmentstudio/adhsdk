@@ -161,7 +161,7 @@ for (const size of WIDTHS) {
       await expectFitsTheWidth(page.getByRole("heading", { level: 1, name: "Narratives run" }));
       // The site's button bar keeps every labelled action on screen: it wraps rather than run off.
       const bar = page.getByRole("toolbar", { name: "Site actions" });
-      for (const name of ["Deactivate", "Extend", "Open in new tab", "Settings…"]) {
+      for (const name of ["Deactivate", "Extend", "Open Site", "Settings…"]) {
         await expect(bar.getByRole("button", { name })).toBeVisible();
       }
       await expectFitsTheWidth(bar);
@@ -180,9 +180,8 @@ for (const size of WIDTHS) {
   });
 }
 
-// Settings… stays at the right however the bar wraps: at 320 it shares the second line with
-// "Open in new tab"; at 420 the first three actions fill the first line and Settings… wraps alone,
-// which is where a spacer left it at the left.
+// Settings… stays at the right however the bar wraps: at a narrow width it shares a later line
+// with other actions or wraps alone, which is where a spacer left it at the left.
 for (const width of [320, 420]) {
   test(`at ${width}, the site's button bar wraps and keeps Settings… at the right`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });

@@ -35,6 +35,8 @@ import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
 import { useClipboard } from "@adh-sdk/ui/hooks/useClipboard";
 import { formatBytes } from "@adh-sdk/ui/lib/quantities";
 import { siteDisplayName } from "./site-badges";
+import { OpenSiteButton } from "./OpenSiteButton";
+import { siteAddressUrl, usePageOrigin } from "./site-address";
 import { siteDocumentOf } from "@adh-sdk/site-renderer";
 import { sitePartCommands, type SitePart } from "./site-push-commands";
 import {
@@ -122,7 +124,8 @@ export function SiteDataPane({ slug }: SiteDataPaneProps) {
 
 /** The Data topic of a site that has loaded. */
 function SiteDataTopic({ site }: { site: AdhManagedSite }) {
-  const { ecosystemId, now } = useSitesContext();
+  const { ecosystemId, now, siteHandle } = useSitesContext();
+  const siteUrl = siteAddressUrl(usePageOrigin(), site, siteHandle);
   const tenant = useTenantId();
   const client = useToolkitQueryClient();
   const target: AdhSiteTarget = { kind: "manager", ecosystemId, slug: site.slug };
@@ -238,6 +241,7 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
           Copy push command
         </Button>
       </WithTitle>
+      <OpenSiteButton url={siteUrl} />
       <div className="flex-1" />
       <WithTitle title={clearTitle}>
         <Button

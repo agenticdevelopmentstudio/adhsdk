@@ -6,7 +6,8 @@
 // row, Cancel upload, and Delete only after the confirm. Ported from the SiteFilesSection cases the
 // pane replaced. Since adh-sites-storage phase 7 (cases 7.1.6, 7.2.6) a thumbnail and Open read the
 // bytes from the public route on an active public site, else as a blob URL fetched with the bearer;
-// no file carries a storage URL. The data hooks and the bytes' fetch are mocked.
+// no file carries a storage URL. Open Site opens the site's public address in a new tab (case 1.4.6)
+// and is held while the address is not known (1.4.11). The data hooks and the bytes' fetch are mocked.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhSiteFile } from "@adh-sdk/data/adh-sites";
@@ -98,12 +99,12 @@ const FILES: AdhSiteFile[] = [
   },
 ];
 
-function renderPane() {
+function renderPane(siteHandle: string | undefined = "mikefullerton") {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage: true,
     owner: "mikefullerton",
-    siteHandle: "mikefullerton",
+    siteHandle,
     workspaceSlug: "mikefullerton",
     navigate: vi.fn(),
     now: Date.parse("2026-12-01T12:00:00Z"),
@@ -412,5 +413,35 @@ describe("SiteFilesPane", () => {
     select("run-diagram.png");
     fireEvent.click(button("Delete…"));
     expect(within(screen.getByRole("dialog")).getByText("File is in use")).toBeTruthy();
+  });
+
+  it("1.4.6 1.4.13 has an Open Site button that opens the site's address in a new tab", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane();
+    const openSite = button("Open Site");
+    expect(openSite.disabled).toBe(false);
+    fireEvent.click(openSite);
+    expect(open).toHaveBeenCalledWith(
+      `${window.location.origin}/mikefullerton/sites/narratives-run`,
+      "_blank",
+      "noopener",
+    );
+    open.mockRestore();
+  });
+
+  it("1.4.6 1.4.13 keeps Open Site enabled with no row selected (it is the site's, not a file's)", () => {
+    renderPane();
+    expect(button("Open Site").disabled).toBe(false);
+  });
+
+  it("1.4.11 1.4.14 holds Open Site while the site's address is not known, and opens nothing", () => {
+    hooks.site.current = managed({ address: null });
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane(undefined);
+    const openSite = button("Open Site");
+    expect(openSite.disabled).toBe(true);
+    fireEvent.click(openSite);
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 });

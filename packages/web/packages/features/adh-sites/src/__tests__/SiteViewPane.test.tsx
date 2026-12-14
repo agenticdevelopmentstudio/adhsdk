@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // SiteViewPane: the Page topic. A manager gets "Page (<name>)", SiteButtonBar (Deactivate or
-// Activate, Extend only while active, Open in new tab, Settings…), SiteSummaryLine, the inactive
-// notice and the live page; a member gets the name and the visitor page with no controls. Mocks the
-// data hooks and LiveSite.
+// Activate, Extend only while active, Open Site, Settings…), SiteSummaryLine, the inactive
+// notice and the live page; a member gets the name, a bar with Open Site alone, and the visitor
+// page. Mocks the data hooks and LiveSite.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhOwnerSite } from "@adh-sdk/data/adh-sites";
@@ -28,6 +28,8 @@ const hooks = vi.hoisted(() => {
     site: { current: null as AdhManagedSite | null },
     siteError: { current: null as Error | null },
     owned: { current: [] as AdhOwnerSite[] },
+    /** False while a member's list is still loading. */
+    ownedLoaded: { current: true },
     refetch: vi.fn(),
     /** Each target the panel's own feed read was given, in render order. */
     feedTargets: [] as unknown[],
@@ -47,7 +49,12 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
       isPending: hooks.site.current === null && hooks.siteError.current === null,
       refetch: hooks.refetch,
     }),
-    useOwnerSites: () => ({ data: hooks.owned.current, isSuccess: true, isError: false, error: null }),
+    useOwnerSites: () => ({
+      data: hooks.ownedLoaded.current ? hooks.owned.current : undefined,
+      isSuccess: hooks.ownedLoaded.current,
+      isError: false,
+      error: null,
+    }),
     // The waiting states read the site's parts from the shared feed; LiveSite is mocked here.
     useSiteFeed: (target: unknown) => {
       hooks.feedTargets.push(target);
@@ -101,12 +108,12 @@ const inactiveSite = managed({
   schedule: { inactivatesAt: null, archivesAt: "2026-12-02T11:00:00Z", deletesAt: null },
 });
 
-function renderPane(canManage: boolean) {
+function renderPane(canManage: boolean, siteHandle: string | undefined = "mikefullerton") {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage,
     owner: "mikefullerton",
-    siteHandle: "mikefullerton",
+    siteHandle,
     workspaceSlug: "mikefullerton",
     navigate,
     now: NOW,
@@ -124,6 +131,7 @@ beforeEach(() => {
   hooks.site.current = managed();
   hooks.siteError.current = null;
   hooks.owned.current = [];
+  hooks.ownedLoaded.current = true;
   for (const m of Object.values(hooks.mutations)) {
     m.mutate.mockReset();
     m.reset.mockReset();
@@ -132,7 +140,31 @@ beforeEach(() => {
     m.submittedAt = 0;
   }
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+/** A member's list row for the site. */
+function ownerRow(over: Partial<AdhOwnerSite> = {}): AdhOwnerSite {
+  return {
+    id: "s1",
+    owner: { kind: "customer", handle: "mikefullerton" },
+    address: { ecosystem: "mikefullerton", site: "narratives-run", path: "/mikefullerton/sites/narratives-run" },
+    slug: "narratives-run",
+    title: "Narratives run",
+    description: null,
+    templateKey: "run-monitor",
+    themeKey: null,
+    colorMode: "system",
+    visibility: "hub",
+    state: "active",
+    revision: 1,
+    updatedAt: null,
+    canManage: false,
+    ...over,
+  };
+}
 
 describe("SiteViewPane", () => {
   const bar = () => screen.getByRole("toolbar", { name: "Site actions" });
@@ -143,7 +175,7 @@ describe("SiteViewPane", () => {
     expect(within(bar()).getAllByRole("button").map((b) => b.textContent?.trim())).toEqual([
       "Deactivate",
       "Extend",
-      "Open in new tab",
+      "Open Site",
       "Settings…",
     ]);
     expect(screen.getByRole("group", { name: "Summary" })).toBeTruthy();
@@ -222,16 +254,82 @@ describe("SiteViewPane", () => {
     expect(screen.queryByRole("button", { name: "Activate" })).toBeNull();
   });
 
-  it("opens the site's address in a new tab", () => {
+  it("1.4.1 1.4.13 Open Site opens the site's address in a new tab", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderPane(true);
-    fireEvent.click(screen.getByRole("button", { name: "Open in new tab" }));
+    fireEvent.click(within(bar()).getByRole("button", { name: "Open Site" }));
     expect(open).toHaveBeenCalledWith(
       `${window.location.origin}/mikefullerton/sites/narratives-run`,
       "_blank",
       "noopener",
     );
     open.mockRestore();
+  });
+
+  it("1.4.2 the manager's bar no longer says Open in new tab", () => {
+    renderPane(true);
+    expect(screen.queryByText("Open in new tab")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open in new tab" })).toBeNull();
+  });
+
+  it("1.4.11 1.4.14 the manager's Open Site is disabled while the address is not known, and opens nothing", () => {
+    hooks.site.current = managed({ address: null });
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane(true, undefined);
+    const button = within(bar()).getByRole("button", { name: "Open Site" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("1.4.12 the manager's Open Site is enabled once the address is known", () => {
+    renderPane(true);
+    expect(within(bar()).getByRole("button", { name: "Open Site" })).toBeEnabled();
+  });
+
+  it("1.3.3 the Page summary line's address is a link: full href, target=_blank, and a copy button", () => {
+    renderPane(true);
+    const line = screen.getByRole("group", { name: "Summary" });
+    const url = `${window.location.origin}/mikefullerton/sites/narratives-run`;
+    const link = within(line).getByRole("link", { name: url });
+    expect(link).toHaveAttribute("href", url);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(within(line).getByRole("button", { name: "Copy address" })).toBeTruthy();
+  });
+
+  it("1.4.8 1.4.13 a member's Open Site opens the site's address in a new tab", () => {
+    hooks.owned.current = [ownerRow()];
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane(false);
+    fireEvent.click(within(bar()).getByRole("button", { name: "Open Site" }));
+    expect(open).toHaveBeenCalledWith(
+      `${window.location.origin}/mikefullerton/sites/narratives-run`,
+      "_blank",
+      "noopener",
+    );
+  });
+
+  it("1.4.8 a member's Open Site opens the address the site answers, under its own ecosystem", () => {
+    hooks.owned.current = [
+      ownerRow({ address: { ecosystem: "narratives", site: "narratives-run", path: "/narratives/sites/narratives-run" } }),
+    ];
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane(false);
+    fireEvent.click(screen.getByRole("button", { name: "Open Site" }));
+    expect(open).toHaveBeenCalledWith(`${window.location.origin}/narratives/sites/narratives-run`, "_blank", "noopener");
+  });
+
+  it("1.4.11 a member's Open Site is disabled while the list has not named the site", () => {
+    hooks.ownedLoaded.current = false;
+    renderPane(false);
+    expect(within(bar()).getByRole("button", { name: "Open Site" })).toBeDisabled();
+  });
+
+  it("gives a member who opens a missing site no Open Site", () => {
+    hooks.owned.current = [];
+    renderPane(false);
+    expect(screen.getByText("This site doesn't exist")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open Site" })).toBeNull();
   });
 
   it("Settings… opens the site's settings", () => {
@@ -299,7 +397,7 @@ describe("SiteViewPane", () => {
     expect(navigate).toHaveBeenCalledWith({ kind: "list" });
   });
 
-  it("shows a member the title and the visitor site, and no controls", () => {
+  it("shows a member the title and the visitor site, with Open Site its one control", () => {
     hooks.owned.current = [
       {
         id: "s1",
@@ -321,9 +419,10 @@ describe("SiteViewPane", () => {
     renderPane(false);
     expect(screen.getByRole("heading", { name: "Narratives run" })).toBeTruthy();
     expect(screen.getByTestId("live-site").textContent).toBe("visitor");
-    for (const name of ["Deactivate", "Activate", "Extend", "Open in new tab", "Settings…"]) {
+    for (const name of ["Deactivate", "Activate", "Extend", "Settings…"]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }
+    expect(within(bar()).getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["Open Site"]);
     expect(screen.queryByRole("group", { name: "Summary" })).toBeNull();
   });
 
