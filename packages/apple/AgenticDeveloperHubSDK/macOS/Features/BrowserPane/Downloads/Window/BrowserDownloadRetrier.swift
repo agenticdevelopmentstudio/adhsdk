@@ -75,10 +75,9 @@ public final class BrowserDownloadRetrier {
         panel.nameFieldStringValue = name
         panel.directoryURL = BrowserSettings.downloadDirectory(in: settings)
         panel.canCreateDirectories = true
+        // A file already there, which the sheet asked to replace, is left in
+        // place: the manager replaces it only once the new one has arrived.
         guard await panel.beginSheetModal(for: window) == .OK, let chosen = panel.url else { return nil }
-        if FileManager.default.fileExists(atPath: chosen.path) {
-            do { try FileManager.default.removeItem(at: chosen) } catch { return nil }
-        }
         return chosen
     }
 

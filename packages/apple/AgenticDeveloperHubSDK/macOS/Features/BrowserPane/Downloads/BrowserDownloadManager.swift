@@ -61,6 +61,15 @@ public final class BrowserDownloadManager {
         let destination: @MainActor (String) async -> URL?
         let onEnd: (@MainActor (BrowserDownloadEntry) -> Void)?
         var observations: [NSKeyValueObservation] = []
+        /// Where the engine writes while the user's chosen file
+        /// (`entry.destinationPath`) already exists: a hidden sibling, moved
+        /// over that file only once the download has finished. `nil` when
+        /// the engine writes the chosen path itself.
+        var temporaryPath: String?
+
+        /// The file the engine is writing, the one to remove if it never
+        /// finishes.
+        var writingPath: String? { temporaryPath ?? entry.destinationPath }
 
         init(
             entry: BrowserDownloadEntry, transfer: BrowserDownloadTransfer,
@@ -210,7 +219,7 @@ public final class BrowserDownloadManager {
     public func cancel(id: UUID) {
         guard let record = records[id] else { return }
         let transfer = record.transfer
-        let partial = record.entry.destinationPath
+        let partial = record.writingPath
         end(record, as: .canceled)
         transfer.cancel { [weak self] in
             self?.removePartialFile(at: partial)
@@ -247,15 +256,36 @@ public final class BrowserDownloadManager {
         record.onEnd?(record.entry)
     }
 
-    /// A file the download was writing and did not finish. Its destination
-    /// was chosen fresh for it (a unique name, or one the user agreed to
-    /// replace), so nothing else is there to lose.
+    /// A file the download was writing and did not finish. It is either a
+    /// fresh name chosen for it, or the temporary sibling written in place of
+    /// a file the user agreed to replace, so nothing else is there to lose:
+    /// the replaced file is still where it was.
     private func removePartialFile(at path: String?) {
         guard let path, fileManager.fileExists(atPath: path) else { return }
         do {
             try fileManager.removeItem(atPath: path)
         } catch {
             logger.error("browser download left a partial file: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// A hidden sibling of `final`, in the same folder (so the finished move
+    /// is a rename on one volume), that no other download can be given.
+    private func temporarySibling(of final: URL) -> URL {
+        final.deletingLastPathComponent()
+            .appendingPathComponent(".\(final.lastPathComponent).\(UUID().uuidString).download")
+    }
+
+    /// Puts the finished `temporary` file at `final`, replacing the file the
+    /// user chose to replace in one step, so that file is lost only once the
+    /// new one is whole. A failure leaves `final` as it was.
+    private func installFinishedFile(_ temporary: String, at final: String) throws {
+        let temporaryURL = URL(fileURLWithPath: temporary)
+        let finalURL = URL(fileURLWithPath: final)
+        if fileManager.fileExists(atPath: final) {
+            _ = try fileManager.replaceItemAt(finalURL, withItemAt: temporaryURL)
+        } else {
+            try fileManager.moveItem(at: temporaryURL, to: finalURL)
         }
     }
 
@@ -301,19 +331,42 @@ extension BrowserDownloadManager: BrowserDownloadTransferDelegate {
         guard records[record.entry.id] != nil else { return nil }
         record.entry.destinationPath = url.path
         record.entry.fileName = url.lastPathComponent
+        // A file already there is one the user agreed to replace (the save
+        // sheet asked). It stays until the new one has fully arrived: the
+        // engine writes a hidden sibling, moved over it on finish, so a
+        // download that fails or is canceled leaves it untouched. A fresh
+        // name is written in place, which keeps it taken while it runs.
+        var writeTo = url
+        if fileManager.fileExists(atPath: url.path) {
+            writeTo = temporarySibling(of: url)
+            record.temporaryPath = writeTo.path
+        }
         write(record.entry, to: record.history)
         publish(record.entry)
-        return url
+        return writeTo
     }
 
     public func transferDidFinish(_ transfer: BrowserDownloadTransfer) {
         guard let record = record(for: transfer) else { return }
+        if let temporary = record.temporaryPath, let final = record.entry.destinationPath {
+            do {
+                try installFinishedFile(temporary, at: final)
+            } catch {
+                // The replaced file is kept, and the download did not land.
+                end(record, as: .failed)
+                logger.error(
+                    "browser download could not replace the file: \(error.localizedDescription, privacy: .public)")
+                removePartialFile(at: temporary)
+                return
+            }
+        }
+        // Read after the move, so the size is the final file's.
         end(record, as: .finished)
     }
 
     public func transfer(_ transfer: BrowserDownloadTransfer, didFailWith error: Error) {
         guard let record = record(for: transfer) else { return }
-        let partial = record.entry.destinationPath
+        let partial = record.writingPath
         end(record, as: .failed)
         logger.error("browser download failed: \(error.localizedDescription, privacy: .public)")
         removePartialFile(at: partial)

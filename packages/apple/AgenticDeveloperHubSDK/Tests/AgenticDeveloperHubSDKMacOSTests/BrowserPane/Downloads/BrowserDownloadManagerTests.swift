@@ -318,4 +318,74 @@ final class BrowserDownloadManagerTests: XCTestCase {
         XCTAssertEqual(row.destinationPath, url.path)
         XCTAssertEqual(row.receivedBytes, 4)
     }
+
+    // MARK: - Replacing a file the user chose (review finding f9)
+
+    /// The user's existing `archive.zip`, which the save sheet agreed to
+    /// replace, holding `original`.
+    private func existingFile(_ original: String = "the user's file") throws -> URL {
+        let url = destination("archive.zip")
+        try Data(original.utf8).write(to: url)
+        return url
+    }
+
+    /// The folder's files, so a temporary sibling left behind shows.
+    private func folderContents() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+    }
+
+    func testAnExistingFileIsKeptWhenTheDownloadReplacingItFails() async throws {
+        let existing = try existingFile()
+        let transfer = FakeDownloadTransfer()
+        var ended: BrowserDownloadEntry?
+        adopt(transfer, onEnd: { ended = $0 })
+        let writingAnswer = await transfer.respond()
+        let writing = try XCTUnwrap(writingAnswer)
+        XCTAssertNotEqual(writing.path, existing.path, "the engine writes beside the user's file")
+        XCTAssertEqual(writing.deletingLastPathComponent().path, existing.deletingLastPathComponent().path)
+        try transfer.receive(5)
+        transfer.fail()
+        XCTAssertEqual(ended?.state, .failed)
+        XCTAssertEqual(ended?.destinationPath, existing.path, "the entry names the user's chosen file")
+        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "the user's file")
+        XCTAssertEqual(try folderContents(), ["archive.zip"], "the temporary file is removed")
+    }
+
+    func testAnExistingFileIsKeptWhenTheDownloadReplacingItIsCanceled() async throws {
+        let existing = try existingFile()
+        let transfer = FakeDownloadTransfer(expectedBytes: 1_000)
+        var ended: BrowserDownloadEntry?
+        let id = adopt(transfer, onEnd: { ended = $0 })
+        let writingAnswer = await transfer.respond()
+        let writing = try XCTUnwrap(writingAnswer)
+        try transfer.receive(400)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: writing.path), "precondition: a partial file")
+        manager.cancel(id: id)
+        XCTAssertEqual(ended?.state, .canceled)
+        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "the user's file")
+        XCTAssertEqual(try folderContents(), ["archive.zip"], "the temporary file is removed")
+    }
+
+    func testAnExistingFileIsReplacedOnlyWhenTheDownloadFinishes() async throws {
+        let existing = try existingFile("old")
+        let transfer = FakeDownloadTransfer(expectedBytes: 6)
+        var ended: BrowserDownloadEntry?
+        adopt(transfer, onEnd: { ended = $0 })
+        await transfer.respond()
+        try transfer.receive(6)
+        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "old", "kept while it runs")
+        transfer.finish()
+        XCTAssertEqual(ended?.state, .finished)
+        XCTAssertEqual(ended?.destinationPath, existing.path)
+        XCTAssertEqual(ended?.receivedBytes, 6, "the size is the final file's, read after the move")
+        XCTAssertEqual(try Data(contentsOf: existing), Data(repeating: 0x2A, count: 6))
+        XCTAssertEqual(try folderContents(), ["archive.zip"], "the temporary file is gone")
+    }
+
+    func testAFreshDestinationIsWrittenInPlace() async throws {
+        let transfer = FakeDownloadTransfer()
+        adopt(transfer)
+        let writing = await transfer.respond()
+        XCTAssertEqual(writing?.path, destination("archive.zip").path)
+    }
 }

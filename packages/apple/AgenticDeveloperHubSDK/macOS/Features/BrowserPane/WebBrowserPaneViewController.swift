@@ -2437,8 +2437,23 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
         return true
     }
 
+    /// Chromium's route: CEF writes the file itself, outside the download
+    /// manager, and refuses, or renames around, a file already there. So a
+    /// file the user agreed to replace goes first here, and if it will not go
+    /// the download is refused rather than failing after the transfer. (The
+    /// manager's route keeps that file until the new one has arrived.)
     public func browserEngine(_ engine: BrowserEngine, destinationForDownloadNamed name: String) async -> URL? {
-        await downloadDestination(named: name, from: engine)
+        guard let chosen = await downloadDestination(named: name, from: engine) else { return nil }
+        if FileManager.default.fileExists(atPath: chosen.path) {
+            do {
+                try FileManager.default.removeItem(at: chosen)
+            } catch {
+                logger.error(
+                    "browser download could not replace the file: \(error.localizedDescription, privacy: .public)")
+                return nil
+            }
+        }
+        return chosen
     }
 
     /// Where a download named `name` is saved: asked on the pane's window
@@ -2460,19 +2475,11 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
             panel.canCreateDirectories = true
             let response = await panel.beginSheetModal(for: window)
             guard response == .OK, let chosen = panel.url else { return nil }
-            // Replace was answered on the sheet. An engine refuses, or
-            // renames around, a file already there, so the file goes first,
-            // and if it will not go the download fails here rather than after
-            // the transfer.
-            if FileManager.default.fileExists(atPath: chosen.path) {
-                do {
-                    try FileManager.default.removeItem(at: chosen)
-                } catch {
-                    logger.error(
-                        "browser download could not replace the file: \(error.localizedDescription, privacy: .public)")
-                    return nil
-                }
-            }
+            // Replace was answered on the sheet, and the file already there
+            // is left in place: the download manager writes beside it and
+            // replaces it only once the new file has arrived, so a download
+            // that fails or is canceled loses nothing. (Chromium's route,
+            // which bypasses the manager, clears it in its own method.)
             return chosen
         }
         return Self.folderDestination(named: name, settings: settings)
