@@ -276,6 +276,15 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         XCTAssertLessThanOrEqual(nameRight, buttonsLeft, "the buttons stay on the card")
     }
 
+    /// Review f4: the more button draws the vertical ellipsis alone, never
+    /// its title item's text squeezed beside it.
+    func testTheMoreButtonDrawsOnlyItsEllipsisImage() {
+        let cell = BrowserDownloadCardCell()
+        XCTAssertEqual(cell.moreButton.imagePosition, .imageOnly)
+        XCTAssertEqual((cell.moreButton.cell as? NSPopUpButtonCell)?.imagePosition, .imageOnly)
+        XCTAssertTrue(cell.moreButton.itemArray.first?.image === BrowserDownloadCardCell.verticalEllipsis)
+    }
+
     // MARK: - Retry and copy link, for real
 
     // 2.5.8, 2.5.9: a new entry, saved in the Download Folder.

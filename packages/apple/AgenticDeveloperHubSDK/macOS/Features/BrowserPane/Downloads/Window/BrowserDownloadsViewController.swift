@@ -440,6 +440,9 @@ final class BrowserDownloadCardCell: NSTableCellView {
         moreButton.isBordered = false
         moreButton.pullsDown = true
         (moreButton.cell as? NSPopUpButtonCell)?.arrowPosition = .noArrow
+        // Image only: a pull-down draws its title item's text beside the
+        // image otherwise, which at 28pt squeezes to `⋮...`.
+        moreButton.imagePosition = .imageOnly
         let moreTitle = NSMenuItem()
         moreTitle.image = Self.verticalEllipsis
         moreButton.menu?.addItem(moreTitle)
