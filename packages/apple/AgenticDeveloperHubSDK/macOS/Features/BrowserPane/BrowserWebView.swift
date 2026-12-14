@@ -23,9 +23,8 @@ public final class BrowserWebView: BrowserMenuWebView {
     /// typed. The pane's event log (spec section 12) reads this.
     public var onInputDecision: ((BrowserInputChannel, String, Bool, Bool, String) -> Void)?
 
-    /// Told every decision too, so the engine knows when the user last
-    /// pressed something in the page (`BrowserRecentUserInput`): a frame's
-    /// link activation counts as the user's only shortly after one.
+    /// Told every decision too, so each real input the user presses in the
+    /// page grants one frame link activation (`BrowserRecentUserInput`).
     var recentUserInput: BrowserRecentUserInput?
 
     /// Offered every key equivalent the page could have, before WebKit: a

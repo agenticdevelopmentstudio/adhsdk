@@ -90,14 +90,17 @@ public struct BrowserActionPolicy: Equatable, Sendable {
     /// scripted click on an `<a download>` as `shouldPerformDownload`, just
     /// as it reports the user's; the user-gesture flag that tells them apart
     /// is SPI. So in a frame the evidence of the user is a real input in the
-    /// page moments before (`BrowserRecentUserInput`).
+    /// page that no other frame activation has spent yet: one grant of
+    /// `BrowserRecentUserInput`, spent by the action (`decide(...,
+    /// consumeUserInput:)`).
     ///
     /// - An action WebKit marks `shouldPerformDownload` is a download in the
     ///   main frame or a new window, as before. In a frame it is a download
-    ///   only after a recent real input; otherwise it is canceled, so a
-    ///   frame's script cannot save a file by clicking an `<a download>`.
-    /// - A link activated in a frame after a recent real input is allowed and
-    ///   remembered as asked for (`BrowserUserFrameRequests`), so its
+    ///   only when it spent a real input's grant; otherwise it is canceled,
+    ///   so a frame's script cannot save a file by clicking an
+    ///   `<a download>`.
+    /// - A link activated in a frame that spent a real input's grant is
+    ///   allowed and remembered as asked for (`BrowserUserFrameRequests`), so its
     ///   response is a download if it cannot be shown or is an attachment.
     ///   A server redirect of that load is asked about with the click's own
     ///   action, `.linkActivated` in the same frame, possibly long after the
@@ -114,8 +117,9 @@ public struct BrowserActionPolicy: Equatable, Sendable {
     ///     action has no target frame (a new window).
     ///   - isLinkActivated: Whether the navigation type is `.linkActivated`.
     ///   - shouldPerformDownload: WebKit's `shouldPerformDownload`.
-    ///   - hadRecentUserInput: Whether a real, delivered mouse-up or key-down
-    ///     landed in the page within `BrowserRecentUserInput.window`.
+    ///   - hadRecentUserInput: Whether the action spent a grant of a real,
+    ///     delivered, unsynthesized mouse-up or key-down
+    ///     (`BrowserRecentUserInput.consume()`).
     ///   - continuesUserChain: Whether the target frame's key holds a click
     ///     chain still waiting for its response
     ///     (`BrowserUserFrameRequests.hasChain(in:)`).
@@ -133,6 +137,43 @@ public struct BrowserActionPolicy: Equatable, Sendable {
         }
         let isUsers = isLinkActivated && (hadRecentUserInput || continuesUserChain)
         return BrowserActionPolicy(load: .allow, isUserFrameRequest: inFrame && isUsers)
+    }
+
+    /// Whether the action needs a real input's grant to be the user's: a
+    /// frame's `<a download>`, or a frame's `.linkActivated` that does not
+    /// continue a click chain (a hop needs none, and spends none, so the
+    /// grant stays for the activation it belongs to). The main frame and a
+    /// new window need none.
+    public static func needsUserInput(
+        isMainFrame: Bool?,
+        isLinkActivated: Bool,
+        shouldPerformDownload: Bool,
+        continuesUserChain: Bool
+    ) -> Bool {
+        guard isMainFrame == false else { return false }
+        if shouldPerformDownload { return true }
+        return isLinkActivated && !continuesUserChain
+    }
+
+    /// Decides one action, spending one real input's grant
+    /// (`consumeUserInput`, `BrowserRecentUserInput.consume()`) only when the
+    /// action needs one (`needsUserInput`): one input makes one frame
+    /// activation the user's.
+    static func decide(
+        isMainFrame: Bool?,
+        isLinkActivated: Bool,
+        shouldPerformDownload: Bool,
+        continuesUserChain: Bool,
+        consumeUserInput: () -> Bool
+    ) -> BrowserActionPolicy {
+        let needs = needsUserInput(
+            isMainFrame: isMainFrame, isLinkActivated: isLinkActivated,
+            shouldPerformDownload: shouldPerformDownload, continuesUserChain: continuesUserChain)
+        return decide(
+            isMainFrame: isMainFrame, isLinkActivated: isLinkActivated,
+            shouldPerformDownload: shouldPerformDownload,
+            hadRecentUserInput: needs && consumeUserInput(),
+            continuesUserChain: continuesUserChain)
     }
 }
 
@@ -186,8 +227,9 @@ public struct BrowserFrameKey: Hashable, Sendable {
 /// The invariants, which every method keeps:
 ///
 /// 1. **Only a click joins a chain, and a click is a real input's.** A
-///    frame's `.linkActivated` is a click only when a real, delivered
-///    mouse-up or key-down landed in the page within a second before it
+///    frame's `.linkActivated` is a click only when it spends the grant of
+///    a real, delivered, unsynthesized mouse-up or key-down in the page that
+///    no other frame activation has spent, at most ten seconds old
 ///    (`BrowserRecentUserInput`; `BrowserActionPolicy.decide`): a script's
 ///    `anchor.click()` is reported as `.linkActivated` too, and with no
 ///    input behind it is an unclicked load (3), never adopted. WebKit asks
@@ -259,7 +301,7 @@ final class BrowserUserFrameRequests {
     private struct Chain {
         let frame: BrowserFrameKey?
         var urls: [URL]
-        var lastActivity: Date
+        var lastActivity: TimeInterval
     }
 
     /// Click chains (invariant 1).
@@ -274,13 +316,15 @@ final class BrowserUserFrameRequests {
     /// last load or hop: ten minutes by default, for a server that takes
     /// minutes to answer.
     let window: TimeInterval
-    private let now: () -> Date
+    private let now: () -> TimeInterval
 
     /// - Parameters:
     ///   - window: Seconds a chain, clicked or not, lives after its last
     ///     load or hop.
-    ///   - now: The clock, a seam for the tests.
-    init(window: TimeInterval = defaultWindow, now: @escaping () -> Date = Date.init) {
+    ///   - now: The monotonic clock (`ProcessInfo.systemUptime`), a seam for
+    ///     the tests: a step of the wall clock neither ages nor revives a
+    ///     chain.
+    init(window: TimeInterval = defaultWindow, now: @escaping () -> TimeInterval = BrowserRecentUserInput.uptime) {
         self.window = window
         self.now = now
     }
@@ -317,7 +361,7 @@ final class BrowserUserFrameRequests {
     /// Appends `address` to `frame`'s chain in `chains` (a key that does not
     /// identify one frame, or none, starts a chain of its own: invariant 6),
     /// keeping `limit` addresses per chain and `limit` chains.
-    private func append(_ address: URL, frame: BrowserFrameKey?, to chains: inout [Chain], at moment: Date) {
+    private func append(_ address: URL, frame: BrowserFrameKey?, to chains: inout [Chain], at moment: TimeInterval) {
         if let frame, frame.identifiesAFrame,
            let index = chains.lastIndex(where: { $0.frame == frame }) {
             if !chains[index].urls.contains(address) { chains[index].urls.append(address) }
@@ -395,8 +439,8 @@ final class BrowserUserFrameRequests {
         return document == withoutFragment(url)
     }
 
-    private func dropExpired(_ moment: Date) {
-        pending.removeAll { moment.timeIntervalSince($0.lastActivity) > window }
-        unclicked.removeAll { moment.timeIntervalSince($0.lastActivity) > window }
+    private func dropExpired(_ moment: TimeInterval) {
+        pending.removeAll { moment - $0.lastActivity > window }
+        unclicked.removeAll { moment - $0.lastActivity > window }
     }
 }

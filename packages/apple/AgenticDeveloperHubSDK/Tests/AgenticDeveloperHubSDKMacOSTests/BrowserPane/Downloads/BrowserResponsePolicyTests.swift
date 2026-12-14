@@ -252,7 +252,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// Reviewer scenario 2: a click whose response never comes does not wait
     /// for ever; past the window it answers nothing.
     func testAPendingClickExpiresAfterTheWindow() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let requests = BrowserUserFrameRequests(window: 30, now: { clock })
         let inFrame = frame("https://example.com/frame.html")
         let file = URL(string: "https://example.com/file.zip")!
@@ -269,7 +269,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
 
     /// Each hop restarts the window, so a slow redirect chain still lands.
     func testEachHopRestartsTheWindow() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let requests = BrowserUserFrameRequests(window: 30, now: { clock })
         let inFrame = frame("https://example.com/frame.html")
         requests.note(URL(string: "https://example.com/get")!, frame: inFrame)
@@ -333,7 +333,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// The default window is minutes, not seconds: a clicked export whose
     /// server takes several minutes to send its headers is still the user's.
     func testASlowServersClickedDownloadStillMatchesByDefault() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let requests = BrowserUserFrameRequests(now: { clock })
         XCTAssertGreaterThanOrEqual(requests.window, 300, "the window outlasts a generated export")
         let export = URL(string: "https://example.com/export?format=csv")!
@@ -344,7 +344,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
 
     /// Abandoned clicks are still bounded past the default window.
     func testAnAbandonedClickStillExpiresPastTheDefaultWindow() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let requests = BrowserUserFrameRequests(now: { clock })
         let file = URL(string: "https://example.com/file.zip")!
         requests.note(file, frame: frame("https://example.com/frame.html"))
@@ -528,7 +528,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// A middle hop's response takes the addresses before it and keeps the
     /// later ones, which are still within the chain's cap and window.
     func testTakingAMiddleAddressKeepsTheLaterOnesUntilTheWindow() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let requests = BrowserUserFrameRequests(window: 30, now: { clock })
         let inFrame = frame("https://example.com/frame.html")
         let addresses = (0..<3).map { URL(string: "https://example.com/\($0).zip")! }
@@ -586,7 +586,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// Unclicked loads are bounded like clicks: they expire with the window
     /// and keep at most sixteen, the oldest going first.
     func testUnclickedLoadsExpireAndAreCapped() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let requests = BrowserUserFrameRequests(window: 30, now: { clock })
         let inFrame = frame("https://example.com/frame.html")
         let file = URL(string: "https://example.com/file.zip")!
@@ -623,13 +623,13 @@ final class BrowserResponsePolicyTests: XCTestCase {
     ) -> BrowserActionPolicy {
         BrowserActionPolicy.decide(
             isMainFrame: false, isLinkActivated: link, shouldPerformDownload: download,
-            hadRecentUserInput: input.isRecent, continuesUserChain: chain)
+            continuesUserChain: chain, consumeUserInput: { input.consume() })
     }
 
     /// A real, delivered mouse-up just before the frame's `.linkActivated`:
     /// the click is the user's, remembered, and its file is saved.
     func testAFrameClickWithARecentRealInputIsTheUsers() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let input = BrowserRecentUserInput(now: { clock })
         input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
         clock += 0.05
@@ -672,20 +672,20 @@ final class BrowserResponsePolicyTests: XCTestCase {
     func testASynthesizedOrUndeliveredInputDoesNotCount() {
         let synthesized = BrowserRecentUserInput()
         synthesized.record(.mouse, "mouseUp", delivered: true, synthesized: true)
-        XCTAssertFalse(synthesized.isRecent)
+        XCTAssertFalse(synthesized.hasGrant)
         XCTAssertFalse(frameAction(input: synthesized).isUserFrameRequest)
 
         let blocked = BrowserRecentUserInput()
         blocked.record(.mouse, "mouseUp", delivered: false, synthesized: false)
         blocked.record(.keyboard, "keyDown", delivered: false, synthesized: false)
-        XCTAssertFalse(blocked.isRecent)
+        XCTAssertFalse(blocked.hasGrant)
         XCTAssertFalse(frameAction(input: blocked).isUserFrameRequest)
 
         let other = BrowserRecentUserInput()
         for event in ["mouseDown", "scrollWheel", "keyUp", "flagsChanged", "mouseDragged"] {
             other.record(.mouse, event, delivered: true, synthesized: false)
         }
-        XCTAssertFalse(other.isRecent)
+        XCTAssertFalse(other.hasGrant)
     }
 
     /// A script clicking an `<a download>` in an iframe with no input behind
@@ -708,24 +708,95 @@ final class BrowserResponsePolicyTests: XCTestCase {
                        "the main frame is unchanged")
     }
 
-    /// The window boundary: an input exactly `window` seconds old still
-    /// counts, a moment later it does not, and a clock that went backwards
-    /// counts nothing.
+    /// The grant's window boundary: a grant exactly `window` seconds old
+    /// still counts, a moment later it does not, and a clock that went
+    /// backwards counts nothing.
     func testTheRecentInputWindowBoundary() {
-        var clock = Date(timeIntervalSince1970: 1_000)
-        let input = BrowserRecentUserInput(window: 1, now: { clock })
-        XCTAssertFalse(input.isRecent, "no input yet")
+        var clock: TimeInterval = 1_000
+        let input = BrowserRecentUserInput(window: 10, now: { clock })
+        XCTAssertFalse(input.hasGrant, "no input yet")
         input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
-        XCTAssertTrue(input.isRecent)
-        clock += 1
-        XCTAssertTrue(input.isRecent, "exactly the window")
+        XCTAssertTrue(input.hasGrant)
+        clock += 10
+        XCTAssertTrue(input.hasGrant, "exactly the window")
         XCTAssertTrue(frameAction(input: input).isUserFrameRequest)
-        clock += 0.001
-        XCTAssertFalse(input.isRecent, "past the window")
+
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        clock += 10.001
+        XCTAssertFalse(input.hasGrant, "past the window")
         XCTAssertFalse(frameAction(input: input).isUserFrameRequest)
+
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
         clock -= 5
-        XCTAssertFalse(input.isRecent, "an input in the future is no evidence")
-        XCTAssertEqual(BrowserRecentUserInput.defaultWindow, 1)
+        XCTAssertFalse(input.hasGrant, "an input in the future is no evidence")
+        XCTAssertEqual(BrowserRecentUserInput.defaultWindow, 10)
+    }
+
+    // MARK: - f18 one real input grants one frame activation
+
+    /// A busy page: the real click's policy check comes 5 s after its
+    /// mouse-up. The grant is still waiting, so the click is the user's
+    /// and its file is saved.
+    func testARealClickWhosePolicyCheckComesFiveSecondsLaterIsStillTheUsers() {
+        var clock: TimeInterval = 1_000
+        let input = BrowserRecentUserInput(now: { clock })
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        clock += 5
+        let action = frameAction(input: input)
+        XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: true))
+        let requests = BrowserUserFrameRequests(now: { clock })
+        let file = URL(string: "https://example.com/report.zip")!
+        requests.note(file, frame: frame("https://example.com/frame.html"))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .download)
+    }
+
+    /// One input grants one activation: the first frame `.linkActivated` or
+    /// `<a download>` spends it, and a second one right after (a script's
+    /// `anchor.click()` riding the same click) is not the user's. Two
+    /// inputs grant two.
+    func testOneInputGrantsOneActivation() {
+        let input = BrowserRecentUserInput()
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertTrue(frameAction(input: input).isUserFrameRequest, "the real click spends the grant")
+        XCTAssertFalse(frameAction(input: input).isUserFrameRequest, "nothing left for a second activation")
+        XCTAssertEqual(frameAction(download: true, input: input).load, .cancel)
+
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertEqual(frameAction(download: true, input: input).load, .download, "a download link spends one too")
+        XCTAssertFalse(input.hasGrant)
+
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        input.record(.keyboard, "keyDown", delivered: true, synthesized: false)
+        XCTAssertTrue(frameAction(input: input).isUserFrameRequest)
+        XCTAssertTrue(frameAction(input: input).isUserFrameRequest)
+        XCTAssertFalse(frameAction(input: input).isUserFrameRequest)
+    }
+
+    /// Only an action that needs a grant spends one: a hop that continues a
+    /// click chain, a main-frame action and a frame load that is not a link
+    /// leave it for the activation it belongs to. The agent's synthesized
+    /// input and an undelivered one grant nothing to spend.
+    func testOnlyAnActivationThatNeedsAGrantSpendsIt() {
+        let input = BrowserRecentUserInput()
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertTrue(frameAction(input: input, chain: true).isUserFrameRequest, "a hop needs no grant")
+        XCTAssertFalse(frameAction(link: false, input: input).isUserFrameRequest)
+        XCTAssertEqual(BrowserActionPolicy.decide(
+            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: false,
+            continuesUserChain: false, consumeUserInput: { input.consume() }).load, .allow)
+        XCTAssertEqual(BrowserActionPolicy.decide(
+            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: true,
+            continuesUserChain: false, consumeUserInput: { input.consume() }).load, .download)
+        XCTAssertTrue(input.hasGrant, "none of them spent the grant")
+        XCTAssertTrue(frameAction(input: input).isUserFrameRequest)
+
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: true)
+        input.record(.mouse, "otherMouseUp", delivered: false, synthesized: false)
+        XCTAssertFalse(input.hasGrant)
+        XCTAssertFalse(BrowserActionPolicy.needsUserInput(
+            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false, continuesUserChain: true))
+        XCTAssertTrue(BrowserActionPolicy.needsUserInput(
+            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: true, continuesUserChain: true))
     }
 
     /// A clicked link's slow redirect hop arrives long after the input, in
@@ -733,7 +804,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
     /// file is saved. The same `.linkActivated` in a frame with no chain,
     /// or an `about:` frame, is unclicked.
     func testASlowRedirectHopContinuesTheClicksChainWithoutInput() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let input = BrowserRecentUserInput(now: { clock })
         let requests = BrowserUserFrameRequests(now: { clock })
         let inFrame = frame("https://example.com/frame.html")
@@ -807,7 +878,7 @@ final class BrowserResponsePolicyTests: XCTestCase {
 
     /// Each unclicked hop restarts its chain's window, as a click's does.
     func testEachUnclickedHopRestartsTheWindow() {
-        var clock = Date(timeIntervalSince1970: 1_000)
+        var clock: TimeInterval = 1_000
         let requests = BrowserUserFrameRequests(window: 30, now: { clock })
         let widget = frame("https://example.com/widget.html")
         let start = URL(string: "https://example.com/get")!
@@ -819,5 +890,28 @@ final class BrowserResponsePolicyTests: XCTestCase {
         requests.note(hop, frame: frame("https://example.com/list.html"))
         XCTAssertFalse(requests.take(hop), "the unclicked chain is still alive")
         XCTAssertTrue(requests.take(hop))
+    }
+
+    // MARK: - f19 every window is on the monotonic clock
+
+    /// Both seams default to the monotonic clock, `systemUptime`, never the
+    /// wall clock, so a clock step neither ages nor revives a grant or a
+    /// chain.
+    func testTheClockSeamsAreMonotonic() {
+        let before = ProcessInfo.processInfo.systemUptime
+        let reading = BrowserRecentUserInput.uptime()
+        let after = ProcessInfo.processInfo.systemUptime
+        XCTAssertGreaterThanOrEqual(reading, before)
+        XCTAssertLessThanOrEqual(reading, after)
+
+        let input = BrowserRecentUserInput()
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertTrue(input.hasGrant, "a grant on the default clock is fresh")
+        XCTAssertTrue(input.consume())
+
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        requests.note(URL(string: "https://example.com/export?id=1")!, frame: inFrame)
+        XCTAssertTrue(requests.hasChain(in: inFrame), "a chain on the default clock is fresh")
     }
 }

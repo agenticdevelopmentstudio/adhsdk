@@ -159,9 +159,10 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
     /// that followed each in its frame, so a frame's response that would be
     /// a download is saved only when it was asked for.
     private let userFrameRequests = BrowserUserFrameRequests()
-    /// When the user last pressed something in this page, fed by the
-    /// `BrowserWebView`'s input gate: a frame's link activation, or its
-    /// `<a download>`, is the user's only shortly after a real input.
+    /// The real inputs pressed in this page that no frame activation has
+    /// spent yet, fed by the `BrowserWebView`'s input gate: a frame's link
+    /// activation, or its `<a download>`, is the user's only when it spends
+    /// one (one input, one activation).
     private let recentUserInput = BrowserRecentUserInput()
     /// The theme's window background, for the area around a blank page and
     /// the backdrop under every page.
@@ -950,10 +951,10 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
             isMainFrame: navigationAction.targetFrame?.isMainFrame,
             isLinkActivated: navigationAction.navigationType == .linkActivated,
             shouldPerformDownload: navigationAction.shouldPerformDownload,
-            hadRecentUserInput: recentUserInput.isRecent,
             continuesUserChain: navigationAction.targetFrame.map {
                 userFrameRequests.hasChain(in: Self.frameKey($0))
-            } ?? false)
+            } ?? false,
+            consumeUserInput: { recentUserInput.consume() })
         if let url = navigationAction.request.url, let frame = navigationAction.targetFrame,
            !frame.isMainFrame, action.load == .allow {
             if action.isUserFrameRequest {
