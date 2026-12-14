@@ -20,6 +20,13 @@ struct ScriptQuitCommandTests {
         #expect(ScriptQuit.step(modalSessionRunning: true) == .stopModalThenTerminate)
     }
 
+    @Test("a modal that survives its stops is left to terminate, never re-queued for ever")
+    func modalThatSurvivesTerminates() {
+        #expect(ScriptQuit.step(modalSessionRunning: true, stopsSoFar: ScriptQuit.modalStopLimit - 1)
+            == .stopModalThenTerminate)
+        #expect(ScriptQuit.step(modalSessionRunning: true, stopsSoFar: ScriptQuit.modalStopLimit) == .terminate)
+    }
+
     @Test("the sdef's class name resolves to the quit command")
     func classNameResolves() {
         let cls: AnyClass? = NSClassFromString("ScriptQuitCommand")

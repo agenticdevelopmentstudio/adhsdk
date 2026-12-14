@@ -43,7 +43,8 @@ final class BrowserScriptingTests: XCTestCase {
         func recent(limit: Int, before: BrowserVisit?, excludingLocalFiles: Bool) async throws -> [BrowserVisit] {
             return try lock.withLock {
                 if let failure { throw failure }
-                return Array(visits.prefix(limit))
+                let start = before.flatMap { last in visits.firstIndex { $0.id == last.id }.map { $0 + 1 } } ?? 0
+                return Array(visits.dropFirst(start).prefix(limit))
             }
         }
         func search(_ text: String, limit: Int, excludingLocalFiles: Bool) async throws -> [BrowserVisit] { [] }
@@ -103,6 +104,7 @@ final class BrowserScriptingTests: XCTestCase {
     private final class FakeLibrary: ScriptableExtensionLibrary {
         var installed: [BrowserExtension]
         var refusesEnable = false
+        var refusesRemove = false
         init(_ installed: [BrowserExtension]) { self.installed = installed }
 
         func scriptableExtensions() -> [BrowserExtension] { installed }
@@ -115,6 +117,7 @@ final class BrowserScriptingTests: XCTestCase {
                 isFromWebStore: old.isFromWebStore, iconPNG: nil, optionsURL: nil)
         }
         func removeScriptableExtension(_ id: String) async throws {
+            if refusesRemove { throw CocoaError(.fileWriteNoPermission) }
             installed.removeAll { $0.id == id }
         }
     }
@@ -239,6 +242,17 @@ final class BrowserScriptingTests: XCTestCase {
         XCTAssertNil(collection.element(uniqueID: "999"))
         XCTAssertNil(collection.element(uniqueID: "not a number"))
         XCTAssertNil(collection.element(uniqueID: 12 as Any), "a non-text id answers nothing")
+    }
+
+    func testAVisitOlderThanTheListedOnesIsStillFoundByItsID() async throws {
+        let oldest = try await history.record(URL(string: "https://old.example")!, title: "Old", at: Date())
+        for index in 0..<(BrowserScripting.historyLimit + 5) {
+            try await history.record(URL(string: "https://n\(index).example")!, title: "N", at: Date())
+        }
+        let collection = BrowserScripting.historyCollection()
+        XCTAssertFalse(BrowserScripting.historyItems().contains { $0.visit.id == oldest }, "past the listed limit")
+        XCTAssertNotNil(collection.element(uniqueID: String(oldest)))
+        XCTAssertNil(collection.element(uniqueID: "999999"))
     }
 
     func testDeletingAHistoryItemRemovesItsVisit() async throws {
@@ -388,6 +402,26 @@ final class BrowserScriptingTests: XCTestCase {
         XCTAssertEqual(library.installed.map(\.id), ["beta"])
     }
 
+    func testADeletedExtensionAnswersWithItsRemoval() async throws {
+        let collection = BrowserScripting.extensionCollection()
+        let alpha = try XCTUnwrap(collection.element(uniqueID: "alpha") as? ScriptableBrowserExtension)
+        try XCTUnwrap(collection.delete)(alpha)
+        let error = await alpha.whenStored()
+        XCTAssertNil(error)
+        XCTAssertEqual(library.installed.map(\.id), ["beta"])
+    }
+
+    func testAFailedRemovalFailsTheDelete() async throws {
+        library.refusesRemove = true
+        let collection = BrowserScripting.extensionCollection()
+        let alpha = try XCTUnwrap(collection.element(uniqueID: "alpha") as? ScriptableBrowserExtension)
+        try XCTUnwrap(collection.delete)(alpha)
+        let stored = await alpha.whenStored()
+        let error = try XCTUnwrap(stored, "the delete reports the library's refusal")
+        isFailure(error)
+        XCTAssertNotNil(collection.element(uniqueID: "alpha"), "the extension is listed again")
+    }
+
     func testWithNoLibraryThereAreNoExtensions() {
         BrowserScripting.sources.extensions = { nil }
         XCTAssertTrue(BrowserScripting.extensions().isEmpty)
@@ -452,6 +486,13 @@ final class BrowserScriptingTests: XCTestCase {
         XCTAssertTrue(probe.runs[0].resolvedNone, "no window holds that tab")
     }
 
+    func testAPageCommandSentToSeveralTabsIsRefusedOnce() {
+        let command = SeveralReceiversNavigate(commandDescription: Self.probeDescription)
+        XCTAssertTrue(BrowserCommandTarget.hasSeveralReceivers(command))
+        XCTAssertFalse(BrowserCommandTarget.hasSeveralReceivers(
+            TargetProbe(commandDescription: Self.probeDescription)))
+    }
+
     private static let probeDescription = NSScriptCommandDescription(
         suiteName: "BrowserScriptingTests", commandName: "probe",
         dictionary: ["CommandClass": "NSScriptCommand", "AppleEventCode": "prbe", "AppleEventClassCode": "tstS"])!
@@ -474,6 +515,11 @@ private final class TargetProbe: MainActorScriptCommandBase {
         }
         return nil
     }
+}
+
+/// A command whose receivers are two tabs, as `navigate every browser tab` evaluates.
+private final class SeveralReceiversNavigate: MainActorScriptCommandBase {
+    override var evaluatedReceivers: Any? { [NSObject(), NSObject()] }
 }
 
 /// The pane's tabs by id, which `browser tab` holds on to.

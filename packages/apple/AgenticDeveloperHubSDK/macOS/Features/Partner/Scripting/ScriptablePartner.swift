@@ -379,7 +379,10 @@ extension PartnerCoordinator {
         guard !job.isBuiltIn else {
             throw ScriptingError.unsupported(class: "job", operation: "delete a built-in job")
         }
-        do { try controller.store.deleteJob(id: id) } catch {
+        // Its row, its guidelines file and its skill go together, so a deleted job leaves nothing behind.
+        do {
+            try PartnerGuidelinesInstaller(paths: controller.paths).removeRetiredJob(id: id, store: controller.store)
+        } catch {
             throw ScriptingError.failed(class: "job", operation: "delete", reason: error.localizedDescription)
         }
     }

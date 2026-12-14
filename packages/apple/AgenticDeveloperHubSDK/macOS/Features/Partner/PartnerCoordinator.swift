@@ -91,11 +91,23 @@ public final class PartnerCoordinator: AppFeature {
     }
 
     /// The settings a coordinator should use: the owner's own, or under a test home a layer over them
-    /// that keeps every write in memory, so turning the partner on there (Settings, a script) never
-    /// reaches the defaults domain an installed copy of the app reads.
-    public static func settingsStore(isTestHome: Bool) -> SettingsStore {
+    /// whose writes go to `testHomeFile` (an SQLite file in the test home, so they last across that
+    /// copy's relaunches), and to memory when there is no file or it will not open; either way turning
+    /// the partner on there (Settings, a script) never reaches the defaults domain an installed copy of
+    /// the app reads.
+    public static func settingsStore(isTestHome: Bool, testHomeFile: URL? = nil) -> SettingsStore {
         guard isTestHome else { return UserSettings.shared }
-        return LayeredSettingsStore(overrides: InMemorySettingsStorageProvider(), fallback: UserSettings.shared)
+        var overrides: SettingsStorageProvider = InMemorySettingsStorageProvider()
+        if let testHomeFile {
+            do {
+                try FileManager.default.createDirectory(
+                    at: testHomeFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+                overrides = try SqliteStorageProvider(path: testHomeFile.path)
+            } catch {
+                logger.error("test-home partner settings in memory: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return LayeredSettingsStore(overrides: overrides, fallback: UserSettings.shared)
     }
 
     init(store: PartnerStore, paths: PartnerPaths, status: AutomationServerStatus,

@@ -94,10 +94,12 @@ enum GitScriptRunner {
         let action = session.actionTask
         return Task { @MainActor in
             await action?.value
+            // The window's own presenter is back before the refresh settles, so nothing the
+            // user starts meanwhile is answered by the script's.
+            if session.presenter === presenter { session.presenter = original }
             // The action's own reload can be overtaken by the watcher's; answer once the
             // model shows the result, so the script's next read sees it.
             await session.model.settled()
-            if session.presenter === presenter { session.presenter = original }
             return presenter.failure.map { .failed(class: className, operation: operation, reason: $0) }
         }
     }

@@ -98,9 +98,12 @@ final class PartnerScriptingTests: XCTestCase {
 
     func testDeleteRemovesAScriptsJobAndRefusesABuiltInOne() throws {
         let coordinator = makeCoordinator()
-        let made = try coordinator.makeScriptedJob(["name": "Gone", "isEnabled": false])
+        let made = try coordinator.makeScriptedJob(["name": "Gone", "isEnabled": false, "guidelines": "g"])
+        let file = coordinator.controller.paths.jobsDirectory.appendingPathComponent("\(made.jobID).md")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
         try coordinator.deleteScriptedJob(id: made.jobID)
         XCTAssertNil(coordinator.scriptedJob(id: made.jobID))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "its guidelines file goes with it")
         let builtIn = try XCTUnwrap(coordinator.controller.jobs().first { $0.isBuiltIn })
         XCTAssertThrowsError(try coordinator.deleteScriptedJob(id: builtIn.id))
         XCTAssertNotNil(coordinator.scriptedJob(id: builtIn.id))
@@ -176,5 +179,16 @@ final class PartnerScriptingTests: XCTestCase {
         let layered = PartnerCoordinator.settingsStore(isTestHome: true)
         XCTAssertTrue(layered is LayeredSettingsStore)
         XCTAssertTrue(PartnerCoordinator.settingsStore(isTestHome: false) === UserSettings.shared)
+    }
+
+    func testATestHomesSettingsWritesLastInItsFile() throws {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathComponent("partner-settings.sqlite")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let key = UserSetting<Int>("partner.testHomeProbe", default: 0)
+        PartnerCoordinator.settingsStore(isTestHome: true, testHomeFile: file).set(7, for: key)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(PartnerCoordinator.settingsStore(isTestHome: true, testHomeFile: file).get(key), 7)
+        XCTAssertFalse(UserSettings.shared.contains(key), "never the owner's domain")
     }
 }

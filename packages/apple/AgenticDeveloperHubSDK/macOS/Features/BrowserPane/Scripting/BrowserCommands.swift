@@ -71,6 +71,12 @@ enum BrowserCommandTarget {
     }
 
     static let noTab = "No such browser tab: name an open one, or open a browser window first."
+    static let oneTab = "A page command waits for its page, so it takes one browser tab: name one at a time."
+
+    /// Whether the command was sent to more than one receiver (`every browser tab`).
+    static func hasSeveralReceivers(_ command: NSScriptCommand) -> Bool {
+        ((command.evaluatedReceivers as? [Any])?.count ?? 0) > 1
+    }
 }
 
 /// What the four history commands share: they act on one tab's engine and
@@ -159,6 +165,12 @@ class BrowserPageCommand: MainActorScriptCommandBase {
     override func performMain() -> Any? {
         guard requireFeature(WebBrowserWindowsFeature.self, unavailable: BrowserCommandTarget.unavailable) != nil
         else { return nil }
+        // Cocoa runs a responds-to handler once per receiver, and one command
+        // suspends and resumes only once, so a page command takes one tab.
+        guard !BrowserCommandTarget.hasSeveralReceivers(self) else {
+            BrowserCommandTarget.fail(self, BrowserCommandTarget.oneTab, number: errOSACantAssign)
+            return nil
+        }
         guard let tab = tabReference(), let window = tab.window else {
             BrowserCommandTarget.fail(self, BrowserCommandTarget.noTab)
             return nil

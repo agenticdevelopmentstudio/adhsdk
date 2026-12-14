@@ -38,19 +38,27 @@ public enum ScriptQuit {
         case stopModalThenTerminate
     }
 
-    public static func step(modalSessionRunning: Bool) -> Step {
-        modalSessionRunning ? .stopModalThenTerminate : .terminate
+    /// `stopsSoFar` counts the stops this quit already made; at
+    /// `modalStopLimit` it terminates whatever modal is left.
+    public static func step(modalSessionRunning: Bool, stopsSoFar: Int = 0) -> Step {
+        modalSessionRunning && stopsSoFar < modalStopLimit ? .stopModalThenTerminate : .terminate
     }
 
+    /// How many times a quit stops a modal session before it terminates
+    /// whatever is left: `stopModal` ends only a `runModal` loop, so a modal
+    /// that survives it (a `beginModalSession` session) must not make the
+    /// quit re-queue itself for ever.
+    public static let modalStopLimit = 3
+
     /// Quits `app`, ending its modal session first when one is running.
-    public static func quit(_ app: NSApplication = NSApp) {
-        switch step(modalSessionRunning: app.modalWindow != nil) {
+    public static func quit(_ app: NSApplication = NSApp, stopsSoFar: Int = 0) {
+        switch step(modalSessionRunning: app.modalWindow != nil, stopsSoFar: stopsSoFar) {
         case .terminate:
             app.terminate(nil)
         case .stopModalThenTerminate:
             app.stopModal(withCode: .abort)
             RunLoop.main.perform(inModes: [.default]) {
-                MainActor.assumeIsolated { quit(app) }
+                MainActor.assumeIsolated { quit(app, stopsSoFar: stopsSoFar + 1) }
             }
         }
     }

@@ -102,9 +102,11 @@ public final class ScriptableHiddenItem: NSObject, ScriptPendingElement {
 /// it was read.
 @MainActor
 @objc(ScriptableBrowserExtension)
-public final class ScriptableBrowserExtension: NSObject {
+public final class ScriptableBrowserExtension: NSObject, ScriptPendingElement {
 
     public let info: BrowserExtension
+    /// The removal a script's `delete` started, which the command waits for.
+    var removal: Task<ScriptingError?, Never>?
 
     public init(info: BrowserExtension) {
         self.info = info
@@ -117,6 +119,10 @@ public final class ScriptableBrowserExtension: NSObject {
     @objc var extensionSummary: String { info.summary }
     @objc var extensionFromWebStore: Bool { info.isFromWebStore }
     @objc var extensionEnabled: Bool { info.isEnabled }
+
+    public func whenStored() async -> ScriptingError? {
+        await removal?.value
+    }
 
     public override nonisolated var objectSpecifier: NSScriptObjectSpecifier? {
         applicationElementSpecifier(key: BrowserScripting.Key.extensions) { self.uniqueID }

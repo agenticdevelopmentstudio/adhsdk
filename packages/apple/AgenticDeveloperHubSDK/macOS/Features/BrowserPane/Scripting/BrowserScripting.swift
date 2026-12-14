@@ -97,7 +97,9 @@ public enum BrowserScripting {
     /// browser window, else the newest.
     static func frontWindow() -> WebBrowserWindowController? {
         let all = browserWindows()
-        for window in NSApp.orderedWindows {
+        // `NSApp` is nil until something makes the shared application (a bare test process).
+        let ordered = (NSApp as NSApplication?)?.orderedWindows ?? []
+        for window in ordered {
             if let match = all.first(where: { $0.window === window }) { return match }
         }
         return all.last
@@ -130,6 +132,29 @@ public enum BrowserScripting {
         return try ScriptBoundedResult {
             try await store.recent(limit: limit, before: nil, excludingLocalFiles: false)
         }.value(className: Class.historyItem, operation: "read")
+    }
+
+    /// The visit with `id`, however old: `every history item` stops at
+    /// `historyLimit`, but an id a script kept still names its visit, so the
+    /// lookup pages back through the store until it finds it or runs out.
+    static func historyItem(id wanted: Int64) -> ScriptableHistoryItem? {
+        guard let store = sources.history() else { return nil }
+        let limit = historyLimit
+        do {
+            let visit = try ScriptBoundedResult { () async throws -> BrowserVisit? in
+                var before: BrowserVisit?
+                while true {
+                    let page = try await store.recent(limit: limit, before: before, excludingLocalFiles: false)
+                    if let found = page.first(where: { $0.id == wanted }) { return found }
+                    guard page.count == limit, let last = page.last, last.id != before?.id else { return nil }
+                    before = last
+                }
+            }.value(className: Class.historyItem, operation: "read")
+            return visit.map(ScriptableHistoryItem.init(visit:))
+        } catch {
+            report(error)
+            return nil
+        }
     }
 
     static func hiddenItems() -> [ScriptableHiddenItem] {
@@ -284,7 +309,7 @@ public enum BrowserScripting {
             elements: { historyItems() },
             lookup: { id in
                 guard let wanted = Int64(id) else { return nil }
-                return historyItems().first { $0.visit.id == wanted }
+                return historyItem(id: wanted)
             },
             delete: { element in
                 guard let visit = (element as? ScriptableHistoryItem)?.visit, let store = sources.history() else {
@@ -365,17 +390,24 @@ public enum BrowserScripting {
             elements: { extensions() },
             lookup: { id in extensions().first { $0.info.id == id } },
             delete: { element in
-                guard let id = (element as? ScriptableBrowserExtension)?.info.id,
+                guard let scriptable = element as? ScriptableBrowserExtension,
                       let library = sources.extensions() else {
                     throw ScriptingError.unsupported(class: className, operation: "delete")
                 }
+                let id = scriptable.info.id
                 // Removal unloads the extension and deletes its data on the
                 // main actor, which the script must not wait on here: the id
-                // is left out of every answer until it ends.
+                // is left out of every answer until it ends, and the delete
+                // command answers once it has, with its failure if it failed.
                 removing.insert(id)
-                Task { @MainActor in
+                scriptable.removal = Task { @MainActor in
                     defer { removing.remove(id) }
-                    try? await library.removeScriptableExtension(id)
+                    do {
+                        try await library.removeScriptableExtension(id)
+                        return nil
+                    } catch {
+                        return .failed(class: className, operation: "deleted", reason: error.localizedDescription)
+                    }
                 }
             },
             properties: [
