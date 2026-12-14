@@ -168,10 +168,54 @@ final class BrowserSettingsTests: XCTestCase {
 
         store.set("~/Desktop/saved", for: UserSettings.browserDownloadDirectory)
         XCTAssertEqual(
-            BrowserSettings.downloadDirectory(in: store).path,
+            BrowserSettings.downloadDirectory(in: store, environment: [:]).path,
             ("~/Desktop/saved" as NSString).expandingTildeInPath,
             "a tilde is expanded"
         )
+    }
+
+    /// A copy under `APP_TEST_HOME` downloads into the scratch home's
+    /// `Downloads` when the setting is blank, never the owner's own folder.
+    func testUnderATestHomeTheDefaultFolderIsTheScratchHomesDownloads() {
+        let store = makeStore()
+        let environment = ["APP_TEST_HOME": "/tmp/scratch-home"]
+        XCTAssertEqual(
+            BrowserSettings.downloadDirectory(in: store, environment: environment).path,
+            "/tmp/scratch-home/Downloads")
+        XCTAssertEqual(
+            BrowserSettings.defaultDownloadDirectory(environment: environment).path,
+            "/tmp/scratch-home/Downloads")
+        XCTAssertNotEqual(
+            BrowserSettings.downloadDirectory(in: store, environment: ["APP_TEST_HOME": ""]).path,
+            "/tmp/scratch-home/Downloads", "an empty value is unset")
+    }
+
+    /// Under a test home the settings are still the owner's defaults domain,
+    /// so a folder outside the scratch home gives way to its `Downloads`; a
+    /// folder inside it is kept, and `~` is the scratch home.
+    func testUnderATestHomeTheFolderNeverLeavesTheScratchHome() {
+        let store = makeStore()
+        let environment = ["APP_TEST_HOME": "/tmp/scratch-home"]
+        store.set(("~/Downloads" as NSString).expandingTildeInPath, for: UserSettings.browserDownloadDirectory)
+        XCTAssertEqual(
+            BrowserSettings.downloadDirectory(in: store, environment: environment).path,
+            "/tmp/scratch-home/Downloads", "the owner's folder is never used")
+        store.set("/tmp/scratch-home/saved", for: UserSettings.browserDownloadDirectory)
+        XCTAssertEqual(
+            BrowserSettings.downloadDirectory(in: store, environment: environment).path,
+            "/tmp/scratch-home/saved")
+        store.set("~/Desktop/saved", for: UserSettings.browserDownloadDirectory)
+        XCTAssertEqual(
+            BrowserSettings.downloadDirectory(in: store, environment: environment).path,
+            "/tmp/scratch-home/Desktop/saved")
+        store.set("/tmp/scratch-home-other/x", for: UserSettings.browserDownloadDirectory)
+        XCTAssertEqual(
+            BrowserSettings.downloadDirectory(in: store, environment: environment).path,
+            "/tmp/scratch-home/Downloads", "a sibling folder with the same prefix is outside")
+        store.set("/tmp/scratch-home/../elsewhere", for: UserSettings.browserDownloadDirectory)
+        XCTAssertEqual(
+            BrowserSettings.downloadDirectory(in: store, environment: environment).path,
+            "/tmp/scratch-home/Downloads", "a path that climbs out is outside")
     }
 
     func testRetentionCutoffs() {

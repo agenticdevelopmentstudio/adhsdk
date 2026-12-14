@@ -5,6 +5,7 @@
 
 import Foundation
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKDatabase
 
 // MARK: - Choice types
 
@@ -488,17 +489,59 @@ public enum BrowserSettings {
         return WebBrowserPaneViewController.resolveAddress(entry)
     }
 
-    /// Where downloads land when the setting is blank.
+    /// Where downloads land when the setting is blank: `~/Downloads`, or
+    /// under `APP_TEST_HOME` the scratch home's `Downloads`, so a test copy
+    /// never writes into the owner's own folder.
     public static var defaultDownloadDirectory: URL {
-        FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        defaultDownloadDirectory(environment: ProcessInfo.processInfo.environment)
+    }
+
+    static func defaultDownloadDirectory(environment: [String: String]) -> URL {
+        if let home = testHome(in: environment) {
+            return home.appendingPathComponent("Downloads", isDirectory: true)
+        }
+        return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")
     }
 
-    /// The download folder: the setting when it names one, else `~/Downloads`.
-    public static func downloadDirectory(in store: SettingsStore) -> URL {
+    /// The download folder: the setting when it names one, else
+    /// ``defaultDownloadDirectory``.
+    ///
+    /// Under `APP_TEST_HOME` the folder always lies inside the scratch home:
+    /// the settings are the app's defaults domain, which a scratch home does
+    /// not move, so a folder the owner chose in their own copy would
+    /// otherwise catch a test copy's downloads too. There a leading `~` is the
+    /// scratch home, and a folder outside it gives way to the scratch home's
+    /// `Downloads`.
+    public static func downloadDirectory(
+        in store: SettingsStore,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> URL {
         let path = store.get(UserSettings.browserDownloadDirectory)
-        guard !path.isEmpty else { return defaultDownloadDirectory }
-        return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
+        let fallback = defaultDownloadDirectory(environment: environment)
+        guard !path.isEmpty else { return fallback }
+        guard let home = testHome(in: environment) else {
+            return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
+        }
+        let expanded: String
+        if path == "~" {
+            expanded = home.path
+        } else if path.hasPrefix("~/") {
+            expanded = home.appendingPathComponent(String(path.dropFirst(2))).path
+        } else {
+            expanded = path
+        }
+        let folder = URL(fileURLWithPath: expanded, isDirectory: true).standardizedFileURL
+        let root = home.standardizedFileURL.path
+        let inside = folder.path == root || folder.path.hasPrefix(root.hasSuffix("/") ? root : root + "/")
+        return inside ? folder : fallback
+    }
+
+    /// `APP_TEST_HOME` when it names a folder (an empty value is unset, as
+    /// for every reader of the variable).
+    private static func testHome(in environment: [String: String]) -> URL? {
+        guard let path = environment[AppStorageLocation.testHomeVariable], !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
     }
 
     /// The page-zoom range the panel offers and the pane clamps to.
