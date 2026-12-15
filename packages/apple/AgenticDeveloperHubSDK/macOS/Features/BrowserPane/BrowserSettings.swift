@@ -220,9 +220,11 @@ public enum BrowserThirdPartyContent: String, Codable, Sendable, CaseIterable {
 // MARK: - Keys
 
 /// The browser pane's settings. Every setting key starts with `browser.`,
-/// which is what `BrowserSettings.reset(in:)` and a pane's "Use Global
-/// Settings" lean on; the one exception is a pane's migration marker,
-/// `browserUserAgentPickerAdopted`, kept outside them on purpose. A key name
+/// which is what a pane's "Use Global Settings" leans on (it drops the pane's
+/// overrides by that prefix; `BrowserSettings.reset(in:)` uses its own list,
+/// `allKeys`); the one exception is a pane's migration marker,
+/// `browserUserAgentPickerAdopted`, kept outside the prefix so that reset
+/// never drops it. A key name
 /// is a storage format once shipped: renaming one orphans the value under it.
 extension UserSettings {
 
