@@ -52,13 +52,16 @@ public enum SafariExtensionSupport {
     /// names into the global profile's host as a temporary extension
     /// (`SafariExtensionHost.loadTemporaryExtension(at:)`), the route a check
     /// uses to put a test extension into a scratch-home copy without a
-    /// sheet. A folder that will not load is logged and skipped. A Release
-    /// build ignores the variable.
+    /// sheet. First it installs the store extensions
+    /// `webStoreExtensionsEnvironmentKey` names. A folder or an ID that will
+    /// not load is logged and skipped. A Release build ignores both variables.
     public static func loadTemporaryExtensionsFromEnvironment(
         _ environment: [String: String] = ProcessInfo.processInfo.environment
     ) {
         #if DEBUG
-        guard let value = environment[temporaryExtensionsEnvironmentKey], !value.isEmpty else { return }
+        let value = environment[temporaryExtensionsEnvironmentKey] ?? ""
+        let storeIDs = environment[webStoreExtensionsEnvironmentKey] ?? ""
+        guard !value.isEmpty || !storeIDs.isEmpty else { return }
         let folders = value.split(separator: ":").map { URL(fileURLWithPath: String($0), isDirectory: true) }
         let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "SafariExtensions")
         guard #available(macOS 15.4, *), let host = SafariExtensionHost.host(for: BrowserExtensionProfile.global) else {
@@ -66,11 +69,12 @@ public enum SafariExtensionSupport {
             return
         }
         Task { @MainActor in
+            await installWebStoreExtensions(from: environment, into: host, logger: logger)
             for folder in folders {
                 do {
                     let id = try await host.loadTemporaryExtension(at: folder)
                     let path = folder.path
-                    logger.info("temporary extension \(id, privacy: .public) loaded from \(path, privacy: .public)")
+                    logger.notice("temporary extension \(id, privacy: .public) loaded from \(path, privacy: .public)")
                 } catch {
                     let (path, reason) = (folder.path, error.localizedDescription)
                     logger.error(
@@ -80,6 +84,34 @@ public enum SafariExtensionSupport {
         }
         #endif
     }
+
+    /// The environment variable a Debug build reads at launch for Chrome Web
+    /// Store extension IDs to install, separated by `:`: the store install
+    /// (`SafariExtensionHost.install(_:presentingOn:)`), its sheet answered
+    /// yes, so a check can put a store extension into a scratch home.
+    public static let webStoreExtensionsEnvironmentKey = "ADH_BROWSER_WEBSTORE_EXTENSIONS"
+
+    #if DEBUG
+    @available(macOS 15.4, *)
+    private static func installWebStoreExtensions(
+        from environment: [String: String], into host: SafariExtensionHost, logger: Logger
+    ) async {
+        let ids = (environment[webStoreExtensionsEnvironmentKey] ?? "").split(separator: ":").map(String.init)
+        guard !ids.isEmpty else { return }
+        let previous = host.confirmInstall
+        host.confirmInstall = { _, _, _, _, _ in true }
+        defer { host.confirmInstall = previous }
+        for id in ids {
+            do {
+                let installed = try await host.install(id, presentingOn: nil)
+                logger.notice("web store extension \(id, privacy: .public) installed: \(installed, privacy: .public)")
+            } catch {
+                let reason = error.localizedDescription
+                logger.error("web store extension \(id, privacy: .public) not installed: \(reason, privacy: .public)")
+            }
+        }
+    }
+    #endif
 }
 
 /// One profile's web extensions, run by WebKit: a `WKWebExtensionController`
@@ -1368,7 +1400,7 @@ extension SafariExtensionHost: WKWebExtensionControllerDelegate {
         #if DEBUG
         if applicationIdentifier == Self.probeLogApplicationID {
             let name = extensionContext.webExtension.displayName ?? extensionContext.uniqueIdentifier
-            logger.info("probe \(name, privacy: .public): \(Self.json(message), privacy: .public)")
+            logger.notice("probe \(name, privacy: .public): \(Self.json(message), privacy: .public)")
             replyHandler(["logged": true], nil)
             return
         }
