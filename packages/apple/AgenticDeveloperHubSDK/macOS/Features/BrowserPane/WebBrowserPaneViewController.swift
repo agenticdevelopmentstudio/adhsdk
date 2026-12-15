@@ -968,8 +968,8 @@ open class WebBrowserPaneViewController: NSViewController {
             tab.engine = made
             tab.storedTitle = titles[index]
             tab.resetVisit()
-            // The new engine loads the page itself; no page opened it.
-            tab.openedByPage = false
+            // The new engine loads the page itself; no page or script opened it.
+            tab.becomePanesOwn()
             wireEngine(made)
             onEngineMade?(made)
             tabObserver?.pane(self, didReplaceTab: old, with: made)
@@ -2188,7 +2188,7 @@ open class WebBrowserPaneViewController: NSViewController {
         guard tabs.count > 1 else {
             if pageClosedItself { replaceEngine(of: tab) }
             // A blank tab of the pane's own now, which no page may close.
-            tab.openedByPage = false
+            tab.becomePanesOwn()
             tab.storedTitle = nil
             tab.pendingURL = nil
             startLoad(Self.blankPage, in: tab)
@@ -3050,6 +3050,15 @@ private final class BrowserTab {
     /// `tabs.create`), which also lets its page close it; unlike
     /// `openedByPage` it gives the tab no opener to return to.
     var openedByScript = false
+
+    /// Forgets that a page or a script opened the tab, once it is the
+    /// pane's own (a blank last tab, or a new engine loading the page
+    /// itself): from then on its page may close it only while its history
+    /// holds the one page.
+    func becomePanesOwn() {
+        openedByPage = false
+        openedByScript = false
+    }
     /// The history row for the page on screen, so a title that arrives after
     /// the load is filed against it rather than lost.
     var currentVisitID: Int64?
