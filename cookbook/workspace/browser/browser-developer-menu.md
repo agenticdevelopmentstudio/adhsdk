@@ -131,13 +131,14 @@ reader (`BrowserPageSource`).
   front page's address in that app, bringing it forward except under quiet
   presentation. The item MUST be enabled only while the front tab shows a
   page and the list is not empty.
-- **open-page-with-when-asked**: The browsers MUST be asked of the system the
-  first time a refresh finds a page in front, and after that only when the
-  Developer menu opens (`menuWillOpen`, so an
-  app installed or removed since is seen), never on the refresh that follows
-  every event nor when AppKit only searches the menu for a key equivalent. The submenu's items MUST be rebuilt only when that list was
-  asked again or when whether the front tab shows a page changes; with no
-  page in front the submenu MUST be empty.
+- **open-page-with-when-asked**: The browsers MUST be asked of the system
+  only when the Developer menu opens (`menuWillOpen`, so an app installed or
+  removed since is seen), whether or not a page is in front, and never on
+  the refresh that follows every event nor when AppKit only searches the
+  menu for a key equivalent; the submenu is rebuilt then, while it is still
+  closed. Otherwise its items MUST be rebuilt only when whether the front
+  tab shows a page changes; with no page in front the submenu MUST be
+  empty.
 - **user-agent**: User Agent's submenu MUST list the app's name (from the
   app's user agent token), "Safari" and "Custom…", always enabled, with a
   checkmark on the choice in use in the tab in front: the front pane's

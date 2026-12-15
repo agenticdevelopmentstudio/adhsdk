@@ -185,17 +185,15 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
 
     private weak var mainMenu: NSMenu?
     private var cancellables = Set<AnyCancellable>()
-    /// The web browsers Open Page With lists, asked of Launch Services once
-    /// and again only when the Developer menu opens (`menuWillOpen`), never
-    /// on the per-event refresh or a key-equivalent search:
-    /// the list does not depend on the front page (`webBrowserProbeURL`).
-    private var openPageWithBrowsers: [URL]?
+    /// The web browsers Open Page With lists, asked of Launch Services only
+    /// when the Developer menu opens (`menuWillOpen`), never on the
+    /// per-event refresh or a key-equivalent search: the list does not
+    /// depend on the front page (`webBrowserProbeURL`), and nothing shows it
+    /// while the menu is closed. Empty until the menu first opens.
+    private var openPageWithBrowsers: [URL] = []
     /// Whether the submenu's items were last built for a front page; they are
-    /// rebuilt only when that or the browser list changes.
+    /// rebuilt only when that changes or the browser list is asked again.
     private var openPageWithBuiltForPage: Bool?
-    /// Set by `menuWillOpen`, so the next refresh asks Launch Services
-    /// again (an app installed or removed since).
-    private var openPageWithBrowsersAreStale = false
     private var isRefreshing = false
 
     /// - Parameters:
@@ -522,17 +520,11 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
 
     private func rebuildOpenPageWith(for url: URL?) {
         let hasPage = url != nil
-        var reloaded = false
-        if hasPage && (openPageWithBrowsers == nil || openPageWithBrowsersAreStale) {
-            openPageWithBrowsers = Self.browsers(applications: applications)
-            openPageWithBrowsersAreStale = false
-            reloaded = true
-        }
-        guard reloaded || openPageWithBuiltForPage != hasPage else { return }
+        guard openPageWithBuiltForPage != hasPage else { return }
         openPageWithBuiltForPage = hasPage
         openPageWithMenu.removeAllItems()
         guard hasPage else { return }
-        for app in openPageWithBrowsers ?? [] {
+        for app in openPageWithBrowsers {
             let name = Self.displayName(of: app)
             let item = NSMenuItem(title: name, action: #selector(openPage(with:)), keyEquivalent: "")
             item.target = self
@@ -565,14 +557,16 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    /// Asks Launch Services for the browsers again only when the Developer
-    /// menu really opens: `menuNeedsUpdate` also runs whenever AppKit
-    /// searches the menu bar for a key equivalent. The Open Page With
-    /// submenu is rebuilt here, while it is still closed; nothing is changed
-    /// in a menu from its own `menuWillOpen`.
+    /// Asks Launch Services for the browsers only when the Developer menu
+    /// really opens (so an app installed or removed since is seen):
+    /// `menuNeedsUpdate` also runs whenever AppKit searches the menu bar for
+    /// a key equivalent. The Open Page With submenu is rebuilt here, while it
+    /// is still closed; nothing is changed in a menu from its own
+    /// `menuWillOpen`.
     public func menuWillOpen(_ menu: NSMenu) {
         guard menu === self.menu else { return }
-        openPageWithBrowsersAreStale = true
+        openPageWithBrowsers = Self.browsers(applications: applications)
+        openPageWithBuiltForPage = nil
         refresh()
     }
 
