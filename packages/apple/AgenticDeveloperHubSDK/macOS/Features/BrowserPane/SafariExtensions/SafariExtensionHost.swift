@@ -213,8 +213,11 @@ public final class SafariExtensionHost: NSObject {
         var observers: [NSObjectProtocol] = []
         /// The errors of its context already logged, so each is logged once.
         var loggedErrors: Set<String> = []
-        /// Whether its context was already reloaded this launch after its
-        /// background content failed to load (`reloadAfterBackgroundFailure`).
+        /// Whether its context was already reloaded after its background
+        /// content failed to load (`reloadAfterBackgroundFailure`): once per
+        /// entry, which lasts the launch. A temporary extension loaded again,
+        /// or an extension removed and installed again, is a new entry; an
+        /// update or a reinstall over an installed one keeps its entry.
         var reloadedAfterBackgroundFailure = false
         /// The folder a temporary extension was loaded from, for this
         /// session only: never saved, never copied into the library, gone at
@@ -412,8 +415,8 @@ public final class SafariExtensionHost: NSObject {
     }
 
     /// Unloads `entry`'s context from the controller and loads a new one, the
-    /// first time its background content fails to load in a launch, and
-    /// never again in that launch. WebKit can restart a service worker
+    /// first time its background content fails to load in this load of the
+    /// extension (the entry), and never again for that entry. WebKit can restart a service worker
     /// background in a worker with no extension API (context error 7, then
     /// 6), after which nothing the extension's pages send it is answered
     /// until a later wake, about two minutes on; a fresh context starts a

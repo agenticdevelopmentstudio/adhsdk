@@ -2193,10 +2193,12 @@ open class WebBrowserPaneViewController: NSViewController {
             // A blank tab of the pane's own now, which no page may close,
             // starting over.
             tab.becomePanesOwn()
-            tab.hadHistory = false
             tab.storedTitle = nil
             tab.pendingURL = nil
             startLoad(Self.blankPage, in: tab)
+            // After the load, whose engine swap off an extension page would
+            // otherwise count that page as one the blank tab went through.
+            tab.hadHistory = false
             retitle(tab)
             persistTabs()
             return
@@ -3037,9 +3039,11 @@ private final class BrowserTab {
         // still counts for `pageMayClose`.
         willSet { if engine.canGoBack || engine.canGoForward { hadHistory = true } }
     }
-    /// Whether an engine this tab had before the current one held more than
-    /// one page: the person navigated this tab, so its page may not close it
-    /// for having one page in its new engine's history.
+    /// Whether the tab has been through more than one page before its
+    /// current engine: an engine it had before held more than one page, or
+    /// it swapped engines to go to or from an extension page while showing
+    /// a page (`startLoad`). The person navigated this tab, so its page may
+    /// not close it for having one page in its new engine's history.
     var hadHistory = false
     /// What the tab shows under the bar; holds whichever engine is current.
     let content = BrowserTabContentViewController()
