@@ -83,7 +83,7 @@ extension ComposableTabsViewRegistry {
     /// for every pane at once.
     public static let globalOnlySettings: [UserSetting<Bool>] = [
         UserSettings.browserWebInspectorEnabled,
-        UserSettings.browserAllowsJavaScriptFromAddressBar,
+        UserSettings.browserAllowsJavaScriptFromAddressBar
     ]
 
     /// Registers the Safari Web Browser pane: an address bar over WebKit,
