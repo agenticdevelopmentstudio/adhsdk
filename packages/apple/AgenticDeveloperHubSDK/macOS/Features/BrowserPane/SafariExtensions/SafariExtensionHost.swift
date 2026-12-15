@@ -97,13 +97,11 @@ public enum SafariExtensionSupport {
         from environment: [String: String], into host: SafariExtensionHost, logger: Logger
     ) async {
         let ids = (environment[webStoreExtensionsEnvironmentKey] ?? "").split(separator: ":").map(String.init)
-        guard !ids.isEmpty else { return }
-        let previous = host.confirmInstall
-        host.confirmInstall = { _, _, _, _, _ in true }
-        defer { host.confirmInstall = previous }
         for id in ids {
             do {
-                let installed = try await host.install(id, presentingOn: nil)
+                // Agreed for these installs alone: the host's confirmation
+                // stays as it is for every other install or update meanwhile.
+                let installed = try await host.install(id, presentingOn: nil, preapproved: true)
                 logger.notice("web store extension \(id, privacy: .public) installed: \(installed, privacy: .public)")
             } catch {
                 let reason = error.localizedDescription
@@ -578,10 +576,16 @@ public final class SafariExtensionHost: NSObject {
     /// on once they agree. Installing one that is already installed updates
     /// it. Returns false when the person declined.
     public func install(_ text: String, presentingOn window: NSWindow?) async throws -> Bool {
+        try await install(text, presentingOn: window, preapproved: false)
+    }
+
+    /// `install(_:presentingOn:)`; `preapproved` agrees to this one install
+    /// without asking (a Debug build's `ADH_BROWSER_WEBSTORE_EXTENSIONS`).
+    func install(_ text: String, presentingOn window: NSWindow?, preapproved: Bool) async throws -> Bool {
         guard libraryError == nil else { throw Failure.library(libraryError ?? "") }
         guard let id = WebStoreExtension.id(from: text) else { throw WebStoreExtension.Failure.notAnExtension(text) }
         let crx = try await SafariExtensionLibrary.download(id: id)
-        return try await install(crx: crx, id: id, presentingOn: window)
+        return try await install(crx: crx, id: id, presentingOn: window, preapproved: preapproved)
     }
 
     /// Copies the Safari extension `source` (one a Mac App Store app
@@ -807,7 +811,9 @@ public final class SafariExtensionHost: NSObject {
     /// The unzip runs off the main actor, and the staged tree is refused when
     /// it holds a symbolic link, as every other install path does: `ditto`
     /// restores links, and a CRX is only a zip.
-    func install(crx: Data, id: String, presentingOn window: NSWindow?) async throws -> Bool {
+    func install(
+        crx: Data, id: String, presentingOn window: NSWindow?, preapproved: Bool = false
+    ) async throws -> Bool {
         let library = library
         let staged = try await Task.detached(priority: .userInitiated) {
             let staged = try library.stage(crx, as: id)
@@ -816,7 +822,8 @@ public final class SafariExtensionHost: NSObject {
             return staged
         }.value
         return try await installStaged(
-            staged, id: id, presentingOn: window, newRecord: SafariExtensionRecord(id: id, isFromWebStore: true))
+            staged, id: id, presentingOn: window, preapproved: preapproved,
+            newRecord: SafariExtensionRecord(id: id, isFromWebStore: true))
     }
 
     /// Installs the files staged at `staged` as `id`, asking the person first
@@ -827,7 +834,8 @@ public final class SafariExtensionHost: NSObject {
     /// first install starts from.
     private func installStaged(
         _ staged: URL, id: String, presentingOn window: NSWindow?, replacing: String? = nil,
-        appModalWithoutWindow: Bool = false, newRecord: @autoclosure () -> SafariExtensionRecord
+        appModalWithoutWindow: Bool = false, preapproved: Bool = false,
+        newRecord: @autoclosure () -> SafariExtensionRecord
     ) async throws -> Bool {
         let existing = entry(id)
         let replacing = existing == nil ? nil : replacing
@@ -846,7 +854,9 @@ public final class SafariExtensionHost: NSObject {
             if existing == nil || replacing != nil || !newPermissions.isEmpty || !newOrigins.isEmpty {
                 let kind: InstallKind = replacing.map(InstallKind.replacement) ?? (existing == nil ? .new : .update)
                 let agreed: Bool
-                if let confirmInstall {
+                if preapproved {
+                    agreed = true
+                } else if let confirmInstall {
                     agreed = await confirmInstall(preview, kind, newPermissions, newOrigins, window)
                 } else if window != nil || appModalWithoutWindow {
                     agreed = await confirm(
