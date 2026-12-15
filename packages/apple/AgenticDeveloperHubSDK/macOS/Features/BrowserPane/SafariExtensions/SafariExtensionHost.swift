@@ -424,7 +424,9 @@ public final class SafariExtensionHost: NSObject {
     private func reloadAfterBackgroundFailure(_ entry: Entry) {
         let id = entry.record.id
         Task { @MainActor [weak self] in
-            guard let self, let entry = self.entry(id), entry.context != nil else { return }
+            // Only the entry that failed: a load of the same id meanwhile
+            // (a temporary extension loaded again) is a new entry, left alone.
+            guard let self, self.entry(id) === entry, entry.context != nil else { return }
             self.stop(entry)
             do {
                 try self.start(entry)
