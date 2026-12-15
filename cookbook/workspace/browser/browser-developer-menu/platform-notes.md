@@ -18,10 +18,18 @@
 - **AppKit / UIKit**: AppKit: `BrowserDeveloperMenu.swift` builds an
   `NSMenu` with `autoenablesItems = false` and an `NSMenuDelegate`
   (`menuNeedsUpdate`), inserted into `NSApp.mainMenu` and refreshed on
-  `NSApplication.didUpdateNotification`; `BrowserWebInspector.swift` checks
-  `responds(to:)` before sending `show`/`showConsole` to `_WKInspector`;
+  `NSApplication.didUpdateNotification`; Open Page With's browsers are
+  `NSWorkspace.urlsForApplications(toOpen:)` for `https://example.com/`
+  intersected with `urlsForApplications(toOpen: .html)` and filtered by each
+  bundle's `CFBundleURLTypes` (`BrowserDeveloperMenu.webBrowsers`,
+  `claimsWebLinks`), kept and asked again only after `menuNeedsUpdate`;
+  `BrowserWebInspector.swift` checks
+  `responds(to:)` before sending `show`/`showConsole` to `_WKInspector`, and
+  `turnOffDeveloperExtras(of:)` is called from
+  `WebKitBrowserEngine.applyLiveSettings` when `isInspectable` goes false;
   `BrowserPageSource.swift` reads the `WebMainResource` of
-  `WKWebView.createWebArchiveData`'s property list; Empty Caches is
+  `WKWebView.createWebArchiveData`'s property list, refusing one whose
+  `WebResourceMIMEType` fails `BrowserPageSource.isText(mimeType:)`; Empty Caches is
   `WKWebsiteDataStore.removeData(ofTypes:modifiedSince:)`. UIKit has no menu
   bar on iPhone; on iPad and Mac Catalyst a `UIMenu` added in
   `buildMenu(with:)` before `.window`, rebuilt with `setNeedsRebuild()` when

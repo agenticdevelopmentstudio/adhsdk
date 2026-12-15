@@ -1,3 +1,4 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-14 | Mike Fullerton | Open Page With finds web browsers from an https probe address by handler rank, not the front page's address, and asks the system only when the menu opens; Show Page Source refuses a main resource that is not text; Developer Mode off turns the web view's developer extras off again |

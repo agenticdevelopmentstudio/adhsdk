@@ -4,7 +4,7 @@
     "id": "204910ca-0770-44c8-8778-c138d429782c",
     "title": "Browser Developer Menu",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-14",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "969d75eccc80fc54",
+  "synced": "bb4cedb31c11f04e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

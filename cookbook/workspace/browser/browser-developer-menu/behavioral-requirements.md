@@ -54,16 +54,28 @@
   for the menu.
 - **page-url**: A front tab's address MUST count as a page unless its scheme
   is `about` (an empty tab).
-- **open-page-with**: Open Page With's submenu MUST list the web browsers
-  that can open the front page's address (the apps the system says open the
-  address and also open HTML documents), leaving this app out (by bundle
-  identifier and by bundle location), each bundle identifier once (the first,
-  the system's preference), sorted by display name without `.app`, each with
-  its 16×16 icon. Choosing one MUST open the front page's address in that app,
-  bringing it forward except under quiet presentation. The list MUST be
-  rebuilt only when the front page's address changes (or the list is empty
-  for a page). The item MUST be enabled only while the front tab shows a page
-  and the list is not empty.
+- **open-page-with**: Open Page With's submenu MUST list the installed web
+  browsers, found without the front tab's address: an app is a web browser
+  when the system says it opens the probe address `https://example.com/`,
+  the system also says it opens HTML documents, and its Info.plist declares
+  the `https` scheme (in any case) in a `CFBundleURLTypes` entry whose
+  `LSHandlerRank` is absent, `Default` or `Owner` (an app that takes `https`
+  links only as `Alternate` or `None`, as a terminal does, is not one). The
+  list MUST leave this app out (by bundle identifier and by bundle
+  location), name each bundle identifier once (the first, the system's
+  preference), and be sorted by display name without `.app`, each item with
+  the app's 16×16 icon. So a page-source tab, whose address is a local text
+  file, lists the same browsers as a web page. Choosing one MUST open the
+  front page's address in that app, bringing it forward except under quiet
+  presentation. The item MUST be enabled only while the front tab shows a
+  page and the list is not empty.
+- **open-page-with-when-asked**: The browsers MUST be asked of the system the
+  first time a refresh finds a page in front, and after that only when the
+  Developer menu or the Open Page With submenu is about to open (so an app
+  installed or removed since is seen), never on the refresh that follows
+  every event. The submenu's items MUST be rebuilt only when that list was
+  asked again or when whether the front tab shows a page changes; with no
+  page in front the submenu MUST be empty.
 - **user-agent**: User Agent's submenu MUST list the app's name (from the
   app's user agent token), "Safari" and "Custom…", always enabled, with a
   checkmark on the choice the settings hold (a store with no stored choice
@@ -79,6 +91,12 @@
   any check fails the item MUST be disabled and nothing MUST be sent. Before
   sending, it MUST turn the web view's developer extras on, without which the
   inspector does not connect.
+- **developer-extras-off-with-mode**: When Developer Mode
+  (`browser.web_inspector_enabled`) goes off, every Safari pane's web view
+  MUST stop being inspectable and MUST have its developer extras turned off
+  again (when its preferences answer the setter), so the inspector and
+  Inspect Element go with the menu; this is done where the engine applies
+  live settings, not by the menu.
 - **inspector-selector**: The inspector object MUST be asked for with the
   selector `_inspector`; a Debug build MUST use the non-empty value of
   `ADH_DEVELOPER_INSPECTOR_SELECTOR` instead when it is set, and a Release
@@ -90,7 +108,14 @@
   UTF-8 byte order mark to `<temporary folder>/Page Source/<new UUID>/<host>
   Source.txt` (the host's characters other than letters, digits, `.` and `-`
   replaced by `_`; "page" when there is no host), and open that file in a new
-  tab of the front pane.
+  tab of the front pane. It MUST refuse a main resource whose recorded MIME
+  type is not text (an image, a PDF, a download): any `text/` type, a type
+  ending `+xml` or `+json`, `application/xml`, `application/json`,
+  `application/javascript`, `application/ecmascript` and
+  `application/x-javascript` are text (parameters such as `; charset=` are
+  ignored, case is ignored), and a missing or empty type is taken as text.
+  A refused page MUST be logged as a page source failure naming the type,
+  and MUST open nothing and write no file.
 - **empty-caches**: Empty Caches MUST always be enabled. It MUST remove the
   disk and memory caches of the default website data store, and of the front
   tab's store when that is a different store, and MUST leave cookies, local

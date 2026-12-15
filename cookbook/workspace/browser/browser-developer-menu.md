@@ -2,7 +2,7 @@
 id: 204910ca-0770-44c8-8778-c138d429782c
 title: "Browser Developer Menu"
 type: ingredient
-version: 1.0.0
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-14
@@ -112,16 +112,28 @@ reader (`BrowserPageSource`).
   for the menu.
 - **page-url**: A front tab's address MUST count as a page unless its scheme
   is `about` (an empty tab).
-- **open-page-with**: Open Page With's submenu MUST list the web browsers
-  that can open the front page's address (the apps the system says open the
-  address and also open HTML documents), leaving this app out (by bundle
-  identifier and by bundle location), each bundle identifier once (the first,
-  the system's preference), sorted by display name without `.app`, each with
-  its 16×16 icon. Choosing one MUST open the front page's address in that app,
-  bringing it forward except under quiet presentation. The list MUST be
-  rebuilt only when the front page's address changes (or the list is empty
-  for a page). The item MUST be enabled only while the front tab shows a page
-  and the list is not empty.
+- **open-page-with**: Open Page With's submenu MUST list the installed web
+  browsers, found without the front tab's address: an app is a web browser
+  when the system says it opens the probe address `https://example.com/`,
+  the system also says it opens HTML documents, and its Info.plist declares
+  the `https` scheme (in any case) in a `CFBundleURLTypes` entry whose
+  `LSHandlerRank` is absent, `Default` or `Owner` (an app that takes `https`
+  links only as `Alternate` or `None`, as a terminal does, is not one). The
+  list MUST leave this app out (by bundle identifier and by bundle
+  location), name each bundle identifier once (the first, the system's
+  preference), and be sorted by display name without `.app`, each item with
+  the app's 16×16 icon. So a page-source tab, whose address is a local text
+  file, lists the same browsers as a web page. Choosing one MUST open the
+  front page's address in that app, bringing it forward except under quiet
+  presentation. The item MUST be enabled only while the front tab shows a
+  page and the list is not empty.
+- **open-page-with-when-asked**: The browsers MUST be asked of the system the
+  first time a refresh finds a page in front, and after that only when the
+  Developer menu or the Open Page With submenu is about to open (so an app
+  installed or removed since is seen), never on the refresh that follows
+  every event. The submenu's items MUST be rebuilt only when that list was
+  asked again or when whether the front tab shows a page changes; with no
+  page in front the submenu MUST be empty.
 - **user-agent**: User Agent's submenu MUST list the app's name (from the
   app's user agent token), "Safari" and "Custom…", always enabled, with a
   checkmark on the choice the settings hold (a store with no stored choice
@@ -137,6 +149,12 @@ reader (`BrowserPageSource`).
   any check fails the item MUST be disabled and nothing MUST be sent. Before
   sending, it MUST turn the web view's developer extras on, without which the
   inspector does not connect.
+- **developer-extras-off-with-mode**: When Developer Mode
+  (`browser.web_inspector_enabled`) goes off, every Safari pane's web view
+  MUST stop being inspectable and MUST have its developer extras turned off
+  again (when its preferences answer the setter), so the inspector and
+  Inspect Element go with the menu; this is done where the engine applies
+  live settings, not by the menu.
 - **inspector-selector**: The inspector object MUST be asked for with the
   selector `_inspector`; a Debug build MUST use the non-empty value of
   `ADH_DEVELOPER_INSPECTOR_SELECTOR` instead when it is set, and a Release
@@ -148,7 +166,14 @@ reader (`BrowserPageSource`).
   UTF-8 byte order mark to `<temporary folder>/Page Source/<new UUID>/<host>
   Source.txt` (the host's characters other than letters, digits, `.` and `-`
   replaced by `_`; "page" when there is no host), and open that file in a new
-  tab of the front pane.
+  tab of the front pane. It MUST refuse a main resource whose recorded MIME
+  type is not text (an image, a PDF, a download): any `text/` type, a type
+  ending `+xml` or `+json`, `application/xml`, `application/json`,
+  `application/javascript`, `application/ecmascript` and
+  `application/x-javascript` are text (parameters such as `; charset=` are
+  ignored, case is ignored), and a missing or empty type is taken as text.
+  A refused page MUST be logged as a page source failure naming the type,
+  and MUST open nothing and write no file.
 - **empty-caches**: Empty Caches MUST always be enabled. It MUST remove the
   disk and memory caches of the default website data store, and of the front
   tab's store when that is a different store, and MUST leave cookies, local
@@ -181,7 +206,7 @@ reader (`BrowserPageSource`).
 | Developer Mode on | The Developer menu sits directly before Window. |
 | No front tab | Open Page With, Connect Web Inspector, Show JavaScript Console and Show Page Source are disabled; User Agent, Empty Caches and Developer Settings… stay enabled. |
 | Front tab empty (`about:`) | Open Page With and Show Page Source are disabled; the inspector items follow the inspector check. |
-| Front tab shows a page | Open Page With is enabled when another app can open the address; Show Page Source is enabled. |
+| Front tab shows a page | Open Page With is enabled when another web browser is installed; Show Page Source is enabled. |
 | Inspector not answering | Connect Web Inspector and Show JavaScript Console are disabled. |
 | User agent choice | The chosen item in User Agent's submenu carries a checkmark; the others none. |
 | Deferred items | Always disabled, whatever the front tab. |
@@ -231,7 +256,11 @@ reader (`BrowserPageSource`).
 | browser-developer-menu-022 | show-page-source | Write `<p>x</p>` for `https://example.com/a` (`test_4_3_pageSource_writesATextFileNamedForTheHost`) | File `example.com Source.txt`, starting with EF BB BF then the UTF-8 text |
 | browser-developer-menu-023 | deferred-items-disabled | Refresh; inspect the nine deferred items (`test_4_4_deferredItemsDisabled`) | Each disabled with no action |
 | browser-developer-menu-024 | deferred-items-disabled | List the working items (`test_4_4_layoutKinds_matchTheDocument`) | open-page-with, user-agent, connect-web-inspector, show-javascript-console, show-page-source, empty-caches, developer-settings |
-
+| browser-developer-menu-025 | open-page-with | Apps opening `https`: Safari, Warp, iTerm, Chrome; apps opening HTML: TextEdit, Chrome, iTerm, Xcode, Safari; iTerm's `https` URL type ranked Alternate, the others unranked (`test_4_3_openPageWith_webBrowsers_needHTTPSAndHTML_notTheTabsURL`) | Safari and Chrome, in that order; the probe address's scheme is `https` |
+| browser-developer-menu-026 | open-page-with | Info.plists declaring `https` unranked, `HTTPS` Default, `https` Owner, `https` Alternate, `https` None, only `http`, and none (`test_4_3_openPageWith_claimsWebLinks_byHandlerRank`) | Claims web links for the first three only |
+| browser-developer-menu-027 | show-page-source | A web archive whose main resource is PNG bytes of type `image/png` (`test_4_3_pageSource_refusesAMainResourceThatIsNotText`) | Throws not-text naming `image/png`; nothing is opened |
+| browser-developer-menu-028 | show-page-source | MIME types `text/html`, `text/plain; charset=utf-8`, `application/xhtml+xml`, `application/json`, `application/javascript`, `image/svg+xml`, none; then `image/png`, `application/pdf`, `application/octet-stream`, `video/mp4` (`test_4_3_pageSource_textTypes`) | The first seven are text; the last four are not |
+| browser-developer-menu-029 | developer-extras-off-with-mode | A web view with developer extras on; turn them off; then an object with no preferences (`test_4_3_developerExtras_turnedOffAgain`) | Extras read off and the call reports it was sent; for the plain object it reports nothing was sent |
 ## Edge Cases
 
 - **No Window menu**: The menu goes directly before the menu whose submenu is
@@ -243,8 +272,27 @@ reader (`BrowserPageSource`).
   subscriptions and follows the new bar alone.
 - **Empty tab in front**: An `about:` address is not a page; Open Page With's
   list is cleared and the page items are disabled.
-- **The front page changes**: Open Page With's list is rebuilt for the new
-  address on the next refresh, and only then.
+- **The front page changes**: Open Page With's list stays as it is: it does
+  not depend on the page. Only a change between a page and no page rebuilds
+  the submenu's items.
+- **A browser installed or removed while running**: Seen the next time the
+  Developer menu or the Open Page With submenu is about to open, when the
+  system is asked again; not before.
+- **A page-source tab in front**: Its address is a local text file, which
+  every text editor opens; the list is the same web browsers a web page
+  shows, because browsers are found from the `https` probe address.
+- **An app that takes https links only when asked**: A terminal or chat app
+  that opens `https` and HTML but declares `https` with `LSHandlerRank`
+  `Alternate` or `None` is not listed; one with no `https` URL type at all is
+  not listed either.
+- **Show Page Source on an image or a PDF**: The archive's main resource has
+  a type that is not text; Show Page Source logs `page source of <page
+  address> failed: <reason>` naming the type and opens nothing, rather than a
+  tab of Latin-1 garbage.
+- **Developer Mode turned off after Connect Web Inspector**: The web view's
+  developer extras, which Connect Web Inspector turned on, are turned off
+  again with `isInspectable`, so neither the inspector nor Inspect Element
+  stays.
 - **Page gone before the action**: Choosing an Open Page With app or Show Page
   Source when the front tab no longer shows a page does nothing.
 - **Legacy encoding**: A main resource whose recorded encoding is unknown or
@@ -360,10 +408,18 @@ Subsystem: the running app's bundle identifier | Category: `BrowserDeveloperMenu
 - **AppKit / UIKit**: AppKit: `BrowserDeveloperMenu.swift` builds an
   `NSMenu` with `autoenablesItems = false` and an `NSMenuDelegate`
   (`menuNeedsUpdate`), inserted into `NSApp.mainMenu` and refreshed on
-  `NSApplication.didUpdateNotification`; `BrowserWebInspector.swift` checks
-  `responds(to:)` before sending `show`/`showConsole` to `_WKInspector`;
+  `NSApplication.didUpdateNotification`; Open Page With's browsers are
+  `NSWorkspace.urlsForApplications(toOpen:)` for `https://example.com/`
+  intersected with `urlsForApplications(toOpen: .html)` and filtered by each
+  bundle's `CFBundleURLTypes` (`BrowserDeveloperMenu.webBrowsers`,
+  `claimsWebLinks`), kept and asked again only after `menuNeedsUpdate`;
+  `BrowserWebInspector.swift` checks
+  `responds(to:)` before sending `show`/`showConsole` to `_WKInspector`, and
+  `turnOffDeveloperExtras(of:)` is called from
+  `WebKitBrowserEngine.applyLiveSettings` when `isInspectable` goes false;
   `BrowserPageSource.swift` reads the `WebMainResource` of
-  `WKWebView.createWebArchiveData`'s property list; Empty Caches is
+  `WKWebView.createWebArchiveData`'s property list, refusing one whose
+  `WebResourceMIMEType` fails `BrowserPageSource.isText(mimeType:)`; Empty Caches is
   `WKWebsiteDataStore.removeData(ofTypes:modifiedSince:)`. UIKit has no menu
   bar on iPhone; on iPad and Mac Catalyst a `UIMenu` added in
   `buildMenu(with:)` before `.window`, rebuilt with `setNeedsRebuild()` when
@@ -450,3 +506,4 @@ public values. Every title is an English literal.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-14 | Mike Fullerton | Open Page With finds web browsers from an https probe address by handler rank, not the front page's address, and asks the system only when the menu opens; Show Page Source refuses a main resource that is not text; Developer Mode off turns the web view's developer extras off again |

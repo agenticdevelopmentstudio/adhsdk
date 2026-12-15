@@ -8,8 +8,27 @@
   subscriptions and follows the new bar alone.
 - **Empty tab in front**: An `about:` address is not a page; Open Page With's
   list is cleared and the page items are disabled.
-- **The front page changes**: Open Page With's list is rebuilt for the new
-  address on the next refresh, and only then.
+- **The front page changes**: Open Page With's list stays as it is: it does
+  not depend on the page. Only a change between a page and no page rebuilds
+  the submenu's items.
+- **A browser installed or removed while running**: Seen the next time the
+  Developer menu or the Open Page With submenu is about to open, when the
+  system is asked again; not before.
+- **A page-source tab in front**: Its address is a local text file, which
+  every text editor opens; the list is the same web browsers a web page
+  shows, because browsers are found from the `https` probe address.
+- **An app that takes https links only when asked**: A terminal or chat app
+  that opens `https` and HTML but declares `https` with `LSHandlerRank`
+  `Alternate` or `None` is not listed; one with no `https` URL type at all is
+  not listed either.
+- **Show Page Source on an image or a PDF**: The archive's main resource has
+  a type that is not text; Show Page Source logs `page source of <page
+  address> failed: <reason>` naming the type and opens nothing, rather than a
+  tab of Latin-1 garbage.
+- **Developer Mode turned off after Connect Web Inspector**: The web view's
+  developer extras, which Connect Web Inspector turned on, are turned off
+  again with `isInspectable`, so neither the inspector nor Inspect Element
+  stays.
 - **Page gone before the action**: Choosing an Open Page With app or Show Page
   Source when the front tab no longer shows a page does nothing.
 - **Legacy encoding**: A main resource whose recorded encoding is unknown or
