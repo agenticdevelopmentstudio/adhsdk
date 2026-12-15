@@ -29,6 +29,11 @@ struct SampleSuiteLayerPixels {
         self.scale = scale
     }
 
+    /// The render as a PNG file's bytes.
+    func pngData() -> Data? {
+        bitmap.representation(using: .png, properties: [:])
+    }
+
     /// The pixels within `band` points of the edge of `rect` (in the
     /// layer's coordinates, origin bottom left) that are close to `colour`.
     func count(onEdgeOf rect: CGRect, band: CGFloat, matching colour: NSColor) -> Int {

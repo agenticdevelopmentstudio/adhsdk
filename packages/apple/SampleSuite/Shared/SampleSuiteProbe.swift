@@ -31,7 +31,11 @@ import AppKit
 ///   answers `shown <window number>`;
 /// - in `chooser-pixels` renders the icon chooser's layers and answers one
 ///   `pixels <icon id> <n>` per button, `n` the accent-coloured pixels on
-///   the button's edge, then `end chooser-pixels`.
+///   the button's edge, then `end chooser-pixels`;
+/// - in `general-png <path>` renders the General panel's layer tree off
+///   screen (no window server capture, so it works with the screen locked)
+///   to a PNG at `<path>` and answers `png <path> <width>x<height>` or
+///   `error <reason>`.
 ///
 /// `<key>` is `theme.active_theme_id` or `appearance_mode`. Under the probe
 /// the app is held at `.prohibited`, so it cannot come forward; the policy
@@ -101,6 +105,7 @@ final class SampleSuiteProbe {
         case ("icon", 2): host?.presentation?.chooseIcon(id: words[1]); emitState()
         case ("show-settings", 1): showSettings()
         case ("chooser-pixels", 1): emitChooserPixels()
+        case ("general-png", 2): writeGeneralPNG(to: words[1])
         case ("quit", 1): NSApp.terminate(nil)
         default: emit("error unknown command: \(line)")
         }
@@ -223,6 +228,25 @@ final class SampleSuiteProbe {
                 .flatMap { SampleSuiteLayerPixels(layer: $0, size: button.bounds.size) }
                 .map { $0.count(onEdgeOf: button.bounds, band: 2, matching: accent) } ?? 0
             emit("pixels \(chooser.icons[index].id) \(count)")
+        }
+    }
+
+    /// Renders the General panel's view, as laid out in its settings
+    /// window, to a PNG at `path`.
+    private func writeGeneralPNG(to path: String) {
+        guard let view = app.generalPanel?.view else { return emit("error no general panel") }
+        view.wantsLayer = true
+        view.layoutSubtreeIfNeeded()
+        view.displayIfNeeded()
+        guard let layer = view.layer,
+              let render = SampleSuiteLayerPixels(layer: layer, size: view.bounds.size),
+              let data = render.pngData()
+        else { return emit("error could not render \(view.bounds.size)") }
+        do {
+            try data.write(to: URL(fileURLWithPath: path))
+            emit("png \(path) \(Int(view.bounds.width))x\(Int(view.bounds.height))")
+        } catch {
+            emit("error \(error.localizedDescription)")
         }
     }
 
