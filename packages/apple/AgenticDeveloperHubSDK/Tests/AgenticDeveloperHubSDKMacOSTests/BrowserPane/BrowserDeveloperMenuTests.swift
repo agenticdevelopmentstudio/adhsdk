@@ -236,7 +236,7 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         let iTerm = URL(fileURLWithPath: "/Applications/iTerm.app")
         let browserInfo: [String: Any] = ["CFBundleURLTypes": [["CFBundleURLSchemes": ["http", "https"]]]]
         let alternateInfo: [String: Any] = [
-            "CFBundleURLTypes": [["CFBundleURLSchemes": ["http", "https"], "LSHandlerRank": "Alternate"]],
+            "CFBundleURLTypes": [["CFBundleURLSchemes": ["http", "https"], "LSHandlerRank": "Alternate"]]
         ]
         let found = BrowserDeveloperMenu.webBrowsers(
             openingWeb: [safari, warp, iTerm, chrome],
