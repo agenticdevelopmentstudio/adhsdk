@@ -7,6 +7,7 @@ import AppKit
 import Combine
 import OSLog
 import SystemConfiguration
+import UniformTypeIdentifiers
 import WebKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreMacOS
@@ -203,7 +204,7 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         showSettings: @escaping (SettingsDestination) -> Void,
         inspector: BrowserWebInspector = BrowserWebInspector(),
         macName: String = BrowserDeveloperMenu.currentMacName(),
-        applications: @escaping (URL) -> [URL] = { NSWorkspace.shared.urlsForApplications(toOpen: $0) },
+        applications: @escaping (URL) -> [URL] = { BrowserDeveloperMenu.webBrowsers(toOpen: $0) },
         openWithApplication: @escaping @MainActor (URL, URL) -> Void = {
             BrowserDeveloperMenu.open($0, withApplicationAt: $1)
         }
@@ -456,6 +457,14 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         return result.sorted { displayName(of: $0).localizedStandardCompare(displayName(of: $1)) == .orderedAscending }
     }
 
+    /// The apps that open `url` and also open HTML documents: web browsers,
+    /// not every app that registers for the URL's scheme (a terminal or a
+    /// chat app can claim `https` links without being a browser).
+    public static func webBrowsers(toOpen url: URL) -> [URL] {
+        let html = Set(NSWorkspace.shared.urlsForApplications(toOpen: .html).map(\.standardizedFileURL))
+        return NSWorkspace.shared.urlsForApplications(toOpen: url).filter { html.contains($0.standardizedFileURL) }
+    }
+
     static func displayName(of app: URL) -> String {
         let name = FileManager.default.displayName(atPath: app.path)
         return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
@@ -536,6 +545,24 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         let name = action.rawValue
         logger.notice(
             "web inspector \(name, privacy: .public): \(outcome, privacy: .public) for \(page, privacy: .public)")
+        guard sent else { return }
+        // What WebKit says a moment later, read through the same checked
+        // route, so a check can see the inspector came up.
+        Task { @MainActor [weak self, weak webView] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self, let webView, let object = self.inspector.inspector(of: webView) else { return }
+            let visible = Self.flag(object, "isVisible")
+            let connected = Self.flag(object, "isConnected")
+            self.logger.notice(
+                "web inspector state: visible \(visible, privacy: .public), connected \(connected, privacy: .public)")
+        }
+    }
+
+    /// A Boolean property of an object read only when it answers it:
+    /// "true", "false", or "unknown".
+    static func flag(_ object: NSObject, _ name: String) -> String {
+        guard object.responds(to: NSSelectorFromString(name)) else { return "unknown" }
+        return (object.value(forKey: name) as? Bool).map { $0 ? "true" : "false" } ?? "unknown"
     }
 
     @objc func showPageSource(_ sender: Any?) {

@@ -112,8 +112,9 @@ reader (`BrowserPageSource`).
   for the menu.
 - **page-url**: A front tab's address MUST count as a page unless its scheme
   is `about` (an empty tab).
-- **open-page-with**: Open Page With's submenu MUST list the apps the system
-  says can open the front page's address, leaving this app out (by bundle
+- **open-page-with**: Open Page With's submenu MUST list the web browsers
+  that can open the front page's address (the apps the system says open the
+  address and also open HTML documents), leaving this app out (by bundle
   identifier and by bundle location), each bundle identifier once (the first,
   the system's preference), sorted by display name without `.app`, each with
   its 16×16 icon. Choosing one MUST open the front page's address in that app,
@@ -267,7 +268,7 @@ reader (`BrowserPageSource`).
 | `showSettings` | `(SettingsDestination) -> Void` | none (required) | Opens the host's settings window at `.developer` or `.userAgent`. |
 | `inspector` | `BrowserWebInspector` | `BrowserWebInspector()` | The route to WebKit's inspector object; its selector defaults to `_inspector`. |
 | `macName` | `String` | the computer's localized name, else "This Mac" | Title of the third item. |
-| `applications` | `(URL) -> [URL]` | `NSWorkspace.shared.urlsForApplications(toOpen:)` | The apps that can open a URL. |
+| `applications` | `(URL) -> [URL]` | `BrowserDeveloperMenu.webBrowsers(toOpen:)`: the apps `NSWorkspace` says open the URL and also open `.html` | The web browsers that can open a URL. |
 | `openWithApplication` | `(URL, URL) -> Void` | `BrowserDeveloperMenu.open(_:withApplicationAt:)` | Opens a URL with an app. |
 | `browser.web_inspector_enabled` | Bool setting | `false` | Developer Mode: the menu is shown exactly while it is true. |
 | `browser.user_agent_choice` | `BrowserUserAgentChoice` setting (`app`, `safari`, `custom`) | `app` | Written by User Agent's items. |
@@ -331,6 +332,7 @@ Subsystem: the running app's bundle identifier | Category: `BrowserDeveloperMenu
 | Open Page With failed | error | `open page with failed: <error>` |
 | User agent chosen | notice | `user agent choice: <app\|safari\|custom>` |
 | Inspector item chosen | notice | `web inspector <show\|showConsole>: <sent\|unavailable> for <page address>` |
+| A second after a sent inspector item | notice | `web inspector state: visible <true\|false\|unknown>, connected <true\|false\|unknown>` |
 | Page source opened | notice | `page source of <page address>: <n> bytes in <file path>` |
 | Page source failed | error | `page source of <page address> failed: <reason>` |
 | Caches emptied, per store | notice | `empty caches (<default\|front tab> store): cache records <a> -> <b>, cookie and local storage records <c> -> <d>` |

@@ -54,8 +54,9 @@
   for the menu.
 - **page-url**: A front tab's address MUST count as a page unless its scheme
   is `about` (an empty tab).
-- **open-page-with**: Open Page With's submenu MUST list the apps the system
-  says can open the front page's address, leaving this app out (by bundle
+- **open-page-with**: Open Page With's submenu MUST list the web browsers
+  that can open the front page's address (the apps the system says open the
+  address and also open HTML documents), leaving this app out (by bundle
   identifier and by bundle location), each bundle identifier once (the first,
   the system's preference), sorted by display name without `.app`, each with
   its 16×16 icon. Choosing one MUST open the front page's address in that app,
