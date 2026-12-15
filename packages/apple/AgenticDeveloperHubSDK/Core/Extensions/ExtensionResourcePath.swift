@@ -196,19 +196,33 @@ public enum InstalledContentLocation {
     ///
     /// An app of an application suite (its bundle names the suite's App Group,
     /// ``ApplicationSuiteDataRule``) keeps the folder in the suite's data
-    /// area instead: `~/Library/Group Containers/<group>/<appName>/<subdirectory>`.
+    /// area instead: `<home>/Library/Group Containers/<group>/<appName>/<subdirectory>`.
+    ///
+    /// **`<home>` follows `APP_TEST_HOME`** (``ApplicationSuiteDataRule/home(environment:)``),
+    /// the same rule the app's database follows, so a scratch run's folder sits
+    /// beside its scratch database and never in the owner's real one. Under a
+    /// test home a standalone app's folder is likewise
+    /// `<test home>/Library/Application Support/<appName>/<subdirectory>`.
     public static func applicationSupport(
         appName: String, subdirectory: String,
-        suiteAppGroup: String? = ApplicationSuiteDataRule.mainBundleAppGroup
+        suiteAppGroup: String? = ApplicationSuiteDataRule.mainBundleAppGroup,
+        environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> URL? {
+        let testHome = ApplicationSuiteDataRule.testHome(environment: environment)
         if let suiteAppGroup {
             return ApplicationSuiteDataRule.dataArea(
-                inHome: FileManager.default.homeDirectoryForCurrentUser, appGroup: suiteAppGroup)
+                inHome: testHome ?? ApplicationSuiteDataRule.currentUserHome, appGroup: suiteAppGroup)
                 .appendingPathComponent(appName, isDirectory: true)
                 .appendingPathComponent(subdirectory, isDirectory: true)
         }
-        guard let base = FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask).first else {
+        let base: URL
+        if let testHome {
+            base = testHome.appendingPathComponent("Library", isDirectory: true)
+                .appendingPathComponent("Application Support", isDirectory: true)
+        } else if let userBase = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask).first {
+            base = userBase
+        } else {
             return nil
         }
         return base
@@ -261,6 +275,43 @@ public enum ApplicationSuiteDataRule {
     /// The running bundle's suite App Group, or nil for a standalone app.
     public static var mainBundleAppGroup: String? {
         appGroup(infoDictionary: Bundle.main.infoDictionary ?? [:])
+    }
+
+    // MARK: - The home the data hangs off
+
+    /// The launch-environment variable naming the scratch home a test run
+    /// gives an app (`dev.py relaunch --home`, the UI tests). Everything the
+    /// app keeps on disk moves under it. `AppStorageLocation.testHomeVariable`
+    /// is this one.
+    public static let testHomeVariable = "APP_TEST_HOME"
+
+    /// The scratch home `APP_TEST_HOME` names, or nil in a run with none. An
+    /// empty value counts as unset.
+    public static func testHome(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> URL? {
+        guard let path = environment[testHomeVariable], !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /// The signed-in user's home. `homeDirectoryForCurrentUser` is macOS
+    /// only; iOS has no user home outside the app's container, which
+    /// `NSHomeDirectory()` names.
+    public static var currentUserHome: URL {
+        #if os(macOS)
+        FileManager.default.homeDirectoryForCurrentUser
+        #else
+        URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        #endif
+    }
+
+    /// The home an app's data hangs off: `APP_TEST_HOME` when it is set to
+    /// something, otherwise `home`.
+    public static func home(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        default home: URL = ApplicationSuiteDataRule.currentUserHome
+    ) -> URL {
+        testHome(environment: environment) ?? home
     }
 
     /// `<home>/Library/Group Containers/<group id>/`: the suite's data area,

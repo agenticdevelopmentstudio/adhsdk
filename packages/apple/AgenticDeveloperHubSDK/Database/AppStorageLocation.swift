@@ -65,7 +65,7 @@ public enum AppStorageLocation {
     /// The launch-environment variable naming the scratch home a test run
     /// gives an app (`dev.py relaunch --home`, the UI tests). Everything the
     /// app keeps on disk moves under it, the support folder included.
-    public static let testHomeVariable = "APP_TEST_HOME"
+    public static let testHomeVariable = ApplicationSuiteDataRule.testHomeVariable
 
     /// Whether this process runs under a test home (`APP_TEST_HOME` set to
     /// something). A copy run so must never write the owner's defaults,
@@ -82,11 +82,7 @@ public enum AppStorageLocation {
     /// pick their own defaults. `homeDirectoryForCurrentUser` is macOS only; iOS has no user home
     /// outside the app's container, which `NSHomeDirectory()` names.
     public static var currentUserHome: URL {
-        #if os(macOS)
-        FileManager.default.homeDirectoryForCurrentUser
-        #else
-        URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
-        #endif
+        ApplicationSuiteDataRule.currentUserHome
     }
 
     /// The home the app's storage hangs off: `APP_TEST_HOME` when it is set
@@ -106,8 +102,7 @@ public enum AppStorageLocation {
     public static func testHome(
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> URL? {
-        guard let path = environment[testHomeVariable], !path.isEmpty else { return nil }
-        return URL(fileURLWithPath: path, isDirectory: true)
+        ApplicationSuiteDataRule.testHome(environment: environment)
     }
 
     /// `"Coffee Grinder"` -> `"Coffee Grinder"`, `"A/B"` -> `"A-B"`: the

@@ -63,8 +63,9 @@ public final class AIPluginManager {
     /// Loaded bundles, keyed by identifier (kept alive so the binary stays mapped).
     private var loadedBundles: [String: Bundle] = [:]
 
-    /// Directories to scan for `.aiplugin` bundles.
-    private let searchPaths: [URL]
+    /// Directories to scan for `.aiplugin` bundles, in order. Internal so a
+    /// test can read where the manager looks.
+    let searchPaths: [URL]
 
     /// App name used for the user plugins directory under Application Support.
     private let appName: String
@@ -103,8 +104,18 @@ public final class AIPluginManager {
     /// Default search paths:
     /// - `Contents/PlugIns/` inside the app bundle
     /// - `~/.agenticplugins/`
-    /// - `~/Library/Application Support/<appName>/Plugins/`
-    public init(appName: String, additionalSearchPaths: [URL] = []) {
+    /// - `~/Library/Application Support/<appName>/Plugins/`, or for an app of
+    ///   an application suite `~/Library/Group Containers/<group>/<appName>/Plugins/`,
+    ///   beside the app's database; `~` is `APP_TEST_HOME` when it is set
+    ///   (`InstalledContentLocation.applicationSupport`)
+    ///
+    /// `suiteAppGroup` and `environment` default to the running bundle's and
+    /// process's; a test passes its own.
+    public init(
+        appName: String, additionalSearchPaths: [URL] = [],
+        suiteAppGroup: String? = ApplicationSuiteDataRule.mainBundleAppGroup,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) {
         self.appName = appName
 
         var paths: [URL] = []
@@ -120,7 +131,8 @@ public final class AIPluginManager {
         paths.append(InstalledContentLocation.homeDotDirectory(named: "agenticplugins"))
 
         if let userPlugins = InstalledContentLocation.applicationSupport(
-            appName: appName, subdirectory: "Plugins") {
+            appName: appName, subdirectory: "Plugins",
+            suiteAppGroup: suiteAppGroup, environment: environment) {
             paths.append(userPlugins)
         }
 

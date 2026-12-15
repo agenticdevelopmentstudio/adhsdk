@@ -245,3 +245,65 @@ struct InstalledContentLocationTests {
         #expect(processHome.deletingLastPathComponent().path == NSHomeDirectory())
     }
 }
+
+/// Criterion 5.7 (b) and (c): every folder an installer writes beside a suite
+/// app's database follows the home the app runs under (`APP_TEST_HOME`), the
+/// same rule as the database, and none is made under `Application Support`.
+@Suite("InstalledContentLocation under a test home")
+struct InstalledContentLocationTestHomeTests {
+
+    private let group = "K2NA732JAX.com.agenticdevelopmentstudio.adkitchen"
+    private let home = "/var/empty/p5-home"
+
+    @Test("test_5_7_b_plugins_in_test_home_group_container")
+    func test_5_7_b_pluginsInTheTestHomesGroupContainer() throws {
+        let url = try #require(InstalledContentLocation.applicationSupport(
+            appName: "ADTerminal", subdirectory: "Plugins", suiteAppGroup: group,
+            environment: ["APP_TEST_HOME": home]))
+        #expect(url.path == "\(home)/Library/Group Containers/\(group)/ADTerminal/Plugins")
+    }
+
+    @Test("test_5_7_b_every_app_folder_beside_its_database")
+    func test_5_7_b_everyAppsPluginsBesideItsDatabase() throws {
+        for app in ["Agentic Developer Kitchen", "ADCode", "ADNotes", "ADTerminal", "ADGit", "ADWeb", "ADEmail"] {
+            let url = try #require(InstalledContentLocation.applicationSupport(
+                appName: app, subdirectory: "Plugins", suiteAppGroup: group,
+                environment: ["APP_TEST_HOME": home]))
+            let appFolder = ApplicationSuiteDataRule.dataArea(
+                inHome: URL(fileURLWithPath: home, isDirectory: true), appGroup: group)
+                .appendingPathComponent(app, isDirectory: true)
+            #expect(url.deletingLastPathComponent().path == appFolder.path)
+        }
+    }
+
+    @Test("test_5_7_c_no_application_support_under_test_home")
+    func test_5_7_c_noApplicationSupportForASuiteApp() throws {
+        let url = try #require(InstalledContentLocation.applicationSupport(
+            appName: "ADWeb", subdirectory: "Plugins", suiteAppGroup: group,
+            environment: ["APP_TEST_HOME": home]))
+        #expect(!url.pathComponents.contains("Application Support"))
+    }
+
+    @Test("test_5_7_b_standalone_app_follows_test_home")
+    func test_5_7_b_aStandaloneAppFollowsTheTestHome() throws {
+        let url = try #require(InstalledContentLocation.applicationSupport(
+            appName: "Coffee Grinder", subdirectory: "Plugins", suiteAppGroup: nil,
+            environment: ["APP_TEST_HOME": home]))
+        #expect(url.path == "\(home)/Library/Application Support/Coffee Grinder/Plugins")
+    }
+
+    @Test("test_5_7_b_empty_test_home_is_unset")
+    func test_5_7_b_anEmptyTestHomeIsUnset() throws {
+        let url = try #require(InstalledContentLocation.applicationSupport(
+            appName: "ADGit", subdirectory: "Plugins", suiteAppGroup: group,
+            environment: ["APP_TEST_HOME": ""]))
+        #expect(url.path.hasPrefix(ApplicationSuiteDataRule.currentUserHome.path))
+    }
+
+    @Test("test_5_7_b_home_rule_matches_app_storage")
+    func test_5_7_b_theHomeRuleIsAPP_TEST_HOME() {
+        #expect(ApplicationSuiteDataRule.testHomeVariable == "APP_TEST_HOME")
+        #expect(ApplicationSuiteDataRule.home(environment: ["APP_TEST_HOME": home]).path == home)
+        #expect(ApplicationSuiteDataRule.testHome(environment: [:]) == nil)
+    }
+}
