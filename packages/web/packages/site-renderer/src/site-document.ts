@@ -62,6 +62,14 @@ export function bindingLiteral(binding: SiteBinding): unknown {
 }
 
 /**
+ * Whether a bound value gives way to the binding's literal: absent, null or an empty string. The
+ * one rule for it: the renderer draws the literal by it, and an editor starts from what it draws.
+ */
+export function isUnfed(value: unknown): boolean {
+  return value === undefined || value === null || value === '';
+}
+
+/**
  * A binding to `pointer` carrying `literal`, or the bare `{ $data }` when the literal is undefined:
  * the one place a binding with a literal is built, so the editor and any other writer agree.
  */

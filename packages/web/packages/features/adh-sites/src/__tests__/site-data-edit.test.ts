@@ -98,6 +98,15 @@ describe('siteContentRows', () => {
     expect(siteContentValue(value, { tokens: 42 })).toBe(42);
     expect(siteContentValue(value, {})).toBe('0');
   });
+
+  it("phase6-review starts a bound prop from its literal when the key holds '' or null, as the page draws it", () => {
+    const bound = page({
+      'stat-1': { type: 'stat-tile', props: { label: 'Tokens', value: { $data: '/tokens', $literal: '0' } } },
+    });
+    const value = siteContentRows(bound)[0]!.props.find((p) => p.name === 'value')!;
+    expect(siteContentValue(value, { tokens: '' })).toBe('0');
+    expect(siteContentValue(value, { tokens: null })).toBe('0');
+  });
 });
 
 describe('siteDataEditorKind', () => {

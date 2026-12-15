@@ -23,6 +23,7 @@ import {
   bindingLiteral,
   catalogElement,
   isBinding,
+  isUnfed,
   resolvePointer,
   siteDataKeyOf,
   siteDataReads,
@@ -183,10 +184,15 @@ export function unreadSiteDataKeys(document: SiteDocument | null, held: readonly
   return held.filter((key) => !read.has(key));
 }
 
-/** The value a content prop shows now: the data at its pointer, else its literal. */
+/**
+ * The value a content prop shows now, as the page draws it: the data at its pointer, else its
+ * literal. A bound value that is unfed (absent, null or `''`, site-renderer's `isUnfed`) gives way
+ * to the literal when there is one, so the Edit dialog starts from what the page shows.
+ */
 export function siteContentValue(prop: SiteContentProp, data: Readonly<Record<string, unknown>>): unknown {
   if (prop.source.kind === 'data') {
     const found = resolvePointer(data, prop.source.pointer);
+    if (isUnfed(found) && prop.literal !== undefined) return prop.literal;
     if (found !== undefined) return found;
   }
   return prop.literal;

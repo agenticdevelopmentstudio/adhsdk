@@ -2,11 +2,11 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.9.1
+version: 1.9.2
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-14
+modified: 2026-12-15
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -38,7 +38,7 @@ approved-date: ""
 
 The backend validates a document's literals when the document is saved, but it never sees data pushed later. The renderer therefore applies the same link, file and markdown rules to every value it draws, literal or bound, using the backend's own functions from the synced copy.
 
-The package also exports the helpers a host needs around the renderer: `isBinding`, `resolvePointer`, `siteDocumentOf` (a stored document read as a site document, or null), `siteReadsData` (whether a page reads data), `siteDataReads` (the data keys and log streams it reads), `siteAwaitedReads` (the same, less keys bound only beside a `$literal`: what LiveSite's unfed gate waits on), `siteDataKeyOf` and `siteLogStreamOf`, `bindingLiteral` and `siteBinding` (**binding-shape**), the starter helpers (**starter-values**), `SITE_FILE_PROPS`, `SITE_FILE_LIST_PROPS`, `siteFileName`, the catalog lookups, the safety functions, `SITE_TONE_TO_FAMILY`, `siteStatusTone`, `ELEMENT_ADAPTERS`, `ElementShapeError`, `SiteMarkdownText` and `SiteElementPlaceholder`.
+The package also exports the helpers a host needs around the renderer: `isBinding`, `resolvePointer`, `siteDocumentOf` (a stored document read as a site document, or null), `siteReadsData` (whether a page reads data), `siteDataReads` (the data keys and log streams it reads), `siteAwaitedReads` (the same, less keys bound only beside a `$literal`: what LiveSite's unfed gate waits on), `siteDataKeyOf` and `siteLogStreamOf`, `bindingLiteral` and `siteBinding` (**binding-shape**), `isUnfed` (**literal-fallback**), the starter helpers (**starter-values**), `SITE_FILE_PROPS`, `SITE_FILE_LIST_PROPS`, `siteFileName`, the catalog lookups, the safety functions, `SITE_TONE_TO_FAMILY`, `siteStatusTone`, `ELEMENT_ADAPTERS`, `ElementShapeError`, `SiteMarkdownText` and `SiteElementPlaceholder`.
 
 ## Behavioral Requirements
 
@@ -57,7 +57,7 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 - **skip-null-defaults**: A catalog prop whose default is `null` MUST NOT appear in the defaults, and an unknown type MUST have no defaults.
 - **resolve-top-level-bindings**: SiteRenderer MUST replace each top-level prop value that is a binding with the value its JSON Pointer resolves to in `data`. A binding nested inside a prop value MUST NOT be resolved.
 - **binding-shape**: A value MUST count as a binding only when it is a plain object holding `$data` as a string and no key but `$data` and an optional `$literal`. `bindingLiteral(binding)` MUST return its `$literal` (or `undefined`), and `siteBinding(pointer, literal)` MUST build one, leaving `$literal` out when the literal is `undefined`.
-- **literal-fallback**: When a binding carries a `$literal` and resolves to `undefined`, `null` or `""`, SiteRenderer MUST set the prop to that literal, so the value the page was written with shows until data arrives; any other resolved value replaces it.
+- **literal-fallback**: When a binding carries a `$literal` and resolves to `undefined`, `null` or `""` (`isUnfed`, exported so an editor starts from the value the page draws), SiteRenderer MUST set the prop to that literal, so the value the page was written with shows until data arrives; any other resolved value replaces it.
 - **keep-default-when-unresolved**: When a binding with no `$literal` resolves to `undefined`, SiteRenderer MUST leave the prop as the default put there (or absent when there is none).
 - **null-data-replaces-default**: When a binding with no `$literal` resolves to `null`, SiteRenderer MUST set the prop to `null`, replacing the default; only `undefined` leaves the default in place.
 - **resolve-json-pointer**: `resolvePointer` MUST follow RFC 6901: the empty pointer is all of `data`; a pointer not starting with `/` resolves to `undefined`; each token is unescaped (`~1` to `/`, then `~0` to `~`); an object is walked by its own keys and an array by a decimal index with no leading zero; a missing key or an index at or past the length resolves to `undefined`.
@@ -444,7 +444,7 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/site-renderer/src/` | confirmed (1.9.1) |
+| web | `packages/web/packages/site-renderer/src/` | confirmed (1.9.2) |
 | python | `packages/web/packages/site-renderer/tools/` | confirmed (1.9.0) |
 
 ## Design Decisions
@@ -542,6 +542,7 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.2 | 2026-12-15 | Mike Fullerton | literal-fallback: the unfed rule is exported as isUnfed, so the Sites Data editor starts from the value the page draws; no behaviour changed (adh-sites-ux-fixes phase 6 review) |
 | 1.9.1 | 2026-12-14 | Mike Fullerton | safety.ts's synced header names origin/main, not the deleted phase 8 branch; no requirement changed (adh-sites-ux-fixes phase 9 review) |
 | 1.9.0 | 2026-12-14 | Mike Fullerton | A file list holds any number of the site's files: the snapshot's file-list files carries no maxItems (adh-sites-ux-fixes phase 8) |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | LiveSite's unfed gate skips bindings that carry a $literal (siteAwaitedReads), so typed text draws before the first push (adh-sites-ux-fixes phase 6 review) |

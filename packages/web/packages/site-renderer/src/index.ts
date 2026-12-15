@@ -3,7 +3,7 @@
  * auth; it takes a site document, its data and logs, and draws the page.
  */
 export type { SiteBinding, SiteDocument, SiteElement } from './site-document';
-export { bindingLiteral, isBinding, resolvePointer, siteBinding, siteDocumentOf } from './site-document';
+export { bindingLiteral, isBinding, isUnfed, resolvePointer, siteBinding, siteDocumentOf } from './site-document';
 
 export type {
   SiteCatalog,

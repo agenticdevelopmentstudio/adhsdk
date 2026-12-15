@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.9.2 | 2026-12-15 | Mike Fullerton | data-edit: a bound field starts from the literal when its data is absent, null or an empty string, as the page draws it (adh-sites-ux-fixes phase 6 review) |
 | 2.9.1 | 2026-12-14 | Mike Fullerton | The SwiftUI platform note names the six topics, not the old three; the compiled page's Conformance row reads the current version; no requirement changed (adh-sites-ux-fixes phase 9 review) |
 | 2.9.0 | 2026-12-14 | Mike Fullerton | No stale requirement: the six topics alone, the personal-site address rule, a Data key keeps its literal, the File list holds any number of files, Done reads '<title> is live.' with Open Site in a new tab, migration 0361, the 8.9 MB upload pinned (adh-sites-ux-fixes phase 8) |
 | 2.8.1 | 2026-12-14 | Mike Fullerton | manager-unfed and visitor-unfed defer to site-renderer live-unfed-slot: a page is unfed when a part waits on data (a binding without a $literal, or a log stream) and nothing has been pushed to any key it reads; a name the site file path rule refuses is refused before upload; rows and apply skip every data-bound file prop; data writes held on an inactive site; uploads placed under the stored paths, layout changes in order (adh-sites-ux-fixes phase 6 review) |

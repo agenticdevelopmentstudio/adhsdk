@@ -35,7 +35,7 @@ import { ThemeStyle, themes, type ThemeKey } from '@adh-sdk/themes';
 import { catalogElement, elementName, propDefaults, siteCatalog } from './catalog';
 import { ELEMENT_ADAPTERS, ElementShapeError, type ElementContext, type RenderChildrenOptions } from './elements';
 import { SiteElementPlaceholder } from './placeholder';
-import { bindingLiteral, isBinding, resolvePointer, type SiteDocument, type SiteElement } from './site-document';
+import { bindingLiteral, isBinding, isUnfed, resolvePointer, type SiteDocument, type SiteElement } from './site-document';
 
 /** How a site's colours follow the page: forced light or dark, or the page's own (`system`). */
 export type SiteRendererColorMode = 'system' | 'light' | 'dark';
@@ -151,11 +151,6 @@ function isThemeKey(key: string | null | undefined): key is ThemeKey {
 /** The element's display name: its catalog name, or the raw type when the catalog does not know it. */
 function displayName(type: string): string {
   return elementName(type) ?? type;
-}
-
-/** Whether a bound value gives way to the binding's literal: absent, null or an empty string. */
-function isUnfed(value: unknown): boolean {
-  return value === undefined || value === null || value === '';
 }
 
 /** Props as the adapter sees them: defaults first, then the document's props with bindings resolved. */

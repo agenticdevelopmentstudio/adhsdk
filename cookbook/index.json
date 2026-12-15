@@ -1417,9 +1417,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:3fba19477c1ac29d6d578dc17634e81854f7f7eb2c880593c1793e3c4772523e",
+            "hash": "sha256:9c371d2818400228da26891044229a089b1a98ce1196eecb1cb5de5694078673",
             "state": "confirmed",
-            "version": "1.9.1"
+            "version": "1.9.2"
           },
           "location": "packages/web/packages/site-renderer/src/",
           "platform": "web"
@@ -19332,9 +19332,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:abacbe2cbff4716de66071232d51cad98a57a082ccca53eaa832eb87c4b3fe96",
+            "hash": "sha256:2f77a4efbfafd850729d111ce1f8fd41a056d2816405ad00eeafb615e6cbf7a6",
             "state": "confirmed",
-            "version": "2.9.1"
+            "version": "2.9.2"
           },
           "location": "packages/web/packages/features/adh-sites/src/",
           "platform": "web"
