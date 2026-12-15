@@ -724,6 +724,14 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
         let group = ComposableSettings.GroupView(withTitle: "User Agent")
         let store = binding.store
         let appName = BrowserUserAgent.appToken().split(separator: "/").first.map(String.init) ?? "App"
+        // The custom field is made first, though shown last: the picker reads
+        // the custom text too, and the settings catalog titles a key by the
+        // row that reads it first.
+        let custom = binding.model("Custom user agent", UserSettings.browserCustomUserAgent)
+        let field = ComposableSettings.TextEditView(with: custom)
+        field.textField.placeholderString = "Sent exactly as typed"
+        _ = field.textField.accessibilityID("settings.browser.user-agent.custom")
+        let customRow = UserAgentCustomRow(field: field)
         let choices: [ComposableSettings.ChoiceViewModel<BrowserUserAgentChoice>.Choice] = [
             .init(label: appName, value: .app),
             .init(label: "Safari", value: .safari),
@@ -743,11 +751,6 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
         _ = shown.label.accessibilityID("settings.browser.user-agent.string")
         group.addSettingSubview(shown)
 
-        let custom = binding.model("Custom user agent", UserSettings.browserCustomUserAgent)
-        let field = ComposableSettings.TextEditView(with: custom)
-        field.textField.placeholderString = "Sent exactly as typed"
-        _ = field.textField.accessibilityID("settings.browser.user-agent.custom")
-        let customRow = UserAgentCustomRow(field: field)
         binding.add(customRow, model: custom, key: UserSettings.browserCustomUserAgent, to: group)
 
         let refresh = { [weak shown, weak customRow] in

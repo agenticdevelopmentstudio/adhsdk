@@ -93,8 +93,20 @@ public enum BrowserUserAgent {
         // Read first, always: the settings window's scripting catalog lists
         // the settings a panel reads while it builds (`readObserver`).
         let stored = store.get(UserSettings.browserUserAgentChoice)
-        if store.contains(UserSettings.browserUserAgentChoice) { return stored }
+        if holds(store, UserSettings.browserUserAgentChoice) { return stored }
         return isBlank(store.get(UserSettings.browserCustomUserAgent)) ? .app : .custom
+    }
+
+    /// Whether a choice was ever stored in `store` or, for a pane's layered
+    /// store, in any layer under it: a layered store's `contains` answers
+    /// for its own overrides only, and the Settings window's choice lives in
+    /// the global store beneath every pane.
+    @MainActor
+    static func holds<Value: Codable & Sendable>(_ store: SettingsStore, _ key: UserSetting<Value>) -> Bool {
+        if let layered = store as? LayeredSettingsStore {
+            return layered.hasOverride(key) || holds(layered.fallback, key)
+        }
+        return store.contains(key)
     }
 
     /// The string `store`'s settings send, in this app, with this Safari.

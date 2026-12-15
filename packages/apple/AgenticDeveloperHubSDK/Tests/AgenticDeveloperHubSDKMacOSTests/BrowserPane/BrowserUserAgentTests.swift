@@ -101,4 +101,17 @@ final class BrowserUserAgentTests: XCTestCase {
         XCTAssertEqual(BrowserUserAgent.choice(in: store), .app)
         XCTAssertNil(BrowserUserAgent.customOverride(in: store))
     }
+
+    // 1.2.13, 1.2.14: a pane reads through its layer to the Settings
+    // window's choice, whose store its layer's `contains` does not answer for.
+    func testAPaneLayerSeesTheGlobalChoice() {
+        let global = makeStore()
+        let pane = LayeredSettingsStore(overrides: InMemorySettingsStorageProvider(), fallback: global)
+        global.set("Leftover/1", for: UserSettings.browserCustomUserAgent)
+        global.set(BrowserUserAgentChoice.safari, for: UserSettings.browserUserAgentChoice)
+        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .safari)
+        pane.set(BrowserUserAgentChoice.custom, for: UserSettings.browserUserAgentChoice)
+        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
+        XCTAssertEqual(BrowserUserAgent.current(in: pane), "Leftover/1")
+    }
 }
