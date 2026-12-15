@@ -132,3 +132,36 @@ final class FileTreeContextMenuTests: XCTestCase {
         XCTAssertEqual(NSPasteboard.general.string(forType: .string), fileURL.path)
     }
 }
+
+/// The file browser's "Open in Web Browser" (contract
+/// adweb-fixes-and-developer-mode 5.3 (b)): a host with web browser windows
+/// opens the page in one, as before; a host with none (ADKitchen) hands it to
+/// the system's default browser.
+@MainActor
+final class WebPageDestinationTests: XCTestCase {
+
+    private let page = URL(fileURLWithPath: "/tmp/WebPageDestinationTests/index.html")
+
+    func testAHostWithBrowserWindowsOpensThePageInOne() {
+        var window: [URL] = []
+        var system: [URL] = []
+        WebPageDestination.open(page, canOpenBrowserWindow: true,
+                                inBrowserWindow: { window.append($0) }, inDefaultBrowser: { system.append($0) })
+        XCTAssertEqual(window, [page])
+        XCTAssertEqual(system, [])
+    }
+
+    func testAHostWithoutBrowserWindowsHandsThePageToTheDefaultBrowser() {
+        var window: [URL] = []
+        var system: [URL] = []
+        WebPageDestination.open(page, canOpenBrowserWindow: false,
+                                inBrowserWindow: { window.append($0) }, inDefaultBrowser: { system.append($0) })
+        XCTAssertEqual(window, [])
+        XCTAssertEqual(system, [page])
+    }
+
+    func testTheChoiceFollowsWhetherTheHostCanOpenAWindow() {
+        XCTAssertEqual(WebPageDestination.choose(canOpenBrowserWindow: true), .browserWindow)
+        XCTAssertEqual(WebPageDestination.choose(canOpenBrowserWindow: false), .defaultBrowser)
+    }
+}

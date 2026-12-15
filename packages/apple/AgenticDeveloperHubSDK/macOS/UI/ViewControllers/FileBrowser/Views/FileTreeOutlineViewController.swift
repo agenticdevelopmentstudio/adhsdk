@@ -952,7 +952,7 @@ final class FileTreeOutlineViewController: NSViewController {
 
     @objc private func openInWebBrowser(_ sender: NSMenuItem) {
         guard let url = sender.representedObject as? NSURL else { return }
-        WebBrowserWindowController.openNew(url: url as URL)
+        WebPageDestination.open(url as URL, canOpenBrowserWindow: WebBrowserWindowController.canOpen)
     }
 
     /// Reveal and copy, which apply to anything that exists — a file, a folder,
@@ -1502,4 +1502,34 @@ private final class FileTreeNodeRowView: FileTreeRowView {
 
     /// The palette has no per-language "brand color" role, so these map onto the
     /// nearest status role the same way `SwiftUIPalette.color(named:)` does.
+}
+
+/// Where the file browser's "Open in Web Browser" sends a web page: a window
+/// of the app's own web browser when the host has one
+/// (`WebBrowserWindowController.canOpen`, which a host turns on by setting
+/// `makePane`), else the system's default browser. ADKitchen has no web
+/// browser of its own, so its file browser hands the page to the default
+/// browser; a host that builds browser windows opens it there as before.
+enum WebPageDestination: Equatable {
+    case browserWindow
+    case defaultBrowser
+
+    static func choose(canOpenBrowserWindow: Bool) -> Self {
+        canOpenBrowserWindow ? .browserWindow : .defaultBrowser
+    }
+
+    /// Opens `url` where `choose` says. The two openers are parameters so a
+    /// test can see which one ran without opening a window or a browser.
+    @MainActor
+    static func open(
+        _ url: URL,
+        canOpenBrowserWindow: Bool,
+        inBrowserWindow: (URL) -> Void = { WebBrowserWindowController.openNew(url: $0) },
+        inDefaultBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    ) {
+        switch choose(canOpenBrowserWindow: canOpenBrowserWindow) {
+        case .browserWindow: inBrowserWindow(url)
+        case .defaultBrowser: inDefaultBrowser(url)
+        }
+    }
 }
