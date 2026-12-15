@@ -91,7 +91,9 @@ public enum BrowserUserAgent {
     /// existed reads as `.custom`. A pane's own pre-picker text is not read
     /// here: it gets its own Custom choice once, when its store is made
     /// (`ComposableTabsViewRegistry.paneSettings`), so reverting that choice
-    /// in the pane's sheet makes the pane follow the global setting again.
+    /// in the pane's sheet makes the pane follow the global choice again; its
+    /// custom-text override is a pane setting of its own, sent while the
+    /// choice in use is Custom, until that row is reverted too.
     @MainActor
     public static func choice(in store: SettingsStore) -> BrowserUserAgentChoice {
         // Read first, always: the settings window's scripting catalog lists

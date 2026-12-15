@@ -802,8 +802,13 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
 
         binding.add(customRow, model: custom, key: UserSettings.browserCustomUserAgent, to: group)
 
+        let isChrome = !showsSafariOnlyGroups
         let refresh = { [weak shown, weak customRow] in
-            shown?.text = BrowserUserAgent.current(in: store)
+            // A Chrome pane sends Chromium's own string unless Custom has
+            // text (`ChromiumBrowserEngine.applyLiveSettings`).
+            shown?.text = isChrome
+                ? BrowserUserAgent.customOverride(in: store) ?? "Chromium's own user agent"
+                : BrowserUserAgent.current(in: store)
             customRow?.setShown(BrowserUserAgent.choice(in: store) == .custom)
         }
         refresh()

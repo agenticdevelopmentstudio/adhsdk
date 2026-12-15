@@ -33,10 +33,14 @@
   is made, so it keeps sending that text after the Settings window stores a
   choice; a marker outside the `browser.` keys records that this ran, so a
   choice the person later reverts in the pane's sheet is never put back,
-  and the pane then follows the global setting (the app's string when the
-  global store holds neither a choice nor custom text). The string in use
-  MUST be shown under the picker, and a change applies to the next page load.
-  A Chrome pane sends Chromium's own unless Custom is chosen.
+  and the pane then follows the global choice (the app's when the global
+  store holds neither a choice nor custom text); its custom-text override
+  is a separate pane setting with its own "Use Global Setting", so while the
+  global choice is Custom the pane sends its own text until that is reverted
+  too. The string in use MUST be shown under the picker, and a change
+  applies to the next page load. A Chrome pane sends Chromium's own unless
+  Custom is chosen with text, and its sheet MUST show that ("Chromium's own
+  user agent", or the custom text).
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,
   "Open sites in tabs", "Enable JavaScript", "Block pop-up windows", the home
   page address, and a Playback group with "Autoplay".
