@@ -2008,6 +2008,9 @@ open class WebBrowserPaneViewController: NSViewController {
     private func startLoad(_ url: URL, in tab: BrowserTab) {
         let scope = extensionPageScope(for: url, engine: tab.engine)
         if scope != tab.engine.extensionPageScope {
+            // This swap is itself a navigation: a page the old engine showed
+            // is one the tab has been through, whatever its own history held.
+            if let shown = tab.engine.url, shown != Self.blankPage { tab.hadHistory = true }
             replaceEngine(of: tab, extensionPageURL: scope == nil ? nil : url)
         }
         tab.requestedURL = url
