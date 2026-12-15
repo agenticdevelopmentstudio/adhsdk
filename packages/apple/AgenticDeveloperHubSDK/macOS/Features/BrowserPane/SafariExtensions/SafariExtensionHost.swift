@@ -1201,16 +1201,16 @@ public final class SafariExtensionHost: NSObject {
     private func removeOrphanedTemporaryStorage() async {
         let types = WKWebExtensionController.allExtensionDataTypes
         let found = await controller.dataRecords(ofTypes: types)
-        let me = ProcessInfo.processInfo.processIdentifier
+        let ownPID = ProcessInfo.processInfo.processIdentifier
         let bundleID = Bundle.main.bundleIdentifier
         let copies = bundleID.map { NSRunningApplication.runningApplications(withBundleIdentifier: $0) } ?? []
-        let othersRun = copies.contains { $0.processIdentifier != me }
+        let othersRun = copies.contains { $0.processIdentifier != ownPID }
         let orphans = found.filter { record in
             let id = record.uniqueIdentifier
             guard id.hasPrefix(Self.temporaryIDPrefix) else { return false }
             let rest = id.dropFirst(Self.temporaryIDPrefix.count)
             guard let dash = rest.firstIndex(of: "-"), let pid = pid_t(rest[..<dash]) else { return !othersRun }
-            if pid == me { return entry(id) == nil }
+            if pid == ownPID { return entry(id) == nil }
             return !copies.contains { $0.processIdentifier == pid }
         }
         guard !orphans.isEmpty else { return }
