@@ -95,6 +95,7 @@ The editable table card is a themed card holding a table. Columns are declared w
 
 - **Role/trait**: A table with cells; toggles are switches.
 - **Accessibility exposure**: Indicator cells expose their title with on or off; footer buttons are described Add and Remove.
+- **Row actions**: Tab never enters the cells, so each row offers its pop-up cells' enabled choices (`<column title>: <choice>`) and each button cell offers itself as custom actions; each control carries them on its cell as well as on itself, because AppKit answers for a pop-up or a button through its cell, and a row view's own custom actions are never asked for.
 - **Label requirements**: Columns MUST have titles.
 - **Announce state changes**: Selection and toggle changes use the standard table and switch semantics.
 - **Minimum tap target**: Rows use the table's standard row height.
@@ -215,6 +216,8 @@ Separation-of-concerns is partial: the card keeps storage, sorting and add/remov
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2026-12-10 | Mike Fullerton | Row actions live on each control's cell, where AppKit answers; the row view override is gone (Phase 11). |
+| 1.0.4 | 2026-12-10 | Mike Fullerton | Row actions: pop-up choices and button cells are custom actions, the pop-up choices listed on the row view (Phase 11). |
 | 1.0.3 | 2026-12-09 | Mike Fullerton | Invert Colors: colour swatches are exempt from inversion (Phase 10). |
 | 1.0.2 | 2026-11-15 | Mike Fullerton | hidesHeaderWhenEmpty lets an owner keep the header on an empty table; an untitled toggle column labels its cells from headerToolTip |
 | 1.0.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |

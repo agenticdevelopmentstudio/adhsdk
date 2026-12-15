@@ -518,6 +518,7 @@ Not applicable: the design asks for no log line of the topics' own.
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/SafariExtensions/SafariExtensionToolbar.swift` | confirmed (0.2.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserPrivacyStrip.swift` | confirmed (0.2.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserUserAgent.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Settings/BrowserDeveloperPanel.swift` | unverified |
 
 ## Design Decisions
 

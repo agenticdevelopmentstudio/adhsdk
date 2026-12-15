@@ -332,6 +332,8 @@ public final class BrowserTopLevelSettingsPanels {
 
     let binding: BrowserSettingsBinding
     public let leading: [any ComposableSettingsPanel]
+    /// General, the first of `leading`: where the user agent picker is.
+    public let general: any ComposableSettingsPanel
     public let developer: any ComposableSettingsPanel
     public let reset: any ComposableSettingsPanel
 
@@ -345,8 +347,10 @@ public final class BrowserTopLevelSettingsPanels {
     ) {
         let binding = BrowserSettingsBinding(settings: settings, scope: .global, privacyVault: privacyVault)
         self.binding = binding
+        let general = BrowserGeneralPanel(binding: binding)
+        self.general = general
         var leading: [any ComposableSettingsPanel] = [
-            BrowserGeneralPanel(binding: binding),
+            general,
             BrowserBehaviorPanel(binding: binding),
             BrowserAppearancePanel(binding: binding),
             BrowserPrivacySettingsPanel(binding: binding, siteData: { siteData }, hasHistoryStore: history != nil),

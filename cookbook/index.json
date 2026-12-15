@@ -3739,6 +3739,40 @@
       "path": "adh/hub/ecosystems/ecosystems",
       "rdid": "adhsdk.ingredient.adh.hub.ecosystems.ecosystems"
     },
+    "204910ca-0770-44c8-8778-c138d429782c": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:ed29e24c8c8fbdacbd4410cff9a62e69a91cfb3c44826cf6df82a98055cdaa5d",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserDeveloperMenu.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:6af9c3842e9387b5a6d83961c569b1d20cc8ebf3899dd07e9e9e765c804b8f64",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserWebInspector.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:95ff57c3626795d492485a2c236c0df08f273926fc94a2969a359a7ad6b8d34a",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserPageSource.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "workspace/browser/browser-developer-menu",
+      "rdid": "adhsdk.ingredient.workspace.browser.browser-developer-menu"
+    },
     "2067e249-4f97-4575-b8ed-8f55f6dc96df": {
       "implementations": [
         {

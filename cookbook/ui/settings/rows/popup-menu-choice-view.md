@@ -2,7 +2,7 @@
 id: 3a3e4da0-e900-4281-a19c-e29cbd34cbab
 title: "Popup Menu Choice View"
 type: ingredient
-version: 1.3.1
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-23
@@ -170,8 +170,10 @@ selection back into the view model.
   name with the visible label — per the design rationale, "the visible
   title label sits beside the popup but the platform doesn't associate
   them, so a screen reader would announce the popup with no name"; the
-  visible label supplies the accessible name instead of a separate
-  accessibility label string. Each menu item's own accessible name comes
+  visible label is linked as the popup's title element, and the popup
+  also carries the same title as its own accessibility label, because
+  VoiceOver reads the linked label as a stop of its own and then named
+  the popup by its current value alone. Each menu item's own accessible name comes
   from its title (the choice's label); an attached symbol image is given
   no separate accessibility description, so the image itself contributes
   no separate spoken description beyond the item's title.
@@ -508,3 +510,4 @@ configures nor overrides.
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/settings/rows/. |
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Resolved the minimum-contrast-ratio NEEDS REVIEW marker against the source: restated as current behavior (no contrast check in the component) and recorded the gap as a pending Design Decision; added separation-of-concerns/unit-test-coverage Compliance rows. |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
+| 1.4.0 | 2026-12-12 | Mike Fullerton | The popup carries its title as its accessibility label beside the title-element link: VoiceOver read the linked label as its own stop and named the popup by its value alone. |

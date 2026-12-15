@@ -154,6 +154,14 @@ extension ComposableSettings {
             settingsWindow.showWindow()
         }
 
+        /// Shows the window at `panel`, a panel handed over unsectioned (its
+        /// own sidebar row): a menu item that names one place in the
+        /// settings, such as a browser's Developer Settings….
+        public func showWindow(at panel: any ComposableSettingsPanel) {
+            showWindow()
+            settingsWindow.viewController?.selectPanel(panel)
+        }
+
         /// Append a panel to the settings sidebar after construction. Used for
         /// panels whose dependencies (plugin managers, coordinators) aren't
         /// available when `SettingsCoordinator` is built.
