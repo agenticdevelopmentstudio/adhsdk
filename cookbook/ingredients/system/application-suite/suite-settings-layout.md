@@ -18,7 +18,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: d6e64a69-a937-4442-9c07-727bfdc083ca
-version: 1.0.1
+version: 1.0.2
 status: review
 created: 2026-12-14
 modified: 2026-12-14
@@ -51,6 +51,8 @@ Inside a panel, settings are grouped by **scope** under card headings: a card ti
 | Appearance › General | appearance mode, rounded corners, text size | none |
 | Spacing | the ten spacing values | none |
 | Themes | the theme list and editor | none |
+
+The Daemon panel's contents (status, Runs, Restart or Start, Open Login Items Settings…) are `system/application-suite/suite-daemon`'s.
 ## Behavioral Requirements
 
 **Sidebar**
@@ -144,13 +146,13 @@ Not applicable: the layout logs nothing.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingsLayout.swift` | confirmed (1.0.1) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteCardPanel.swift` | confirmed (1.0.1) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonSettingsPanel.swift` | confirmed (1.0.1) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionRecord.swift` | confirmed (1.0.1) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionMeasurement.swift` | confirmed (1.0.1) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteKeyCommands.swift` | confirmed (1.0.1) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/ScopeCard.swift` | confirmed (1.0.1) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingsLayout.swift` | confirmed (1.0.2) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteCardPanel.swift` | confirmed (1.0.2) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonSettingsPanel.swift` | confirmed (1.0.2) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionRecord.swift` | confirmed (1.0.2) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionMeasurement.swift` | confirmed (1.0.2) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteKeyCommands.swift` | confirmed (1.0.2) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/ScopeCard.swift` | confirmed (1.0.2) |
 
 ## Design Decisions
 
@@ -169,5 +171,6 @@ Not applicable: the layout logs nothing.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2026-12-14 | Mike Fullerton | The Daemon panel's contents are suite-daemon's |
 | 1.0.1 | 2026-12-14 | Mike Fullerton | Platform notes name the files as built |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

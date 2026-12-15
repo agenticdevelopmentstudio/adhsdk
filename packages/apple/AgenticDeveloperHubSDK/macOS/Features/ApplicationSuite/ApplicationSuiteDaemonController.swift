@@ -1,0 +1,347 @@
+import AgenticDeveloperHubSDKCore
+import Combine
+import Foundation
+import OSLog
+
+/// An app's side of its suite's daemon: registers it (the host only), keeps
+/// the app attached over XPC, reports its state for the Daemon panel, keeps
+/// the shared run mode, and recovers or prompts when the daemon stops.
+///
+/// - At launch (``start()``): a bundle without the daemon is reported and
+///   nothing more is tried. The host registers a login item that is not
+///   registered, unless registration is not allowed (a scratch home). A
+///   login item waiting for approval gets the prompt; otherwise the app
+///   attaches, which starts the daemon on demand.
+/// - When an attached connection is lost: still enabled, the app attaches
+///   again within ``recoveryLimit``, with no prompt; needing approval, it
+///   prompts once for that state and starts nothing; not in the bundle, it
+///   reports it and stops.
+/// - The run mode is the suite's shared value; setting it here tells the
+///   daemon, and a change another app makes reaches this one through the
+///   shared preferences.
+@MainActor
+public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonControlling {
+
+    /// The daemon.
+    public let daemon: ApplicationSuiteMember
+    /// This app's name.
+    public let appName: String
+    /// The suite's name (the host's), for the prompt.
+    public let suiteName: String
+    /// Whether this app is the host, the only app that registers.
+    public let isHost: Bool
+    /// Whether register and unregister may be called: never under a scratch
+    /// home unless the app opted in for a live check.
+    public let allowsRegistration: Bool
+    /// The longest a recovery or a start keeps trying to attach.
+    public let recoveryLimit: TimeInterval
+    /// The wait between two attempts to attach.
+    public let retryInterval: TimeInterval
+    /// How often a login item waiting for approval is read again, so the
+    /// app attaches once the user allows it.
+    public let approvalPollInterval: TimeInterval
+    /// The XPC client, one for the app's run.
+    public let client: ApplicationSuiteDaemonClient
+
+    public private(set) var state: ApplicationSuiteDaemonState
+    public var daemonName: String { daemon.name }
+
+    private let daemonInBundle: Bool
+    private let registration: any ApplicationSuiteDaemonRegistering
+    private let sharedPreferences: ApplicationSuiteSharedPreferences
+    private let alertPresenter: any ApplicationSuiteDaemonAlertPresenting
+    private var observers: [@MainActor () -> Void] = []
+    private var subscription: AnyCancellable?
+    private var isAttached = false
+    private var isRecovering = false
+    private var promptedForApproval = false
+    private var reportedMissing = false
+    private var approvalPoll: Task<Void, Never>?
+
+    /// - Parameters:
+    ///   - daemon: the suite's daemon.
+    ///   - appName: this app.
+    ///   - suiteName: the suite's name, for the prompt.
+    ///   - isHost: whether this app is the host.
+    ///   - daemonInBundle: whether `<host>/Contents/Library/LoginItems/<daemon>.app` exists.
+    ///   - registration: registers and reads the login item.
+    ///   - client: the XPC client.
+    ///   - sharedPreferences: the suite's shared preferences (the run mode,
+    ///     the host's published registration).
+    ///   - alertPresenter: shows the Login Items prompt.
+    ///   - allowsRegistration: false under a scratch home.
+    ///   - recoveryLimit: how long a recovery tries (10 s, 4.5 a).
+    ///   - retryInterval: the wait between attempts.
+    public init(
+        daemon: ApplicationSuiteMember,
+        appName: String,
+        suiteName: String,
+        isHost: Bool,
+        daemonInBundle: Bool,
+        registration: any ApplicationSuiteDaemonRegistering,
+        client: ApplicationSuiteDaemonClient,
+        sharedPreferences: ApplicationSuiteSharedPreferences,
+        alertPresenter: any ApplicationSuiteDaemonAlertPresenting,
+        allowsRegistration: Bool,
+        recoveryLimit: TimeInterval = 9,
+        retryInterval: TimeInterval = 0.5,
+        approvalPollInterval: TimeInterval = 3
+    ) {
+        self.daemon = daemon
+        self.appName = appName
+        self.suiteName = suiteName
+        self.isHost = isHost
+        self.daemonInBundle = daemonInBundle
+        self.registration = registration
+        self.client = client
+        self.sharedPreferences = sharedPreferences
+        self.alertPresenter = alertPresenter
+        self.allowsRegistration = allowsRegistration
+        self.recoveryLimit = recoveryLimit
+        self.retryInterval = retryInterval
+        self.approvalPollInterval = approvalPollInterval
+        self.state = daemonInBundle ? .notRegistered : .notFoundInBundle
+        client.onConnectionLost { [weak self] loss in
+            Task { @MainActor in await self?.connectionLost(loss) }
+        }
+        subscription = sharedPreferences.changes.sink { [weak self] key in
+            self?.sharedValueChanged(key)
+        }
+    }
+
+    // MARK: - Run mode
+
+    public var runMode: ApplicationSuiteDaemonRunMode {
+        let stored = sharedPreferences.defaults.string(forKey: ApplicationSuiteDaemonRunMode.key)
+        return ApplicationSuiteDaemonRunMode(stored: stored)
+    }
+
+    public func setRunMode(_ mode: ApplicationSuiteDaemonRunMode) {
+        sharedPreferences.defaults.set(mode.rawValue, forKey: ApplicationSuiteDaemonRunMode.key)
+        sharedPreferences.noteLocalChange()
+        if mode == .atLogin, daemonInBundle {
+            let status = registration.status(identifier: daemon.bundleIdentifier)
+            if status == .notRegistered || status == .notFound { registerIfAllowed() }
+        }
+        tellDaemonRunMode()
+        notify()
+    }
+
+    private func tellDaemonRunMode() {
+        guard isAttached else { return }
+        let mode = runMode, client = client
+        Task { try? await client.setRunMode(mode) }
+    }
+
+    private func sharedValueChanged(_ key: String) {
+        switch key {
+        case ApplicationSuiteDaemonRunMode.key:
+            tellDaemonRunMode()
+            notify()
+        case SharedSettingKeys.daemonLoginItemStatus where !isHost:
+            Task { await refresh() }
+        default:
+            break
+        }
+    }
+
+    // MARK: - Launch
+
+    /// The launch path: report a missing daemon, register (the host), prompt
+    /// for approval, or attach.
+    public func start() async {
+        guard daemonInBundle else { return reportMissing() }
+        var status = registration.status(identifier: daemon.bundleIdentifier)
+        if status == .notRegistered || status == .notFound {
+            registerIfAllowed()
+            status = registration.status(identifier: daemon.bundleIdentifier)
+        }
+        publish(status)
+        if status == .requiresApproval { return enterNeedsApproval() }
+        let deadline = Date().addingTimeInterval(status == .enabled ? recoveryLimit : 0)
+        if await !attach(until: deadline) {
+            await refresh()
+        }
+    }
+
+    /// Reads the state afresh: the bundle, the registration and whether the
+    /// daemon answers.
+    public func refresh() async {
+        guard daemonInBundle else { return setState(.notFoundInBundle) }
+        let status = registration.status(identifier: daemon.bundleIdentifier)
+        publish(status)
+        if status == .requiresApproval { return setState(.needsApproval) }
+        if let answer = try? await client.status() {
+            return setState(.running(pid: answer.pid, version: answer.version))
+        }
+        setState(status == .enabled ? .registeredNotRunning : .notRegistered)
+    }
+
+    // MARK: - Panel actions
+
+    public func performAction() async {
+        switch state {
+        case let .running(oldPID, _):
+            // The old daemon replies, then exits; attaching before it has
+            // gone would only reach it again, so wait for another pid.
+            isAttached = false
+            try? await client.terminate()
+            client.invalidate()
+            _ = await attach(until: Date().addingTimeInterval(recoveryLimit), notPID: oldPID)
+        case .registeredNotRunning:
+            _ = await attach(until: Date().addingTimeInterval(recoveryLimit))
+        case .notRegistered:
+            registerIfAllowed()
+            publish(registration.status(identifier: daemon.bundleIdentifier))
+            _ = await attach(until: Date().addingTimeInterval(allowsRegistration ? recoveryLimit : 0))
+        case .needsApproval, .notFoundInBundle:
+            return
+        }
+        if !state.isRunning { await refresh() }
+    }
+
+    /// Unregisters the login item (the host, when registration is allowed),
+    /// which stops the daemon, and reads the state again. With nothing
+    /// registered it changes nothing and the state is not registered.
+    public func unregister() async {
+        if isHost, allowsRegistration, daemonInBundle {
+            isAttached = false
+            do {
+                try registration.unregister(identifier: daemon.bundleIdentifier)
+            } catch {
+                let name = daemon.name, reason = error.localizedDescription
+                Self.logger.error("\(name, privacy: .public) could not be unregistered: \(reason, privacy: .public)")
+            }
+        }
+        await refresh()
+    }
+
+    public func openLoginItemsSettings() {
+        registration.openLoginItemsSettings()
+    }
+
+    public func addObserver(_ observer: @escaping @MainActor () -> Void) {
+        observers.append(observer)
+    }
+
+    // MARK: - Recovery
+
+    /// The connection went. Only a connection that was attached counts, so a
+    /// failed attempt to attach never sets off another.
+    public func connectionLost(_ loss: ApplicationSuiteDaemonClient.Loss) async {
+        guard isAttached, !isRecovering else { return }
+        isAttached = false
+        isRecovering = true
+        defer { isRecovering = false }
+        guard daemonInBundle else { return reportMissing() }
+        let status = registration.status(identifier: daemon.bundleIdentifier)
+        publish(status)
+        switch status {
+        case .requiresApproval:
+            enterNeedsApproval()
+        case .notRegistered, .notFound:
+            setState(.notRegistered)
+        case .enabled:
+            setState(.registeredNotRunning)
+            if await !attach(until: Date().addingTimeInterval(recoveryLimit)) {
+                let name = daemon.name
+                Self.logger.error("\(name, privacy: .public) did not come back within the recovery limit")
+            }
+        }
+    }
+
+    // MARK: - Steps
+
+    /// Attaches, trying until `deadline` (once when it has passed). With
+    /// `notPID`, a daemon answering with that pid (one on its way out) does
+    /// not count.
+    private func attach(until deadline: Date, notPID: Int32? = nil) async -> Bool {
+        repeat {
+            do {
+                let pid = try await client.attach(appName: appName, runMode: runMode)
+                if let notPID, pid == notPID {
+                    client.invalidate()
+                    throw ApplicationSuiteDaemonError.notRunning(daemon: daemon.name, reason: "still exiting")
+                }
+                isAttached = true
+                let version = (try? await client.status())?.version ?? "unknown"
+                setState(.running(pid: pid, version: version))
+                return true
+            } catch {
+                guard Date() < deadline else { break }
+                try? await Task.sleep(nanoseconds: UInt64(retryInterval * 1_000_000_000))
+            }
+        } while Date() < deadline
+        return false
+    }
+
+    private func registerIfAllowed() {
+        guard allowsRegistration, daemonInBundle else { return }
+        do {
+            try registration.register(identifier: daemon.bundleIdentifier)
+        } catch {
+            let name = daemon.name, reason = error.localizedDescription
+            Self.logger.error("\(name, privacy: .public) could not be registered: \(reason, privacy: .public)")
+        }
+    }
+
+    /// The host tells the helpers what `SMAppService` said.
+    private func publish(_ status: ApplicationSuiteLoginItemStatus) {
+        guard isHost else { return }
+        let key = SharedSettingKeys.daemonLoginItemStatus
+        guard sharedPreferences.defaults.string(forKey: key) != status.rawValue else { return }
+        sharedPreferences.defaults.set(status.rawValue, forKey: key)
+        sharedPreferences.noteLocalChange()
+    }
+
+    /// Needs approval: one prompt for the state, no start, and a watch for
+    /// the user allowing it, after which the launch path runs again.
+    private func enterNeedsApproval() {
+        setState(.needsApproval)
+        promptForApproval()
+        guard approvalPoll == nil else { return }
+        let interval = UInt64(approvalPollInterval * 1_000_000_000)
+        approvalPoll = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: interval)
+                guard let self else { return }
+                let status = self.registration.status(identifier: self.daemon.bundleIdentifier)
+                guard status != .requiresApproval else { continue }
+                self.approvalPoll = nil
+                await self.start()
+                return
+            }
+        }
+    }
+
+    private func promptForApproval() {
+        guard !promptedForApproval else { return }
+        promptedForApproval = true
+        if alertPresenter.presentLoginItemOff(daemonName: daemon.name, appName: appName, suiteName: suiteName) {
+            registration.openLoginItemsSettings()
+        }
+    }
+
+    private func reportMissing() {
+        setState(.notFoundInBundle)
+        guard !reportedMissing else { return }
+        reportedMissing = true
+        let name = daemon.name
+        Self.logger.error("\(name, privacy: .public) is not in the app bundle; nothing to start")
+    }
+
+    private func setState(_ next: ApplicationSuiteDaemonState) {
+        if next.isRunning { promptedForApproval = false }
+        guard next != state else { return }
+        state = next
+        notify()
+    }
+
+    private func notify() {
+        observers.forEach { $0() }
+    }
+}
+
+extension ApplicationSuiteDaemonController: Loggable {
+    public static nonisolated let logger = makeLogger()
+}

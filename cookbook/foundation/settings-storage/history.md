@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.8.0 | 2026-12-14 | Mike Fullerton | Application suite phase 4: the daemon's run mode and login item status keys |
 | 1.7.0 | 2026-12-14 | Mike Fullerton | Application suite phase 3: the application-suite key set holds every Shared-card setting |
 | 1.6.0 | 2026-12-14 | Mike Fullerton | The application-suite shared key set: the suite's set plus the appearance mode |
 | 1.5.1 | 2026-12-09 | Mike Fullerton | InMemoryUserDefaults, the stand-in a test home gives code that would otherwise write UserDefaults.standard; AppearanceManager pushes a text size change to ThemeManager.textScale (Phase 10). |

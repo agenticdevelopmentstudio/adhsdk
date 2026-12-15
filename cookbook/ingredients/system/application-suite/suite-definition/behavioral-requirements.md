@@ -9,7 +9,8 @@
 **The bundle id scheme**
 
 - **host-id-is-suite-id**: The host's expected bundle id MUST be the suite's id.
-- **member-id-scheme**: A helper's or the daemon's expected bundle id MUST be the host's id, a dot, and the member's name lower-cased in full (every letter, not only the first).
+- **member-id-scheme**: A helper's or the daemon's expected bundle id MUST be the host's id, a dot, and the member's name lower-cased in full (every letter, not only the first); a sandboxed suite's daemon's MUST instead be the App Group id, a dot and its name lower-cased, so its Mach service starts with the group.
+- **daemon-mach-service**: The daemon's Mach service name MUST be its bundle id, and the suite's team MUST be read from the App Group id's prefix when that is a ten-character team id.
 
 **Validation**
 

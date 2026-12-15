@@ -1,0 +1,2 @@
+
+A suite's app is built from one starting type, given the suite definition and the app's name: a helper from the helper type, the host from the host type. The type opens the app's suite settings and installs them, opens its database in the data area, installs a standard main menu and a settings window, and sets the activation policy. An app adds its own windows and panels through the type's hooks.

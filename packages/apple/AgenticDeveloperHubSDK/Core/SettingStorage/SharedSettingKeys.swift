@@ -69,6 +69,13 @@ public struct SharedSettingKeys: Sendable, Equatable {
     /// The hub account's session, three secure items (`ApplicationSuiteHubSession`),
     /// named as `KeychainSessionStore(keyPrefix: "adh.api")` names them.
     public static let hubSession: [String] = ["adh.api.token", "adh.api.token.kind", "adh.api.refresh"]
+    /// How the suite's daemon runs, `at-login` or `while-apps-run`
+    /// (`ApplicationSuiteDaemonRunMode`).
+    public static let daemonRunMode = "application_suite.daemon_run_mode"
+    /// The daemon's login item registration as the host last read it
+    /// (`ApplicationSuiteLoginItemStatus`), for the helpers, which cannot ask
+    /// `SMAppService` about the host's login item.
+    public static let daemonLoginItemStatus = "application_suite.daemon_login_item_status"
 
     /// The suite's shared set.
     public static let all = SharedSettingKeys(
@@ -90,7 +97,7 @@ public struct SharedSettingKeys: Sendable, Equatable {
     public static let applicationSuite = SharedSettingKeys(
         names: all.names
             .union([appearanceMode, textSize, preferRoundedCorners, selectedAIProviderConfiguration,
-                    sharedKeyCommandBindings])
+                    sharedKeyCommandBindings, daemonRunMode, daemonLoginItemStatus])
             .union(spacing).union(secretsLock).union(hubSession),
         prefixes: all.prefixes
     )

@@ -1,11 +1,16 @@
 import AgenticDeveloperHubSDKMacOS
 import AppKit
 
-/// The sample suite, described once: the host SampleSuite and its two
-/// helpers SampleHelper and SampleHelperTwo, not sandboxed, and no daemon
-/// unless `SAMPLE_SUITE_DAEMON=1` declares one (SampleDaemon, for the
-/// settings layout's Daemon panel; nothing runs it). The targets' bundle ids
-/// in `project.yml` follow this definition's scheme.
+/// The sample suite, described once: the host SampleSuite, its two helpers
+/// SampleHelper and SampleHelperTwo, and its daemon SampleDaemon (in the
+/// host's `Contents/Library/LoginItems/`), declared to the apps only when
+/// `SAMPLE_SUITE_DAEMON=1`, so the one build proves a suite with a daemon
+/// and one without. The daemon process always declares itself.
+///
+/// Built with `SAMPLE_SUITE_SANDBOXED` it is the sandboxed build of the same
+/// suite: SampleSuiteSandboxed with SampleSandboxedHelper and
+/// SampleSandboxedDaemon, sharing the App Group. The targets' bundle ids in
+/// `project.yml` follow this definition's scheme.
 enum SampleSuite {
 
     static let hostName = "SampleSuite"
@@ -13,21 +18,57 @@ enum SampleSuite {
     static let secondHelperName = "SampleHelperTwo"
     static let daemonName = "SampleDaemon"
 
+    static let sandboxedHostName = "SampleSuiteSandboxed"
+    static let sandboxedHelperName = "SampleSandboxedHelper"
+    static let sandboxedDaemonName = "SampleSandboxedDaemon"
+
+    static let suiteID = "com.agenticdevelopmentstudio.samplesuite"
+    static let sandboxedSuiteID = "com.agenticdevelopmentstudio.samplesuitesandboxed"
+    static let appGroupID = "K2NA732JAX.com.agenticdevelopmentstudio.samplesuite"
+
     /// Declares the daemon when set to `1`. The host hands its environment
     /// to the helpers it launches, so the whole suite agrees.
     static let daemonVariable = "SAMPLE_SUITE_DAEMON"
+
+    /// Whether this build is the sandboxed one.
+    static var isSandboxedBuild: Bool {
+        #if SAMPLE_SUITE_SANDBOXED
+        true
+        #else
+        false
+        #endif
+    }
+
+    /// This build's host's helper (`Helper/main.swift`).
+    static var buildHelperName: String { isSandboxedBuild ? sandboxedHelperName : helperName }
 
     static var definition: ApplicationSuiteDefinition {
         definition(environment: ProcessInfo.processInfo.environment)
     }
 
     static func definition(environment: [String: String]) -> ApplicationSuiteDefinition {
-        .scheme(
-            id: "com.agenticdevelopmentstudio.samplesuite",
+        definition(sandboxed: isSandboxedBuild, environment: environment)
+    }
+
+    /// The unsandboxed or the sandboxed suite, with its daemon declared when
+    /// `environment` sets `SAMPLE_SUITE_DAEMON=1`.
+    static func definition(sandboxed: Bool, environment: [String: String]) -> ApplicationSuiteDefinition {
+        let declaresDaemon = environment[daemonVariable] == "1"
+        if sandboxed {
+            return .scheme(
+                id: sandboxedSuiteID,
+                hostName: sandboxedHostName,
+                helperNames: [sandboxedHelperName],
+                daemonName: declaresDaemon ? sandboxedDaemonName : nil,
+                appGroupID: appGroupID,
+                isSandboxed: true)
+        }
+        return .scheme(
+            id: suiteID,
             hostName: hostName,
             helperNames: [helperName, secondHelperName],
-            daemonName: environment[daemonVariable] == "1" ? daemonName : nil,
-            appGroupID: "K2NA732JAX.com.agenticdevelopmentstudio.samplesuite",
+            daemonName: declaresDaemon ? daemonName : nil,
+            appGroupID: appGroupID,
             isSandboxed: false)
     }
 

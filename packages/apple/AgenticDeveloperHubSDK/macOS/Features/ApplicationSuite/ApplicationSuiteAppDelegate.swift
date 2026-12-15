@@ -88,6 +88,35 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
     /// installed, so the AI provider configurations are the suite's.
     public private(set) var aiPlugins: AIPluginsCoordinator?
 
+    // MARK: Daemon (a suite that declares one)
+
+    /// Registers and reads the daemon's login item. Nil: `SMAppService` in
+    /// the host, the host's published status in a helper. Set before ``run()``.
+    public var daemonRegistration: (any ApplicationSuiteDaemonRegistering)?
+
+    /// Makes the XPC connection to the daemon. Set before ``run()``.
+    public var daemonConnector: any ApplicationSuiteDaemonConnecting = ApplicationSuiteMachServiceConnector()
+
+    /// Shows the Login Items prompt. Nil: an app-modal alert. Set before ``run()``.
+    public var daemonAlertPresenter: (any ApplicationSuiteDaemonAlertPresenting)?
+
+    /// Lets the daemon be registered and unregistered under a scratch home,
+    /// for a live check that must register it; off by default, so nothing is
+    /// registered under `APP_TEST_HOME`. Set before ``run()``.
+    public var registersDaemonUnderTestHome = false
+
+    /// The host's bundle, whose `Contents/Library/LoginItems/` holds the
+    /// daemon. Nil: this app's bundle in the host, the bundle three levels up
+    /// (`<host>/Contents/Helpers/<App>.app`) in a helper.
+    public var daemonHostBundleURL: URL?
+
+    /// The daemon's controller, made at launch when the suite declares a
+    /// daemon, and nil otherwise.
+    public private(set) var daemonController: ApplicationSuiteDaemonController?
+
+    /// Whether this app is the suite's host.
+    open var isSuiteHost: Bool { false }
+
     /// The suite's layout for this app.
     public var settingsLayout: ApplicationSuiteSettingsLayout {
         ApplicationSuiteSettingsLayout(definition: definition, appName: appName)
@@ -158,8 +187,10 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
         aiPlugins = AIPluginsCoordinator(appName: appName, providerStorage: .appSettings)
         keyCommandRegistry.install(ApplicationSuiteKeyCommands.section { [weak self] in self?.showSettings(nil) })
         installMainMenu()
+        makeDaemonController()
         makeSettingsWindow()
         startPresentation()
+        startDaemon()
         didLaunch?(self)
     }
 
@@ -235,7 +266,9 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
             let manager = aiPlugins?.pluginManager ?? AIPluginManager(appName: appName)
             return ApplicationSuiteCardPanel(card: .shared, content: AIPanelViewController(pluginManager: manager))
         case .daemon:
-            return definition.daemon.map { ApplicationSuiteDaemonSettingsPanel(daemon: $0) }
+            return definition.daemon.map {
+                ApplicationSuiteDaemonSettingsPanel(daemon: $0, controller: daemonController)
+            }
         case .keyboardShortcuts:
             return KeyCommandsSettingsPanelViewController(
                 registry: keyCommandRegistry, title: listed.title, appCardTitle: appName)
@@ -281,6 +314,52 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
     /// Opens the settings window (Settings…).
     @objc open func showSettings(_ sender: Any?) {
         settingsWindow?.showWindow()
+    }
+
+    // MARK: - Daemon
+
+    /// Makes ``daemonController`` once the suite is open, when the suite
+    /// declares a daemon; with none, nothing is made: no registration
+    /// service is asked anything and no connection is made. Launching calls
+    /// it; a test calls it after ``openSuite(into:realHome:)``.
+    public func makeDaemonController() {
+        guard daemonController == nil, let daemon = definition.daemon, let settings,
+              let machService = definition.daemonMachServiceName else { return }
+        let hostURL = daemonHostBundleURL ?? (isSuiteHost
+            ? Bundle.main.bundleURL
+            : ApplicationSuiteDaemonLocation.hostBundleURL(ofHelperAt: Bundle.main.bundleURL))
+        let daemonURL = ApplicationSuiteDaemonLocation.bundleURL(daemonName: daemon.name, hostBundleURL: hostURL)
+        let preferences = settings.sharedPreferences
+        let registration = daemonRegistration ?? (isSuiteHost
+            ? SMAppServiceDaemonRegistration()
+            : ApplicationSuiteHelperDaemonRegistration(
+                readPublished: { preferences.defaults.string(forKey: SharedSettingKeys.daemonLoginItemStatus) },
+                openHost: { Self.openQuietly(hostURL) }))
+        daemonController = ApplicationSuiteDaemonController(
+            daemon: daemon,
+            appName: appName,
+            suiteName: definition.host.name,
+            isHost: isSuiteHost,
+            daemonInBundle: FileManager.default.fileExists(atPath: daemonURL.path),
+            registration: registration,
+            client: ApplicationSuiteDaemonClient(
+                daemonName: daemon.name, machServiceName: machService, connector: daemonConnector),
+            sharedPreferences: preferences,
+            alertPresenter: daemonAlertPresenter ?? ApplicationSuiteLoginItemAlert(),
+            allowsRegistration: !settings.dataArea.isTestHome || registersDaemonUnderTestHome)
+    }
+
+    /// Starts the daemon's launch path (``ApplicationSuiteDaemonController/start()``);
+    /// nothing when the suite declares none.
+    public func startDaemon() {
+        guard let controller = daemonController else { return }
+        Task { await controller.start() }
+    }
+
+    private static func openQuietly(_ url: URL) {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration)
     }
 
     // MARK: - Presentation

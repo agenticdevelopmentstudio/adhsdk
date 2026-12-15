@@ -19,7 +19,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 0c16ff3d-70a9-4de0-a42c-1b06ce77e6c3
-version: 1.0.0
+version: 1.1.0
 status: review
 created: 2026-12-14
 modified: 2026-12-14
@@ -46,7 +46,8 @@ A member (the host, a helper or the daemon) is a name and the bundle id it is bu
 **The bundle id scheme**
 
 - **host-id-is-suite-id**: The host's expected bundle id MUST be the suite's id.
-- **member-id-scheme**: A helper's or the daemon's expected bundle id MUST be the host's id, a dot, and the member's name lower-cased in full (every letter, not only the first).
+- **member-id-scheme**: A helper's or the daemon's expected bundle id MUST be the host's id, a dot, and the member's name lower-cased in full (every letter, not only the first); a sandboxed suite's daemon's MUST instead be the App Group id, a dot and its name lower-cased, so its Mach service starts with the group.
+- **daemon-mach-service**: The daemon's Mach service name MUST be its bundle id, and the suite's team MUST be read from the App Group id's prefix when that is a ten-character team id.
 
 **Validation**
 
@@ -122,9 +123,9 @@ Not applicable: a definition logs nothing; validation reports through the error 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDefinition.swift` | confirmed (1.0.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteMember.swift` | confirmed (1.0.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDefinitionError.swift` | confirmed (1.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDefinition.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteMember.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDefinitionError.swift` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -143,4 +144,5 @@ Not applicable: a definition logs nothing; validation reports through the error 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-14 | Mike Fullerton | Application suite phase 4: a sandboxed daemon's id from the App Group; the Mach service name and team |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

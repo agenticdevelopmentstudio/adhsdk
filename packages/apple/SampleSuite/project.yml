@@ -1,5 +1,6 @@
 # The toolkit's sample application suite: a host app (SampleSuite) that embeds
-# two helper apps (SampleHelper, SampleHelperTwo) at Contents/Helpers/, all built from the
+# two helper apps (SampleHelper, SampleHelperTwo) at Contents/Helpers/ and a
+# daemon (SampleDaemon) at Contents/Library/LoginItems/, all built from the
 # Application Suite feature (AgenticDeveloperHubSDKMacOS,
 # macOS/Features/ApplicationSuite/). It proves the feature: the tests in
 # Tests/ launch the built host and helper under a scratch APP_TEST_HOME and
@@ -8,6 +9,13 @@
 # Wiring only: everything the apps do is the toolkit's. The suite is described
 # once, in Shared/SampleSuiteDefinition.swift, and the bundle ids below follow
 # its scheme (the helper's is the host's, a dot, and its name lower-cased).
+#
+# The same suite is built a second time sandboxed (SampleSuiteSandboxed with
+# SampleSandboxedHelper and SampleSandboxedDaemon, compiled with
+# SAMPLE_SUITE_SANDBOXED): App Sandbox and the suite's App Group on all three,
+# the daemon's bundle id the App Group id, a dot and its name lower-cased, so
+# its Mach service starts with the group id. Both builds are team-signed:
+# containermanagerd refuses an ad-hoc signed group container.
 name: SampleSuite
 options:
   bundleIdPrefix: com.agenticdevelopmentstudio
@@ -82,10 +90,47 @@ targetTemplates:
               sys.exit(f"error: {tool} not found")
           os.execv(sys.executable, [sys.executable, str(tool), "--xcode"])
 
+  # A host: the helpers its SAMPLE_SUITE_HELPERS setting names, at
+  # <Host>.app/Contents/Helpers/<Name>.app, and the daemon its
+  # SAMPLE_SUITE_DAEMON_PRODUCT names, at Contents/Library/LoginItems/,
+  # where SMAppService.loginItem(identifier:) looks for it.
+  SampleSuiteHostApp:
+    templates:
+      - SampleSuiteApp
+    postBuildScripts:
+      # Copied whole. A copy-files phase strips the headers of the helper's
+      # own embedded frameworks, which breaks their signatures; the host is
+      # signed after this phase, sealing the helpers and the daemon in.
+      - name: Embed Helpers and Daemon
+        basedOnDependencyAnalysis: false
+        shell: /usr/bin/python3
+        script: |
+          import os, shutil, subprocess
+          from pathlib import Path
+          contents = Path(os.environ["TARGET_BUILD_DIR"], os.environ["WRAPPER_NAME"], "Contents")
+          products = Path(os.environ["BUILT_PRODUCTS_DIR"])
+          def embed(name, folder):
+              folder.mkdir(parents=True, exist_ok=True)
+              shutil.rmtree(folder / f"{name}.app", ignore_errors=True)
+              subprocess.run(["/usr/bin/ditto", str(products / f"{name}.app"), str(folder / f"{name}.app")], check=True)
+          for name in os.environ["SAMPLE_SUITE_HELPERS"].split():
+              embed(name, contents / "Helpers")
+          embed(os.environ["SAMPLE_SUITE_DAEMON_PRODUCT"], contents / "Library" / "LoginItems")
+
+  # The daemon: an app bundle with no Dock icon (LSUIElement), started by
+  # launchd as the host's login item. No NSApplication: a run loop serving
+  # XPC, so it writes no preferences of its own.
+  SampleSuiteDaemonApp:
+    templates:
+      - SampleSuiteApp
+    settings:
+      base:
+        INFOPLIST_KEY_LSUIElement: YES
+
 targets:
   SampleSuite:
     templates:
-      - SampleSuiteApp
+      - SampleSuiteHostApp
     sources:
       - Shared
       - Host
@@ -93,31 +138,75 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuite
         CODE_SIGN_ENTITLEMENTS: Resources/SampleSuite.entitlements
+        SAMPLE_SUITE_HELPERS: SampleHelper SampleHelperTwo
+        SAMPLE_SUITE_DAEMON_PRODUCT: SampleDaemon
     dependencies:
-      # Built first; copied in by the phase below.
+      # Built first; copied in by the embed phase.
       - target: SampleHelper
         embed: false
         link: false
       - target: SampleHelperTwo
         embed: false
         link: false
-    postBuildScripts:
-      # The helpers, at SampleSuite.app/Contents/Helpers/<Name>.app,
-      # copied whole. A copy-files phase strips the headers of the helper's
-      # own embedded frameworks, which breaks their signatures; the host is
-      # signed after this phase, sealing the helper in.
-      - name: Embed Helper
-        basedOnDependencyAnalysis: false
-        shell: /usr/bin/python3
-        script: |
-          import os, shutil, subprocess
-          from pathlib import Path
-          helpers = Path(os.environ["TARGET_BUILD_DIR"], os.environ["WRAPPER_NAME"], "Contents", "Helpers")
-          helpers.mkdir(parents=True, exist_ok=True)
-          for name in ("SampleHelper", "SampleHelperTwo"):
-              helper = Path(os.environ["BUILT_PRODUCTS_DIR"], f"{name}.app")
-              shutil.rmtree(helpers / helper.name, ignore_errors=True)
-              subprocess.run(["/usr/bin/ditto", str(helper), str(helpers / helper.name)], check=True)
+      - target: SampleDaemon
+        embed: false
+        link: false
+
+  SampleDaemon:
+    templates:
+      - SampleSuiteDaemonApp
+    sources:
+      - Daemon
+      - Shared/SampleSuiteDefinition.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuite.sampledaemon
+        CODE_SIGN_ENTITLEMENTS: Resources/SampleHelper.entitlements
+
+  SampleSuiteSandboxed:
+    templates:
+      - SampleSuiteHostApp
+    sources:
+      - Shared
+      - Host
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuitesandboxed
+        CODE_SIGN_ENTITLEMENTS: Resources/SampleSandboxed.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) SAMPLE_SUITE_SANDBOXED
+        SAMPLE_SUITE_HELPERS: SampleSandboxedHelper
+        SAMPLE_SUITE_DAEMON_PRODUCT: SampleSandboxedDaemon
+    dependencies:
+      - target: SampleSandboxedHelper
+        embed: false
+        link: false
+      - target: SampleSandboxedDaemon
+        embed: false
+        link: false
+
+  SampleSandboxedHelper:
+    templates:
+      - SampleSuiteApp
+    sources:
+      - Shared
+      - Helper
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuitesandboxed.samplesandboxedhelper
+        CODE_SIGN_ENTITLEMENTS: Resources/SampleSandboxed.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) SAMPLE_SUITE_SANDBOXED
+
+  SampleSandboxedDaemon:
+    templates:
+      - SampleSuiteDaemonApp
+    sources:
+      - Daemon
+      - Shared/SampleSuiteDefinition.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: K2NA732JAX.com.agenticdevelopmentstudio.samplesuite.samplesandboxeddaemon
+        CODE_SIGN_ENTITLEMENTS: Resources/SampleSandboxed.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) SAMPLE_SUITE_SANDBOXED
 
   SampleHelper:
     templates:
@@ -163,6 +252,8 @@ targets:
     dependencies:
       - target: SampleSuite
         link: false
+      - target: SampleSuiteSandboxed
+        link: false
       - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKCore
         embed: false
       - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKMacOS
@@ -175,6 +266,10 @@ schemes:
         SampleSuite: all
         SampleHelper: all
         SampleHelperTwo: all
+        SampleDaemon: all
+        SampleSuiteSandboxed: all
+        SampleSandboxedHelper: all
+        SampleSandboxedDaemon: all
         SampleSuiteTests: [test]
     run:
       config: Debug

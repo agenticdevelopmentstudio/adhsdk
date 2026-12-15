@@ -1,0 +1,235 @@
+import AgenticDeveloperHubSDKCore
+import Foundation
+import OSLog
+
+/// The daemon's side of a suite: listens on its Mach service, admits only
+/// callers signed by the suite's team, counts the apps attached, and in the
+/// while-apps-run mode exits ``idleExitDelay`` after the last one goes.
+///
+/// A daemon's `main.swift` makes one and calls ``run()``. launchd started it
+/// as a login item, so its Mach service is its bundle id
+/// (`ApplicationSuiteDefinition.daemonMachServiceName`). It exits with status
+/// 0, which launchd's keep-alive for a login item does not restart, so the
+/// next app's call starts it again on demand.
+public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable {
+
+    /// The version the daemon reports.
+    public let version: String
+
+    /// How long the daemon waits, in the while-apps-run mode with no app
+    /// attached, before it exits (under the 30 seconds of 4.3 b).
+    public let idleExitDelay: TimeInterval
+
+    /// The code-signing requirement callers must meet, or nil for none (an
+    /// in-process test listener only).
+    public let codeSigningRequirement: String?
+
+    private let listener: NSXPCListener
+    private let exitProcess: @Sendable () -> Void
+    private let queue = DispatchQueue(label: "ApplicationSuiteDaemonListener")
+    private var attached: Set<ObjectIdentifier> = []
+    private var connections: [ObjectIdentifier: NSXPCConnection] = [:]
+    private var mode: ApplicationSuiteDaemonRunMode
+    private var idleExit: DispatchWorkItem?
+
+    /// - Parameters:
+    ///   - listener: `NSXPCListener(machServiceName:)` in the daemon; an
+    ///     anonymous listener in a test.
+    ///   - version: the version reported.
+    ///   - runMode: the mode at start, from the suite's shared preferences.
+    ///   - codeSigningRequirement: what a caller must be signed by
+    ///     (``teamRequirement(teamIdentifier:)``).
+    ///   - idleExitDelay: the wait before exiting with no app attached.
+    ///   - exitProcess: ends the process; `exit(0)` in the daemon.
+    public init(
+        listener: NSXPCListener,
+        version: String,
+        runMode: ApplicationSuiteDaemonRunMode,
+        codeSigningRequirement: String?,
+        idleExitDelay: TimeInterval = 10,
+        exitProcess: @escaping @Sendable () -> Void = { exit(0) }
+    ) {
+        self.listener = listener
+        self.version = version
+        self.mode = runMode
+        self.codeSigningRequirement = codeSigningRequirement
+        self.idleExitDelay = idleExitDelay
+        self.exitProcess = exitProcess
+        super.init()
+    }
+
+    /// The listener for a suite's daemon: its Mach service, the suite's team
+    /// requirement, the version from its bundle and the run mode stored in
+    /// the suite's shared preferences.
+    public convenience init(definition: ApplicationSuiteDefinition, bundle: Bundle = .main) {
+        let name = definition.daemonMachServiceName ?? bundle.bundleIdentifier ?? ""
+        self.init(
+            listener: NSXPCListener(machServiceName: name),
+            version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
+            runMode: Self.storedRunMode(appGroupID: definition.appGroupID),
+            codeSigningRequirement: definition.teamIdentifier.map(Self.teamRequirement(teamIdentifier:)))
+    }
+
+    /// The requirement that admits only code signed by Apple-issued
+    /// certificates of `teamIdentifier`.
+    public static func teamRequirement(teamIdentifier: String) -> String {
+        "anchor apple generic and certificate leaf[subject.OU] = \"\(teamIdentifier)\""
+    }
+
+    /// The run mode in the suite's real shared preferences (the daemon runs
+    /// under launchd, never a scratch home), the default when none is stored.
+    public static func storedRunMode(appGroupID: String) -> ApplicationSuiteDaemonRunMode {
+        ApplicationSuiteDaemonRunMode(
+            stored: UserDefaults(suiteName: appGroupID)?.string(forKey: ApplicationSuiteDaemonRunMode.key))
+    }
+
+    /// Whether the daemon should be on its way out: while apps run, with no
+    /// app attached.
+    public static func shouldExit(mode: ApplicationSuiteDaemonRunMode, attachedApps: Int) -> Bool {
+        mode == .whileAppsRun && attachedApps == 0
+    }
+
+    /// Starts listening and, with no app attached yet, the idle wait.
+    public func resume() {
+        if let codeSigningRequirement {
+            listener.setConnectionCodeSigningRequirement(codeSigningRequirement)
+        }
+        listener.delegate = self
+        listener.resume()
+        queue.async { self.evaluate() }
+        Self.logger.info("daemon listening, version \(self.version, privacy: .public)")
+    }
+
+    /// Listens and runs until the process exits. Does not return.
+    public func run() -> Never {
+        resume()
+        dispatchMain()
+    }
+
+    /// The endpoint of an anonymous listener, for a test's connection.
+    public var endpoint: NSXPCListenerEndpoint { listener.endpoint }
+
+    /// How many apps are attached now.
+    public var attachedCount: Int { queue.sync { attached.count } }
+
+    /// Ends every connection the daemon has accepted, as its going away
+    /// would; for an in-process test of an app's recovery.
+    public func dropConnections() {
+        let all = queue.sync { Array(connections.values) }
+        all.forEach { $0.invalidate() }
+    }
+
+    /// The run mode now.
+    public var runMode: ApplicationSuiteDaemonRunMode { queue.sync { mode } }
+
+    // MARK: - From the sessions
+
+    fileprivate func attach(_ session: Session, runMode: String) {
+        queue.async {
+            self.attached.insert(ObjectIdentifier(session))
+            self.mode = ApplicationSuiteDaemonRunMode(stored: runMode)
+            self.evaluate()
+        }
+    }
+
+    fileprivate func accepted(_ connection: NSXPCConnection, for session: Session) {
+        queue.async { self.connections[ObjectIdentifier(session)] = connection }
+    }
+
+    fileprivate func detach(_ session: Session) {
+        queue.async {
+            self.connections[ObjectIdentifier(session)] = nil
+            self.attached.remove(ObjectIdentifier(session))
+            self.evaluate()
+        }
+    }
+
+    fileprivate func setRunMode(_ runMode: String) {
+        queue.async {
+            self.mode = ApplicationSuiteDaemonRunMode(stored: runMode)
+            self.evaluate()
+        }
+    }
+
+    fileprivate func terminateSoon() {
+        queue.asyncAfter(deadline: .now() + 0.2) { self.exitProcess() }
+    }
+
+    fileprivate var status: (pid: Int32, version: String, mode: String) {
+        (getpid(), version, queue.sync { mode.rawValue })
+    }
+
+    /// Schedules or cancels the idle exit; on `queue`.
+    private func evaluate() {
+        guard Self.shouldExit(mode: mode, attachedApps: attached.count) else {
+            idleExit?.cancel()
+            idleExit = nil
+            return
+        }
+        guard idleExit == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.idleExit = nil
+            guard Self.shouldExit(mode: self.mode, attachedApps: self.attached.count) else { return }
+            Self.logger.info("no app of the suite attached: exiting")
+            self.exitProcess()
+        }
+        idleExit = work
+        queue.asyncAfter(deadline: .now() + idleExitDelay, execute: work)
+    }
+}
+
+extension ApplicationSuiteDaemonListener: NSXPCListenerDelegate {
+    public func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
+        let session = Session(daemon: self)
+        connection.exportedInterface = NSXPCInterface(with: ApplicationSuiteDaemonXPC.self)
+        connection.exportedObject = session
+        connection.invalidationHandler = { [weak self] in self?.detach(session) }
+        connection.interruptionHandler = { [weak self] in self?.detach(session) }
+        accepted(connection, for: session)
+        connection.resume()
+        return true
+    }
+}
+
+extension ApplicationSuiteDaemonListener {
+
+    /// One connection's exported object.
+    final class Session: NSObject, ApplicationSuiteDaemonXPC, @unchecked Sendable {
+        private weak var daemon: ApplicationSuiteDaemonListener?
+
+        init(daemon: ApplicationSuiteDaemonListener) {
+            self.daemon = daemon
+        }
+
+        func daemonStatus(withReply reply: @escaping @Sendable (Int32, String, String) -> Void) {
+            let status = daemon?.status
+                ?? (pid: getpid(), version: "unknown", mode: ApplicationSuiteDaemonRunMode.defaultMode.rawValue)
+            reply(status.pid, status.version, status.mode)
+        }
+
+        func attach(appName: String, runMode: String, withReply reply: @escaping @Sendable (Int32) -> Void) {
+            daemon?.attach(self, runMode: runMode)
+            ApplicationSuiteDaemonListener.logger.info("\(appName, privacy: .public) attached")
+            reply(getpid())
+        }
+
+        func setRunMode(_ runMode: String, withReply reply: @escaping @Sendable () -> Void) {
+            daemon?.setRunMode(runMode)
+            reply()
+        }
+
+        func echo(_ text: String, withReply reply: @escaping @Sendable (String, Int32) -> Void) {
+            reply(text, getpid())
+        }
+
+        func terminate(withReply reply: @escaping @Sendable () -> Void) {
+            reply()
+            daemon?.terminateSoon()
+        }
+    }
+}
+
+extension ApplicationSuiteDaemonListener: Loggable {
+    public static nonisolated let logger = makeLogger()
+}

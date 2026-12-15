@@ -16,6 +16,20 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "600CF84409950CD91D54812A"
+               BuildableName = "SampleDaemon.app"
+               BlueprintName = "SampleDaemon"
+               ReferencedContainer = "container:SampleSuite.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "6E5F843F7D5036049C870FD6"
                BuildableName = "SampleHelper.app"
                BlueprintName = "SampleHelper"
@@ -44,9 +58,51 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "266FC53F30C76A36C54ED104"
+               BuildableName = "SampleSandboxedDaemon.app"
+               BlueprintName = "SampleSandboxedDaemon"
+               ReferencedContainer = "container:SampleSuite.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "69E03D293AA79FC902E0E2A3"
+               BuildableName = "SampleSandboxedHelper.app"
+               BlueprintName = "SampleSandboxedHelper"
+               ReferencedContainer = "container:SampleSuite.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "B60441AF567E4A916C780246"
                BuildableName = "SampleSuite.app"
                BlueprintName = "SampleSuite"
+               ReferencedContainer = "container:SampleSuite.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "9C084A729C824A6BA7DEF025"
+               BuildableName = "SampleSuiteSandboxed.app"
+               BlueprintName = "SampleSuiteSandboxed"
                ReferencedContainer = "container:SampleSuite.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -75,9 +131,9 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "6E5F843F7D5036049C870FD6"
-            BuildableName = "SampleHelper.app"
-            BlueprintName = "SampleHelper"
+            BlueprintIdentifier = "600CF84409950CD91D54812A"
+            BuildableName = "SampleDaemon.app"
+            BlueprintName = "SampleDaemon"
             ReferencedContainer = "container:SampleSuite.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
@@ -111,9 +167,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "6E5F843F7D5036049C870FD6"
-            BuildableName = "SampleHelper.app"
-            BlueprintName = "SampleHelper"
+            BlueprintIdentifier = "600CF84409950CD91D54812A"
+            BuildableName = "SampleDaemon.app"
+            BlueprintName = "SampleDaemon"
             ReferencedContainer = "container:SampleSuite.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -130,9 +186,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "6E5F843F7D5036049C870FD6"
-            BuildableName = "SampleHelper.app"
-            BlueprintName = "SampleHelper"
+            BlueprintIdentifier = "600CF84409950CD91D54812A"
+            BuildableName = "SampleDaemon.app"
+            BlueprintName = "SampleDaemon"
             ReferencedContainer = "container:SampleSuite.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

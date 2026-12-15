@@ -1,0 +1,5 @@
+A suite may declare one daemon (`ApplicationSuiteDefinition.daemon`). It is an app bundle with no Dock icon inside the host, `<Host>.app/Contents/Library/LoginItems/<Name>.app`, registered by the host as a login item with `SMAppService.loginItem(identifier:)`, which writes nothing in `~/Library/LaunchAgents`. launchd gives a login item exactly one Mach service, named its bundle id, so the daemon's Mach service name is its bundle id; in a sandboxed suite that bundle id starts with the App Group id, which is what lets a sandboxed app look the service up.
+
+Every app of the suite holds one XPC connection to the daemon (`ApplicationSuiteDaemonClient`), attaches to it at launch, and reads its state for the Daemon settings panel. The daemon admits only callers signed by the suite's team. It runs in one of two modes, a shared setting of the suite: at login (it stays up when every app has quit) or while apps run (it exits within 30 seconds of the last app's connection going, and the next app's call starts it again on demand).
+
+A suite that declares no daemon has none of this: no panel, no registration, no connection.

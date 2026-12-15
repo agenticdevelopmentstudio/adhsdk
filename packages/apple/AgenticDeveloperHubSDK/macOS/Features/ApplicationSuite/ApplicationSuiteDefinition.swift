@@ -83,7 +83,10 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
                 ApplicationSuiteMember(name: $0, bundleIdentifier: memberBundleIdentifier(name: $0, hostIdentifier: id))
             },
             daemon: daemonName.map {
-                ApplicationSuiteMember(name: $0, bundleIdentifier: memberBundleIdentifier(name: $0, hostIdentifier: id))
+                ApplicationSuiteMember(
+                    name: $0,
+                    bundleIdentifier: daemonBundleIdentifier(
+                        name: $0, hostIdentifier: id, appGroupID: appGroupID, isSandboxed: isSandboxed))
             },
             appGroupID: appGroupID,
             isSandboxed: isSandboxed,
@@ -94,6 +97,36 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
     /// member's name lower-cased in full.
     public static func memberBundleIdentifier(name: String, hostIdentifier: String) -> String {
         hostIdentifier + "." + name.lowercased()
+    }
+
+    /// The scheme for the daemon: as for a helper, except in a sandboxed
+    /// suite, where it is the App Group id, a dot and the name lower-cased.
+    /// launchd vends a login item's Mach service under its bundle id, and a
+    /// sandboxed app may look up only a Mach service whose name starts with
+    /// its App Group id, so a sandboxed daemon's id has to.
+    public static func daemonBundleIdentifier(
+        name: String, hostIdentifier: String, appGroupID: String, isSandboxed: Bool
+    ) -> String {
+        if isSandboxed { return appGroupID + "." + name.lowercased() }
+        return memberBundleIdentifier(name: name, hostIdentifier: hostIdentifier)
+    }
+
+    /// The bundle id the scheme gives the daemon called `name`.
+    public func expectedDaemonBundleIdentifier(name: String) -> String {
+        Self.daemonBundleIdentifier(name: name, hostIdentifier: id, appGroupID: appGroupID, isSandboxed: isSandboxed)
+    }
+
+    /// The Mach service the daemon vends and the apps connect to: its bundle
+    /// id, the one name launchd gives a login item. Nil with no daemon.
+    public var daemonMachServiceName: String? { daemon?.bundleIdentifier }
+
+    /// The team id the suite's apps are signed by: the App Group id's prefix
+    /// before its first dot (`K2NA732JAX`), or nil when it has none of the
+    /// team-id shape (ten upper-case letters and digits).
+    public var teamIdentifier: String? {
+        guard let prefix = appGroupID.split(separator: ".").first, prefix.count == 10,
+              prefix.allSatisfy({ $0.isUppercase || $0.isNumber }) else { return nil }
+        return String(prefix)
     }
 
     /// The bundle id the scheme gives the host: the suite's id.
@@ -135,7 +168,7 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
             }
         }
         if let daemon {
-            let expected = expectedBundleIdentifier(forMemberNamed: daemon.name)
+            let expected = expectedDaemonBundleIdentifier(name: daemon.name)
             if daemon.bundleIdentifier != expected {
                 mismatches.append(.init(
                     role: .daemon, name: daemon.name, expected: expected, found: daemon.bundleIdentifier))

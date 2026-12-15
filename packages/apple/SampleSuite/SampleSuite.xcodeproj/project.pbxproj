@@ -8,51 +8,105 @@
 
 /* Begin PBXBuildFile section */
 		02313F81994271978176AA94 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; };
+		0460DED24C3CA12D2C1CB5CF /* SampleSuiteSettingsParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5212E5C852A007AF6A387F /* SampleSuiteSettingsParts.swift */; };
+		05464CF371F75004655B3E8D /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; };
+		097E83E9E5B60A1FCFE1258D /* SampleSuiteProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB05FDD1202E98082878A99 /* SampleSuiteProbe.swift */; };
+		09E49D571E6C4DA6C139599A /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; };
 		0BF49CD7E7EED25DC008E111 /* SampleSuiteSettingsParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5212E5C852A007AF6A387F /* SampleSuiteSettingsParts.swift */; };
 		0F599579A985EBCAE47E7BBB /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		0FEEFA499155B4F630915CDB /* SampleSuiteProbeDaemon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CDE09A43FBD0FA5EAAE9B43 /* SampleSuiteProbeDaemon.swift */; };
+		12F4E727B48A915495733A33 /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		13078EE2836AE28F0582EB4A /* SampleSuiteLiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AB55C0B5EE3582696531635 /* SampleSuiteLiveTests.swift */; };
+		15C28A9343A68160693B7E90 /* SampleSuiteProbeDaemon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CDE09A43FBD0FA5EAAE9B43 /* SampleSuiteProbeDaemon.swift */; };
 		175AB2D7F5127771F63D0C60 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		194E42D582564CE01AC7AB0B /* SampleSuiteSettingsParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5212E5C852A007AF6A387F /* SampleSuiteSettingsParts.swift */; };
 		19777E3A6764123849BE23A7 /* SampleSuiteProcess.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F9E8543E789C3D17EBE7A1 /* SampleSuiteProcess.swift */; };
+		1A77507AF06A266CF8A45EE1 /* SampleSuiteRecordedDaemonAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D51712A2E86E2FB063F4E43 /* SampleSuiteRecordedDaemonAlert.swift */; };
+		1CD9920709ABABCED092A400 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E94A7CDF7FCF6C30C0D0E2A /* main.swift */; };
 		1D837383EAAFA096E5DA33C9 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		20990583B4CD1068D684F858 /* SampleSuiteDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */; };
 		228BCB31494464D090AC4CB1 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; };
 		2697DBCE8229180E6349AA23 /* AgenticDeveloperHubSDKCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; };
+		26C8B7AB0ABCDFA04F052AAD /* SampleSuiteRecordedDaemonAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D51712A2E86E2FB063F4E43 /* SampleSuiteRecordedDaemonAlert.swift */; };
 		2788AEAC33B613C43B407DD1 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; };
 		293219D6E29DBCDF28A62500 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACDBE47FCD26AE903FA4935 /* main.swift */; };
 		297DB5745AF7F5D2D5AA74E3 /* SampleSuiteHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4BF9E4840124EBC7F9E8C6D /* SampleSuiteHostTests.swift */; };
+		2AC9AED4C7478E9B71567D80 /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		2E0A7408EBD897404E620149 /* SampleSuiteRecordedDaemonAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D51712A2E86E2FB063F4E43 /* SampleSuiteRecordedDaemonAlert.swift */; };
 		2F095BAC5970F20608E217F2 /* SampleSuiteWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 260073DEF4E3689A359FEFB1 /* SampleSuiteWindow.swift */; };
+		2FEAF7C8FF7394EAB30EB157 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		305FC37691AA2890DB7A703E /* AgenticDeveloperHubSDKCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; };
+		3128041EF6B0CBE603FAE02F /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		32F0A7A6ABBC0A6FA9DFC798 /* SampleSuiteLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBE8D63E4EB8B1E29B2C3E23 /* SampleSuiteLaunchTests.swift */; };
 		33C58FF84D7CBFEDAB3F0144 /* SampleSuiteProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB05FDD1202E98082878A99 /* SampleSuiteProbe.swift */; };
 		3651C82C981CBE1593C75C0B /* SampleSuiteParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38CC87260FEF867A7272033 /* SampleSuiteParts.swift */; };
+		38615157CAB4251C75852F39 /* SampleSuiteLayerPixels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9901B909A49B6EE5156D82 /* SampleSuiteLayerPixels.swift */; };
+		38C4181E936E8772A453DF12 /* SampleSuiteProbeDaemon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CDE09A43FBD0FA5EAAE9B43 /* SampleSuiteProbeDaemon.swift */; };
 		394134A34FF34C873D327257 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; };
+		4197085D4E285FD95FCD33AD /* SampleSuiteDaemonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73046F68EA3841792268392 /* SampleSuiteDaemonTests.swift */; };
 		41A141075CB9E9651C999A7A /* SampleSuiteProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB05FDD1202E98082878A99 /* SampleSuiteProbe.swift */; };
 		4F85A77F3B74AFDCB2E78D93 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		525F83273CAB0EA2EB2E87D2 /* AgenticDeveloperHubSDKCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; };
+		52600FA4C181097B01C2778C /* SampleSuiteDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */; };
 		5621AC26083EF5B26A460F1B /* SampleSuiteLayerPixels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9901B909A49B6EE5156D82 /* SampleSuiteLayerPixels.swift */; };
 		58086835305429A8EB16FF87 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; };
+		5EEB95E3869F81D8B06CD007 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42DA3BDCF881468A2D2C55FF /* main.swift */; };
+		604E152BBD674B4147254366 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		62DED122AF558C42BB2F893B /* SampleSuiteParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38CC87260FEF867A7272033 /* SampleSuiteParts.swift */; };
 		6350C667D95601B5D63681D7 /* SampleSuiteDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */; };
+		662D85F97882948C57AE4816 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; };
+		6A1C431A5169BF8DB9CA52C5 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		6AD19D09BF4B9CC72BF5DE02 /* AgenticDeveloperHubSDKCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; };
 		7050C818C2B7BC9EBA1EFA56 /* SampleSuiteLayerPixels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9901B909A49B6EE5156D82 /* SampleSuiteLayerPixels.swift */; };
 		70F1BD15B94B97825ACC1EDA /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; };
+		737AF6E00240E72F94C6703D /* SampleSuiteWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 260073DEF4E3689A359FEFB1 /* SampleSuiteWindow.swift */; };
+		74AE3B349077D431D41894B5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		74B44263F6E83512489007BE /* SampleSuiteBundleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F0D25BB34A21FC83D41D24 /* SampleSuiteBundleTests.swift */; };
+		7663A494858604A022123012 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; };
+		771B48E3A91642A235C17C32 /* SampleSuiteRecordedDaemonAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D51712A2E86E2FB063F4E43 /* SampleSuiteRecordedDaemonAlert.swift */; };
 		7938B05CF87F8E46D8A3D74C /* SampleSuiteCrossProcessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E25412F59E8D944E39773E00 /* SampleSuiteCrossProcessTests.swift */; };
+		81A1BA88E2C04F5BACF29EA7 /* SampleSuiteRecordedDaemonAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D51712A2E86E2FB063F4E43 /* SampleSuiteRecordedDaemonAlert.swift */; };
 		82DAF7CB6155853C0ABC6E37 /* SampleSuiteParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38CC87260FEF867A7272033 /* SampleSuiteParts.swift */; };
 		833E82ECC381D5FA7E7D69C8 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		83A099E7C1EC334410A64D63 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; };
 		8B4A8784A25B1D13A24611D4 /* SampleSuiteProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB05FDD1202E98082878A99 /* SampleSuiteProbe.swift */; };
+		8BC0DF38E1E5AE99F47BAD80 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		95C79FB030C619E30C9035EA /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		96C296E5AA4E94FAE697F9E5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; };
+		985B7B28C3A2753FB6C2C166 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACDBE47FCD26AE903FA4935 /* main.swift */; };
+		9A118E187F1ACC85BA64DABA /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A28B5CCB48C5624F0695E2C8 /* SampleSuiteDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */; };
 		A539E558DF930E14F425E3A9 /* AgenticDeveloperHubSDKCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; };
 		A674D063E42FB6F863CF77AE /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A6F0B20C50887505C789D41C /* SampleSuiteWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 260073DEF4E3689A359FEFB1 /* SampleSuiteWindow.swift */; };
+		A85512A17BE926980D1DA819 /* AgenticDeveloperHubSDKCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; };
+		AC2E2B0831B028E91DE8F739 /* SampleSuiteLayerPixels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9901B909A49B6EE5156D82 /* SampleSuiteLayerPixels.swift */; };
+		AEDA2FC17F6D996DFE368644 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B2CF658BDFA4D187DB536E9F /* SampleSuiteLayerPixels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9901B909A49B6EE5156D82 /* SampleSuiteLayerPixels.swift */; };
+		BFD181D6088B4D27F9CAE4BD /* SampleSuiteDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */; };
 		C2760FDA22841B558C6E4EB1 /* SampleSuiteWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 260073DEF4E3689A359FEFB1 /* SampleSuiteWindow.swift */; };
 		C2FF0BEAFF90E456176EC69C /* SampleSuiteDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */; };
+		C54F978AD5BED3FCE378515A /* SampleSuiteParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38CC87260FEF867A7272033 /* SampleSuiteParts.swift */; };
 		C5F75C0AD7C5D272100DA10D /* SampleSuiteDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */; };
 		CAACEAAA137CCB48D5637984 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F248E76C54F549EA21EDC88 /* main.swift */; };
+		CB3B045F543D98445A10E773 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; };
 		CBD556051BD622D989E24331 /* SampleSuiteSettingsParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5212E5C852A007AF6A387F /* SampleSuiteSettingsParts.swift */; };
+		CC7F58200AD81531DC835FAA /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; };
+		CD37232C4A212B93C099ECD1 /* SampleSuiteDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */; };
+		CDB758F0D234BAB7A9FA7056 /* SampleSuiteWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 260073DEF4E3689A359FEFB1 /* SampleSuiteWindow.swift */; };
+		D20D43B862ABF2BA2AF111D0 /* SampleSuiteProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB05FDD1202E98082878A99 /* SampleSuiteProbe.swift */; };
+		D2622AE4F31706F92A491B1B /* SampleSuiteProbeDaemon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CDE09A43FBD0FA5EAAE9B43 /* SampleSuiteProbeDaemon.swift */; };
 		D2B0FD35EF073950040BA05A /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		D3AEE85FA77C730F3A1A7ED0 /* AgenticDeveloperHubSDKCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; };
 		DBA0B79BFF302E3C020592DE /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42DA3BDCF881468A2D2C55FF /* main.swift */; };
 		DC7F96DD9894C2037C3C8BB2 /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		DF200C628D21140F4A0CCADB /* AgenticDeveloperHubSDKCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B446CD8DA9A001CE7F49AEF /* AgenticDeveloperHubSDKCore.framework */; };
+		E20E0D690F478FFBF11640BB /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E94A7CDF7FCF6C30C0D0E2A /* main.swift */; };
+		E9A4C9E3794BAE705DE63150 /* SampleSuiteDaemonSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69F5843B11FC8E7D183D236B /* SampleSuiteDaemonSupport.swift */; };
+		EBD4A2000DDD953415B83AE0 /* SampleSuiteProbeDaemon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CDE09A43FBD0FA5EAAE9B43 /* SampleSuiteProbeDaemon.swift */; };
+		F345C621DF23D8B000458D48 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F6E42ED1C925B5FB99A4EC24 /* SampleSuiteSettingsParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5212E5C852A007AF6A387F /* SampleSuiteSettingsParts.swift */; };
+		F81286B48C575F1646EB695B /* SampleSuiteParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38CC87260FEF867A7272033 /* SampleSuiteParts.swift */; };
 		FA1DA68D9D875F270340BEEB /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AFFE66DFB3EDDD3AFE0A14D5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; };
 		FC9E771F03015215FF4C1E09 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 340E1117FFC1B37561101753 /* AgenticDeveloperHubSDKMacOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		FDC4B5FF641407B480B61D26 /* SampleSuiteSettingsLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F948DE83EC95A3C0A6FC86BF /* SampleSuiteSettingsLayoutTests.swift */; };
@@ -66,6 +120,27 @@
 			remoteGlobalIDString = 99B0EDCF642AA70D3B9E629F;
 			remoteInfo = AgenticDeveloperHubSDKCore;
 		};
+		078EA97FAC03304A81E6E9E5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 59A3EE6C1FFF47969139E3EB;
+			remoteInfo = "AgenticDeveloperHubSDKHubAuth-macOS";
+		};
+		0AF65752EBA8E0623151C887 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CEC0AC6FC0BBC95656B8B1E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 266FC53F30C76A36C54ED104;
+			remoteInfo = SampleSandboxedDaemon;
+		};
+		1332C11446831B8B39A81B49 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 1E47A2430B1F0FB2BC8699EA;
+			remoteInfo = AgenticDeveloperHubSDKCore;
+		};
 		1B0C25E0DEE5BDE7FEE34F92 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
@@ -74,6 +149,20 @@
 			remoteInfo = AgenticDeveloperHubSDKMacOS;
 		};
 		2123750724CFCADDB3C9C3D7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 59A3EE6C1FFF47969139E3EB;
+			remoteInfo = "AgenticDeveloperHubSDKHubAuth-macOS";
+		};
+		23BE3CD988EC1F1F031FABBC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 59A3EE6C1FFF47969139E3EB;
+			remoteInfo = "AgenticDeveloperHubSDKHubAuth-macOS";
+		};
+		32241A897D7DE65D00084926 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
 			proxyType = 1;
@@ -108,12 +197,26 @@
 			remoteGlobalIDString = 1E47A2430B1F0FB2BC8699EA;
 			remoteInfo = AgenticDeveloperHubSDKCore;
 		};
+		61FFD213E0A91FA4DDEF6A94 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CEC0AC6FC0BBC95656B8B1E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 69E03D293AA79FC902E0E2A3;
+			remoteInfo = SampleSandboxedHelper;
+		};
 		66273D1A8382B8AFC0BE8D52 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
 			proxyType = 2;
 			remoteGlobalIDString = 12155A973F205CAFC9CB0896;
 			remoteInfo = AgenticDeveloperHubSDKMacOS;
+		};
+		70730FBBAD59561870E0B4A5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CEC0AC6FC0BBC95656B8B1E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 600CF84409950CD91D54812A;
+			remoteInfo = SampleDaemon;
 		};
 		86A9B996449EB058E8FDF994 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -143,12 +246,40 @@
 			remoteGlobalIDString = 59A3EE6C1FFF47969139E3EB;
 			remoteInfo = "AgenticDeveloperHubSDKHubAuth-macOS";
 		};
+		99E294505DAF0C7ACEA1E7DA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 03714E84C5F66E1445582C76;
+			remoteInfo = AgenticDeveloperHubSDKMacOS;
+		};
+		9A98FD25F658A841544F97DE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 03714E84C5F66E1445582C76;
+			remoteInfo = AgenticDeveloperHubSDKMacOS;
+		};
 		B9D60F3D776126F76F2B175B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = CEC0AC6FC0BBC95656B8B1E1 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 6E5F843F7D5036049C870FD6;
 			remoteInfo = SampleHelper;
+		};
+		BBDC3EAF38BAEA80006E86EF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CEC0AC6FC0BBC95656B8B1E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9C084A729C824A6BA7DEF025;
+			remoteInfo = SampleSuiteSandboxed;
+		};
+		C10D96B855032076C66D7626 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 03714E84C5F66E1445582C76;
+			remoteInfo = AgenticDeveloperHubSDKMacOS;
 		};
 		C3B0916AA5E30A18D20BB895 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -157,12 +288,26 @@
 			remoteGlobalIDString = B60441AF567E4A916C780246;
 			remoteInfo = SampleSuite;
 		};
+		C5A4C8967639116F9DACFA22 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 03714E84C5F66E1445582C76;
+			remoteInfo = AgenticDeveloperHubSDKMacOS;
+		};
 		C8580261F6076B615F959919 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
 			proxyType = 1;
 			remoteGlobalIDString = 03714E84C5F66E1445582C76;
 			remoteInfo = AgenticDeveloperHubSDKMacOS;
+		};
+		D81EA089267DAF0D0CA11751 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 1E47A2430B1F0FB2BC8699EA;
+			remoteInfo = AgenticDeveloperHubSDKCore;
 		};
 		DBBAE67CC49D6F1067544F93 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -177,6 +322,27 @@
 			proxyType = 1;
 			remoteGlobalIDString = 1E47A2430B1F0FB2BC8699EA;
 			remoteInfo = AgenticDeveloperHubSDKCore;
+		};
+		ED798B344A15C1FF32E569E4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 1E47A2430B1F0FB2BC8699EA;
+			remoteInfo = AgenticDeveloperHubSDKCore;
+		};
+		F02E48B265C80652CF91E976 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 1E47A2430B1F0FB2BC8699EA;
+			remoteInfo = AgenticDeveloperHubSDKCore;
+		};
+		F37DCBF69F8518C37E827C82 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = 59A3EE6C1FFF47969139E3EB;
+			remoteInfo = "AgenticDeveloperHubSDKHubAuth-macOS";
 		};
 /* End PBXContainerItemProxy section */
 
@@ -220,24 +386,85 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		665D378627FCDAA18CD42F3E /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				2AC9AED4C7478E9B71567D80 /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */,
+				604E152BBD674B4147254366 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */,
+				AEDA2FC17F6D996DFE368644 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		78D7CFC2221C43E5762D5BA1 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				3128041EF6B0CBE603FAE02F /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */,
+				95C79FB030C619E30C9035EA /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */,
+				F345C621DF23D8B000458D48 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F567154AA7796C70F7055F30 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				12F4E727B48A915495733A33 /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */,
+				6A1C431A5169BF8DB9CA52C5 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */,
+				2FEAF7C8FF7394EAB30EB157 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FF5AE4862F7E82884CABFD5D /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				9A118E187F1ACC85BA64DABA /* AgenticDeveloperHubSDKCore.framework in Embed Frameworks */,
+				8BC0DF38E1E5AE99F47BAD80 /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */,
+				74AE3B349077D431D41894B5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		1D5ACF7AA6AC384B443DA240 /* SampleDaemon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SampleDaemon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		260073DEF4E3689A359FEFB1 /* SampleSuiteWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteWindow.swift; sourceTree = "<group>"; };
+		2E94A7CDF7FCF6C30C0D0E2A /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		3CDE09A43FBD0FA5EAAE9B43 /* SampleSuiteProbeDaemon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteProbeDaemon.swift; sourceTree = "<group>"; };
+		3D51712A2E86E2FB063F4E43 /* SampleSuiteRecordedDaemonAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteRecordedDaemonAlert.swift; sourceTree = "<group>"; };
+		3EDEDF07A1359D3D376671D7 /* SampleSuiteSandboxed.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SampleSuiteSandboxed.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3F248E76C54F549EA21EDC88 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		42DA3BDCF881468A2D2C55FF /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		53AB6DB599000205BB5899BC /* SampleSandboxedDaemon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SampleSandboxedDaemon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		58C46CDA73DBD05E45A41C28 /* SampleHelper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SampleHelper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C23DB6BC76C1A46720CF6F1 /* SampleSuiteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SampleSuiteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		651DACEA4EE8CAE8A27E39F2 /* SampleSuiteDefinition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteDefinition.swift; sourceTree = "<group>"; };
+		69F5843B11FC8E7D183D236B /* SampleSuiteDaemonSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteDaemonSupport.swift; sourceTree = "<group>"; };
 		6AB55C0B5EE3582696531635 /* SampleSuiteLiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteLiveTests.swift; sourceTree = "<group>"; };
 		6B5212E5C852A007AF6A387F /* SampleSuiteSettingsParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteSettingsParts.swift; sourceTree = "<group>"; };
 		6F9901B909A49B6EE5156D82 /* SampleSuiteLayerPixels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteLayerPixels.swift; sourceTree = "<group>"; };
 		8BCDCDD7296813AB8ED2354C /* SampleHelperTwo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SampleHelperTwo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8EB05FDD1202E98082878A99 /* SampleSuiteProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteProbe.swift; sourceTree = "<group>"; };
+		8F0B251AA099A4E8CB0099D1 /* SampleSandboxedHelper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SampleSandboxedHelper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A0F152D0CC8824BFD64EDED /* AgenticDeveloperHubSDK */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = AgenticDeveloperHubSDK; path = ../AgenticDeveloperHubSDK/AgenticDeveloperHubSDK.xcodeproj; sourceTree = "<group>"; };
 		B38CC87260FEF867A7272033 /* SampleSuiteParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteParts.swift; sourceTree = "<group>"; };
 		C4F9E8543E789C3D17EBE7A1 /* SampleSuiteProcess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteProcess.swift; sourceTree = "<group>"; };
 		D4BF9E4840124EBC7F9E8C6D /* SampleSuiteHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteHostTests.swift; sourceTree = "<group>"; };
+		D73046F68EA3841792268392 /* SampleSuiteDaemonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteDaemonTests.swift; sourceTree = "<group>"; };
 		DACDBE47FCD26AE903FA4935 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		DBE8D63E4EB8B1E29B2C3E23 /* SampleSuiteLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteLaunchTests.swift; sourceTree = "<group>"; };
 		E1F0D25BB34A21FC83D41D24 /* SampleSuiteBundleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSuiteBundleTests.swift; sourceTree = "<group>"; };
@@ -257,12 +484,32 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		13D14A78D02B2E570734C2AD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A85512A17BE926980D1DA819 /* AgenticDeveloperHubSDKCore.framework in Frameworks */,
+				83A099E7C1EC334410A64D63 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */,
+				CC7F58200AD81531DC835FAA /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		584623EAE4324309FAAC976C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				305FC37691AA2890DB7A703E /* AgenticDeveloperHubSDKCore.framework in Frameworks */,
 				58086835305429A8EB16FF87 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		61B014C496F4373394D1C388 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DF200C628D21140F4A0CCADB /* AgenticDeveloperHubSDKCore.framework in Frameworks */,
+				09E49D571E6C4DA6C139599A /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */,
+				05464CF371F75004655B3E8D /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -283,6 +530,26 @@
 				2697DBCE8229180E6349AA23 /* AgenticDeveloperHubSDKCore.framework in Frameworks */,
 				70F1BD15B94B97825ACC1EDA /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */,
 				2788AEAC33B613C43B407DD1 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD8788FFCA709BC99D07D2E1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6AD19D09BF4B9CC72BF5DE02 /* AgenticDeveloperHubSDKCore.framework in Frameworks */,
+				7663A494858604A022123012 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */,
+				662D85F97882948C57AE4816 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D5CDB35846E4CFF8DD79493C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				525F83273CAB0EA2EB2E87D2 /* AgenticDeveloperHubSDKCore.framework in Frameworks */,
+				CB3B045F543D98445A10E773 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */,
+				96C296E5AA4E94FAE697F9E5 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -307,9 +574,18 @@
 			path = HelperTwo;
 			sourceTree = "<group>";
 		};
+		504AC11DC6B0A5F72BD1A164 /* Daemon */ = {
+			isa = PBXGroup;
+			children = (
+				2E94A7CDF7FCF6C30C0D0E2A /* main.swift */,
+			);
+			path = Daemon;
+			sourceTree = "<group>";
+		};
 		5E16C661A0BEC7057B873705 = {
 			isa = PBXGroup;
 			children = (
+				504AC11DC6B0A5F72BD1A164 /* Daemon */,
 				7D234C378F94DF4E7361AAD2 /* Helper */,
 				10228CA7914E19F1EDA68E35 /* HelperTwo */,
 				B3739C7BEC8C34A5EF570D65 /* Host */,
@@ -335,6 +611,8 @@
 				6F9901B909A49B6EE5156D82 /* SampleSuiteLayerPixels.swift */,
 				B38CC87260FEF867A7272033 /* SampleSuiteParts.swift */,
 				8EB05FDD1202E98082878A99 /* SampleSuiteProbe.swift */,
+				3CDE09A43FBD0FA5EAAE9B43 /* SampleSuiteProbeDaemon.swift */,
+				3D51712A2E86E2FB063F4E43 /* SampleSuiteRecordedDaemonAlert.swift */,
 				6B5212E5C852A007AF6A387F /* SampleSuiteSettingsParts.swift */,
 				260073DEF4E3689A359FEFB1 /* SampleSuiteWindow.swift */,
 			);
@@ -344,9 +622,13 @@
 		9B5D6FF54FE2E05BD14E6CB1 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				1D5ACF7AA6AC384B443DA240 /* SampleDaemon.app */,
 				58C46CDA73DBD05E45A41C28 /* SampleHelper.app */,
 				8BCDCDD7296813AB8ED2354C /* SampleHelperTwo.app */,
+				53AB6DB599000205BB5899BC /* SampleSandboxedDaemon.app */,
+				8F0B251AA099A4E8CB0099D1 /* SampleSandboxedHelper.app */,
 				FB882F79FFA0F5375E79425E /* SampleSuite.app */,
+				3EDEDF07A1359D3D376671D7 /* SampleSuiteSandboxed.app */,
 				5C23DB6BC76C1A46720CF6F1 /* SampleSuiteTests.xctest */,
 			);
 			name = Products;
@@ -365,6 +647,8 @@
 			children = (
 				E1F0D25BB34A21FC83D41D24 /* SampleSuiteBundleTests.swift */,
 				E25412F59E8D944E39773E00 /* SampleSuiteCrossProcessTests.swift */,
+				69F5843B11FC8E7D183D236B /* SampleSuiteDaemonSupport.swift */,
+				D73046F68EA3841792268392 /* SampleSuiteDaemonTests.swift */,
 				D4BF9E4840124EBC7F9E8C6D /* SampleSuiteHostTests.swift */,
 				DBE8D63E4EB8B1E29B2C3E23 /* SampleSuiteLaunchTests.swift */,
 				6AB55C0B5EE3582696531635 /* SampleSuiteLiveTests.swift */,
@@ -385,6 +669,75 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		266FC53F30C76A36C54ED104 /* SampleSandboxedDaemon */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2D64F8CCC11993C2BED57ADD /* Build configuration list for PBXNativeTarget "SampleSandboxedDaemon" */;
+			buildPhases = (
+				0CA71C9BBFAFA5AD4C472DA0 /* Sources */,
+				13D14A78D02B2E570734C2AD /* Frameworks */,
+				665D378627FCDAA18CD42F3E /* Embed Frameworks */,
+				6F465C5A6310E0C107B0D618 /* Embed Transitive Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3CE1490D9104D57DB59A7D32 /* PBXTargetDependency */,
+				21DCB5A780E1E6B742E1A025 /* PBXTargetDependency */,
+				CC6F052670F913EBCCA20318 /* PBXTargetDependency */,
+			);
+			name = SampleSandboxedDaemon;
+			packageProductDependencies = (
+			);
+			productName = SampleSandboxedDaemon;
+			productReference = 53AB6DB599000205BB5899BC /* SampleSandboxedDaemon.app */;
+			productType = "com.apple.product-type.application";
+		};
+		600CF84409950CD91D54812A /* SampleDaemon */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C573D0090628472BADDD82B7 /* Build configuration list for PBXNativeTarget "SampleDaemon" */;
+			buildPhases = (
+				8F1800A8447A59C9D9FDF077 /* Sources */,
+				D5CDB35846E4CFF8DD79493C /* Frameworks */,
+				FF5AE4862F7E82884CABFD5D /* Embed Frameworks */,
+				42708826F15C967C0B6D6890 /* Embed Transitive Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B50498AC4D23EB8BF8267564 /* PBXTargetDependency */,
+				1D35F19AB448E9ED9D75F584 /* PBXTargetDependency */,
+				429E9A13743ED3C150562C80 /* PBXTargetDependency */,
+			);
+			name = SampleDaemon;
+			packageProductDependencies = (
+			);
+			productName = SampleDaemon;
+			productReference = 1D5ACF7AA6AC384B443DA240 /* SampleDaemon.app */;
+			productType = "com.apple.product-type.application";
+		};
+		69E03D293AA79FC902E0E2A3 /* SampleSandboxedHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D7EA589BB51B59C7589C390 /* Build configuration list for PBXNativeTarget "SampleSandboxedHelper" */;
+			buildPhases = (
+				4B99C84B9A8A77018175EDEB /* Sources */,
+				61B014C496F4373394D1C388 /* Frameworks */,
+				F567154AA7796C70F7055F30 /* Embed Frameworks */,
+				A97C6C6EEDFDDEFA43782134 /* Embed Transitive Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9382B1A124BA95B9B4D83CFC /* PBXTargetDependency */,
+				8FF71101BB68ABB1638EA881 /* PBXTargetDependency */,
+				530A1AD335D48BFEB70FF7E6 /* PBXTargetDependency */,
+			);
+			name = SampleSandboxedHelper;
+			packageProductDependencies = (
+			);
+			productName = SampleSandboxedHelper;
+			productReference = 8F0B251AA099A4E8CB0099D1 /* SampleSandboxedHelper.app */;
+			productType = "com.apple.product-type.application";
+		};
 		6E5F843F7D5036049C870FD6 /* SampleHelper */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 2703F583F373C15B28080F80 /* Build configuration list for PBXNativeTarget "SampleHelper" */;
@@ -406,6 +759,32 @@
 			);
 			productName = SampleHelper;
 			productReference = 58C46CDA73DBD05E45A41C28 /* SampleHelper.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9C084A729C824A6BA7DEF025 /* SampleSuiteSandboxed */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 816085C0EAD0FA6894700200 /* Build configuration list for PBXNativeTarget "SampleSuiteSandboxed" */;
+			buildPhases = (
+				36FF3DDEA150D1B6838945E7 /* Sources */,
+				CD8788FFCA709BC99D07D2E1 /* Frameworks */,
+				78D7CFC2221C43E5762D5BA1 /* Embed Frameworks */,
+				0B64EF12C77B2178CE55CBF7 /* Embed Transitive Frameworks */,
+				7BEDDB63B6C2200012F46274 /* Embed Helpers and Daemon */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				853A4EC853BC5A1E186D8388 /* PBXTargetDependency */,
+				40B59F83C535DA375C90C49E /* PBXTargetDependency */,
+				340FDAEE785589DBBEF8E97D /* PBXTargetDependency */,
+				D32ECB6B68E1B81BD2E651C1 /* PBXTargetDependency */,
+				C6B73BCB4BFA045BD78CAAED /* PBXTargetDependency */,
+			);
+			name = SampleSuiteSandboxed;
+			packageProductDependencies = (
+			);
+			productName = SampleSuiteSandboxed;
+			productReference = 3EDEDF07A1359D3D376671D7 /* SampleSuiteSandboxed.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A4D33F6800CCF0FB431DAE5E /* SampleHelperTwo */ = {
@@ -439,7 +818,7 @@
 				87BD2AAD421A3436D1486BE3 /* Frameworks */,
 				0A3A5EBA47E242DFA26270F6 /* Embed Frameworks */,
 				192FF6429798D1E8AE0AC2ED /* Embed Transitive Frameworks */,
-				E1C0C4EED9E28E0D370E22A3 /* Embed Helper */,
+				5144E4212E2027783B0E17C3 /* Embed Helpers and Daemon */,
 			);
 			buildRules = (
 			);
@@ -449,6 +828,7 @@
 				FED2A13A4502B7D697FCE3F9 /* PBXTargetDependency */,
 				C8991C50C249C05596403ABB /* PBXTargetDependency */,
 				C2AB5726D096141F4CFFA61F /* PBXTargetDependency */,
+				025FF65EA5CE49553AD62C09 /* PBXTargetDependency */,
 			);
 			name = SampleSuite;
 			packageProductDependencies = (
@@ -468,6 +848,7 @@
 			);
 			dependencies = (
 				5F1B5268D7B53FF892D9068E /* PBXTargetDependency */,
+				9AD96A4FAE694DAFCE48B750 /* PBXTargetDependency */,
 				BD2C5143A09142F29A3B0790 /* PBXTargetDependency */,
 				B9E8F809B633BDCCFD41EFB3 /* PBXTargetDependency */,
 			);
@@ -487,7 +868,23 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2640;
 				TargetAttributes = {
+					266FC53F30C76A36C54ED104 = {
+						DevelopmentTeam = K2NA732JAX;
+						ProvisioningStyle = Automatic;
+					};
+					600CF84409950CD91D54812A = {
+						DevelopmentTeam = K2NA732JAX;
+						ProvisioningStyle = Automatic;
+					};
+					69E03D293AA79FC902E0E2A3 = {
+						DevelopmentTeam = K2NA732JAX;
+						ProvisioningStyle = Automatic;
+					};
 					6E5F843F7D5036049C870FD6 = {
+						DevelopmentTeam = K2NA732JAX;
+						ProvisioningStyle = Automatic;
+					};
+					9C084A729C824A6BA7DEF025 = {
 						DevelopmentTeam = K2NA732JAX;
 						ProvisioningStyle = Automatic;
 					};
@@ -525,6 +922,10 @@
 			projectRoot = "";
 			targets = (
 				B60441AF567E4A916C780246 /* SampleSuite */,
+				600CF84409950CD91D54812A /* SampleDaemon */,
+				9C084A729C824A6BA7DEF025 /* SampleSuiteSandboxed */,
+				69E03D293AA79FC902E0E2A3 /* SampleSandboxedHelper */,
+				266FC53F30C76A36C54ED104 /* SampleSandboxedDaemon */,
 				6E5F843F7D5036049C870FD6 /* SampleHelper */,
 				A4D33F6800CCF0FB431DAE5E /* SampleHelperTwo */,
 				FEB271A853A7D322FE4EB8B8 /* SampleSuiteTests */,
@@ -557,6 +958,25 @@
 /* End PBXReferenceProxy section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		0B64EF12C77B2178CE55CBF7 /* Embed Transitive Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Transitive Frameworks";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /usr/bin/python3;
+			shellScript = "import os, sys\nfrom pathlib import Path\ntool = Path(os.environ[\"SRCROOT\"], \"../../../tools/apple/embed_transitive_frameworks.py\").resolve()\nif not tool.is_file():\n    sys.exit(f\"error: {tool} not found\")\nos.execv(sys.executable, [sys.executable, str(tool), \"--xcode\"])\n";
+		};
 		0FF5465E56E09421EF5EC42B /* Embed Transitive Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -595,6 +1015,101 @@
 			shellPath = /usr/bin/python3;
 			shellScript = "import os, sys\nfrom pathlib import Path\ntool = Path(os.environ[\"SRCROOT\"], \"../../../tools/apple/embed_transitive_frameworks.py\").resolve()\nif not tool.is_file():\n    sys.exit(f\"error: {tool} not found\")\nos.execv(sys.executable, [sys.executable, str(tool), \"--xcode\"])\n";
 		};
+		42708826F15C967C0B6D6890 /* Embed Transitive Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Transitive Frameworks";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /usr/bin/python3;
+			shellScript = "import os, sys\nfrom pathlib import Path\ntool = Path(os.environ[\"SRCROOT\"], \"../../../tools/apple/embed_transitive_frameworks.py\").resolve()\nif not tool.is_file():\n    sys.exit(f\"error: {tool} not found\")\nos.execv(sys.executable, [sys.executable, str(tool), \"--xcode\"])\n";
+		};
+		5144E4212E2027783B0E17C3 /* Embed Helpers and Daemon */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Helpers and Daemon";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /usr/bin/python3;
+			shellScript = "import os, shutil, subprocess\nfrom pathlib import Path\ncontents = Path(os.environ[\"TARGET_BUILD_DIR\"], os.environ[\"WRAPPER_NAME\"], \"Contents\")\nproducts = Path(os.environ[\"BUILT_PRODUCTS_DIR\"])\ndef embed(name, folder):\n    folder.mkdir(parents=True, exist_ok=True)\n    shutil.rmtree(folder / f\"{name}.app\", ignore_errors=True)\n    subprocess.run([\"/usr/bin/ditto\", str(products / f\"{name}.app\"), str(folder / f\"{name}.app\")], check=True)\nfor name in os.environ[\"SAMPLE_SUITE_HELPERS\"].split():\n    embed(name, contents / \"Helpers\")\nembed(os.environ[\"SAMPLE_SUITE_DAEMON_PRODUCT\"], contents / \"Library\" / \"LoginItems\")\n";
+		};
+		6F465C5A6310E0C107B0D618 /* Embed Transitive Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Transitive Frameworks";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /usr/bin/python3;
+			shellScript = "import os, sys\nfrom pathlib import Path\ntool = Path(os.environ[\"SRCROOT\"], \"../../../tools/apple/embed_transitive_frameworks.py\").resolve()\nif not tool.is_file():\n    sys.exit(f\"error: {tool} not found\")\nos.execv(sys.executable, [sys.executable, str(tool), \"--xcode\"])\n";
+		};
+		7BEDDB63B6C2200012F46274 /* Embed Helpers and Daemon */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Helpers and Daemon";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /usr/bin/python3;
+			shellScript = "import os, shutil, subprocess\nfrom pathlib import Path\ncontents = Path(os.environ[\"TARGET_BUILD_DIR\"], os.environ[\"WRAPPER_NAME\"], \"Contents\")\nproducts = Path(os.environ[\"BUILT_PRODUCTS_DIR\"])\ndef embed(name, folder):\n    folder.mkdir(parents=True, exist_ok=True)\n    shutil.rmtree(folder / f\"{name}.app\", ignore_errors=True)\n    subprocess.run([\"/usr/bin/ditto\", str(products / f\"{name}.app\"), str(folder / f\"{name}.app\")], check=True)\nfor name in os.environ[\"SAMPLE_SUITE_HELPERS\"].split():\n    embed(name, contents / \"Helpers\")\nembed(os.environ[\"SAMPLE_SUITE_DAEMON_PRODUCT\"], contents / \"Library\" / \"LoginItems\")\n";
+		};
+		A97C6C6EEDFDDEFA43782134 /* Embed Transitive Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Transitive Frameworks";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /usr/bin/python3;
+			shellScript = "import os, sys\nfrom pathlib import Path\ntool = Path(os.environ[\"SRCROOT\"], \"../../../tools/apple/embed_transitive_frameworks.py\").resolve()\nif not tool.is_file():\n    sys.exit(f\"error: {tool} not found\")\nos.execv(sys.executable, [sys.executable, str(tool), \"--xcode\"])\n";
+		};
 		B27EE1C301E1BCF96C012372 /* Embed Transitive Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -614,28 +1129,18 @@
 			shellPath = /usr/bin/python3;
 			shellScript = "import os, sys\nfrom pathlib import Path\ntool = Path(os.environ[\"SRCROOT\"], \"../../../tools/apple/embed_transitive_frameworks.py\").resolve()\nif not tool.is_file():\n    sys.exit(f\"error: {tool} not found\")\nos.execv(sys.executable, [sys.executable, str(tool), \"--xcode\"])\n";
 		};
-		E1C0C4EED9E28E0D370E22A3 /* Embed Helper */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Embed Helper";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /usr/bin/python3;
-			shellScript = "import os, shutil, subprocess\nfrom pathlib import Path\nhelpers = Path(os.environ[\"TARGET_BUILD_DIR\"], os.environ[\"WRAPPER_NAME\"], \"Contents\", \"Helpers\")\nhelpers.mkdir(parents=True, exist_ok=True)\nfor name in (\"SampleHelper\", \"SampleHelperTwo\"):\n    helper = Path(os.environ[\"BUILT_PRODUCTS_DIR\"], f\"{name}.app\")\n    shutil.rmtree(helpers / helper.name, ignore_errors=True)\n    subprocess.run([\"/usr/bin/ditto\", str(helper), str(helpers / helper.name)], check=True)\n";
-		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0CA71C9BBFAFA5AD4C472DA0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CD37232C4A212B93C099ECD1 /* SampleSuiteDefinition.swift in Sources */,
+				1CD9920709ABABCED092A400 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		288099AF4ECF4379495683F6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -644,9 +1149,43 @@
 				5621AC26083EF5B26A460F1B /* SampleSuiteLayerPixels.swift in Sources */,
 				3651C82C981CBE1593C75C0B /* SampleSuiteParts.swift in Sources */,
 				33C58FF84D7CBFEDAB3F0144 /* SampleSuiteProbe.swift in Sources */,
+				EBD4A2000DDD953415B83AE0 /* SampleSuiteProbeDaemon.swift in Sources */,
+				1A77507AF06A266CF8A45EE1 /* SampleSuiteRecordedDaemonAlert.swift in Sources */,
 				0BF49CD7E7EED25DC008E111 /* SampleSuiteSettingsParts.swift in Sources */,
 				C2760FDA22841B558C6E4EB1 /* SampleSuiteWindow.swift in Sources */,
 				DBA0B79BFF302E3C020592DE /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		36FF3DDEA150D1B6838945E7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				52600FA4C181097B01C2778C /* SampleSuiteDefinition.swift in Sources */,
+				AC2E2B0831B028E91DE8F739 /* SampleSuiteLayerPixels.swift in Sources */,
+				F81286B48C575F1646EB695B /* SampleSuiteParts.swift in Sources */,
+				097E83E9E5B60A1FCFE1258D /* SampleSuiteProbe.swift in Sources */,
+				D2622AE4F31706F92A491B1B /* SampleSuiteProbeDaemon.swift in Sources */,
+				2E0A7408EBD897404E620149 /* SampleSuiteRecordedDaemonAlert.swift in Sources */,
+				F6E42ED1C925B5FB99A4EC24 /* SampleSuiteSettingsParts.swift in Sources */,
+				737AF6E00240E72F94C6703D /* SampleSuiteWindow.swift in Sources */,
+				985B7B28C3A2753FB6C2C166 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B99C84B9A8A77018175EDEB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A28B5CCB48C5624F0695E2C8 /* SampleSuiteDefinition.swift in Sources */,
+				38615157CAB4251C75852F39 /* SampleSuiteLayerPixels.swift in Sources */,
+				C54F978AD5BED3FCE378515A /* SampleSuiteParts.swift in Sources */,
+				D20D43B862ABF2BA2AF111D0 /* SampleSuiteProbe.swift in Sources */,
+				15C28A9343A68160693B7E90 /* SampleSuiteProbeDaemon.swift in Sources */,
+				81A1BA88E2C04F5BACF29EA7 /* SampleSuiteRecordedDaemonAlert.swift in Sources */,
+				0460DED24C3CA12D2C1CB5CF /* SampleSuiteSettingsParts.swift in Sources */,
+				CDB758F0D234BAB7A9FA7056 /* SampleSuiteWindow.swift in Sources */,
+				5EEB95E3869F81D8B06CD007 /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -656,6 +1195,8 @@
 			files = (
 				74B44263F6E83512489007BE /* SampleSuiteBundleTests.swift in Sources */,
 				7938B05CF87F8E46D8A3D74C /* SampleSuiteCrossProcessTests.swift in Sources */,
+				E9A4C9E3794BAE705DE63150 /* SampleSuiteDaemonSupport.swift in Sources */,
+				4197085D4E285FD95FCD33AD /* SampleSuiteDaemonTests.swift in Sources */,
 				6350C667D95601B5D63681D7 /* SampleSuiteDefinition.swift in Sources */,
 				297DB5745AF7F5D2D5AA74E3 /* SampleSuiteHostTests.swift in Sources */,
 				32F0A7A6ABBC0A6FA9DFC798 /* SampleSuiteLaunchTests.swift in Sources */,
@@ -673,9 +1214,20 @@
 				B2CF658BDFA4D187DB536E9F /* SampleSuiteLayerPixels.swift in Sources */,
 				82DAF7CB6155853C0ABC6E37 /* SampleSuiteParts.swift in Sources */,
 				8B4A8784A25B1D13A24611D4 /* SampleSuiteProbe.swift in Sources */,
+				0FEEFA499155B4F630915CDB /* SampleSuiteProbeDaemon.swift in Sources */,
+				771B48E3A91642A235C17C32 /* SampleSuiteRecordedDaemonAlert.swift in Sources */,
 				194E42D582564CE01AC7AB0B /* SampleSuiteSettingsParts.swift in Sources */,
 				A6F0B20C50887505C789D41C /* SampleSuiteWindow.swift in Sources */,
 				293219D6E29DBCDF28A62500 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F1800A8447A59C9D9FDF077 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BFD181D6088B4D27F9CAE4BD /* SampleSuiteDefinition.swift in Sources */,
+				E20E0D690F478FFBF11640BB /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -687,6 +1239,8 @@
 				7050C818C2B7BC9EBA1EFA56 /* SampleSuiteLayerPixels.swift in Sources */,
 				62DED122AF558C42BB2F893B /* SampleSuiteParts.swift in Sources */,
 				41A141075CB9E9651C999A7A /* SampleSuiteProbe.swift in Sources */,
+				38C4181E936E8772A453DF12 /* SampleSuiteProbeDaemon.swift in Sources */,
+				26C8B7AB0ABCDFA04F052AAD /* SampleSuiteRecordedDaemonAlert.swift in Sources */,
 				CBD556051BD622D989E24331 /* SampleSuiteSettingsParts.swift in Sources */,
 				2F095BAC5970F20608E217F2 /* SampleSuiteWindow.swift in Sources */,
 				CAACEAAA137CCB48D5637984 /* main.swift in Sources */,
@@ -696,15 +1250,55 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		025FF65EA5CE49553AD62C09 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 600CF84409950CD91D54812A /* SampleDaemon */;
+			targetProxy = 70730FBBAD59561870E0B4A5 /* PBXContainerItemProxy */;
+		};
+		1D35F19AB448E9ED9D75F584 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKMacOS;
+			targetProxy = 99E294505DAF0C7ACEA1E7DA /* PBXContainerItemProxy */;
+		};
+		21DCB5A780E1E6B742E1A025 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKMacOS;
+			targetProxy = 9A98FD25F658A841544F97DE /* PBXContainerItemProxy */;
+		};
+		340FDAEE785589DBBEF8E97D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "AgenticDeveloperHubSDKHubAuth-macOS";
+			targetProxy = 32241A897D7DE65D00084926 /* PBXContainerItemProxy */;
+		};
+		3CE1490D9104D57DB59A7D32 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKCore;
+			targetProxy = F02E48B265C80652CF91E976 /* PBXContainerItemProxy */;
+		};
 		4043F4BBAC460678E3EAF139 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = AgenticDeveloperHubSDKCore;
 			targetProxy = 5BC05EE86759843405EF6F0E /* PBXContainerItemProxy */;
 		};
+		40B59F83C535DA375C90C49E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKMacOS;
+			targetProxy = C5A4C8967639116F9DACFA22 /* PBXContainerItemProxy */;
+		};
+		429E9A13743ED3C150562C80 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "AgenticDeveloperHubSDKHubAuth-macOS";
+			targetProxy = 23BE3CD988EC1F1F031FABBC /* PBXContainerItemProxy */;
+		};
 		519BC26B7433F9B7AB26833A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = AgenticDeveloperHubSDKCore;
 			targetProxy = EA7DD18E31C1937E54C419CE /* PBXContainerItemProxy */;
+		};
+		530A1AD335D48BFEB70FF7E6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "AgenticDeveloperHubSDKHubAuth-macOS";
+			targetProxy = 078EA97FAC03304A81E6E9E5 /* PBXContainerItemProxy */;
 		};
 		5F1B5268D7B53FF892D9068E /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -716,10 +1310,35 @@
 			name = AgenticDeveloperHubSDKMacOS;
 			targetProxy = 86A9B996449EB058E8FDF994 /* PBXContainerItemProxy */;
 		};
+		853A4EC853BC5A1E186D8388 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKCore;
+			targetProxy = ED798B344A15C1FF32E569E4 /* PBXContainerItemProxy */;
+		};
 		85D254BD9B73BE4FEB9A3627 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = AgenticDeveloperHubSDKCore;
 			targetProxy = DBBAE67CC49D6F1067544F93 /* PBXContainerItemProxy */;
+		};
+		8FF71101BB68ABB1638EA881 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKMacOS;
+			targetProxy = C10D96B855032076C66D7626 /* PBXContainerItemProxy */;
+		};
+		9382B1A124BA95B9B4D83CFC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKCore;
+			targetProxy = 1332C11446831B8B39A81B49 /* PBXContainerItemProxy */;
+		};
+		9AD96A4FAE694DAFCE48B750 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9C084A729C824A6BA7DEF025 /* SampleSuiteSandboxed */;
+			targetProxy = BBDC3EAF38BAEA80006E86EF /* PBXContainerItemProxy */;
+		};
+		B50498AC4D23EB8BF8267564 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKCore;
+			targetProxy = D81EA089267DAF0D0CA11751 /* PBXContainerItemProxy */;
 		};
 		B9E8F809B633BDCCFD41EFB3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -736,15 +1355,30 @@
 			target = A4D33F6800CCF0FB431DAE5E /* SampleHelperTwo */;
 			targetProxy = 4BA945A1B0CBD88BF247B4F7 /* PBXContainerItemProxy */;
 		};
+		C6B73BCB4BFA045BD78CAAED /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 266FC53F30C76A36C54ED104 /* SampleSandboxedDaemon */;
+			targetProxy = 0AF65752EBA8E0623151C887 /* PBXContainerItemProxy */;
+		};
 		C8991C50C249C05596403ABB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6E5F843F7D5036049C870FD6 /* SampleHelper */;
 			targetProxy = B9D60F3D776126F76F2B175B /* PBXContainerItemProxy */;
 		};
+		CC6F052670F913EBCCA20318 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "AgenticDeveloperHubSDKHubAuth-macOS";
+			targetProxy = F37DCBF69F8518C37E827C82 /* PBXContainerItemProxy */;
+		};
 		D27B077384C50F262BBEF6C1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = "AgenticDeveloperHubSDKHubAuth-macOS";
 			targetProxy = 940EB28F81CE407913865002 /* PBXContainerItemProxy */;
+		};
+		D32ECB6B68E1B81BD2E651C1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 69E03D293AA79FC902E0E2A3 /* SampleSandboxedHelper */;
+			targetProxy = 61FFD213E0A91FA4DDEF6A94 /* PBXContainerItemProxy */;
 		};
 		D5D546D48500A0915C83034F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -769,6 +1403,28 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		05A3F729F461FC93BECC6715 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/SampleHelper.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuite.sampledaemon;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
 		12ED4F218B7ABECD2742B4ED /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -785,6 +1441,54 @@
 				TEST_HOST = "";
 			};
 			name = Release;
+		};
+		1FFADFEB8E0EA8BD77E40A58 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/SampleSandboxed.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuitesandboxed;
+				SAMPLE_SUITE_DAEMON_PRODUCT = SampleSandboxedDaemon;
+				SAMPLE_SUITE_HELPERS = SampleSandboxedHelper;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SAMPLE_SUITE_SANDBOXED";
+			};
+			name = Release;
+		};
+		24098CAABD164B210CE3F6CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/SampleSandboxed.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuitesandboxed;
+				SAMPLE_SUITE_DAEMON_PRODUCT = SampleSandboxedDaemon;
+				SAMPLE_SUITE_HELPERS = SampleSandboxedHelper;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SAMPLE_SUITE_SANDBOXED";
+			};
+			name = Debug;
 		};
 		34A55C390DB611763D94DB4D /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -845,7 +1549,53 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuite;
+				SAMPLE_SUITE_DAEMON_PRODUCT = SampleDaemon;
+				SAMPLE_SUITE_HELPERS = "SampleHelper SampleHelperTwo";
 				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		53FFA2EB16C54FBC81073798 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/SampleSandboxed.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuitesandboxed.samplesandboxedhelper;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SAMPLE_SUITE_SANDBOXED";
+			};
+			name = Release;
+		};
+		5F6AB828D754AD6F59250085 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/SampleSandboxed.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuitesandboxed.samplesandboxedhelper;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SAMPLE_SUITE_SANDBOXED";
 			};
 			name = Debug;
 		};
@@ -866,6 +1616,51 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuite.samplehelper;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		97BC3EBB6843C79F819EFB0D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/SampleSandboxed.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = K2NA732JAX.com.agenticdevelopmentstudio.samplesuite.samplesandboxeddaemon;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SAMPLE_SUITE_SANDBOXED";
+			};
+			name = Release;
+		};
+		9BB992747A083F6A0648104B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/SampleHelper.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuite.sampledaemon;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -963,6 +1758,8 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuite;
+				SAMPLE_SUITE_DAEMON_PRODUCT = SampleDaemon;
+				SAMPLE_SUITE_HELPERS = "SampleHelper SampleHelperTwo";
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -985,6 +1782,29 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.agenticdevelopmentstudio.samplesuite.samplehelper;
 				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		E296990D9DC0F962595D0FCE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/SampleSandboxed.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = K2NA732JAX.com.agenticdevelopmentstudio.samplesuite.samplesandboxeddaemon;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SAMPLE_SUITE_SANDBOXED";
 			};
 			name = Debug;
 		};
@@ -1078,11 +1898,29 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		0D7EA589BB51B59C7589C390 /* Build configuration list for PBXNativeTarget "SampleSandboxedHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5F6AB828D754AD6F59250085 /* Debug */,
+				53FFA2EB16C54FBC81073798 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		2703F583F373C15B28080F80 /* Build configuration list for PBXNativeTarget "SampleHelper" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DA0271689E5AAD676AC444AD /* Debug */,
 				7F557038228CA8EDBE7F2857 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2D64F8CCC11993C2BED57ADD /* Build configuration list for PBXNativeTarget "SampleSandboxedDaemon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E296990D9DC0F962595D0FCE /* Debug */,
+				97BC3EBB6843C79F819EFB0D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -1114,11 +1952,29 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		816085C0EAD0FA6894700200 /* Build configuration list for PBXNativeTarget "SampleSuiteSandboxed" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				24098CAABD164B210CE3F6CF /* Debug */,
+				1FFADFEB8E0EA8BD77E40A58 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		84557763ED6E10543E764989 /* Build configuration list for PBXNativeTarget "SampleHelperTwo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				34A55C390DB611763D94DB4D /* Debug */,
 				496AEF4771A50BE30F0C5DBD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C573D0090628472BADDD82B7 /* Build configuration list for PBXNativeTarget "SampleDaemon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				05A3F729F461FC93BECC6715 /* Debug */,
+				9BB992747A083F6A0648104B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

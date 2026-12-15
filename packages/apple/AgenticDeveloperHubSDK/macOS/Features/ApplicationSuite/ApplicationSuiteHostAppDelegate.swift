@@ -60,7 +60,11 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
         self.launcher = launcher
         self.applicationsMenu = ApplicationSuiteApplicationsMenu(launcher: launcher)
         super.init(definition: definition, appName: definition.host.name, environment: environment)
+        daemonHostBundleURL = hostBundleURL
     }
+
+    /// The host registers the suite's daemon.
+    open override var isSuiteHost: Bool { true }
 
     /// Only the definition's host.
     open override var acceptsAppName: Bool {

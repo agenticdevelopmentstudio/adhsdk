@@ -27,6 +27,7 @@ import AppKit
 /// - in `permissions` answers one `permission <name>|<raw reading>|<status>`
 ///   per permission of the record, read without asking
 ///   (`ApplicationSuitePermissionMeasurement`), then `end permissions`;
+/// - the daemon commands of `SampleSuiteProbe+Daemon.swift` (`daemon-…`);
 /// - in `quit` ends the app.
 ///
 /// The host also:
@@ -127,7 +128,8 @@ final class SampleSuiteProbe {
         case ("sidebar", 1): emitSidebar()
         case ("permissions", 1): emitPermissions()
         case ("quit", 1): NSApp.terminate(nil)
-        default: emit("error unknown command: \(line)")
+        default:
+            if !handleDaemon(words) { emit("error unknown command: \(line)") }
         }
     }
 
@@ -385,7 +387,7 @@ final class SampleSuiteProbe {
         emit("quit \(result.name) pids \(pids.isEmpty ? "-" : pids) still \(still.isEmpty ? "-" : still)")
     }
 
-    private func emit(_ line: String) {
+    func emit(_ line: String) {
         FileHandle.standardOutput.write(Data((line + "\n").utf8))
     }
 }

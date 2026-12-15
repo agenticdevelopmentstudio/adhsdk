@@ -8,6 +8,9 @@ extension SampleSuite {
     /// forward.
     static let probeVariable = "SAMPLE_SUITE_PROBE"
     static let appliesPolicyVariable = "SAMPLE_SUITE_PROBE_APPLIES_POLICY"
+    /// Lets the host register and unregister the daemon under a scratch
+    /// home, for the one live registration check (`1`).
+    static let registersDaemonVariable = "SAMPLE_SUITE_REGISTERS_DAEMON"
 
     /// What the sample adds to an app built from the suite's starting type:
     /// its window, or under the test probe the probe.
@@ -20,6 +23,8 @@ extension SampleSuite {
             // a live check of the real Dock state; an app launched in the
             // background is still never activated.
             app.holdsActivationProhibited = environment[appliesPolicyVariable] != "1"
+            app.daemonAlertPresenter = SampleSuiteRecordedDaemonAlert()
+            app.registersDaemonUnderTestHome = environment[registersDaemonVariable] == "1"
             app.didLaunch = { app in SampleSuiteProbe.start(for: app) }
         } else {
             app.didLaunch = { app in SampleSuiteWindowKeeper.show(title: app.appName) }

@@ -20,3 +20,5 @@ Inside a panel, settings are grouped by **scope** under card headings: a card ti
 | Appearance › General | appearance mode, rounded corners, text size | none |
 | Spacing | the ten spacing values | none |
 | Themes | the theme list and editor | none |
+
+The Daemon panel's contents (status, Runs, Restart or Start, Open Login Items Settings…) are `system/application-suite/suite-daemon`'s.

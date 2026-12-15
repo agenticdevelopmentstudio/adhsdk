@@ -23,7 +23,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 71e615fe-5ca0-4e30-acae-e574366acb83
-version: 1.1.0
+version: 1.2.0
 status: review
 created: 2026-12-14
 modified: 2026-12-14
@@ -85,6 +85,8 @@ The main menu's items carry the standard main menu's identifiers (`menu.app.sett
 | `name` | string | required | The app's name in the definition. |
 | `settingsPanels` | hook | none | The app's own settings panels, filed under the heading each names (the app's name when none), after the listed ones. |
 | `didLaunch` | hook | none | Called once the suite's parts are in place. |
+| `daemonRegistration`, `daemonConnector`, `daemonAlertPresenter` | injected | the system's | How the daemon is registered, reached and prompted for (`system/application-suite/suite-daemon`); a test injects its own. |
+| `registersDaemonUnderTestHome` | bool | false | Lets a test register the daemon under a scratch home. |
 ## Deep Linking
 
 Not applicable.
@@ -118,9 +120,9 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteAppDelegate`
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift` | confirmed (1.2.0) |
 
 ## Design Decisions
 
@@ -135,5 +137,6 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteAppDelegate`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-14 | Mike Fullerton | Application suite phase 4: the daemon's injected registration, connector and prompt |
 | 1.1.0 | 2026-12-14 | Mike Fullerton | Application suite phase 3: the settings window follows the suite settings layout |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |
