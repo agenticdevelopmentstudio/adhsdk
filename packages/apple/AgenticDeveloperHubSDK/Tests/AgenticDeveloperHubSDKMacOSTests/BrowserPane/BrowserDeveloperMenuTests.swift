@@ -269,11 +269,39 @@ final class BrowserDeveloperMenuTests: XCTestCase {
     }
 
     func test_4_3_openPageWith_disabledWithNoFrontTab() throws {
-        let menu = makeMenu(settings: makeSettings(), applications: {
+        // Installed with Developer Mode on, so the browsers are asked and the
+        // list is not empty: the item is disabled for want of a page alone.
+        let settings = makeSettings()
+        setMode(true, settings)
+        let menu = makeMenu(settings: settings, applications: {
             [URL(fileURLWithPath: "/Applications/Safari.app")]
         })
+        menu.install(in: makeBar())
         menu.refresh()
         XCTAssertFalse(try item("open-page-with", in: menu).isEnabled)
+    }
+
+    // open-page-with-when-asked: Launch Services is asked when the menu is
+    // put in the menu bar and each time the Developer menu opens, never on
+    // the per-event refresh, a key-equivalent search or the submenu opening.
+    func test_4_3_openPageWith_asksForBrowsersOnInsertionAndOpenOnly() throws {
+        let settings = makeSettings()
+        setMode(true, settings)
+        var asked = 0
+        let menu = makeMenu(settings: settings, applications: {
+            asked += 1
+            return [URL(fileURLWithPath: "/Applications/Safari.app")]
+        })
+        menu.install(in: makeBar())
+        XCTAssertEqual(asked, 1)
+        menu.refresh()
+        menu.menuNeedsUpdate(menu.menu)
+        XCTAssertEqual(asked, 1)
+        let submenu = try XCTUnwrap(try item("open-page-with", in: menu).submenu)
+        menu.menuWillOpen(submenu)
+        XCTAssertEqual(asked, 1)
+        menu.menuWillOpen(menu.menu)
+        XCTAssertEqual(asked, 2)
     }
 
     func test_4_3_userAgent_checkmarksTheChoiceInUse_andChangesTheSetting() throws {
