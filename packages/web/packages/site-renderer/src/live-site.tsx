@@ -7,9 +7,11 @@
  *
  * The page paints once the site and its data are in. Its waiting states are the host's: `unfed`
  * for a page that reads data when nothing has been pushed to it, `renderEmptyPart` for one part
- * still without its data, and `noPage` for a site with nothing to draw. "Pushed to it" means to
- * what the page reads (`siteDataReads`): a data key it binds, or a line on a log stream it shows. A
- * key it never binds, a line on another stream, or a file feed none of its parts. For a page that
+ * still without its data, and `noPage` for a site with nothing to draw. The page waits on data when
+ * `siteAwaitedReads` finds a part that needs it: a data key bound without a typed `$literal` (a
+ * literal draws without data), or a log stream it shows. "Pushed to it" means to anything it reads
+ * (`siteDataReads`): any data key it binds, a literal beside it or not, or a line on a log stream it
+ * shows. A key it never binds, a line on another stream, or a file feed none of its parts. For a page that
  * shows a log stream, that is decided only once the logs have loaded; until then a page that holds
  * none keeps the skeleton when the host gave `unfed`, so it never flashes the unfed state, nor the
  * page's empty parts before it.
@@ -26,7 +28,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useSiteFeed, type AdhSiteFeed, type AdhSiteTarget } from '@adh-sdk/data/adh-sites';
 import { LiveSiteSkeleton as LiveSkeleton } from './live-skeleton';
 import { cn } from '@adh-sdk/ui/lib/utils';
-import { SiteRenderer, siteDataReads, siteImageRefs, type SiteDataReads, type SiteEmptyPart } from './renderer';
+import { SiteRenderer, siteAwaitedReads, siteDataReads, siteImageRefs, type SiteDataReads, type SiteEmptyPart } from './renderer';
 import { siteDocumentOf, type SiteDocument } from './site-document';
 import { saveSiteFile, useSiteFileUrls } from './site-file-urls';
 import { siteFileName } from './catalog/safety';
@@ -44,8 +46,9 @@ export interface LiveSiteProps {
    *  site the reader may not see, or one that does not exist), so a host can say more. */
   gone?: ReactNode;
   /** Drawn instead of the page when the page reads data and nothing has been pushed to it: none
-   *  of the data keys it binds, and no line on a log stream it shows. Not given, the page draws as
-   *  it is. */
+   *  of the data keys it binds (a binding carrying a `$literal` does not count: its typed text
+   *  draws without data), and no line on a log stream it shows. Not given, the page draws as it
+   *  is. */
   unfed?: ReactNode;
   /** Drawn instead of the default "This site has no page yet." note when the site has nothing to
    *  draw: its document is not a page, or its `root` names no element. */
@@ -144,11 +147,14 @@ export function LiveSite({
   if (!document || !hasPage(document)) {
     return noPage !== undefined ? <>{noPage}</> : <SiteNote text="This site has no page yet." className={className} />;
   }
-  const reads = unfed !== undefined ? siteDataReads(document) : null;
-  if (reads && (reads.keys.length > 0 || reads.streams.length > 0) && !holdsPushed(feed, reads)) {
+  // Whether the page waits at all is asked of its awaited reads (a key bound only beside a
+  // `$literal` draws without data); whether it is fed is asked of every read, so a push to such a
+  // key still counts as one.
+  const awaited = unfed !== undefined ? siteAwaitedReads(document) : null;
+  if (awaited && (awaited.keys.length > 0 || awaited.streams.length > 0) && !holdsPushed(feed, siteDataReads(document))) {
     // Nothing pushed to the page yet, as far as the feed knows: a page that shows a log stream
     // decides once the logs are in. Files feed no part, so they are not waited on.
-    if (reads.streams.length > 0 && !feed.logsLoaded) return <LiveSkeleton className={className} />;
+    if (awaited.streams.length > 0 && !feed.logsLoaded) return <LiveSkeleton className={className} />;
     return <>{unfed}</>;
   }
   // The feed's log lines (AdhSiteLogLine) have LogTailLine's shape, so they pass as they are.

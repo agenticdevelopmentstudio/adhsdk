@@ -320,6 +320,22 @@ export interface SiteDataReads {
  * commands for, so "reads data" and "has parts" never disagree.
  */
 export function siteDataReads(document: SiteDocument): SiteDataReads {
+  return collectReads(document, true);
+}
+
+/**
+ * What a page waits on before it draws anything of its own: {@link siteDataReads} without the
+ * keys bound only by bindings that carry a `$literal`. Such a binding draws its typed text with no
+ * data, so a page whose every bound key is covered by a literal is never held unfed. A key also
+ * bound without a literal still counts. The one reader is LiveSite's unfed gate.
+ */
+export function siteAwaitedReads(document: SiteDocument): SiteDataReads {
+  return collectReads(document, false);
+}
+
+/** The walk behind {@link siteDataReads} and {@link siteAwaitedReads}: `withLiterals` false skips
+ *  a binding that carries a `$literal`. */
+function collectReads(document: SiteDocument, withLiterals: boolean): SiteDataReads {
   const elements: Readonly<Record<string, unknown>> =
     typeof document.elements === 'object' && document.elements !== null ? document.elements : {};
   const keys = new Set<string>();
@@ -338,7 +354,10 @@ export function siteDataReads(document: SiteDocument): SiteDataReads {
     if (stream !== null) streams.add(stream);
     if (typeof props === 'object' && props !== null && !Array.isArray(props)) {
       for (const value of Object.values(props)) {
-        const key = isBinding(value) ? siteDataKeyOf(value.$data) : null;
+        const key =
+          isBinding(value) && (withLiterals || bindingLiteral(value) === undefined)
+            ? siteDataKeyOf(value.$data)
+            : null;
         if (key !== null) keys.add(key);
       }
     }

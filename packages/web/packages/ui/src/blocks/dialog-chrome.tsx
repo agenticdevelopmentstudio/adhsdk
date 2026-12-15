@@ -1,8 +1,9 @@
 "use client"
 
 // The pieces the two fixed-size dialogs share (RecordSettingsDialog and MultiStepDialog): their
-// size (one by default, and a larger one a dialog opts into), the "?" help control in the header, and the error line above the footer. Each is written
-// once here so the two dialogs read as one family.
+// size (one by default, and a larger one a dialog opts into), the "?" help control in the header,
+// and the error line above the footer. Each is written once here so the two dialogs read as one
+// family.
 
 import { CircleHelp } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"

@@ -75,7 +75,7 @@ const STEP_LABEL: Record<Step, string> = {
 
 /** The line under the track on each step. Access and lifespan's sections speak for themselves. */
 const STEP_LINE: Partial<Record<Step, string>> = {
-  start: "Pick what the page starts as. You can change the layout later in Settings.",
+  start: "Pick what the page starts as. You can change the layout later in Design.",
   name: "What the site is called and where it lives.",
   arrange: "Drag elements into the page and set what each one reads.",
 };

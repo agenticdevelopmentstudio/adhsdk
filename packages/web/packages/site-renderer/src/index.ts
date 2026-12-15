@@ -50,6 +50,7 @@ export {
   SITE_FILE_LIST_PROPS,
   SITE_FILE_PROPS,
   SiteRenderer,
+  siteAwaitedReads,
   siteDataKeyOf,
   siteDataReads,
   siteImageRefs,

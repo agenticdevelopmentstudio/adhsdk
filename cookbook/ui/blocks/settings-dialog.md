@@ -22,7 +22,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 3dadb531-590c-421d-910b-7b1363b54a6d
-version: 1.1.1
+version: 1.1.2
 language: en
 created: 2026-12-03
 modified: 2026-12-14
@@ -167,8 +167,8 @@ section controls) and the theme's section-list row style.
   the shared `UnsavedChangesAlert` for the exit guard and `Button` for the
   footer. Pointer dismissal on the backdrop, Escape and the close control all
   route through the guard; nothing dismisses while `busy`. Below `sm` the dialog
-  is a sheet and the section list wraps above the body. First host:
-  `SiteSettingsDialog` in adh-sites.
+  is a sheet and the section list wraps above the body. No host uses it
+  today: adh-sites' `SiteSettingsDialog`, its first host, was removed.
 - **SwiftUI**: A `.sheet` with a fixed `frame`, a `NavigationSplitView`-style
   list on the left, and `.interactiveDismissDisabled()` while dirty, with a
   confirmation dialog for the guard.
@@ -178,6 +178,13 @@ section controls) and the theme's section-list row style.
   left; on iOS a form sheet with a sidebar-style list.
 - **WinUI 3**: A `ContentDialog` cannot host a second dialog, so the guard is
   an in-dialog overlay; the section list is a `ListView`.
+
+## Reference Implementations
+
+| Platform | Location | Conformance |
+|----------|----------|-------------|
+| web | `packages/web/packages/ui/src/blocks/record-settings-dialog.tsx` | confirmed (1.1.2) |
+| web | `packages/web/packages/ui/src/blocks/dialog-chrome.tsx` | confirmed (1.1.2) |
 
 ## Design Decisions
 
@@ -210,11 +217,12 @@ section controls) and the theme's section-list row style.
 | [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
 
-Measured against `RecordSettingsDialog` in `packages/web/packages/ui/src/blocks/record-settings-dialog.tsx`, with the shared header help, size and footer error from `dialog-chrome.tsx`. `separation-of-concerns` passes: the block owns the frame, the section list, the footer and the exit guard, while the draft, each section's markers and the save belong to the host. `unit-test-coverage` is partial: the block has no test file of its own and is exercised through its first host's tests (`SiteSettingsDialog.test.tsx` in adh-sites, covering the title, sections, markers, Save, the dirty Cancel guard and the pristine close). `platform-theming` passes: every colour is an `apt-*` token class. `focus-management` passes: the dialog rides the shared `Dialog` primitive, the section list is a labelled `nav` whose rows carry `aria-current`, and each marker is an image with an accessible name, never colour alone. `no-hardcoded-strings` fails: "Cancel", "Save", "Saving…", "Sections" and the marker names are English literals with no translation call.
+Measured against `RecordSettingsDialog` in `packages/web/packages/ui/src/blocks/record-settings-dialog.tsx`, with the shared header help, size and footer error from `dialog-chrome.tsx`. `separation-of-concerns` passes: the block owns the frame, the section list, the footer and the exit guard, while the draft, each section's markers and the save belong to the host. `unit-test-coverage` is partial: no adh-sites code hosts the block any more, so it is covered by its own tests only: `packages/web/packages/ui/src/__tests__/recordSettingsDialog.test.tsx` (the section's fields locked while it saves, unlocked after) and, in a browser, `packages/web/packages/ui/e2e/dialog-blocks.spec.ts` (opens, edits, saves with the fields locked and closes; a dirty Cancel's Stay and Discard; a clean Cancel closing at once). The title, sections and markers have no test of their own. `platform-theming` passes: every colour is an `apt-*` token class. `focus-management` passes: the dialog rides the shared `Dialog` primitive, the section list is a labelled `nav` whose rows carry `aria-current`, and each marker is an image with an accessible name, never colour alone. `no-hardcoded-strings` fails: "Cancel", "Save", "Saving…", "Sections" and the marker names are English literals with no translation call.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.1.2 | 2026-12-14 | Mike Fullerton | Coverage repointed at the block's own tests (recordSettingsDialog.test.tsx, e2e dialog-blocks.spec.ts): adh-sites no longer hosts it (adh-sites-ux-fixes phase 6 review) |
 | 1.1.1 | 2026-12-14 | Mike Fullerton | dialog-chrome gains a larger size constant beside the unchanged fixed one; this dialog keeps the fixed size |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | First implementation: RecordSettingsDialog in @adh-sdk/ui/blocks (with dialog-chrome); compliance measured against it |
 | 1.0.0 | 2026-12-03 | Mike Fullerton | Initial recipe: the settings-dialog pattern for a record whose settings open as a dialog (Sites first); records that Teams, Organizations and Ecosystems keep settings panes. |

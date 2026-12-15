@@ -79,7 +79,7 @@
 | files.delete-body | "Removes the file from the site. A page that shows or links to it shows nothing there." | File delete confirm |
 | wizard.title | "New site" | Wizard header, before Done |
 | wizard.steps | "Starting point", "Name", "Arrange", "Access and lifespan", "Done" | Wizard step track |
-| wizard.lines | "Pick what the page starts as. You can change the layout later in Settings.", "What the site is called and where it lives.", "Drag elements into the page and set what each one reads." | Each step's opening line |
+| wizard.lines | "Pick what the page starts as. You can change the layout later in Design.", "What the site is called and where it lives.", "Drag elements into the page and set what each one reads." | Each step's opening line |
 | wizard.slug-hint | "Lower-case letters, numbers and dashes. This is the address, and the name you push data to." | Name step |
 | wizard.create | "Create site" / "Creating…" | Wizard action |
 | wizard.checking | "Checking…" | Wizard Next while validating |

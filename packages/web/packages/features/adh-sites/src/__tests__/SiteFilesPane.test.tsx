@@ -859,6 +859,21 @@ describe("SiteFilesPane: the Edit dialog (4.4)", () => {
     expect(within(dialog()).getByRole("button", { name: "Add a file list" })).toBeTruthy();
   });
 
+  it("on a page whose only File list is bound to data, the dialog offers Add a file list", () => {
+    onPage({
+      schemaVersion: 1,
+      root: ["heading-1", "file-list-1"],
+      elements: {
+        "heading-1": { type: "heading", props: { text: "Narratives run" } },
+        "file-list-1": { type: "file-list", props: { title: "Downloads", files: { $data: "/files" } } },
+      },
+    });
+    renderPane();
+    edit("run-diagram.png");
+    expect(within(dialog()).queryAllByRole("checkbox")).toHaveLength(0);
+    expect(within(dialog()).getByRole("button", { name: "Add a file list" })).toBeTruthy();
+  });
+
   it("4.4.20 Add a file list adds a file list at the end of the page with this file in it", async () => {
     renderPane();
     edit("run-diagram.png");
@@ -928,6 +943,9 @@ describe("SiteFilesPane: uploading asks first (4.5)", () => {
   const pdf = (name = "notes.pdf") => new File(["pdf"], name, { type: "application/pdf" });
   const drop = (container: HTMLElement, ...files: File[]) =>
     fireEvent.drop(container.firstElementChild!, { dataTransfer: { files } });
+  /** An upload landing: the site stores the file under `/files/<its name>` and returns it. */
+  const landed = async ({ file }: { file: File }): Promise<AdhSiteFile> =>
+    stored(`up-${file.name}`, file.name, file.type);
 
   it("4.5.1 choosing a file with Upload… opens the dialog before anything is sent", () => {
     onPage(FILE_PAGE);
@@ -961,7 +979,9 @@ describe("SiteFilesPane: uploading asks first (4.5)", () => {
   it("4.5.4 after the upload lands, the checked elements are applied", async () => {
     onPage(FILE_PAGE);
     let land: () => void = () => {};
-    hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise<void>((resolve) => (land = resolve)));
+    hooks.mutations.uploadFile.mutateAsync.mockImplementation(
+      (vars: { file: File }) => new Promise<AdhSiteFile>((resolve) => (land = () => void landed(vars).then(resolve))),
+    );
     renderPane();
     choose(png());
     fireEvent.click(box("Downloads"));
@@ -1028,7 +1048,7 @@ describe("SiteFilesPane: uploading asks first (4.5)", () => {
 
   it("4.5.10 in a batch, a File list row takes the whole batch", async () => {
     onPage(FILE_PAGE);
-    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    hooks.mutations.uploadFile.mutateAsync.mockImplementation(landed);
     renderPane();
     choose(png(), pdf());
     fireEvent.click(box("Downloads"));
@@ -1117,7 +1137,7 @@ describe("SiteFilesPane: uploading asks first (4.5)", () => {
   });
 
   it("4.5.18 on a page with no such element, Add a file list adds one holding the uploaded file", async () => {
-    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    hooks.mutations.uploadFile.mutateAsync.mockImplementation(landed);
     renderPane();
     choose(png());
     expect(within(dialog()).getByText("This page has no file list, file link or image.")).toBeTruthy();
@@ -1132,7 +1152,7 @@ describe("SiteFilesPane: uploading asks first (4.5)", () => {
 
   it("4.5.19 uploading a name that exists replaces it, and the checked elements still apply", async () => {
     onPage(FILE_PAGE);
-    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    hooks.mutations.uploadFile.mutateAsync.mockImplementation(landed);
     renderPane();
     const again = png("run-diagram.png");
     choose(again);
@@ -1144,5 +1164,92 @@ describe("SiteFilesPane: uploading asks first (4.5)", () => {
     expect(uploadVars().file).toBe(again);
     expect(savedElement("file-list-1").props.files).toEqual(["/files/narratives-brief.pdf", "/files/run-diagram.png"]);
     expect(savedElement("image-1").props.src).toBe("/files/run-diagram.png");
+  });
+});
+
+describe("SiteFilesPane: layout changes in order (phase6-review U2, U3)", () => {
+  const png = (name = "mark.png") => new File(["png"], name, { type: "image/png" });
+  const landed = async ({ file }: { file: File }): Promise<AdhSiteFile> =>
+    stored(`up-${file.name}`, file.name, file.type);
+
+  it("a second upload batch landing before the save's refetch keeps the first batch's change", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockImplementation(landed);
+    renderPane();
+    choose(png("a.png"));
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    // The site's read still holds the page as it was before that save.
+    choose(png("b.png"));
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(2));
+    expect(savedElement("file-list-1", 1).props.files).toEqual([
+      "/files/narratives-brief.pdf",
+      "/files/a.png",
+      "/files/b.png",
+    ]);
+  });
+
+  it("two batches landing at once save one after the other, the second on top of the first", async () => {
+    onPage(FILE_PAGE);
+    let finishFirst: () => void = () => {};
+    hooks.mutations.update.mutateAsync
+      .mockImplementationOnce(() => new Promise((resolve) => (finishFirst = () => resolve({}))))
+      .mockResolvedValue({});
+    hooks.mutations.uploadFile.mutateAsync.mockImplementation(landed);
+    renderPane();
+    choose(png("a.png"));
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    choose(png("b.png"));
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(2));
+    // The second save waits for the first.
+    expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1);
+    await act(async () => finishFirst());
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(2));
+    expect(savedElement("file-list-1", 1).props.files).toEqual([
+      "/files/narratives-brief.pdf",
+      "/files/a.png",
+      "/files/b.png",
+    ]);
+  });
+
+  it("Edit… right after a Save starts from the saved layout", async () => {
+    onPage(FILE_PAGE);
+    renderPane();
+    edit("run-diagram.png");
+    fireEvent.click(box("Downloads"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    edit("run-diagram.png");
+    // The save put the diagram in Downloads, so its box opens checked.
+    expect(box("Downloads")).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(box("File link"));
+    confirmDialog("Save");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(2));
+    expect(savedElement("file-list-1", 1).props.files).toEqual([
+      "/files/narratives-brief.pdf",
+      "/files/run-diagram.png",
+    ]);
+    expect(savedElement("file-link-1", 1).props.file).toBe("/files/run-diagram.png");
+  });
+
+  it("places an uploaded file under the path the site stored it at", async () => {
+    onPage(FILE_PAGE);
+    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue(stored("f9", "mark-stored.png", "image/png"));
+    renderPane();
+    choose(png("mark.png"));
+    fireEvent.click(box("Downloads"));
+    fireEvent.click(box("Image"));
+    confirmDialog("Upload");
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(savedElement("file-list-1").props.files).toEqual(["/files/narratives-brief.pdf", "/files/mark-stored.png"]);
+    expect(savedElement("image-1").props.src).toBe("/files/mark-stored.png");
   });
 });

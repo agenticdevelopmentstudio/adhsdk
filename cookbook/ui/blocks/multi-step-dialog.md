@@ -149,6 +149,12 @@ the theme's step-list style.
   serve as Cancel and the action, and Back is a button in the content's
   footer area at the left.
 
+## Reference Implementations
+
+| Platform | Location | Conformance |
+|----------|----------|-------------|
+| web | `packages/web/packages/ui/src/blocks/multi-step-dialog.tsx` | confirmed (1.2.0) |
+
 ## Design Decisions
 
 - **Decision**: A multi-step dialog is its own recipe beside

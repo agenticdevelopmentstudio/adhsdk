@@ -142,4 +142,22 @@ describe('the synced site file path rule (adh-sites-ux-fixes 4.1)', () => {
     expect(isSiteFilePath(path)).toBe(false);
     expect(isSafeFileRef(path)).toBe(false);
   });
+
+  it.each<[string, string]>([
+    ['a C1 control (U+0085)', '/files/a\u0085b.txt'],
+    ['a bidirectional override (U+202E)', '/files/invoice‮fdp.exe'],
+    ['the Arabic letter mark (U+061C)', '/files/a؜b.txt'],
+    ['the left-to-right mark (U+200E)', '/files/a‎b.txt'],
+    ['the right-to-left mark (U+200F)', '/files/a‏b.txt'],
+  ])('refuses a name holding %s (site-renderer-101)', (_what, path) => {
+    expect(isSiteFilePath(path)).toBe(false);
+    expect(isSafeFileRef(path)).toBe(false);
+  });
+
+  it('counts a name in characters (code points): 256 😀 are accepted, 257 refused (site-renderer-101)', () => {
+    expect(isSiteFilePath(`/files/${'😀'.repeat(256)}`)).toBe(true);
+    expect(isSafeFileRef(`/files/${'😀'.repeat(256)}`)).toBe(true);
+    expect(isSiteFilePath(`/files/${'😀'.repeat(257)}`)).toBe(false);
+    expect(isSafeFileRef(`/files/${'😀'.repeat(257)}`)).toBe(false);
+  });
 });

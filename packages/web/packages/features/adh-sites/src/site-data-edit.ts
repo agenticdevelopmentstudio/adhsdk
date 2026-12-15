@@ -203,27 +203,44 @@ export function pointerTokens(pointer: string): string[] {
 
 const INDEX_RE = /^(?:0|[1-9][0-9]*)$/;
 
+/** What `setAtTokens` gives for a pointer it cannot write: a step it could not read back. */
+export const UNWRITABLE: unique symbol = Symbol('unwritable');
+
 /**
  * `root` with `next` set at `tokens`, as a new value: `root` is never changed. A missing step is
- * made an object; an array step takes a decimal index (one past the end appends).
+ * made an object (only a missing one: `undefined` or `null`). An array is never turned into an
+ * object: its step must be a decimal index no further than one past the end (which appends), the
+ * steps the renderer's pointer reads. Any other step (into an array past the end, by `-` or a name,
+ * or into a string, number or boolean) gives `UNWRITABLE`, so the write is refused, not guessed.
  */
 export function setAtTokens(root: unknown, tokens: readonly string[], next: unknown): unknown {
   if (tokens.length === 0) return next;
   const [head, ...rest] = tokens as [string, ...string[]];
-  if (Array.isArray(root) && INDEX_RE.test(head) && Number(head) <= root.length) {
-    const copy = [...root];
-    copy[Number(head)] = setAtTokens(root[Number(head)], rest, next);
+  if (Array.isArray(root)) {
+    if (!INDEX_RE.test(head) || Number(head) > root.length) return UNWRITABLE;
+    const index = Number(head);
+    const inner = setAtTokens(root[index], rest, next);
+    if (inner === UNWRITABLE) return UNWRITABLE;
+    const copy: unknown[] = [...root];
+    copy[index] = inner;
     return copy;
   }
+  if (root !== undefined && root !== null && !isRecord(root)) return UNWRITABLE;
   const base = isRecord(root) ? root : {};
-  return { ...base, [head]: setAtTokens(base[head], rest, next) };
+  const inner = setAtTokens(base[head], rest, next);
+  if (inner === UNWRITABLE) return UNWRITABLE;
+  return { ...base, [head]: inner };
 }
 
 /**
  * A data key's whole value with one binding's value set: `pointer` is the binding's (`/status`
  * replaces the key's value, `/status/done` sets `done` inside it).
  */
-export function siteKeyValueWith(current: unknown, pointer: string, next: unknown): unknown {
+export function siteKeyValueWith(
+  current: unknown,
+  pointer: string,
+  next: unknown,
+): unknown | typeof UNWRITABLE {
   return setAtTokens(current, pointerTokens(pointer).slice(1), next);
 }
 
@@ -239,6 +256,8 @@ export interface SiteContentWrites {
   puts: SiteDataPut[];
   /** The document to save, with starters filled; null when no layout prop changed. */
   document: SiteDocument | null;
+  /** The changed props whose pointer cannot be written into their key's value as held now. */
+  unwritable: string[];
 }
 
 /**
@@ -246,7 +265,9 @@ export interface SiteContentWrites {
  * inside its key's value as held now (`data`), keys written by several props are put once; a
  * Markdown prop bound to a whole key puts `format: 'markdown'`, as does any string put over a key
  * held as Markdown (`formats`). An unbound prop is set in the layout, and the layout is put
- * through `withSiteStarters` as the Settings save does.
+ * through `withSiteStarters` as the Settings save does. A bound prop whose pointer steps into an
+ * array other than by an index up to one past its end, or into a string, number or boolean, is
+ * listed in `unwritable`, and its key is not put.
  */
 export function siteContentWrites(
   document: SiteDocument,
@@ -257,6 +278,7 @@ export function siteContentWrites(
 ): SiteContentWrites {
   const values = new Map<string, unknown>();
   const markdown = new Set<string>();
+  const unwritable: string[] = [];
   let next: SiteDocument | null = null;
   for (const prop of row.props) {
     if (!changes.has(prop.name)) continue;
@@ -267,7 +289,12 @@ export function siteContentWrites(
       continue;
     }
     const current = values.has(source.key) ? values.get(source.key) : data[source.key];
-    values.set(source.key, siteKeyValueWith(current, source.pointer, value));
+    const written = siteKeyValueWith(current, source.pointer, value);
+    if (written === UNWRITABLE) {
+      unwritable.push(prop.name);
+      continue;
+    }
+    values.set(source.key, written);
     if (source.wholeKey && typeof value === 'string' && (prop.markdown || formats[source.key] === 'markdown')) {
       markdown.add(source.key);
     }
@@ -275,7 +302,7 @@ export function siteContentWrites(
   const puts: SiteDataPut[] = [...values].map(([key, value]) =>
     markdown.has(key) && typeof value === 'string' ? { key, value, format: 'markdown' } : { key, value },
   );
-  return { puts, document: next === null ? null : withSiteStarters(next) };
+  return { puts, document: next === null ? null : withSiteStarters(next), unwritable };
 }
 
 /** What JSON.parse gives a draft, or the sentence that refuses it. */

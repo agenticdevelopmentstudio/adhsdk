@@ -186,6 +186,40 @@ describe('LiveSite', () => {
     expect(screen.queryByText('Nothing yet')).toBeNull();
   });
 
+  it('draws a literal-carrying binding without data instead of the unfed slot (literal bindings are not waited on)', () => {
+    const typed: AdhSiteRecord = {
+      ...SITE,
+      document: { schemaVersion: 1, root: ['h'], elements: { h: { type: 'heading', props: { text: { $data: '/k', $literal: 'Hi' } } } } },
+    };
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: typed, data: {} }));
+    render(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.getByText('Hi')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing yet')).toBeNull();
+  });
+
+  it('counts a push to a key bound only beside a $literal as pushed, while another part still waits (site-renderer-099)', () => {
+    const mixed: AdhSiteRecord = {
+      ...SITE,
+      document: {
+        schemaVersion: 1,
+        root: ['h', 's'],
+        elements: {
+          h: { type: 'heading', props: { text: { $data: '/title', $literal: 'Hi' } } },
+          s: { type: 'stat-tile', props: { label: 'Sales', value: { $data: '/sales' } } },
+        },
+      },
+    };
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: mixed, data: {} }));
+    const { container, rerender } = render(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.getByText('Nothing yet')).toBeInTheDocument();
+
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: mixed, data: { title: 'Pushed title' } }));
+    rerender(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.queryByText('Nothing yet')).toBeNull();
+    expect(container.querySelector('[data-site-scope]')).not.toBeNull();
+    expect(screen.getByText('Pushed title')).toBeInTheDocument();
+  });
+
   // A page that binds `sales` and shows the `build` log stream.
   const SALES_AND_BUILD: AdhSiteRecord = {
     ...SITE,

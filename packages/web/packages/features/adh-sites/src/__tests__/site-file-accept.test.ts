@@ -38,6 +38,29 @@ describe("siteFileProblem", () => {
   });
 });
 
+// phase6-review3/F1: a name the synced site file path rule refuses is refused before it is sent,
+// with a sentence asking for a rename, instead of the site's bare invalid_file_path.
+describe("siteFileProblem: the file name", () => {
+  it("refuses a name holding a right-to-left mark (U+200F) and asks for a rename", () => {
+    const name = "invoice\u200Fpdf.png";
+    expect(siteFileProblem(file(name, "image/png"))).toBe(
+      `${name} can't be used as a file name on a site. Rename the file and add it again.`,
+    );
+  });
+
+  it("refuses a name of 257 emoji, one over the 256-character limit", () => {
+    const name = "\u{1F600}".repeat(257);
+    expect(siteFileProblem(file(name, "text/plain"))).toBe(
+      `${name} can't be used as a file name on a site. Rename the file and add it again.`,
+    );
+    expect(siteFileProblem(file("\u{1F600}".repeat(256), "text/plain"))).toBeNull();
+  });
+
+  it("still takes an ordinary name with spaces, # and %", () => {
+    expect(siteFileProblem(file("Q3 report #2 (100%).pdf", "application/pdf"))).toBeNull();
+  });
+});
+
 // Review fix f4: a file accepted by its extension is stored under that extension's type, not
 // application/octet-stream.
 describe("siteFileContentType", () => {

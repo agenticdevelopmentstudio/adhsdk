@@ -14,8 +14,9 @@
 // fit its element is refused in the field, and Save waits for it.
 //
 // Read through the manager's routes, cached under the site's data and logs keys, which a write
-// refreshes. Clear is only for an active site, after a confirm; log streams have no Clear (the
-// backend has no route for it). Managers only; a member at this path sees the page.
+// refreshes. Clear is only for an active site, after a confirm, and so is a Save that writes a
+// data key (the backend refuses data writes on a site that is not active); log streams have no
+// Clear (the backend has no route for it). Managers only; a member at this path sees the page.
 
 import { useState } from "react";
 import { Eye, Pencil, X } from "lucide-react";
@@ -74,6 +75,10 @@ export interface SiteDataPaneProps {
 
 /** Why Clear is off on a site that is not active: the backend refuses data writes there. */
 const CLEAR_NEEDS_ACTIVE = "Activate the site to clear its data";
+
+/** Why Save is off on a site that is not active when the edit writes a data key: the same refusal. */
+const SAVE_NEEDS_ACTIVE = "Activate the site to change its data";
+const SAVE_UNWRITABLE = "This value's place in the data can't be written: it steps into a list past its end or by a name, or into a single value.";
 
 /** One row of the Data list: an element that holds content, a data key no element reads, or a log. */
 type DataRow =
@@ -346,6 +351,7 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
           slug={site.slug}
           ecosystemId={ecosystemId}
           document={document}
+          active={active}
           row={editing}
           values={values}
           formats={Object.fromEntries(documents.map((doc) => [doc.key, doc.format]))}
@@ -386,12 +392,15 @@ function sameValue(a: unknown, b: unknown): boolean {
 
 /**
  * Edit for one element: a field per content prop, Save held while nothing changed or any field is
- * refused. Save puts each changed data key, then saves the layout when a layout prop changed.
+ * refused. Save puts each changed data key, then saves the layout when a layout prop changed. On a
+ * site that is not active the backend refuses data writes, so Save is held, with the reason,
+ * whenever the edit would put a data key; an edit to the layout alone still saves.
  */
 function EditContentDialog({
   slug,
   ecosystemId,
   document,
+  active,
   row,
   values,
   formats,
@@ -400,6 +409,7 @@ function EditContentDialog({
   slug: string;
   ecosystemId: string;
   document: SiteDocument;
+  active: boolean;
   row: SiteContentRow;
   values: Readonly<Record<string, unknown>>;
   formats: Readonly<Record<string, string>>;
@@ -430,8 +440,11 @@ function EditContentDialog({
     });
   };
 
+  const writes = siteContentWrites(document, row, changes, values, formats);
+  const needsActive = !active && writes.puts.length > 0;
+  const unwritable = writes.unwritable.length > 0;
+
   const save = async () => {
-    const writes = siteContentWrites(document, row, changes, values, formats);
     setSaving(true);
     setError(undefined);
     try {
@@ -461,6 +474,8 @@ function EditContentDialog({
               onChange={(value, fault) => change(prop.name, value, fault)}
             />
           ))}
+          {needsActive ? <p className="text-sm text-apt-text-muted">{SAVE_NEEDS_ACTIVE}</p> : null}
+          {unwritable ? <p className="text-sm text-apt-text-muted">{SAVE_UNWRITABLE}</p> : null}
           <DialogErrorText error={error} />
         </DialogBody>
         <DialogFooter>
@@ -470,7 +485,7 @@ function EditContentDialog({
             confirmLabel="Save"
             onConfirm={() => void save()}
             busy={saving}
-            confirmDisabled={changes.size === 0 || faults.size > 0}
+            confirmDisabled={changes.size === 0 || faults.size > 0 || needsActive || unwritable}
             focusOnMount={false}
           />
         </DialogFooter>

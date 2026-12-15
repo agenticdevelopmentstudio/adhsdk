@@ -1401,9 +1401,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:99a121c1195d964b63977ae973e744474ef376a8056fbb80431d77a9ee83f309",
+            "hash": "sha256:b1750f42fa27146a4bdf437f7a3cf0979a0c4c5de4d63436ef5c3986195d5494",
             "state": "confirmed",
-            "version": "1.7.0"
+            "version": "1.8.0"
           },
           "location": "packages/web/packages/site-renderer/src/",
           "platform": "web"
@@ -1412,7 +1412,7 @@
           "conformance": {
             "hash": "sha256:e8f3af93c8b6ecf1531bf27ffb86ed0283be753f43da829e8aa6301a0ffb08a9",
             "state": "confirmed",
-            "version": "1.7.0"
+            "version": "1.8.0"
           },
           "location": "packages/web/packages/site-renderer/tools/",
           "platform": "python"
@@ -5917,16 +5917,16 @@
           "conformance": {
             "hash": "sha256:a390d9daec2790ea1f747d1942d1bee4210cd95818dfdb386b95e369f7087982",
             "state": "confirmed",
-            "version": "1.1.1"
+            "version": "1.1.2"
           },
           "location": "packages/web/packages/ui/src/blocks/record-settings-dialog.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:7fe38756db446c93c9f124b9ad804a79a4956ece2d89929ca53a14219f6b79ba",
+            "hash": "sha256:d6821c194d1f3e800b69522b58dc74c0c3af89e36944de30f6568bac4cea0dc7",
             "state": "confirmed",
-            "version": "1.1.1"
+            "version": "1.1.2"
           },
           "location": "packages/web/packages/ui/src/blocks/dialog-chrome.tsx",
           "platform": "web"
@@ -19023,9 +19023,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:742058f3e01ab4330bdd1c312eeb56346cbd77f78d8c05265347d17c5b03b564",
+            "hash": "sha256:abacbe2cbff4716de66071232d51cad98a57a082ccca53eaa832eb87c4b3fe96",
             "state": "confirmed",
-            "version": "2.8.0"
+            "version": "2.8.1"
           },
           "location": "packages/web/packages/features/adh-sites/src/",
           "platform": "web"

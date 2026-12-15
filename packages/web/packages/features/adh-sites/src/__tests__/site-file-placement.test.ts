@@ -150,6 +150,36 @@ describe('sitePlacementRows', () => {
     expect(sitePlacementRows(both, [BRIEF, LOGO], true)[0]!.checked).toBe(true);
   });
 
+  it('offers no File link or Image row whose prop is bound to data', () => {
+    const bound: SiteDocument = {
+      ...PAGE,
+      elements: {
+        ...PAGE.elements,
+        'file-link-1': { type: 'file-link', props: { file: { $data: '/brief' } } },
+        'image-1': { type: 'image', props: { src: { $data: '/diagram' }, alt: 'Run' } },
+      },
+    };
+    expect(sitePlacementRows(bound, [DIAGRAM], true).map((r) => r.id)).toEqual(['file-list-1']);
+    const allBound: SiteDocument = {
+      ...bound,
+      elements: { ...bound.elements, 'file-list-1': { type: 'file-list', props: { files: { $data: '/files' } } } },
+    };
+    expect(sitePlacementRows(allBound, [DIAGRAM], true)).toEqual([]);
+  });
+
+  it('offers no File list row whose files are bound to data, so a page whose only File list is bound has no rows', () => {
+    const boundList: SiteDocument = {
+      schemaVersion: 1,
+      root: ['heading-1', 'file-list-1'],
+      elements: {
+        'heading-1': { type: 'heading', props: { text: 'Run' } },
+        'file-list-1': { type: 'file-list', props: { title: 'Downloads', files: { $data: '/files' } } },
+      },
+    };
+    expect(sitePlacementRows(boundList, [DIAGRAM], true)).toEqual([]);
+    expect(sitePlacementRows(boundList, [BRIEF, LOGO], true)).toEqual([]);
+  });
+
   it('4.4.18 has no rows on a page with nothing that shows a file', () => {
     expect(sitePlacementRows(PLAIN, [DIAGRAM], true)).toEqual([]);
   });
@@ -234,6 +264,29 @@ describe('applySitePlacement', () => {
     };
     const next = applySitePlacement(newer, [LOGO], rows, new Set(['file-list-1']));
     expect(next).toBe(newer);
+  });
+
+  it('never overwrites a File link or Image bound to data in a newer read of the page', () => {
+    const rows = sitePlacementRows(PAGE, [LOGO], true);
+    const newer: SiteDocument = {
+      ...PAGE,
+      elements: {
+        ...PAGE.elements,
+        'file-link-1': { type: 'file-link', props: { file: { $data: '/brief' } } },
+        'image-1': { type: 'image', props: { src: { $data: '/diagram' }, alt: 'Run' } },
+      },
+    };
+    const next = applySitePlacement(newer, [LOGO], rows, new Set(['file-link-1', 'image-1']));
+    expect(next).toBe(newer);
+  });
+
+  it('never rewrites a File list bound to data', () => {
+    const rows = sitePlacementRows(PAGE, [LOGO], true);
+    const newer: SiteDocument = {
+      ...PAGE,
+      elements: { ...PAGE.elements, 'file-list-1': { type: 'file-list', props: { files: { $data: '/files' } } } },
+    };
+    expect(applySitePlacement(newer, [LOGO], rows, new Set(['file-list-1']))).toBe(newer);
   });
 
   it('skips an element no longer on the page', () => {

@@ -223,7 +223,7 @@ describe("NewSiteWizard", () => {
     expect(screen.getByRole("dialog", { name: "New site" })).toBeInTheDocument();
     expect(currentStep()).toBe("Starting point");
     expect(
-      screen.getByText("Pick what the page starts as. You can change the layout later in Settings."),
+      screen.getByText("Pick what the page starts as. You can change the layout later in Design."),
     ).toBeInTheDocument();
     expect(button("Next")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();

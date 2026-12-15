@@ -423,6 +423,40 @@ describe("SiteDataPane", () => {
     expect(screen.getByTitle("Activate the site to clear its data")).toBeTruthy();
   });
 
+  it("phase6-review/U4 holds Save on a site that is not active when the edit writes a data key, and says why", async () => {
+    hooks.site.current = managed({ state: "inactive" });
+    await renderLoaded();
+    const dialog = openEdit("Badge (badge-1)");
+    fireEvent.change(within(dialog).getByLabelText("Text"), { target: { value: "done" } });
+    expect(save(dialog).disabled).toBe(true);
+    expect(within(dialog).getByText("Activate the site to change its data")).toBeTruthy();
+    fireEvent.click(save(dialog));
+    expect(hooks.mutations.putData.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("phase6-review4 holds Save when the binding steps into a list by a name, and says why", async () => {
+    hooks.fetchSiteData.mockResolvedValue({ ...DATA, data: { ...DATA.data, status: ["running"] } });
+    await renderLoaded();
+    const dialog = openEdit("Badge (badge-1)");
+    fireEvent.change(within(dialog).getByLabelText("Text"), { target: { value: "done" } });
+    expect(save(dialog).disabled).toBe(true);
+    expect(within(dialog).getByText(/can't be written/)).toBeTruthy();
+    fireEvent.click(save(dialog));
+    expect(hooks.mutations.putData.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("phase6-review/U4 still saves a layout-only edit on a site that is not active", async () => {
+    hooks.site.current = managed({ state: "inactive" });
+    await renderLoaded();
+    const dialog = openEdit("Heading (heading-1)");
+    fireEvent.change(within(dialog).getByLabelText("Text"), { target: { value: "Summary" } });
+    expect(save(dialog).disabled).toBe(false);
+    expect(within(dialog).queryByText("Activate the site to change its data")).toBeNull();
+    fireEvent.click(save(dialog));
+    await waitFor(() => expect(hooks.mutations.update.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(hooks.mutations.putData.mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("3.4(h) lists every key while the frame is the list's row, which has no page", async () => {
     hooks.site.current = managed({ document: undefined });
     renderPane();

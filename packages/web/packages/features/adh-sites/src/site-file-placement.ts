@@ -66,6 +66,11 @@ export interface SiteFileElement {
   shows: string[];
 }
 
+/** Whether the prop that holds what an element shows is a `{"$data": …}` binding: the data's, never the dialog's. */
+function isBoundFileProp(type: SiteFileElementType, element: SiteElement): boolean {
+  return isBinding((element.props ?? {})[FILE_PROP[type]]);
+}
+
 /** The literal references an element shows: a File list's string entries, a File link's or Image's string. */
 function referencesOf(type: SiteFileElementType, element: SiteElement): string[] {
   const value = (element.props ?? {})[FILE_PROP[type]];
@@ -135,10 +140,10 @@ export interface SiteFilePlacementRow {
 }
 
 /**
- * The Edit dialog's rows for one file or a batch (`paths`, each `/files/<name>`). A File list row
- * always, checked when it already holds every one of them. A File link row and an Image row only
- * for a single file, and an Image row only when that file is an image (`isImage`, by its content
- * type); each is checked when it already shows the file, and when it shows another one its row
+ * The Edit dialog's rows for one file or a batch (`paths`, each `/files/<name>`). No row for an
+ * element whose prop is a `{"$data": …}` binding, whatever its kind. A File list row otherwise,
+ * checked when it already holds every one of them. A File link row and an Image row only for a
+ * single file, and an Image row only when that file is an image (`isImage`, by its content type); each is checked when it already shows the file, and when it shows another one its row
  * says that one will be replaced.
  */
 export function sitePlacementRows(
@@ -151,6 +156,10 @@ export function sitePlacementRows(
   for (const element of siteFileElements(doc)) {
     if (element.type !== 'file-list' && !single) continue;
     if (element.type === 'image' && !isImage) continue;
+    // An element bound to data shows whatever the data says, whatever its kind: the dialog cannot
+    // place a file there without overwriting the binding, so it does not offer the element. A page
+    // whose only File list is bound has no rows, so the dialog offers to add a File list instead.
+    if (isBoundFileProp(element.type, doc.elements[element.id]!)) continue;
     const checked = paths.length > 0 && paths.every((path) => element.shows.includes(path));
     const row: SiteFilePlacementRow = { id: element.id, type: element.type, label: element.name, checked };
     if (element.titled) row.detail = element.kindName;
@@ -180,7 +189,7 @@ export const CANNOT_ADD_FILE_LIST = "This page can't take another element, so a 
  * it lacks, appended; unchecked, loses all of them. A File link or Image checked shows the single
  * path; unchecked, while it shows that path, has the prop cleared. A checked
  * {@link NEW_FILE_LIST_ROW} adds a File list at the end of the page's top level holding `paths`.
- * An element no longer on the page is skipped. Nothing changed gives the same document. Throws
+ * An element no longer on the page, or whose prop is a `{"$data": …}` binding, is skipped. Nothing changed gives the same document. Throws
  * {@link CANNOT_ADD_FILE_LIST} when the new File list is refused (the page is full).
  *
  * The rows are compared with the boxes, not with `doc`, so the choice can be applied to a newer
@@ -207,12 +216,13 @@ export function applySitePlacement(
     if (want === row.checked) continue;
     const element = next.elements[row.id];
     if (!element || element.type !== row.type) continue;
+    // A binding is the data's: the dialog never rewrites it, whatever the kind, and even when the
+    // binding arrived in a newer read of the page than the one the rows were built from.
+    if (isBoundFileProp(row.type, element)) continue;
     const prop = FILE_PROP[row.type];
     const held = referencesOf(row.type, element);
     if (row.type === 'file-list') {
       const current = element.props?.files;
-      // A binding is the data's: the dialog never rewrites it.
-      if (isBinding(current)) continue;
       const list = Array.isArray(current) ? [...current] : [];
       if (want) {
         const missing = dedupe(paths).filter((path) => !held.includes(path));

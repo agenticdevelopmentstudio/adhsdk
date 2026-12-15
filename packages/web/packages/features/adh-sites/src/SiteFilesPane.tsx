@@ -100,7 +100,8 @@ const REFUSALS: Readonly<Record<string, (name: string) => string>> = {
   quota_exceeded: (name) => `${name} would put this site over its storage limit.`,
   too_many_files: () => "This site already holds as many files as it can.",
   site_not_active: () => "The site isn't active. Activate it to add files.",
-  // Kept for an older backend that still refuses some names; it no longer asks for a rename.
+  // siteFileProblem refuses every name the synced site file path rule refuses before anything is
+  // sent, so this is reached only when the site's rule and the browser's copy of it disagree.
   invalid_file_path: (name) => `The site couldn't store ${name}.`,
 };
 
@@ -204,14 +205,23 @@ function SiteFilesTopic({ site, loaded }: { site: AdhManagedSite; loaded: boolea
   const chooser = useRef<HTMLInputElement>(null);
 
   // The page as the site's last read has it: what `Shown in` reads and the dialog's rows start from.
-  // An upload applies its choice to the newest one, read when the upload lands.
+  // Every layout change applies to `latestLayout`: the newest of that read and the layout this pane
+  // last saved. A save sets it to what was saved, and only a new read of the site (a new `layout`)
+  // moves it again, so a change made before the save's refetch lands never starts from the page as
+  // it was before the save.
   const siteDocument = site.document;
   const layout = useMemo<SiteDocument | null>(
     () => (loaded ? draftFromSite({ document: siteDocument }) : null),
     [loaded, siteDocument],
   );
   const latestLayout = useRef(layout);
-  latestLayout.current = layout;
+  const readLayout = useRef(layout);
+  if (readLayout.current !== layout) {
+    readLayout.current = layout;
+    latestLayout.current = layout;
+  }
+  // The layout saves, one at a time: each starts once the one before it has settled.
+  const layoutSaves = useRef<Promise<void>>(Promise.resolve());
 
   // Leaving the pane cancels whatever is still going up; the server discards each aborted upload.
   const inFlight = useRef<UploadRow[]>([]);
@@ -283,9 +293,9 @@ function SiteFilesTopic({ site, loaded }: { site: AdhManagedSite; loaded: boolea
   /**
    * Save a changed layout the way the Design topic does: required props filled with their
    * starters, checked with the backend, then sent as the site's document. Throws a sentence when
-   * the check or the save fails, so the layout is left as it was.
+   * the check or the save fails, so the layout is left as it was. Called only by {@link changeLayout}.
    */
-  async function saveLayout(next: SiteDocument): Promise<void> {
+  async function saveLayout(next: SiteDocument): Promise<SiteDocument> {
     const toSave = withSiteStarters(next);
     let result: Awaited<ReturnType<typeof validateManagedSiteDocument>>;
     try {
@@ -298,18 +308,38 @@ function SiteFilesTopic({ site, loaded }: { site: AdhManagedSite; loaded: boolea
       throw new Error(first ? `The layout can't be saved: ${first}` : "The layout can't be saved.");
     }
     await update.mutateAsync({ slug: site.slug, patch: { document: toSave } });
+    return draftFromSite({ document: toSave });
+  }
+
+  /**
+   * Change the layout: the one way this pane writes it. Changes run one at a time; each applies
+   * `change` to the newest layout (the last one saved, or a newer read) once the one before it has
+   * settled, and saves the result unless it is the very document it was given. A failed save throws
+   * its sentence to this caller and leaves the next change to start from the layout as it was.
+   */
+  function changeLayout(change: (doc: SiteDocument) => SiteDocument): Promise<void> {
+    const run = layoutSaves.current.then(async () => {
+      const current = latestLayout.current;
+      if (!current) return;
+      const next = change(current);
+      if (next === current) return;
+      latestLayout.current = await saveLayout(next);
+    });
+    layoutSaves.current = run.catch(() => undefined);
+    return run;
   }
 
   /** Open the dialog for a stored file: a row per element that can show it, as it is now. */
   function editFile(file: AdhSiteFile) {
-    if (!layout) return;
+    const current = latestLayout.current;
+    if (!current) return;
     const paths = [file.path];
     update.reset();
     setPlacing({
       mode: "edit",
       file,
       paths,
-      rows: sitePlacementRows(layout, paths, file.contentType.startsWith("image/")),
+      rows: sitePlacementRows(current, paths, file.contentType.startsWith("image/")),
       added: false,
     });
   }
@@ -319,7 +349,8 @@ function SiteFilesTopic({ site, loaded }: { site: AdhManagedSite; loaded: boolea
    * the rest open the dialog, one for the whole batch, before anything is sent.
    */
   function choose(chosen: Iterable<File>) {
-    if (!canUpload || !layout) return;
+    const current = latestLayout.current;
+    if (!canUpload || !current) return;
     const refused: UploadRow[] = [];
     const accepted: File[] = [];
     for (const file of chosen) {
@@ -334,11 +365,11 @@ function SiteFilesTopic({ site, loaded }: { site: AdhManagedSite; loaded: boolea
     if (accepted.length === 0) return;
     const paths = accepted.map((file) => siteFilePath(file.name));
     const isImage = accepted.length === 1 && (siteFileContentType(accepted[0]!) ?? "").startsWith("image/");
-    setPlacing({ mode: "upload", files: accepted, paths, rows: sitePlacementRows(layout, paths, isImage), added: false });
+    setPlacing({ mode: "upload", files: accepted, paths, rows: sitePlacementRows(current, paths, isImage), added: false });
   }
 
-  /** Send one file; settles true when it landed, false when it failed or was cancelled. */
-  function sendOne(file: File): Promise<boolean> {
+  /** Send one file; settles with the file the site stored when it landed, null when it failed or was cancelled. */
+  function sendOne(file: File): Promise<AdhSiteFile | null> {
     const key = nextKey.current++;
     const controller = new AbortController();
     setUploads((all) => [{ key, name: file.name, loaded: 0, total: file.size, controller }, ...all]);
@@ -351,33 +382,31 @@ function SiteFilesTopic({ site, loaded }: { site: AdhManagedSite; loaded: boolea
         onProgress: (loaded, total) => patchRow(key, { loaded, total }),
       })
       .then(
-        () => {
+        (stored) => {
           dropRow(key);
-          return true;
+          return stored;
         },
         (err: unknown) => {
           if (isAbort(err)) dropRow(key);
           else patchRow(key, { controller: null, error: uploadFailure(file.name, err) });
-          return false;
+          return null;
         },
       );
   }
 
   /**
    * Upload the batch the dialog confirmed, then, once every file has landed, apply the checked
-   * elements to the newest page in one layout save. Nothing checked changes no layout; a failed or
-   * cancelled upload in the batch leaves the layout as it was.
+   * elements to the newest page in one layout save, under the paths the site stored them at. Nothing
+   * checked changes no layout; a failed or cancelled upload in the batch leaves the layout as it was.
    */
-  function uploadAndPlace(files: File[], paths: string[], rows: SiteFilePlacementRow[], checked: ReadonlySet<string>) {
+  function uploadAndPlace(files: File[], rows: SiteFilePlacementRow[], checked: ReadonlySet<string>) {
     setLayoutError(null);
     void Promise.all(files.map(sendOne)).then(async (landed) => {
-      if (!landed.every(Boolean)) return;
-      const current = latestLayout.current;
-      if (!current) return;
+      const stored = landed.filter((file): file is AdhSiteFile => file !== null);
+      if (stored.length !== files.length) return;
+      const paths = stored.map((file) => file.path);
       try {
-        const next = applySitePlacement(current, paths, rows, checked);
-        if (next === current) return;
-        await saveLayout(next);
+        await changeLayout((doc) => applySitePlacement(doc, paths, rows, checked));
       } catch (error) {
         setLayoutError(error instanceof Error ? error.message : "Couldn't save the layout.");
       }
@@ -389,14 +418,12 @@ function SiteFilesTopic({ site, loaded }: { site: AdhManagedSite; loaded: boolea
     if (!placing) return;
     const rows = placing.added ? [...placing.rows, newFileListRow()] : placing.rows;
     if (placing.mode === "upload") {
-      uploadAndPlace(placing.files, placing.paths, rows, checked);
+      uploadAndPlace(placing.files, rows, checked);
       return;
     }
-    if (!layout) return;
-    const next = applySitePlacement(layout, placing.paths, rows, checked);
     // Nothing changed: no save.
-    if (next === layout) return;
-    await saveLayout(next);
+    const paths = placing.paths;
+    await changeLayout((doc) => applySitePlacement(doc, paths, rows, checked));
   }
 
   function onDrop(e: DragEvent<HTMLDivElement>) {

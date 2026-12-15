@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.8.1 | 2026-12-14 | Mike Fullerton | manager-unfed and visitor-unfed defer to site-renderer live-unfed-slot: a page is unfed when a part waits on data (a binding without a $literal, or a log stream) and nothing has been pushed to any key it reads; a name the site file path rule refuses is refused before upload; rows and apply skip every data-bound file prop; data writes held on an inactive site; uploads placed under the stored paths, layout changes in order (adh-sites-ux-fixes phase 6 review) |
 | 2.8.0 | 2026-12-14 | Mike Fullerton | The owner's account address opens a Personal site for its manager (manager-served-here). |
 | 2.7.0 | 2026-12-14 | Mike Fullerton | Files topic: Shown in column, Edit… placement dialog (shared CheckboxListDialog), uploads ask where to show the files first and apply them in one layout save; file names kept whole; invalid_file_path no longer asks for a rename; hub siteFileMaxBytes recorded; managers see 'No files in this list yet' (adh-sites-ux-fixes phase 4) |
 | 2.6.0 | 2026-12-14 | Mike Fullerton | A manager's site opens as six topics (Page, Settings, Design, Data, Files, CLI); the settings dialog and Copy push command are replaced by the Settings and Design panes, row Edit on Data and the CLI topic; the waiting states, wizard Done and empty state show no commands and offer Data or Design |

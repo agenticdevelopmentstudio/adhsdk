@@ -1,5 +1,5 @@
 /**
- * Synced from adhbackend `src/adh/src/lib/sites/document/safety.ts` at `origin/contract-adh-sites-ux-fixes-phase-4-of-5`, last changed in 44f6c3db98a0c45c2315b3897f183fd846c53351.
+ * Synced from adhbackend `src/adh/src/lib/sites/document/safety.ts` at `origin/contract-adh-sites-ux-fixes-phase-6-of-7`, last changed in 758ef1721de9b71a2e45b61f1fb3093bff561fa2.
  * Written by `tools/sync_site_catalog.py`; never edit it by hand. Re-run the tool to update.
  */
 /**
@@ -12,7 +12,7 @@
  *   `#fragment` or a `?query`, holding no `\`. Everything else, `javascript:` and `data:` among it, is refused.
  * - A file reference is an `https:` URL or a site file path, `/files/<name>`. A name may hold any
  *   printable character a file name can (spaces, `?`, `#`, `%`, `&`, accents, emoji, a leading dot);
- *   it may not hold a control character or `\`, nor step outside `/files/`.
+ *   it may not hold a control character, a bidirectional control or `\`, nor step outside `/files/`.
  * - A markdown prop holds no HTML tag or comment, and every link destination in it passes the link
  *   rule. Fenced code blocks and inline code spans are skipped.
  */
@@ -36,16 +36,22 @@ export interface SiteMarkdownFault {
 // eslint-disable-next-line no-control-regex -- matching control characters is the point
 const IGNORED_IN_URL_RE = /[\u0000-\u001f\u007f\s]/g;
 const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/i;
-/** The most UTF-16 code units a site file's name (the part after `/files/`) may hold. */
+/** The most characters (Unicode code points) a site file's name (the part after `/files/`) may hold. */
 export const SITE_FILE_NAME_MAX_LENGTH = 256;
 /** The site file path rule, in words: the message of a refused path. */
 export const SITE_FILE_PATH_RULE_MESSAGE =
   `a site file path is /files/<name>: a name of 1 to ${SITE_FILE_NAME_MAX_LENGTH} characters ` +
-  'with no control character or backslash, no encoded / or \\ (%2f, %5c), and no empty, . or ' +
-  '.. segment';
-/** What a site file name may never hold: a control character (with DEL) or a backslash. */
+  'with no control character, bidirectional control or backslash, no encoded / or \\ ' +
+  '(%2f, %5c), and no empty, . or .. segment';
+/**
+ * What a site file name may never hold: a control character (C0, DEL and C1), a bidirectional
+ * control (every Unicode Bidi_Control character: the marks U+061C, U+200E and U+200F, and the
+ * embedding, override and isolate controls U+202A to U+202E and U+2066 to U+2069, which can make
+ * `invoice\u202efdp.exe` read as `invoiceexe.pdf`), or a backslash.
+ */
 // eslint-disable-next-line no-control-regex -- matching control characters is the point
-const SITE_FILE_NAME_FORBIDDEN_RE = /[\u0000-\u001f\u007f\\]/;
+const SITE_FILE_NAME_FORBIDDEN_RE =
+  /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\\]/;
 /** An `https://` URL with a host, holding no control character or whitespace anywhere. */
 // eslint-disable-next-line no-control-regex -- matching control characters is the point
 const HTTPS_URL_RE = /^https:\/\/[^/?#\u0000-\u001f\u007f\s][^\u0000-\u001f\u007f\s]*$/i;
@@ -68,18 +74,21 @@ export function isSafeLink(value: string): boolean {
 }
 
 /**
- * A site file path: `/files/<name>`, the name 1 to {@link SITE_FILE_NAME_MAX_LENGTH} UTF-16 code
- * units. The name may hold any whitespace (the narrow no-break space macOS puts in a screenshot's
- * name among it), `?`, `#`, `%`, `&`, accented letters, emoji and a leading dot: it is stored as
- * the file's name and never becomes part of a URL (files are served by id) or a storage key. It may
- * not hold a control character or `\`, and no segment may be empty, `.` or `..`. Browsers read
- * `%2e` as `.`, so it is decoded before the segments are checked; an encoded `/` or `\` (`%2f`,
- * `%5c`) is refused outright. Every name the earlier, narrower rule accepted still passes.
+ * A site file path: `/files/<name>`, the name 1 to {@link SITE_FILE_NAME_MAX_LENGTH} characters
+ * (Unicode code points: a single-code-point emoji such as 😀 counts once, while a flag or a
+ * joined family emoji counts once for each code point it is made of). The name may hold any whitespace (the narrow no-break
+ * space macOS puts in a screenshot's name among it), `?`, `#`, `%`, `&`, accented letters, emoji
+ * and a leading dot: it is stored as the file's name and never becomes part of a URL (files are
+ * served by id) or a storage key. It may not hold a control character (C0, DEL, C1), a
+ * bidirectional control or `\`, and no segment may be empty, `.` or `..`. Browsers read `%2e` as
+ * `.`, so it is decoded before the segments are checked; an encoded `/` or `\` (`%2f`, `%5c`) is
+ * refused outright. Every name the earlier, narrower rule accepted still passes.
  */
 export function isSiteFilePath(value: string): boolean {
   if (!value.startsWith(SITE_FILE_PATH_PREFIX)) return false;
   const raw = value.slice(SITE_FILE_PATH_PREFIX.length);
-  if (raw.length < 1 || raw.length > SITE_FILE_NAME_MAX_LENGTH) return false;
+  const length = [...raw].length;
+  if (length < 1 || length > SITE_FILE_NAME_MAX_LENGTH) return false;
   if (SITE_FILE_NAME_FORBIDDEN_RE.test(raw)) return false;
   if (/%(?:2f|5c)/i.test(raw)) return false;
   const name = raw.replace(/%2e/gi, '.');

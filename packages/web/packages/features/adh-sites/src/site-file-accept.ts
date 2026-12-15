@@ -1,5 +1,9 @@
 // What the Files section lets a browser send before it starts an upload: images, PDF and text, up
-// to 25 MB each. The server is the authority on both; this only spares a doomed upload.
+// to 25 MB each, under a name the site file path rule takes. The server is the authority on all
+// three; this only spares a doomed upload.
+
+import { isSiteFilePath } from "@adh-sdk/site-renderer";
+import { siteFilePath } from "./site-file-placement";
 
 /** The file input's `accept`: images, PDF, text, and the text formats a browser may not type. */
 export const SITE_FILE_ACCEPT = "image/*,application/pdf,text/*,.md,.csv,.json";
@@ -44,9 +48,17 @@ export function siteFileContentType(file: Pick<File, "name" | "type">): string |
   return extensionType(file.name);
 }
 
-/** Why the browser will not send `file`, as a sentence, or `null` when it may. */
+/**
+ * Why the browser will not send `file`, as a sentence, or `null` when it may. A name the site file
+ * path rule refuses (`isSiteFilePath`: a control character, a bidirectional control, a backslash,
+ * or more than 256 characters) is refused here, before the dialog opens or anything is sent, since
+ * the site would refuse it with `invalid_file_path`.
+ */
 export function siteFileProblem(file: Pick<File, "name" | "type" | "size">): string | null {
   if (file.size > SITE_FILE_MAX_BYTES) return `${file.name} is over 25 MB.`;
   if (!acceptedType(file)) return `${file.name} isn't an image, PDF or text file.`;
+  if (!isSiteFilePath(siteFilePath(file.name))) {
+    return `${file.name} can't be used as a file name on a site. Rename the file and add it again.`;
+  }
   return null;
 }

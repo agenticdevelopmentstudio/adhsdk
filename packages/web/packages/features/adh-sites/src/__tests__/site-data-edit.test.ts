@@ -13,6 +13,7 @@ import {
   siteContentWrites,
   siteDataEditorKind,
   siteKeyValueWith,
+  UNWRITABLE,
   siteTextValue,
   siteValueFault,
   unreadSiteDataKeys,
@@ -159,6 +160,24 @@ describe('siteKeyValueWith', () => {
     expect(siteKeyValueWith({ items: ['a', 'b'] }, '/k/items/1', 'B')).toEqual({ items: ['a', 'B'] });
     expect(siteKeyValueWith({}, '/k/a~1b~0c', 1)).toEqual({ 'a/b~c': 1 });
   });
+
+  it('refuses a step into an array past its end, by `-` or by a name, or into a single value, and never makes it an object (phase6-review4)', () => {
+    const held = { rows: ['a', 'b'] };
+    expect(siteKeyValueWith(held, '/k/rows/2', 'c')).toEqual({ rows: ['a', 'b', 'c'] });
+    expect(siteKeyValueWith(held, '/k/rows/5', 'v')).toBe(UNWRITABLE);
+    expect(siteKeyValueWith(held, '/k/rows/100000000', 'v')).toBe(UNWRITABLE);
+    expect(siteKeyValueWith(held, '/k/rows/-', 'c')).toBe(UNWRITABLE);
+    expect(siteKeyValueWith(held, '/k/rows/name', 'v')).toBe(UNWRITABLE);
+    expect(siteKeyValueWith({ rows: [{ list: [] }] }, '/k/rows/0/list/3', 'v')).toBe(UNWRITABLE);
+    // A step into a string, number or boolean is refused too; a null or missing one is made an object.
+    expect(siteKeyValueWith({ status: 'running' }, '/k/status/phase', 'done')).toBe(UNWRITABLE);
+    expect(siteKeyValueWith(3, '/k/n', 1)).toBe(UNWRITABLE);
+    expect(siteKeyValueWith({ ok: true }, '/k/ok/x', 1)).toBe(UNWRITABLE);
+    expect(siteKeyValueWith({ status: null }, '/k/status/phase', 'done')).toEqual({ status: { phase: 'done' } });
+    // A missing step is still made an object.
+    expect(siteKeyValueWith({ rows: [{ n: 1 }] }, '/k/rows/0/list/3', 'v')).toEqual({ rows: [{ n: 1, list: { 3: 'v' } }] });
+    expect(held).toEqual({ rows: ['a', 'b'] });
+  });
 });
 
 describe('siteContentWrites', () => {
@@ -183,6 +202,15 @@ describe('siteContentWrites', () => {
     );
     expect(writes.puts).toEqual([{ key: 'status', value: { phase: 'done', tone: 'success', step: 3 } }]);
     expect(writes.document).toBeNull();
+  });
+
+  it('lists a bound prop it cannot write and puts nothing for it (phase6-review4)', () => {
+    const writes = siteContentWrites(doc, row('badge-1'), new Map([['text', 'done']]), {
+      ...data,
+      status: ['running'],
+    });
+    expect(writes.unwritable).toEqual(['text']);
+    expect(writes.puts).toEqual([]);
   });
 
   it('3.4(b) puts a Markdown text bound to a whole key with the markdown format', () => {

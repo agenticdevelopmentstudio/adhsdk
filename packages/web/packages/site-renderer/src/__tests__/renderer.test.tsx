@@ -4,6 +4,7 @@ import { themes } from '@adh-sdk/themes';
 import type { ElementContext } from '../elements';
 import {
   SiteRenderer,
+  siteAwaitedReads,
   siteDataReads,
   siteImageRefs,
   siteReadsData,
@@ -146,6 +147,25 @@ describe('SiteRenderer', () => {
         }),
       ),
     ).toEqual({ keys: ['sales', 'a/b'], streams: ['build'] });
+  });
+
+  it('awaits a key also bound without a $literal, and never a literal-only key in a container child (site-renderer-100)', () => {
+    // `title` is bound beside a literal by the heading and without one by the markdown: still awaited.
+    expect(
+      siteAwaitedReads(
+        doc(['h', 'm'], {
+          h: { type: 'heading', props: { text: { $data: '/title', $literal: 'Hi' } } },
+          m: { type: 'markdown', props: { content: { $data: '/title' } } },
+        }),
+      ),
+    ).toEqual({ keys: ['title'], streams: [] });
+    // A section's child binds `note` only beside a literal: not awaited, though siteDataReads reads it.
+    const nested = doc(['s'], {
+      s: { type: 'section', props: { title: 'Inside' }, children: ['h'] },
+      h: { type: 'heading', props: { text: { $data: '/note', $literal: 'Typed' } } },
+    });
+    expect(siteAwaitedReads(nested)).toEqual({ keys: [], streams: [] });
+    expect(siteDataReads(nested)).toEqual({ keys: ['note'], streams: [] });
   });
 
   it('shows the reason of a value of the wrong shape', () => {

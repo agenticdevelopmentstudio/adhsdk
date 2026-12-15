@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.8.0 | 2026-12-14 | Mike Fullerton | LiveSite's unfed gate skips bindings that carry a $literal (siteAwaitedReads), so typed text draws before the first push (adh-sites-ux-fixes phase 6 review) |
 | 1.7.0 | 2026-12-14 | Mike Fullerton | The file-list kind (31 catalog kinds): its adapter, fileSizes, the noFiles empty part and the { files: [] } starter; site file names shown and downloaded whole under the wider file name rule (adh-sites-ux-fixes phase 4) |
 | 1.6.0 | 2026-12-14 | Mike Fullerton | LiveSite takes an optional document prop: draws a given page instead of the stored one, with the feed's live data |
 | 1.5.0 | 2026-12-14 | Mike Fullerton | A binding may carry $literal, drawn when its data is undefined, null or empty; an image or file link with no file is an empty part marked noFile; starter values for every kind (adh-sites-ux-fixes phase 2) |
