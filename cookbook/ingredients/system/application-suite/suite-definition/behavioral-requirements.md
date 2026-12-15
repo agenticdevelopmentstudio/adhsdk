@@ -19,3 +19,4 @@
 - **validate-daemon**: Validation MUST fail when the daemon's bundle id is not its expected id, naming the daemon.
 - **validate-exact-match**: The comparison MUST be exact: an id that differs from the expected one only by letter case, or sits under another prefix, fails.
 - **validate-passes**: A definition whose members all follow the scheme MUST validate without error, with or without a daemon, sandboxed or not.
+- **from-info-plist**: A definition MUST be readable from an app's Info.plist (`ApplicationSuiteIdentifier`, `ApplicationSuiteHostName`, `ApplicationSuiteHelperNames` comma-separated in the suite's order, `ApplicationSuiteAppGroupIdentifier`), every member's bundle id given by the scheme; an Info.plist missing the id, the host name or the App Group MUST read as no suite.

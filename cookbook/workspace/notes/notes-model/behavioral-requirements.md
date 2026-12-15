@@ -383,4 +383,4 @@
 - **notes-scripting-no-activation**: No notes script command or property
   MUST bring the app forward; showing the Notes window is the `notes
   visible` property's and `show notes` command's alone.
-
+- **quick-note-in-notes-menu**: Quick Note MUST be offered in the Notes menu too, for an app with no status item; with no status item to anchor to its window MUST centre on screen.

@@ -179,3 +179,46 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
         }
     }
 }
+
+// MARK: - A definition spelled in the bundle
+
+extension ApplicationSuiteDefinition {
+
+    /// The Info.plist keys a suite app's bundle spells its suite with, so the
+    /// project file is the one place a suite's names and ids are written
+    /// (each target's Info.plist reads them from build settings) and every
+    /// app of the suite reads the same definition from its own bundle.
+    public enum InfoKey {
+        /// The suite's id, the host's bundle id.
+        public static let identifier = "ApplicationSuiteIdentifier"
+        /// The host's name.
+        public static let hostName = "ApplicationSuiteHostName"
+        /// The helpers' names, comma-separated, in the suite's order.
+        public static let helperNames = "ApplicationSuiteHelperNames"
+        /// The App Group id, team prefix included; also what puts the app's
+        /// folder in the suite's data area (`AppStorageLocation`).
+        public static let appGroupIdentifier = AppStorageLocation.suiteAppGroupInfoKey
+    }
+
+    /// The definition an Info.plist spells with ``InfoKey``, every member's
+    /// bundle id given by the scheme; nil when the dictionary names no suite
+    /// (no id, host name or App Group), as a standalone app's does.
+    public init?(infoDictionary: [String: Any]) {
+        func text(_ key: String) -> String? {
+            let value = (infoDictionary[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? nil : value
+        }
+        guard let id = text(InfoKey.identifier), let hostName = text(InfoKey.hostName),
+              let appGroupID = text(InfoKey.appGroupIdentifier) else { return nil }
+        let helpers = (text(InfoKey.helperNames) ?? "")
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        self = .scheme(id: id, hostName: hostName, helperNames: helpers, appGroupID: appGroupID)
+    }
+
+    /// The running bundle's suite (``init(infoDictionary:)``), or nil.
+    public static var mainBundle: ApplicationSuiteDefinition? {
+        ApplicationSuiteDefinition(infoDictionary: Bundle.main.infoDictionary ?? [:])
+    }
+}

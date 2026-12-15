@@ -20,7 +20,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 473ccfe8-a6f1-4139-b669-6f55eb66c535
-version: 1.0.0
+version: 1.1.0
 status: review
 created: 2026-12-14
 modified: 2026-12-14
@@ -44,6 +44,7 @@ Under a scratch home (`APP_TEST_HOME=H`) the data area is `H/Library/Group Conta
 - **app-folder**: An app named `X` MUST have the folder `<data area>/X/`, its name made path-safe the way the app support folder's is.
 - **app-database**: An app named `X` MUST open `<data area>/X/X.db`, creating the folder when absent and opening the existing file when present.
 - **apps-share-area**: Two apps of one suite MUST resolve the identical data area and different folders and database files.
+- **bundle-names-group**: A bundle whose Info.plist names the suite's App Group (`ApplicationSuiteAppGroupIdentifier`) MUST keep every folder of its own, its stores, caches and installed content among them, in `<data area>/<its name>/`, and MUST NOT create a folder in `Application Support`; a bundle that names no group keeps `Application Support/<its name>/`. One rule answers both the stores' location and the installed-content location.
 ## Appearance
 
 Not applicable: this is a model and storage layer with no visual surface.
@@ -117,4 +118,5 @@ Not applicable: resolving paths logs nothing; opening a database reports through
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-14 | Mike Fullerton | A bundle naming the suite's App Group keeps every folder of its own in the data area (bundle-names-group) |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

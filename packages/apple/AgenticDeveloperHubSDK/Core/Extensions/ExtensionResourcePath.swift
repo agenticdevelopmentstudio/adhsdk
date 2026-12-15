@@ -193,7 +193,20 @@ public enum InstalledContentLocation {
     /// every app's content of that kind. Callers derive it through something
     /// that cannot answer `""` — `AppStorageLocation.displayName` for this
     /// project's apps.
-    public static func applicationSupport(appName: String, subdirectory: String) -> URL? {
+    ///
+    /// An app of an application suite (its bundle names the suite's App Group,
+    /// ``ApplicationSuiteDataRule``) keeps the folder in the suite's data
+    /// area instead: `~/Library/Group Containers/<group>/<appName>/<subdirectory>`.
+    public static func applicationSupport(
+        appName: String, subdirectory: String,
+        suiteAppGroup: String? = ApplicationSuiteDataRule.mainBundleAppGroup
+    ) -> URL? {
+        if let suiteAppGroup {
+            return ApplicationSuiteDataRule.dataArea(
+                inHome: FileManager.default.homeDirectoryForCurrentUser, appGroup: suiteAppGroup)
+                .appendingPathComponent(appName, isDirectory: true)
+                .appendingPathComponent(subdirectory, isDirectory: true)
+        }
         guard let base = FileManager.default.urls(
             for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return nil
@@ -220,5 +233,41 @@ public enum InstalledContentLocation {
         in home: URL = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
     ) -> URL {
         home.appendingPathComponent(".\(name)", isDirectory: true)
+    }
+}
+
+/// The one rule for where an app of an application suite keeps its data: a
+/// bundle whose Info.plist names the suite's App Group
+/// (``appGroupInfoKey``) keeps every folder of its own in the suite's data
+/// area, `<home>/Library/Group Containers/<group>/<app name>/`, never in
+/// `Application Support`. `AppStorageLocation` (the stores) and
+/// ``InstalledContentLocation`` (the plugins an installer writes) both ask it,
+/// so no store of a suite app can stay behind.
+///
+/// Here, in `apple-core`, because both of those tiers sit on it.
+public enum ApplicationSuiteDataRule {
+
+    /// The Info.plist key naming the App Group of the suite the bundle
+    /// belongs to (`K2NA732JAX.com.agenticdevelopmentstudio.adkitchen`).
+    public static let appGroupInfoKey = "ApplicationSuiteAppGroupIdentifier"
+
+    /// The suite App Group an Info.plist names, or nil when it names none.
+    public static func appGroup(infoDictionary: [String: Any]) -> String? {
+        let group = (infoDictionary[appGroupInfoKey] as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return group.isEmpty ? nil : group
+    }
+
+    /// The running bundle's suite App Group, or nil for a standalone app.
+    public static var mainBundleAppGroup: String? {
+        appGroup(infoDictionary: Bundle.main.infoDictionary ?? [:])
+    }
+
+    /// `<home>/Library/Group Containers/<group id>/`: the suite's data area,
+    /// the container of its App Group.
+    public static func dataArea(inHome home: URL, appGroup: String) -> URL {
+        home.appendingPathComponent("Library", isDirectory: true)
+            .appendingPathComponent("Group Containers", isDirectory: true)
+            .appendingPathComponent(appGroup, isDirectory: true)
     }
 }

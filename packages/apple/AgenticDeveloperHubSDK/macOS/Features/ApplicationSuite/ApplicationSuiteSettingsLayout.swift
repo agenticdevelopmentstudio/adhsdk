@@ -77,6 +77,24 @@ public struct ApplicationSuiteSettingsLayout {
         self.appName = appName
     }
 
+    /// The heading a helper's own feature panels go under, after System and
+    /// Appearance (ADTerminal's Terminal, ADWeb's Web Browser, ADEmail's
+    /// Integrations).
+    public nonisolated static let featuresHeading = "Features"
+
+    /// Files `panel` as a topic of its own under `heading`, titled `title`
+    /// when one is given, and hands it back, so an app's own panel is filed
+    /// where it is built.
+    @MainActor
+    public static func own<Panel: ComposableSettingsPanel>(
+        _ panel: Panel, under heading: String = featuresHeading, titled title: String? = nil
+    ) -> Panel {
+        if let title { panel.descriptor.title = title }
+        panel.descriptor.heading = heading
+        panel.descriptor.section = nil
+        return panel
+    }
+
     /// The listed panels of this suite, in order: Daemon only when the
     /// suite has a daemon.
     public var listedPanels: [ListedPanel] {

@@ -2,11 +2,11 @@
 id: ea580796-8b16-4832-b11d-ad3cae991ecd
 title: "Database"
 type: ingredient
-version: 1.7.1
+version: 1.8.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-09
+modified: 2026-12-14
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -255,6 +255,7 @@ account router, moved out of stenographerd so any daemon can host it:
 - **notations-restore**: `restore(id:)` MUST move an archived notation back to `active`, clearing `archived_at` and setting `modified_at`, and MUST return false, changing nothing, when the notation is already active or does not exist. When its branch already has an active notation the write MUST fail with the unique index's error rather than leave two active notations.
 - **notations-delete-archived-only**: `deleteArchived(id:)` MUST throw `NotationsStoreError.notArchived` for an active notation, MUST delete an archived one, and MUST return false when there is no such notation.
 - **notations-changes**: Every write call that returns without throwing (save, archive, restore, delete and the rest), including one that changed nothing, MUST send one change after the store's lock is released; `changes` MUST coalesce them to the newest, so a consumer that falls behind re-reads once.
+- **suite-app-support-folder**: For an app whose bundle names its application suite's App Group, the app's support folder (and so its one database) MUST be `<home>/Library/Group Containers/<group>/<display name>/`, never `Application Support` (`ApplicationSuiteDataRule`).
 ## Appearance
 
 Not applicable — this is a database access layer and storage-path helper, not a visual component.
@@ -530,6 +531,7 @@ The module keeps storage mechanics (pool, deadlines, metrics) and storage naming
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.8.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.7.1 | 2026-12-09 | Mike Fullerton | AppStorageLocation.isTestHome tells the toolkit a copy runs under APP_TEST_HOME, so it writes none of the owner's defaults (Phase 10). |
 | 1.7.0 | 2026-12-08 | Mike Fullerton | Notations store: one active per branch, archive, restore, delete archived only, changes |
 | 1.6.0 | 2026-12-01 | Mike Fullerton | Read-only open: a `readOnly` flag opens every connection read-only, writes nothing at open, and both write operations raise the new read-only error; vectors sed-044 to sed-046 |

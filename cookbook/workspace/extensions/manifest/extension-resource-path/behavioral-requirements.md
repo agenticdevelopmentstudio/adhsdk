@@ -90,3 +90,4 @@
   the name through something that cannot answer an empty string; today the
   only caller always supplies a non-empty display name.
 
+- **suite-app-installed-content**: For an app whose bundle names its application suite's App Group (`ApplicationSuiteDataRule`), the installed-content folder MUST be `~/Library/Group Containers/<group>/<appName>/<subdirectory>` in place of `Application Support`.

@@ -136,7 +136,11 @@ public final class QuickNoteWindowController: NSWindowController {
         // If neither is available (headless, screensaver), just center the window.
         let targetScreen = NSScreen.screens.first(where: { $0.frame.contains(buttonFrame) })
             ?? NSScreen.main
-        if let screenFrame = targetScreen?.visibleFrame {
+        // No status item to hang under (an app with none, such as a suite's
+        // helper, hands a zero frame): centred on screen.
+        if buttonFrame == .zero {
+            window.center()
+        } else if let screenFrame = targetScreen?.visibleFrame {
             var origin = NSPoint(
                 x: buttonFrame.maxX - wSize.width,
                 y: buttonFrame.minY - wSize.height - 4

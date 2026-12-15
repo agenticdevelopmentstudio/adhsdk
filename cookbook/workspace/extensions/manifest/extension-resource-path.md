@@ -2,11 +2,11 @@
 id: f6acc431-0443-4b14-8ae4-e1f2dc227c0c
 title: "Extension Resource Path"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2026-12-14
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -161,6 +161,7 @@ re-deriving the rule.
   the name through something that cannot answer an empty string; today the
   only caller always supplies a non-empty display name.
 
+- **suite-app-installed-content**: For an app whose bundle names its application suite's App Group (`ApplicationSuiteDataRule`), the installed-content folder MUST be `~/Library/Group Containers/<group>/<appName>/<subdirectory>` in place of `Application Support`.
 ## Appearance
 
 Not applicable — this is a path-resolution and location-derivation utility,
@@ -510,6 +511,7 @@ host's locale (`error-message`, Localization).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-14 | Mike Fullerton | A suite app's installed content in the suite's data area (suite-app-installed-content) |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/manifest/. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

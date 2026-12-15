@@ -1,3 +1,4 @@
+import AgenticDeveloperHubSDKUI
 import AppKit
 import XCTest
 @testable import AgenticDeveloperHubSDKMacOS
@@ -32,12 +33,28 @@ final class NotesCoordinatorMenuTests: XCTestCase {
     }
 
     /// The four items, out of the Notes menu. That menu also opens the Notes
-    /// window — its "Notes" item, first at order 0 — which is not one of them.
+    /// window — its "Notes" item, first at order 0 — and the Quick Note
+    /// panel (application-suite phase 5), which are not among them.
     private func notesMenuItems(_ coordinator: NotesCoordinator) -> [MenuContribution] {
         coordinator.menuContributions.filter {
             guard case .notes = $0.slot else { return false }
-            return $0.title != "Notes"
+            return $0.title != "Notes" && $0.title != "Quick Note"
         }
+    }
+
+    /// Application-suite 5.4.5: the Notes menu opens Quick Note too, after
+    /// Notes and before the four, through the show-quick-note command, so an
+    /// app with no status item still reaches it (`menu.notes.quick-note`).
+    func test_5_4_5_theNotesMenuOffersQuickNote() throws {
+        let coordinator = makeCoordinator()
+        let notes = coordinator.menuContributions.filter {
+            guard case .notes = $0.slot else { return false }
+            return true
+        }.sorted { $0.order < $1.order }
+        XCTAssertEqual(Array(notes.map(\.title).prefix(2)), ["Notes", "Quick Note"])
+        let quickNote = try XCTUnwrap(notes.first { $0.title == "Quick Note" })
+        XCTAssertLessThan(quickNote.order, notesMenuItems(coordinator).map(\.order).min() ?? .max)
+        XCTAssertEqual(AccessibilityID.slug(quickNote.title), "quick-note")
     }
 
     // MARK: - The four contributions exist, in the spec's order

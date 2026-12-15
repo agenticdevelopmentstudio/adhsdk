@@ -270,3 +270,18 @@ public struct PrivacyWordsGrant: Equatable, Sendable {
     let generation: Int
     let storeIdentity: String
 }
+
+extension PrivacyWordsVault {
+
+    /// The keychain access group the studio's apps share their private words
+    /// in (team prefix added by the entitlement).
+    public static let studioAccessGroup = "com.agenticdevelopmentstudio.shared"
+
+    /// The vault over the words every studio app shares: the keychain group
+    /// ``studioAccessGroup`` when the app is entitled to it, so every app of
+    /// an application suite counts and edits the same words.
+    @MainActor
+    public static func studioShared() -> PrivacyWordsVault {
+        PrivacyWordsVault(store: PrivacyWordStore(accessGroup: KeychainHelper.entitledAccessGroup(studioAccessGroup)))
+    }
+}

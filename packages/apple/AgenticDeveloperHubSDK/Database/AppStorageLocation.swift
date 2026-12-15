@@ -1,3 +1,4 @@
+import AgenticDeveloperHubSDKCore
 import Foundation
 
 /// Where an app keeps its own files, derived from its display name without
@@ -133,10 +134,48 @@ public enum AppStorageLocation {
     /// the command line has to type its way to. Pass the test home as `home`
     /// to get a scratch run's folder (``supportDirectory(environment:home:displayName:)``
     /// does that from the environment).
-    public static func supportDirectory(inHome home: URL, displayName: String = AppStorageLocation.displayName) -> URL {
-        home.appendingPathComponent("Library", isDirectory: true)
+    ///
+    /// **An app of an application suite** keeps the same folder in the suite's
+    /// data area instead: `<home>/Library/Group Containers/<group id>/<display name>/`,
+    /// when `suiteAppGroup` names the suite's App Group (by default the running
+    /// bundle's ``suiteAppGroupInfoKey``). One rule for every store, so no store
+    /// of a suite app can stay behind in `Application Support`.
+    public static func supportDirectory(
+        inHome home: URL,
+        displayName: String = AppStorageLocation.displayName,
+        suiteAppGroup: String? = AppStorageLocation.suiteAppGroupIdentifier
+    ) -> URL {
+        if let suiteAppGroup {
+            return suiteDataArea(inHome: home, appGroup: suiteAppGroup)
+                .appendingPathComponent(folderName(for: displayName), isDirectory: true)
+        }
+        return home.appendingPathComponent("Library", isDirectory: true)
             .appendingPathComponent("Application Support", isDirectory: true)
             .appendingPathComponent(folderName(for: displayName), isDirectory: true)
+    }
+
+    // MARK: - An application suite's data area
+
+    /// The Info.plist key naming the App Group of the application suite the
+    /// bundle belongs to (`ApplicationSuiteDataRule.appGroupInfoKey`).
+    /// Present: the app's folder is in the suite's data area. Absent or empty:
+    /// a standalone app, whose folder is in `Application Support`.
+    public static let suiteAppGroupInfoKey = ApplicationSuiteDataRule.appGroupInfoKey
+
+    /// The running bundle's suite App Group, or nil.
+    public static var suiteAppGroupIdentifier: String? {
+        ApplicationSuiteDataRule.mainBundleAppGroup
+    }
+
+    /// The suite App Group an Info.plist names, or nil when it names none.
+    public static func suiteAppGroupIdentifier(infoDictionary: [String: Any]) -> String? {
+        ApplicationSuiteDataRule.appGroup(infoDictionary: infoDictionary)
+    }
+
+    /// `<home>/Library/Group Containers/<group id>/`: the suite's data area
+    /// (`ApplicationSuiteDataArea` builds the same path).
+    public static func suiteDataArea(inHome home: URL, appGroup: String) -> URL {
+        ApplicationSuiteDataRule.dataArea(inHome: home, appGroup: appGroup)
     }
 
     /// ``supportDirectory(inHome:displayName:)`` under ``home(environment:default:)``:

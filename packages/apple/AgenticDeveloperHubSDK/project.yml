@@ -1823,6 +1823,9 @@ targets:
       - path: HubUI
         excludes: ["iOS"]
     dependencies:
+      # ApplicationSuiteHubAccount: the hub account over an application
+      # suite's one session (ApplicationSuiteSettings, ApplicationSuiteHubSession).
+      - target: AgenticDeveloperHubSDKMacOS
       - target: AgenticDeveloperHubSDKHubService-macOS
       - target: AgenticDeveloperHubSDKHubAuth-macOS
       - target: AgenticDeveloperHubSDKHub-macOS

@@ -104,3 +104,4 @@ Shared settings
 - **shared-secrets-write-remove**: A write of such a key MUST go to the shared group only; a remove MUST clear it from both places, so a cleared secret is not copied forward again.
 - **shared-secrets-other-keys**: Every other secure key MUST stay with the app's own secure provider.
 - **shared-secrets-install-once**: Installing the shared-group provider twice MUST NOT stack a second provider, and a binary without the access-group entitlement MUST install nothing.
+- **palette-shortcut-shared**: The command palette's shortcut section MAY be marked shared, so in an application suite it is listed in Keyboard Shortcuts' Shared card and kept in the shared preferences.

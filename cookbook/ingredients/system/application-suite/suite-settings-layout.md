@@ -18,7 +18,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: d6e64a69-a937-4442-9c07-727bfdc083ca
-version: 1.0.2
+version: 1.1.0
 status: review
 created: 2026-12-14
 modified: 2026-12-14
@@ -72,6 +72,8 @@ The Daemon panel's contents (status, Runs, Restart or Start, Open Login Items Se
 - **shared-commands**: A key command section the toolkit registers in every app of the suite MUST be listed in the Shared card, its bindings kept in the shared preferences; every other section in the app card, its bindings in the app's own; no command in both.
 - **permissions-follow-record**: The Permissions panel MUST put in the Shared card exactly the permissions the permission-sharing record marks shared, and every other permission it shows in the app card; a permission the record does not list is per-app.
 - **menu-bar-group-gone**: Appearance › General in a suite app MUST NOT show the Menu Bar group; the host's icon chooser in General replaces it.
+- **one-listed-recipe**: The listed panels MUST be built by one recipe, whether the app starts from the suite's app type or keeps a delegate of its own: General as the app's card (Startup and Window Behavior; a host adds its Dock and Menu Bar group, an app may add its own groups such as Tab Behavior), and every other listed panel split into the Shared card and the app's card.
+- **membership**: An app that keeps a delegate of its own MUST be able to join its suite: open its suite settings before any setting is read, install the shared key commands, build its settings window in this layout, and bind its Settings… menu item to the shared command; a panel it adds after launch MUST be filed by the same layout.
 ## Appearance
 
 - **Card heading**: a panel heading (`PanelView.addHeading`, the heading text role, primary text colour) over the group cards it heads; the scope is a heading, never a card nested in a card (one ground and cards, `docs/designs/settings-window.md`).
@@ -153,6 +155,9 @@ Not applicable: the layout logs nothing.
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionMeasurement.swift` | confirmed (1.0.2) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteKeyCommands.swift` | confirmed (1.0.2) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/ScopeCard.swift` | confirmed (1.0.2) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteListedPanels.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteMembership.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/HubUI/macOS/ApplicationSuiteHubAccount.swift` | unverified |
 
 ## Design Decisions
 
@@ -171,6 +176,7 @@ Not applicable: the layout logs nothing.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-14 | Mike Fullerton | One listed-panel recipe; apps with their own delegate join through a membership (one-listed-recipe, membership) |
 | 1.0.2 | 2026-12-14 | Mike Fullerton | The Daemon panel's contents are suite-daemon's |
 | 1.0.1 | 2026-12-14 | Mike Fullerton | Platform notes name the files as built |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

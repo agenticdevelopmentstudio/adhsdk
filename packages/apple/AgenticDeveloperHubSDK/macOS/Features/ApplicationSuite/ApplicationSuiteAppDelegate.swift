@@ -259,32 +259,18 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
             let general = makeGeneralPanel()
             generalPanel = general
             return general
-        case .accounts:
-            return ApplicationSuiteCardPanel(
-                card: .shared, content: AccountsSettingsPanelViewController(registry: accounts))
-        case .aiProviders:
-            let manager = aiPlugins?.pluginManager ?? AIPluginManager(appName: appName)
-            return ApplicationSuiteCardPanel(card: .shared, content: AIPanelViewController(pluginManager: manager))
-        case .daemon:
-            return definition.daemon.map {
-                ApplicationSuiteDaemonSettingsPanel(daemon: $0, controller: daemonController)
-            }
-        case .keyboardShortcuts:
-            return KeyCommandsSettingsPanelViewController(
-                registry: keyCommandRegistry, title: listed.title, appCardTitle: appName)
-        case .permissions:
-            return PermissionsSettingsPanelViewController(
-                permissions: ApplicationSuitePermissionRecord.permissions,
-                cards: .init(appCardTitle: appName, shared: ApplicationSuitePermissionRecord.shared))
-        case .secrets:
-            return SecretsSettingsPanel(appCardTitle: appName, vault: privacyVault)
-        case .appearanceGeneral:
-            return AppearanceSettingsPanelViewController(showsMenuBarGroup: false).headedByCard(.shared)
-        case .spacing:
-            return SpacingSettingsPanelViewController().headedByCard(.shared)
-        case .themes:
-            return ApplicationSuiteCardPanel(card: .shared, content: ThemeSettingsPanelViewController())
+        default:
+            return listedPanels.make(listed)
         }
+    }
+
+    /// The recipe for the listed panels other than General, from this app's
+    /// accounts, private words, AI plugins and key commands.
+    public var listedPanels: ApplicationSuiteListedPanels {
+        ApplicationSuiteListedPanels(
+            definition: definition, appName: appName, accounts: accounts, privacyVault: privacyVault,
+            pluginManager: aiPlugins?.pluginManager ?? AIPluginManager(appName: appName),
+            keyCommandRegistry: keyCommandRegistry, daemonController: daemonController)
     }
 
     /// Builds the settings window from the suite's layout once: System and

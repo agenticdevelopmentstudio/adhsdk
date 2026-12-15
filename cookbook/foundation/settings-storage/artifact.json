@@ -4,7 +4,7 @@
     "id": "6363b5ff-f511-4e21-9ba7-6850787dba62",
     "title": "Settings Storage",
     "type": "ingredient",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "40f52d20f7312d8e",
+  "synced": "676f37a1a18c1c87",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

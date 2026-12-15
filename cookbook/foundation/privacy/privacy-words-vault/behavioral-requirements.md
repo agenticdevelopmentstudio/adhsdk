@@ -35,4 +35,4 @@
 - **concurrency**: Synchronous steps (`load`, the write inside `save`, a reload) MUST NOT interleave with each other; steps separated by `await` (the authentication in `authenticate`, `save` and the upgrade) MAY interleave with other main-actor calls, and two overlapping `save` calls MUST apply in the order their writes run, the later write winning.
 - **no-timeout-no-retry**: The vault MUST NOT retry a failed store call or time out an authentication.
 - **filter-for-terminal**: `filter(forTerminalAt:)` MUST return the filter of the loaded words that apply in a private terminal started in that directory, or nil while the words are not loaded.
-
+- **studio-shared-vault**: The toolkit MUST offer one constructor for the vault over the studio apps' shared keychain group, so every app of a suite counts and edits the same words.

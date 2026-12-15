@@ -64,13 +64,24 @@ public final class CommandPaletteCoordinator: AppFeature {
     /// many handlers it is holding — see `start()`.
     private var hasClaimedGlobalShortcut = false
 
+    /// Whether the shortcut's section is the suite's (see `init`).
+    private let sharesShortcut: Bool
+
     // MARK: - Lifecycle
 
     /// - Parameter commandRegistry: The registry to list and to dispatch
     ///   through — the same instance every other coordinator registered into.
-    public init(commandRegistry registry: CommandRegistry, keyCommands: KeyCommandRegistry = .shared) {
+    /// - Parameter sharesShortcut: whether the shortcut's section is shared
+    ///   (`KeyCommandSection.isShared`): in an application suite, one binding
+    ///   for every app, listed in Keyboard Shortcuts' Shared card.
+    public init(
+        commandRegistry registry: CommandRegistry,
+        keyCommands: KeyCommandRegistry = .shared,
+        sharesShortcut: Bool = false
+    ) {
         self.registry = registry
         self.keyCommands = keyCommands
+        self.sharesShortcut = sharesShortcut
         super.init()
 
         registry.register(AppCommand(
@@ -115,6 +126,7 @@ public final class CommandPaletteCoordinator: AppFeature {
             title: Self.shortcutSectionTitle,
             caption: Self.shortcutCaption,
             scope: .global,
+            isShared: sharesShortcut,
             commands: [KeyCommandDescriptor(
                 id: Self.shortcutCommandID,
                 title: "Command Palette",

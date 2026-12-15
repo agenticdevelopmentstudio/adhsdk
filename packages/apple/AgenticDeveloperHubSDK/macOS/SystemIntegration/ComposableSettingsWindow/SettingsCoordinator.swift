@@ -34,6 +34,12 @@ extension ComposableSettings {
         /// Keyed by `topicKey`, so two headings can each hold a topic of the same name.
         private var sectionTopics: [String: SectionTopicsPanel] = [:]
 
+        /// Puts the panels into the sidebar's topics, when the app's layout is
+        /// not this coordinator's own (`ApplicationSuiteMembership`'s suite
+        /// layout); nil: sections in `sectionOrder`, alphabetical within each.
+        public typealias Arrangement = @MainActor ([any ComposableSettingsPanel]) -> [any ComposableSettingsPanel]
+        private let arrangement: Arrangement?
+
         /// The ids this feature's actions answer to.
         public enum CommandID {
             public static let showSettings = "settings.action.showSettings"
@@ -58,6 +64,7 @@ extension ComposableSettings {
             sectionOrder: [String] = [],
             sectionIcons: [String: NSImage] = [:],
             sortsPanels: Bool = true,
+            arrangement: Arrangement? = nil,
             commandRegistry registry: CommandRegistry
         ) {
             let settingsWindow = ComposableSettings.SettingsWindow()
@@ -69,6 +76,7 @@ extension ComposableSettings {
             self.sectionOrder = sectionOrder
             self.sectionIcons = sectionIcons
             self.sortsPanels = sortsPanels
+            self.arrangement = arrangement
             self.panels = settingsPanels
 
             settingsWindow.windowSpec = WindowSpec(
@@ -181,6 +189,10 @@ extension ComposableSettings {
         /// Hands the window its sidebar: each unsectioned panel as a topic of
         /// its own, and each section as one topic whose list is its panels.
         private func publishTopics() {
+            if let arrangement {
+                settingsWindow.settingPanels = arrangement(panels)
+                return
+            }
             var topics: [any ComposableSettingsPanel] = []
             var members: [String: [any ComposableSettingsPanel]] = [:]
             let ordered = sortsPanels ? Self.sortedForSidebar(panels, sectionOrder: sectionOrder) : panels

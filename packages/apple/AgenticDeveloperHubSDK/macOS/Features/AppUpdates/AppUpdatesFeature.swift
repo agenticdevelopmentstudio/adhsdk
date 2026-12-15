@@ -1,3 +1,5 @@
+import AgenticDeveloperHubSDKCoreUI
+import AgenticDeveloperHubSDKUI
 import AppKit
 
 /// "Check for Updates…" in the app menu and the status menu, and the
@@ -73,6 +75,38 @@ public final class AppUpdatesFeature: AppFeature {
                 isChecked: { installsUpdatesAutomatically() },
                 identifier: "install-automatically",
                 action: { setInstallsUpdatesAutomatically(!installsUpdatesAutomatically()) }))
+        }
+    }
+
+    // MARK: - A host's status menu
+
+    /// The targets of the items ``statusMenuItems(identifierPrefix:)`` last
+    /// built, kept because a menu item holds its target weakly.
+    private var statusMenuTargets: [ClosureMenuItemTarget] = []
+
+    /// The status menu's update items as menu items, for a host that builds
+    /// its status menu itself (an application suite's global menu): Check for
+    /// Updates… and, where the updater checks in the background, Install
+    /// Updates Automatically, each `<identifierPrefix>.<slug>` as the
+    /// contributed items are named in a status menu.
+    public func statusMenuItems(identifierPrefix: String = "status-item") -> [NSMenuItem] {
+        let contributions = menuContributions.filter {
+            if case .statusItem = $0.slot { return true }
+            return false
+        }.sorted { $0.order < $1.order }
+        statusMenuTargets = []
+        return contributions.map { contribution in
+            let target = ClosureMenuItemTarget(
+                action: contribution.action, isEnabled: contribution.isEnabled, isChecked: contribution.isChecked)
+            statusMenuTargets.append(target)
+            let item = NSMenuItem(
+                title: contribution.title,
+                action: #selector(ClosureMenuItemTarget.performMenuAction(_:)),
+                keyEquivalent: "")
+            item.target = target
+            let name = contribution.identifier ?? AccessibilityID.slug(contribution.title)
+            item.setAccessibilityIdentifier("\(identifierPrefix).\(name)")
+            return item
         }
     }
 

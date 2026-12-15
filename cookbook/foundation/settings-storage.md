@@ -2,7 +2,7 @@
 id: 6363b5ff-f511-4e21-9ba7-6850787dba62
 title: "Settings Storage"
 type: ingredient
-version: 1.8.0
+version: 1.9.0
 status: review
 language: en
 created: 2026-09-24
@@ -144,6 +144,7 @@ Shared settings
 - **shared-secrets-write-remove**: A write of such a key MUST go to the shared group only; a remove MUST clear it from both places, so a cleared secret is not copied forward again.
 - **shared-secrets-other-keys**: Every other secure key MUST stay with the app's own secure provider.
 - **shared-secrets-install-once**: Installing the shared-group provider twice MUST NOT stack a second provider, and a binary without the access-group entitlement MUST install nothing.
+- **palette-shortcut-shared**: The command palette's shortcut section MAY be marked shared, so in an application suite it is listed in Keyboard Shortcuts' Shared card and kept in the shared preferences.
 ## Appearance
 
 Not applicable — this is a settings persistence layer (typed keys and pluggable key/value backends), not a visual component.
@@ -397,6 +398,7 @@ The `SettingsStorageProvider` contract cleanly separates the key/value contract 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | Application suite phase 4: the daemon's run mode and login item status keys |
 | 1.7.0 | 2026-12-14 | Mike Fullerton | Application suite phase 3: the application-suite key set holds every Shared-card setting |
 | 1.6.0 | 2026-12-14 | Mike Fullerton | The application-suite shared key set: the suite's set plus the appearance mode |

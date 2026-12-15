@@ -156,6 +156,13 @@ public final class NotesCoordinator: AppFeature {
                 commandID: CommandID.showNotes, registry: registry,
                 order: 0, key: "4"
             ),
+            // Quick Note in the Notes menu too, for an app with no status
+            // item (a suite's helper): `menu.notes.quick-note`.
+            MenuContribution(
+                slot: .notes, title: "Quick Note",
+                commandID: CommandID.showQuickNote, registry: registry,
+                order: 5
+            ),
             MenuContribution(
                 slot: .statusItem(section: 0), title: "Notes",
                 commandID: CommandID.showNotes, registry: registry,

@@ -63,6 +63,33 @@ final class AppUpdatesFeatureTests: XCTestCase {
         XCTAssertNil(feature.menuContributions.first { $0.identifier == "install-automatically" })
     }
 
+    /// Application-suite 5.4.4: a host that builds its status menu itself
+    /// gets Check for Updates… and Install Updates Automatically as menu
+    /// items, `status-item.check-for-updates` and
+    /// `status-item.install-automatically`, each acting through the feature.
+    func test_5_4_4_statusMenuItemsForAHostsOwnMenu() throws {
+        var checks = 0
+        let automatic = Box(false)
+        let feature = makeFeature(automatic: automatic, onCheck: { checks += 1 })
+        let items = feature.statusMenuItems()
+        XCTAssertEqual(items.map(\.title), ["Check for Updates…", "Install Updates Automatically"])
+        XCTAssertEqual(items.map { $0.accessibilityIdentifier() },
+                       ["status-item.check-for-updates", "status-item.install-automatically"])
+        for item in items {
+            let target = try XCTUnwrap(item.target as? ClosureMenuItemTarget, "the feature keeps each target alive")
+            target.performMenuAction(item)
+        }
+        XCTAssertEqual(checks, 1)
+        XCTAssertTrue(automatic.value, "the toggle flipped")
+    }
+
+    /// Without background checks only Check for Updates… is offered.
+    func testStatusMenuItemsWithoutBackgroundChecks() {
+        let feature = makeFeature(offersAutomaticInstall: false)
+        XCTAssertEqual(feature.statusMenuItems(identifierPrefix: "x").map { $0.accessibilityIdentifier() },
+                       ["x.check-for-updates"])
+    }
+
     func testCheckItemIsDisabledWhileSparkleCannotCheck() throws {
         var can = false
         let feature = makeFeature(canCheck: { can })

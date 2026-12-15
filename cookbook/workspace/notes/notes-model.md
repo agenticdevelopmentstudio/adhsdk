@@ -2,11 +2,11 @@
 id: d46b3e1c-9cd9-41b6-bdd2-524ece5e294b
 title: "Notes Model"
 type: ingredient
-version: 2.1.0
+version: 2.2.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-08
+modified: 2026-12-14
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -454,7 +454,7 @@ is a coincidence, not a shared contract.
 - **notes-scripting-no-activation**: No notes script command or property
   MUST bring the app forward; showing the Notes window is the `notes
   visible` property's and `show notes` command's alone.
-
+- **quick-note-in-notes-menu**: Quick Note MUST be offered in the Notes menu too, for an app with no status item; with no status item to anchor to its window MUST centre on screen.
 ## Appearance
 
 Not applicable — this is a model, storage contract, and orchestrator with
@@ -824,6 +824,7 @@ Separation of concerns holds structurally: `NoteStorage` is a narrow, five-metho
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.2.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 2.1.0 | 2026-12-08 | Mike Fullerton | Notes scripting: note, note folder and category elements; make, delete, duplicate, move, search and selection. |
 | 2.0.0 | 2026-11-21 | Mike Fullerton | Note and MarkdownNoteMapping move to the Markdown tier; Note carries a version; NoteStorage is async with fetchNote(id:), a stale(current:) error and an ObservableNoteStorage change stream; NotesManager applies other writers' changes live and turns a stale save into a (conflicted copy) note. Folders go through the synchronous NoteTaxonomy: NoteTaxonomyProviding.taxonomy and NotesManager.taxonomy replace the MarkdownStore accessors (notesmanager-markdown-store-accessor becomes notesmanager-taxonomy-accessor), and NoteChange.taxonomyChanged and a resync post taxonomyDidChangeNotification (notesmanager-taxonomy-notification). |
 | 1.1.4 | 2026-11-13 | Mike Fullerton | The notes list shows modified dates through the shared relative-date formatter. |

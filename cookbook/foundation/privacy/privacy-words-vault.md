@@ -2,11 +2,11 @@
 id: d54db476-c847-4ac0-827e-eae336109f38
 title: "Privacy Words Vault"
 type: ingredient
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-18
+modified: 2026-12-14
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -71,7 +71,7 @@ approved-date: ""
 - **concurrency**: Synchronous steps (`load`, the write inside `save`, a reload) MUST NOT interleave with each other; steps separated by `await` (the authentication in `authenticate`, `save` and the upgrade) MAY interleave with other main-actor calls, and two overlapping `save` calls MUST apply in the order their writes run, the later write winning.
 - **no-timeout-no-retry**: The vault MUST NOT retry a failed store call or time out an authentication.
 - **filter-for-terminal**: `filter(forTerminalAt:)` MUST return the filter of the loaded words that apply in a private terminal started in that directory, or nil while the words are not loaded.
-
+- **studio-shared-vault**: The toolkit MUST offer one constructor for the vault over the studio apps' shared keychain group, so every app of a suite counts and edits the same words.
 ## Appearance
 
 Not applicable — this is an in-memory model object, not a visual component.
@@ -234,6 +234,7 @@ Separation of concerns passes: the vault holds the in-memory words, the authenti
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 2.0.0 | 2026-11-18 | Mike Fullerton | Viewing grants: authenticate returns a grant; words(with:) and save(_:with:) need one; replaceStore revokes them all |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (PrivacyWordsVaultConformanceTests.swift, 3 of 22 vectors tested, 19 skipped: need a real entitled keychain or owner authentication); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Added authenticate-store-error and a pending reload-failure Design Decision, reworded concurrency and load-upgrading, stated which inputs are not injectable, added six vectors and an observable vector 013, depends-on the store and filter specs, and fixed Compliance categories. |

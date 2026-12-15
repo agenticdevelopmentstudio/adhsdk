@@ -41,9 +41,7 @@ public struct ApplicationSuiteDataArea: Sendable, Hashable {
 
     /// `<home>/Library/Group Containers/<group id>/`.
     public static func containerURL(groupID: String, home: URL) -> URL {
-        home.appendingPathComponent("Library", isDirectory: true)
-            .appendingPathComponent("Group Containers", isDirectory: true)
-            .appendingPathComponent(groupID, isDirectory: true)
+        AppStorageLocation.suiteDataArea(inHome: home, appGroup: groupID)
     }
 
     /// The signed-in user's home directory from the user database, which a

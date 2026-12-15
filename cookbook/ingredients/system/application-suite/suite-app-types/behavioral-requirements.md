@@ -18,3 +18,4 @@
 - **host-applications-menu**: The host MUST add the Applications menu (suite-applications-menu) to its main menu.
 - **host-global-menu**: The host MUST take an optional global menu declaration and, declared, add the status item and the General group (suite-global-menu).
 - **host-launcher**: The host MUST hand the app its helper launcher.
+- **listed-panels-recipe**: The app types MUST build their listed panels other than General through the suite's one listed-panel recipe (`ApplicationSuiteListedPanels`), the same one an app joining through a membership uses.
