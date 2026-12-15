@@ -51,6 +51,19 @@
       "holds": "AgenticDeveloperHubSDKSampleApp. A demo app per Apple platform. Wiring only."
     },
     {
+      "name": "apple-sample-suite",
+      "paths": [
+        "packages/apple/SampleSuite/"
+      ],
+      "depends_on": [
+        "apple-adt",
+        "apple-core",
+        "apple-macos"
+      ],
+      "shared": false,
+      "holds": "SampleSuite and SampleHelper: the toolkit's sample application suite (a host embedding one helper), built from macOS/Features/ApplicationSuite, and the tests that launch it. Wiring only."
+    },
+    {
       "name": "apple-core",
       "paths": [
         "packages/apple/AgenticDeveloperHubSDK/Core/"

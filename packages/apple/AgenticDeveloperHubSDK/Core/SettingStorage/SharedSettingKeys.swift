@@ -33,6 +33,11 @@ public struct SharedSettingKeys: Sendable, Equatable {
     /// (`aiplugin.config.<uuid>.field.<key>`, `aiplugin.config.<uuid>.model`).
     public static let aiProviderConfigPrefix = "aiplugin.config."
 
+    /// The appearance mode, light, dark or auto (`UserSettings.appearanceMode`).
+    /// Not in ``all``: adhd's shared settings never carried it. An application
+    /// suite shares it (``applicationSuite``).
+    public static let appearanceMode = "appearance_mode"
+
     /// The suite's shared set.
     public static let all = SharedSettingKeys(
         names: [
@@ -41,6 +46,14 @@ public struct SharedSettingKeys: Sendable, Equatable {
             aiProviderConfigurations
         ],
         prefixes: [aiProviderConfigPrefix]
+    )
+
+    /// An application suite's shared set: ``all`` and the appearance mode.
+    /// Every key in it is one value for the whole suite; every other key is
+    /// each app's own (`ApplicationSuiteSettingScope`).
+    public static let applicationSuite = SharedSettingKeys(
+        names: all.names.union([appearanceMode]),
+        prefixes: all.prefixes
     )
 
     // MARK: - A set

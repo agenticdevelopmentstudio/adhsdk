@@ -1,0 +1,170 @@
+# The toolkit's sample application suite: a host app (SampleSuite) that embeds
+# one helper app (SampleHelper) at Contents/Helpers/, both built from the
+# Application Suite feature (AgenticDeveloperHubSDKMacOS,
+# macOS/Features/ApplicationSuite/). It proves the feature: the tests in
+# Tests/ launch the built host and helper under a scratch APP_TEST_HOME and
+# watch a shared setting cross from one process to the other.
+#
+# Wiring only: everything the apps do is the toolkit's. The suite is described
+# once, in Shared/SampleSuiteDefinition.swift, and the bundle ids below follow
+# its scheme (the helper's is the host's, a dot, and its name lower-cased).
+name: SampleSuite
+options:
+  bundleIdPrefix: com.agenticdevelopmentstudio
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "26.0"
+  groupSortPosition: top
+  generateEmptyDirectories: false
+  xcodeVersion: "2640"
+  postGenCommand: python3 "${HOME}/Library/Developer/SharedPackages/.tools/externalpackages.py" portable SampleSuite.xcodeproj
+
+settings:
+  base:
+    SWIFT_VERSION: "6.4"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    SDKROOT: macosx
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEAD_CODE_STRIPPING: YES
+    DEVELOPMENT_TEAM: K2NA732JAX
+    ENABLE_TESTABILITY: YES
+    PRODUCT_NAME: $(TARGET_NAME)
+    SWIFT_ENABLE_EXPLICIT_MODULES: NO
+    MODULE_CACHE_DIR: $(HOME)/Library/Developer/Xcode/SharedModuleCache
+    LD_RUNPATH_SEARCH_PATHS:
+      - $(inherited)
+      - "@executable_path/../Frameworks"
+
+projectReferences:
+  AgenticDeveloperHubSDK:
+    path: ../AgenticDeveloperHubSDK/AgenticDeveloperHubSDK.xcodeproj
+
+targetTemplates:
+  # Both apps link the toolkit's macOS framework and whatever it links,
+  # copied in by the toolkit's transitive-embed tool (the GRDB, SwiftTerm and
+  # other package frameworks no sample source names).
+  SampleSuiteApp:
+    type: application
+    platform: macOS
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: $(PRODUCT_NAME)
+        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "Apple Development"
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+    dependencies:
+      - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKCore
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKMacOS
+        embed: true
+        codeSign: true
+    postBuildScripts:
+      - name: Embed Transitive Frameworks
+        basedOnDependencyAnalysis: false
+        shell: /usr/bin/python3
+        script: |
+          import os, sys
+          from pathlib import Path
+          tool = Path(os.environ["SRCROOT"], "../../../tools/apple/embed_transitive_frameworks.py").resolve()
+          if not tool.is_file():
+              sys.exit(f"error: {tool} not found")
+          os.execv(sys.executable, [sys.executable, str(tool), "--xcode"])
+
+targets:
+  SampleSuite:
+    templates:
+      - SampleSuiteApp
+    sources:
+      - Shared
+      - Host
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuite
+        CODE_SIGN_ENTITLEMENTS: Resources/SampleSuite.entitlements
+    dependencies:
+      # Built first; copied in by the phase below.
+      - target: SampleHelper
+        embed: false
+        link: false
+    postBuildScripts:
+      # The helper, at SampleSuite.app/Contents/Helpers/SampleHelper.app,
+      # copied whole. A copy-files phase strips the headers of the helper's
+      # own embedded frameworks, which breaks their signatures; the host is
+      # signed after this phase, sealing the helper in.
+      - name: Embed Helper
+        basedOnDependencyAnalysis: false
+        shell: /usr/bin/python3
+        script: |
+          import os, shutil, subprocess
+          from pathlib import Path
+          helper = Path(os.environ["BUILT_PRODUCTS_DIR"], "SampleHelper.app")
+          helpers = Path(os.environ["TARGET_BUILD_DIR"], os.environ["WRAPPER_NAME"], "Contents", "Helpers")
+          helpers.mkdir(parents=True, exist_ok=True)
+          shutil.rmtree(helpers / helper.name, ignore_errors=True)
+          subprocess.run(["/usr/bin/ditto", str(helper), str(helpers / helper.name)], check=True)
+
+  SampleHelper:
+    templates:
+      - SampleSuiteApp
+    sources:
+      - Shared
+      - Helper
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuite.samplehelper
+        CODE_SIGN_ENTITLEMENTS: Resources/SampleHelper.entitlements
+
+  # Launches the built apps: no test host, so the apps run as themselves.
+  SampleSuiteTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+      - Shared/SampleSuiteDefinition.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuite.tests
+        GENERATE_INFOPLIST_FILE: YES
+        # Not hosted: XcodeGen makes the app a test target depends on its
+        # test host, which would run the tests inside SampleSuite itself.
+        TEST_HOST: ""
+        BUNDLE_LOADER: ""
+        LD_RUNPATH_SEARCH_PATHS:
+          - $(inherited)
+          - "@loader_path/../Frameworks"
+          - "@executable_path/../Frameworks"
+    dependencies:
+      - target: SampleSuite
+        link: false
+      - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKCore
+        embed: false
+      - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKMacOS
+        embed: false
+
+schemes:
+  SampleSuite:
+    build:
+      targets:
+        SampleSuite: all
+        SampleHelper: all
+        SampleSuiteTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - SampleSuiteTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

@@ -197,7 +197,7 @@ extension UserSettings {
     static public var showDockIcon = UserSetting<Bool>("show_dock_icon", default: false)
 
     /// Appearance mode: "light" / "dark" / "auto".
-    static public var appearanceMode = UserSetting<AppearanceMode>("appearance_mode", default: .auto)
+    static public var appearanceMode = UserSetting<AppearanceMode>(SharedSettingKeys.appearanceMode, default: .auto)
 
     /// Discrete text-size scale (xSmall…xxxLarge).
     static public var textSize = UserSetting<TextSize>("text_size", default: .medium)

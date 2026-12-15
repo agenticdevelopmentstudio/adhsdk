@@ -13,4 +13,7 @@
    <FileRef
       location = "group:AIPlugins/AIPlugins.xcodeproj">
    </FileRef>
+   <FileRef
+      location = "group:SampleSuite/SampleSuite.xcodeproj">
+   </FileRef>
 </Workspace>

@@ -1067,6 +1067,12 @@
       "kind": "logic",
       "path": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI",
       "platform": "apple"
+    },
+    {
+      "group": "system/application-suite",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite",
+      "platform": "macos"
     }
   ],
   "format": 3,

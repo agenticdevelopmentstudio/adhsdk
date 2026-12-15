@@ -1,0 +1,148 @@
+import AgenticDeveloperHubSDKCore
+import Foundation
+
+/// The one description of an application suite: a hosting app, the helper
+/// apps it embeds (`<Host>.app/Contents/Helpers/<Helper>.app`), an optional
+/// daemon, the App Group its apps share and whether they are sandboxed.
+///
+/// Everything else in the Application Suite feature is built from a
+/// definition (the data area, the settings), so a suite's names and ids are
+/// spelled once.
+///
+/// **The bundle id scheme.** The host's bundle id is the suite's id. A
+/// helper's and the daemon's bundle id is the host's id, a dot, and the
+/// member's name lower-cased in full: ADEmail under
+/// `com.agenticdevelopmentstudio.adkitchen` is
+/// `com.agenticdevelopmentstudio.adkitchen.ademail`.
+/// ``scheme(id:hostName:helperNames:daemonName:appGroupID:isSandboxed:sharedKeychainGroup:)``
+/// builds a definition whose members follow it; ``validate()`` checks a
+/// definition built from explicit members.
+public struct ApplicationSuiteDefinition: Sendable, Hashable {
+
+    /// The Keychain access group the studio's apps share, without the team
+    /// prefix the entitlement carries. The default home of a suite's secure
+    /// shared settings.
+    public static let studioKeychainGroup = SharedGroupAIProviderKeychain.groupName
+
+    /// The suite's id, which is the host's bundle id.
+    public let id: String
+
+    /// The hosting app.
+    public let host: ApplicationSuiteMember
+
+    /// The helper apps, in the order the suite lists them.
+    public let helpers: [ApplicationSuiteMember]
+
+    /// The daemon, when the suite has one.
+    public let daemon: ApplicationSuiteMember?
+
+    /// The App Group id the suite's apps share, team prefix included on macOS
+    /// (`K2NA732JAX.com.agenticdevelopmentstudio.adkitchen`). Its container is
+    /// the suite's data area.
+    public let appGroupID: String
+
+    /// Whether the suite's apps run sandboxed.
+    public let isSandboxed: Bool
+
+    /// The Keychain access group, without team prefix, that holds the
+    /// suite's secure shared settings.
+    public let sharedKeychainGroup: String
+
+    public init(
+        id: String,
+        host: ApplicationSuiteMember,
+        helpers: [ApplicationSuiteMember] = [],
+        daemon: ApplicationSuiteMember? = nil,
+        appGroupID: String,
+        isSandboxed: Bool = false,
+        sharedKeychainGroup: String = ApplicationSuiteDefinition.studioKeychainGroup
+    ) {
+        self.id = id
+        self.host = host
+        self.helpers = helpers
+        self.daemon = daemon
+        self.appGroupID = appGroupID
+        self.isSandboxed = isSandboxed
+        self.sharedKeychainGroup = sharedKeychainGroup
+    }
+
+    /// A definition whose every member has the bundle id the scheme gives it.
+    public static func scheme(
+        id: String,
+        hostName: String,
+        helperNames: [String] = [],
+        daemonName: String? = nil,
+        appGroupID: String,
+        isSandboxed: Bool = false,
+        sharedKeychainGroup: String = ApplicationSuiteDefinition.studioKeychainGroup
+    ) -> ApplicationSuiteDefinition {
+        ApplicationSuiteDefinition(
+            id: id,
+            host: ApplicationSuiteMember(name: hostName, bundleIdentifier: id),
+            helpers: helperNames.map {
+                ApplicationSuiteMember(name: $0, bundleIdentifier: memberBundleIdentifier(name: $0, hostIdentifier: id))
+            },
+            daemon: daemonName.map {
+                ApplicationSuiteMember(name: $0, bundleIdentifier: memberBundleIdentifier(name: $0, hostIdentifier: id))
+            },
+            appGroupID: appGroupID,
+            isSandboxed: isSandboxed,
+            sharedKeychainGroup: sharedKeychainGroup)
+    }
+
+    /// The scheme for a helper or the daemon: the host's id, a dot, and the
+    /// member's name lower-cased in full.
+    public static func memberBundleIdentifier(name: String, hostIdentifier: String) -> String {
+        hostIdentifier + "." + name.lowercased()
+    }
+
+    /// The bundle id the scheme gives the host: the suite's id.
+    public var expectedHostBundleIdentifier: String { id }
+
+    /// The bundle id the scheme gives a helper or the daemon named `name`.
+    public func expectedBundleIdentifier(forMemberNamed name: String) -> String {
+        Self.memberBundleIdentifier(name: name, hostIdentifier: id)
+    }
+
+    /// The apps of the suite, the host first, then the helpers. Each has a
+    /// folder of its own in the data area; the daemon is not an app.
+    public var apps: [ApplicationSuiteMember] { [host] + helpers }
+
+    /// Every member: the apps, then the daemon when there is one.
+    public var members: [ApplicationSuiteMember] { apps + (daemon.map { [$0] } ?? []) }
+
+    /// The member called `name`, or nil.
+    public func member(named name: String) -> ApplicationSuiteMember? {
+        members.first { $0.name == name }
+    }
+
+    /// Checks every member's bundle id against the scheme, exactly (an id
+    /// that is right but for its letter case is wrong). Throws one error
+    /// naming every member whose id does not follow it, and none whose id
+    /// does.
+    public func validate() throws {
+        var mismatches: [ApplicationSuiteDefinitionError.Mismatch] = []
+        if host.bundleIdentifier != expectedHostBundleIdentifier {
+            mismatches.append(.init(
+                role: .host, name: host.name,
+                expected: expectedHostBundleIdentifier, found: host.bundleIdentifier))
+        }
+        for helper in helpers {
+            let expected = expectedBundleIdentifier(forMemberNamed: helper.name)
+            if helper.bundleIdentifier != expected {
+                mismatches.append(.init(
+                    role: .helper, name: helper.name, expected: expected, found: helper.bundleIdentifier))
+            }
+        }
+        if let daemon {
+            let expected = expectedBundleIdentifier(forMemberNamed: daemon.name)
+            if daemon.bundleIdentifier != expected {
+                mismatches.append(.init(
+                    role: .daemon, name: daemon.name, expected: expected, found: daemon.bundleIdentifier))
+            }
+        }
+        if !mismatches.isEmpty {
+            throw ApplicationSuiteDefinitionError(mismatches: mismatches)
+        }
+    }
+}
