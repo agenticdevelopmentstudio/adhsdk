@@ -65,9 +65,26 @@ extension ComposableTabsViewRegistry {
     /// then the shared settings, so one pane's zoom never moves another's.
     /// Every engine's pane is built over the same shape, so the settings
     /// sheet and the reconciler read either the same way.
+    ///
+    /// A pane keeps no override of a global-only setting (`globalOnlySettings`):
+    /// one saved before the setting moved to the Settings window's Developer
+    /// panel (Allow Web Inspector was a pane sheet row) has no control left to
+    /// change it and would hide the global value and its changes, so it is
+    /// dropped here, where every pane's store is made.
     public static func paneSettings(over state: PaneStateStore, fallback: SettingsStore) -> SettingsStore {
-        LayeredSettingsStore(overrides: PaneStateSettingsStorageProvider(store: state), fallback: fallback)
+        let store = LayeredSettingsStore(overrides: PaneStateSettingsStorageProvider(store: state), fallback: fallback)
+        for key in globalOnlySettings where store.hasOverride(key) {
+            store.removeOverride(key)
+        }
+        return store
     }
+
+    /// The browser settings only the Settings window's Developer panel sets,
+    /// for every pane at once.
+    public static let globalOnlySettings: [UserSetting<Bool>] = [
+        UserSettings.browserWebInspectorEnabled,
+        UserSettings.browserAllowsJavaScriptFromAddressBar,
+    ]
 
     /// Registers the Safari Web Browser pane: an address bar over WebKit,
     /// reopening on the page it was last on.

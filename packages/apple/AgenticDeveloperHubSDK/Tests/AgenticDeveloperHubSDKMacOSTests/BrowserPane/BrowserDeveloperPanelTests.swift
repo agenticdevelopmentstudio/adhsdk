@@ -286,4 +286,24 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         XCTAssertNil(WebBrowserPaneViewController.javaScriptSource(typed: "https://javascript.info"))
     }
 
+    // A pane's saved override of a setting only the Developer panel sets
+    // (Allow Web Inspector was a pane sheet row) is dropped when the pane's
+    // store is made, so the global Developer Mode reaches it.
+    func test_aPaneKeepsNoOverrideOfAGlobalOnlySetting() {
+        let global = makeSettings()
+        let state = EphemeralPaneStateStore()
+        let old = LayeredSettingsStore(overrides: PaneStateSettingsStorageProvider(store: state), fallback: global)
+        old.set(true, for: UserSettings.browserWebInspectorEnabled)
+        old.set(2.0, for: UserSettings.browserPageZoom)
+        XCTAssertTrue(old.hasOverride(UserSettings.browserWebInspectorEnabled))
+
+        let pane = ComposableTabsViewRegistry.paneSettings(over: state, fallback: global)
+        let layered = try? XCTUnwrap(pane as? LayeredSettingsStore)
+        XCTAssertEqual(layered?.hasOverride(UserSettings.browserWebInspectorEnabled), false)
+        XCTAssertEqual(layered?.hasOverride(UserSettings.browserPageZoom), true)
+        global.set(true, for: UserSettings.browserWebInspectorEnabled)
+        XCTAssertTrue(pane.get(UserSettings.browserWebInspectorEnabled))
+        global.set(false, for: UserSettings.browserWebInspectorEnabled)
+        XCTAssertFalse(pane.get(UserSettings.browserWebInspectorEnabled))
+    }
 }
