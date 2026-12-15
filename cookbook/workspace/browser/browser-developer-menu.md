@@ -133,16 +133,21 @@ reader (`BrowserPageSource`).
   page and the list is not empty.
 - **open-page-with-when-asked**: The browsers MUST be asked of the system the
   first time a refresh finds a page in front, and after that only when the
-  Developer menu or the Open Page With submenu is about to open (so an app
-  installed or removed since is seen), never on the refresh that follows
-  every event. The submenu's items MUST be rebuilt only when that list was
+  Developer menu or the Open Page With submenu opens (`menuWillOpen`, so an
+  app installed or removed since is seen), never on the refresh that follows
+  every event nor when AppKit only searches the menu for a key equivalent. The submenu's items MUST be rebuilt only when that list was
   asked again or when whether the front tab shows a page changes; with no
   page in front the submenu MUST be empty.
 - **user-agent**: User Agent's submenu MUST list the app's name (from the
   app's user agent token), "Safari" and "Custom…", always enabled, with a
-  checkmark on the choice the settings hold (a store with no stored choice
-  and non-empty custom text reads as Custom). Choosing one MUST write it to
-  `browser.user_agent_choice` and move the checkmark at once; choosing
+  checkmark on the choice in use in the tab in front: the front pane's
+  settings when there is one (a pane can hold its own), else the global
+  settings (a store with no stored choice and non-empty custom text reads as
+  Custom). Choosing one MUST write it to the global
+  `browser.user_agent_choice` and, when the front pane holds a user agent
+  override of its own (the choice or the custom text), to that pane's
+  choice too, so it takes effect in the tab in front, and move the checkmark
+  at once; choosing
   Custom… MUST also open the settings window at the panel holding the user
   agent picker. The User Agent item MUST always be enabled.
 - **web-inspector-items**: Connect Web Inspector MUST ask the front tab's
@@ -280,7 +285,7 @@ reader (`BrowserPageSource`).
   not depend on the page. Only a change between a page and no page rebuilds
   the submenu's items.
 - **A browser installed or removed while running**: Seen the next time the
-  Developer menu or the Open Page With submenu is about to open, when the
+  Developer menu or the Open Page With submenu opens, when the
   system is asked again; not before.
 - **A page-source tab in front**: Its address is a local text file, which
   every text editor opens; the list is the same web browsers a web page

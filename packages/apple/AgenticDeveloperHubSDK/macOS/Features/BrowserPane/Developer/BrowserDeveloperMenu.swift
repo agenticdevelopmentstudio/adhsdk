@@ -187,13 +187,14 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
     private var cancellables = Set<AnyCancellable>()
     /// The web browsers Open Page With lists, asked of Launch Services once
     /// and again only when the Developer menu or its Open Page With submenu
-    /// is about to open (`menuNeedsUpdate`), never on the per-event refresh:
+    /// opens (`menuWillOpen`), never on the per-event refresh or a
+    /// key-equivalent search:
     /// the list does not depend on the front page (`webBrowserProbeURL`).
     private var openPageWithBrowsers: [URL]?
     /// Whether the submenu's items were last built for a front page; they are
     /// rebuilt only when that or the browser list changes.
     private var openPageWithBuiltForPage: Bool?
-    /// Set by `menuNeedsUpdate`, so the next refresh asks Launch Services
+    /// Set by `menuWillOpen`, so the next refresh asks Launch Services
     /// again (an app installed or removed since).
     private var openPageWithBrowsersAreStale = false
     private var isRefreshing = false
@@ -402,7 +403,8 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
             }
         }
 
-        let choice = BrowserUserAgent.choice(in: settings)
+        // The choice in use in the tab in front: a pane can hold its own.
+        let choice = BrowserUserAgent.choice(in: frontPane()?.paneSettings ?? settings)
         for (itemChoice, item) in userAgentItems {
             let state: NSControl.StateValue = itemChoice == choice ? .on : .off
             if item.state != state { item.state = state }
@@ -561,6 +563,13 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
     // MARK: - NSMenuDelegate
 
     public func menuNeedsUpdate(_ menu: NSMenu) {
+        refresh()
+    }
+
+    /// Asks Launch Services for the browsers again only when the menu or its
+    /// Open Page With submenu really opens: `menuNeedsUpdate` also runs
+    /// whenever AppKit searches the menu bar for a key equivalent.
+    public func menuWillOpen(_ menu: NSMenu) {
         openPageWithBrowsersAreStale = true
         refresh()
     }
@@ -581,6 +590,14 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
               let choice = BrowserUserAgentChoice(rawValue: raw)
         else { return }
         settings.set(choice, for: UserSettings.browserUserAgentChoice)
+        // A front pane with a user agent of its own would ignore the global
+        // choice, so the choice is stored in that pane too and takes effect
+        // in the tab in front.
+        if let layer = frontPane()?.paneSettings,
+           layer.hasOverride(UserSettings.browserUserAgentChoice)
+            || layer.hasOverride(UserSettings.browserCustomUserAgent) {
+            layer.set(choice, for: UserSettings.browserUserAgentChoice)
+        }
         logger.notice("user agent choice: \(choice.rawValue, privacy: .public)")
         refresh()
         if choice == .custom { showSettings(.userAgent) }
