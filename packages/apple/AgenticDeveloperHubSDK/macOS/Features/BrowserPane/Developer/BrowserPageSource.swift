@@ -20,16 +20,36 @@ enum BrowserPageSource {
         case noMainResource
         /// The bytes are not text in the recorded encoding or in UTF-8.
         case undecodable
+        /// The main resource is not text (an image, a PDF, a download): its
+        /// MIME type, so the log says what was refused.
+        case notText(String)
+    }
+
+    /// Whether a main resource of `mimeType` is text a source view can show:
+    /// any `text/` type, XML and JSON (`+xml`, `+json` suffixes included) and
+    /// JavaScript. A missing type is taken as text, since WebKit records one
+    /// for every loaded page and the bytes decide below.
+    static func isText(mimeType: String?) -> Bool {
+        guard let raw = mimeType?.split(separator: ";").first else { return true }
+        let type = raw.trimmingCharacters(in: .whitespaces).lowercased()
+        if type.isEmpty || type.hasPrefix("text/") { return true }
+        if type.hasSuffix("+xml") || type.hasSuffix("+json") { return true }
+        return ["application/xml", "application/json", "application/javascript",
+                "application/ecmascript", "application/x-javascript"].contains(type)
     }
 
     /// The main resource's bytes and the IANA name of their encoding, from a
-    /// web archive's property list.
+    /// web archive's property list. Throws `notText` when the archive records
+    /// a MIME type that is not text, so an image or a PDF is refused rather
+    /// than decoded as Latin-1 garbage.
     static func mainResource(fromWebArchive archive: Data) throws -> (data: Data, encoding: String?) {
         guard let plist = try? PropertyListSerialization.propertyList(from: archive, format: nil),
               let root = plist as? [String: Any],
               let main = root["WebMainResource"] as? [String: Any],
               let data = main["WebResourceData"] as? Data
         else { throw Failure.noMainResource }
+        let mimeType = main["WebResourceMIMEType"] as? String
+        guard isText(mimeType: mimeType) else { throw Failure.notText(mimeType ?? "") }
         return (data, main["WebResourceTextEncodingName"] as? String)
     }
 

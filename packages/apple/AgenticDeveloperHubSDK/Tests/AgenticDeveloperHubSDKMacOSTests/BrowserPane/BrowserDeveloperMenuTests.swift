@@ -394,6 +394,27 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         XCTAssertThrowsError(try BrowserPageSource.text(fromWebArchive: Data("nope".utf8)))
     }
 
+    func test_4_3_pageSource_refusesAMainResourceThatIsNotText() throws {
+        let archive: [String: Any] = ["WebMainResource": [
+            "WebResourceData": Data([0x89, 0x50, 0x4E, 0x47]), "WebResourceURL": "https://example.com/a.png",
+            "WebResourceMIMEType": "image/png"
+        ]]
+        let data = try PropertyListSerialization.data(fromPropertyList: archive, format: .binary, options: 0)
+        XCTAssertThrowsError(try BrowserPageSource.text(fromWebArchive: data)) { error in
+            XCTAssertEqual(error as? BrowserPageSource.Failure, .notText("image/png"))
+        }
+    }
+
+    func test_4_3_pageSource_textTypes() {
+        for type in ["text/html", "text/plain; charset=utf-8", "application/xhtml+xml",
+                     "application/json", "application/javascript", "image/svg+xml", nil] {
+            XCTAssertTrue(BrowserPageSource.isText(mimeType: type), String(describing: type))
+        }
+        for type in ["image/png", "application/pdf", "application/octet-stream", "video/mp4"] {
+            XCTAssertFalse(BrowserPageSource.isText(mimeType: type), type)
+        }
+    }
+
     func test_4_3_pageSource_writesATextFileNamedForTheHost() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
