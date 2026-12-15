@@ -305,6 +305,9 @@ public final class SafariExtensionHost: NSObject {
     private func loadInstalled() {
         isLoading = true
         Task { @MainActor in
+            await removeOrphanedTemporaryStorage()
+        }
+        Task { @MainActor in
             let records: [SafariExtensionRecord]
             do {
                 records = try await library.records()
@@ -360,8 +363,11 @@ public final class SafariExtensionHost: NSObject {
         apply(entry.record, to: context)
         try controller.load(context)
         entry.context = context
-        // A failure from an earlier start (a failed reload, say) is over.
+        // A failure from an earlier start (a failed reload, say) is over, and
+        // the new context's errors are logged afresh, even one the old
+        // context logged already (a background that fails again).
         entry.failure = nil
+        entry.loggedErrors = []
         entry.observers = observePermissions(of: context, id: entry.record.id)
             + [observeErrors(of: context, id: entry.record.id)]
         logErrors(of: entry)
@@ -740,16 +746,18 @@ public final class SafariExtensionHost: NSObject {
     /// Loads the unpacked extension in `folder` (one holding `manifest.json`)
     /// for this session only, as Safari's Add Temporary Extension… does: read
     /// where it is, never copied into the library, never saved, granted what
-    /// its manifest asks for without a sheet, and gone at the next launch,
-    /// with the storage an earlier launch's load of the folder kept. Loading
-    /// the same folder again reloads it, keeping its storage. Returns its id.
+    /// its manifest asks for without a sheet, and not loaded at the next
+    /// launch. Its id is its folder's; the storage WebKit keeps under it
+    /// lasts the session: a reload of the folder in the same session keeps
+    /// it, and the next launch deletes it (`removeOrphanedTemporaryStorage`,
+    /// and a session's first load of the folder). Returns its id.
     @discardableResult
     public func loadTemporaryExtension(at folder: URL) async throws -> String {
         let folder = folder.standardizedFileURL
         guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("manifest.json").path) else {
             throw Failure.unsupportedDownload(folder)
         }
-        let id = "temporary-" + WebStoreExtension.localID(forPath: folder.path)
+        let id = Self.temporaryIDPrefix + WebStoreExtension.localID(forPath: folder.path)
         let webExtension = try await WKWebExtension(resourceBaseURL: folder)
         // Storage a load of this folder kept in an earlier launch (its id is
         // the folder's) goes, so a session's first load starts clean; a
@@ -1176,6 +1184,24 @@ public final class SafariExtensionHost: NSObject {
     /// loaded from, else its copy in the library.
     private func filesDirectory(of entry: Entry) -> URL {
         entry.temporaryFolder ?? library.directory(of: entry.record.id)
+    }
+
+    /// What a temporary extension's id starts with; its folder's hash follows.
+    private static let temporaryIDPrefix = "temporary-"
+
+    /// Deletes the storage WebKit kept for temporary extensions of an
+    /// earlier launch: every `temporary-` record no extension loaded now
+    /// owns, decided just before the removal so a load meanwhile keeps its own.
+    private func removeOrphanedTemporaryStorage() async {
+        let types = WKWebExtensionController.allExtensionDataTypes
+        let found = await controller.dataRecords(ofTypes: types)
+        let orphans = found.filter {
+            $0.uniqueIdentifier.hasPrefix(Self.temporaryIDPrefix) && entry($0.uniqueIdentifier) == nil
+        }
+        guard !orphans.isEmpty else { return }
+        await withCheckedContinuation { continuation in
+            controller.removeData(ofTypes: types, from: orphans) { continuation.resume() }
+        }
     }
 
     /// Deletes the storage WebKit keeps for the extension `id` (its
