@@ -1858,25 +1858,37 @@ open class WebBrowserPaneViewController: NSViewController {
     }
 
     /// The script a typed `javascript:` address carries, percent-decoded as
-    /// a bookmarklet's is; `nil` for any other entry, or an empty script.
+    /// a bookmarklet's is, and empty for an empty script; `nil` for any other
+    /// entry. Every `javascript:` entry takes the script path, so none ever
+    /// reaches `resolveAddress` and is loaded as a URL past the gate.
     static func javaScriptSource(typed entry: String) -> String? {
         let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
         let scheme = "javascript:"
         guard trimmed.lowercased().hasPrefix(scheme) else { return nil }
         let raw = String(trimmed.dropFirst(scheme.count))
-        let source = (raw.removingPercentEncoding ?? raw).trimmingCharacters(in: .whitespacesAndNewlines)
-        return source.isEmpty ? nil : source
+        return (raw.removingPercentEncoding ?? raw).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// A `javascript:` address typed in the address bar runs in the page in
     /// front only while Developer ▸ Allow JavaScript from Smart Search field
-    /// is on, as in Safari; otherwise it is refused, nothing runs and the
-    /// typed text stays in the field. It runs
-    /// in the page's own world, as a bookmarklet would, and the address bar
-    /// keeps showing the page's address.
+    /// is on and the pane's JavaScript (Behavior > Enable JavaScript) is on,
+    /// as in Safari; otherwise it is refused, nothing runs and the typed text
+    /// stays in the field. An empty script runs nothing and loads nothing.
+    /// It runs in the page's own world, as a bookmarklet would, and the
+    /// address bar keeps showing the page's address. The JavaScript check is
+    /// here because `callAsyncJavaScript` is app-initiated, which WebKit's
+    /// `allowsContentJavaScript` does not stop.
     private func runTypedJavaScript(_ source: String) {
         guard settings.get(UserSettings.browserAllowsJavaScriptFromAddressBar) else {
             logger.notice("browser pane refused javascript: address: Allow JavaScript from Smart Search field is off")
+            return
+        }
+        guard settings.get(UserSettings.browserJavaScriptEnabled) else {
+            logger.notice("browser pane refused javascript: address: JavaScript is off")
+            return
+        }
+        guard !source.isEmpty else {
+            logger.notice("browser pane ignored javascript: address: the script is empty")
             return
         }
         let engine = self.engine

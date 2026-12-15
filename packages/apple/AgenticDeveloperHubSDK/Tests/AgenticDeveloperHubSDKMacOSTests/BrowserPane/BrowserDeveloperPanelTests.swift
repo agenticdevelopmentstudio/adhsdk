@@ -278,8 +278,12 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         XCTAssertEqual(
             WebBrowserPaneViewController.javaScriptSource(typed: "  JavaScript:alert(%22hi%22)  "),
             "alert(\"hi\")")
-        XCTAssertNil(WebBrowserPaneViewController.javaScriptSource(typed: "javascript:"))
+        // An empty script still takes the script path (and runs nothing), so
+        // it is never loaded as a URL past the gate.
+        XCTAssertEqual(WebBrowserPaneViewController.javaScriptSource(typed: "javascript:"), "")
+        XCTAssertEqual(WebBrowserPaneViewController.javaScriptSource(typed: "javascript:%20"), "")
         XCTAssertNil(WebBrowserPaneViewController.javaScriptSource(typed: "example.com"))
         XCTAssertNil(WebBrowserPaneViewController.javaScriptSource(typed: "https://javascript.info"))
     }
+
 }
