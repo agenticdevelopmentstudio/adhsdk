@@ -82,7 +82,10 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   titled "History", "Cookies", "Media and Permissions" or "Safari".
 - **keys-never-change**: The browser settings container MUST bind every control
   that moves to a new topic to the same setting key it used before the move;
-  only its topic and group change. A new key MUST start with `browser.`.
+  only its topic and group change. A new setting key MUST start with
+  `browser.`; the one exception is the pane migration marker of
+  `user-agent-choice`, which MUST stay outside that prefix so a pane's
+  "Use Global Settings" never drops it.
 - **general-topic-contents**: The General topic MUST hold a User Agent group
   (the user agent picker, the string in use, and the custom user agent field
   shown only while Custom is chosen) and a Media group with "Allow AirPlay",
