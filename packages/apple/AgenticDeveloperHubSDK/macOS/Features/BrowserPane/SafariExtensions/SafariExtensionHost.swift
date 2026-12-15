@@ -747,21 +747,24 @@ public final class SafariExtensionHost: NSObject {
     /// for this session only, as Safari's Add Temporary Extension… does: read
     /// where it is, never copied into the library, never saved, granted what
     /// its manifest asks for without a sheet, and not loaded at the next
-    /// launch. Its id is its folder's; the storage WebKit keeps under it
+    /// launch. Its id is this process's and its folder's
+    /// (`temporary-<pid>-<folder hash>`), so the storage WebKit keeps under
+    /// it, in the profile every copy of the app shares, is this copy's and
     /// lasts the session: a reload of the folder in the same session keeps
-    /// it, and the next launch deletes it (`removeOrphanedTemporaryStorage`,
-    /// and a session's first load of the folder). Returns its id.
+    /// it, and a later launch deletes it once this copy has quit
+    /// (`removeOrphanedTemporaryStorage`). Returns its id.
     @discardableResult
     public func loadTemporaryExtension(at folder: URL) async throws -> String {
         let folder = folder.standardizedFileURL
         guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("manifest.json").path) else {
             throw Failure.unsupportedDownload(folder)
         }
-        let id = Self.temporaryIDPrefix + WebStoreExtension.localID(forPath: folder.path)
+        let id = Self.temporaryIDPrefix + "\(ProcessInfo.processInfo.processIdentifier)-"
+            + WebStoreExtension.localID(forPath: folder.path)
         let webExtension = try await WKWebExtension(resourceBaseURL: folder)
-        // Storage a load of this folder kept in an earlier launch (its id is
-        // the folder's) goes, so a session's first load starts clean; a
-        // reload in the same session keeps it.
+        // Storage under this id from an earlier process that had this pid
+        // goes, so a session's first load starts clean; a reload in the
+        // same session keeps it.
         if entry(id) == nil { await removeStoredData(ofID: id) }
         // Asked after the await, so a load that landed meanwhile is replaced.
         if let existing = entry(id) {
@@ -1186,17 +1189,29 @@ public final class SafariExtensionHost: NSObject {
         entry.temporaryFolder ?? library.directory(of: entry.record.id)
     }
 
-    /// What a temporary extension's id starts with; its folder's hash follows.
+    /// What a temporary extension's id starts with; the loading process's
+    /// pid, a `-` and its folder's hash follow.
     private static let temporaryIDPrefix = "temporary-"
 
-    /// Deletes the storage WebKit kept for temporary extensions of an
-    /// earlier launch: every `temporary-` record no extension loaded now
-    /// owns, decided just before the removal so a load meanwhile keeps its own.
+    /// Deletes the storage WebKit kept for temporary extensions no running
+    /// copy of this app owns: a record of this process that no extension
+    /// loaded now owns, one whose pid is not a running copy of this app, and
+    /// one with no pid (from before ids carried one) while no other copy
+    /// runs. Decided just before the removal, so a load meanwhile keeps its own.
     private func removeOrphanedTemporaryStorage() async {
         let types = WKWebExtensionController.allExtensionDataTypes
         let found = await controller.dataRecords(ofTypes: types)
-        let orphans = found.filter {
-            $0.uniqueIdentifier.hasPrefix(Self.temporaryIDPrefix) && entry($0.uniqueIdentifier) == nil
+        let me = ProcessInfo.processInfo.processIdentifier
+        let bundleID = Bundle.main.bundleIdentifier
+        let copies = bundleID.map { NSRunningApplication.runningApplications(withBundleIdentifier: $0) } ?? []
+        let othersRun = copies.contains { $0.processIdentifier != me }
+        let orphans = found.filter { record in
+            let id = record.uniqueIdentifier
+            guard id.hasPrefix(Self.temporaryIDPrefix) else { return false }
+            let rest = id.dropFirst(Self.temporaryIDPrefix.count)
+            guard let dash = rest.firstIndex(of: "-"), let pid = pid_t(rest[..<dash]) else { return !othersRun }
+            if pid == me { return entry(id) == nil }
+            return !copies.contains { $0.processIdentifier == pid }
         }
         guard !orphans.isEmpty else { return }
         await withCheckedContinuation { continuation in
