@@ -23,10 +23,12 @@ public enum BrowserSettingsScope {
 
 /// Settings panel for the browser panes: a topic list on the left — General,
 /// Behavior, Appearance, Privacy and Security, Downloads, the extensions
-/// topics, Chrome, Reset — and the chosen topic's controls on the right, the
-/// shape the Language Servers panel has. Chrome holds what only Chromium has;
-/// WebKit's own rows (AirPlay, Web Inspector, Protection, Site Data) sit in
-/// the shared topics and are left out of a Chrome pane's sheet. In a pane's
+/// topics, Chrome, Developer (Settings window only), Reset — and the chosen
+/// topic's controls on the right, the shape the Language Servers panel has.
+/// Chrome holds what only Chromium has; WebKit's own rows (AirPlay,
+/// Protection, Site Data) sit in the shared topics and are left out of a
+/// Chrome pane's sheet. Developer Mode, once Allow Web Inspector, is in the
+/// Developer topic, which no pane's sheet has. In a pane's
 /// sheet only the pane's own engine topic is listed. A control that moves
 /// between topics keeps its setting key (`keys-never-change`).
 ///
@@ -731,7 +733,8 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
                     + "Safari sends; Custom sends the text you type, exactly as typed, "
                     + "or the app's own while the field is empty. The string in use is "
                     + "shown under the picker. A change applies to pages loaded after "
-                    + "it. Chrome panes send Chromium's own unless Custom is chosen."
+                    + "it. Chrome panes send Chromium's own unless Custom is chosen "
+                    + "with text."
             )
         ]
         guard showsSafariOnlyGroups else { return ComposableSettings.PanelHelp(topics: topics) }

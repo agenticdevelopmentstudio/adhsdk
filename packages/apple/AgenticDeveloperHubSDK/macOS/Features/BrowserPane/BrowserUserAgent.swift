@@ -10,10 +10,11 @@ public enum BrowserUserAgentChoice: String, Codable, Sendable, CaseIterable {
 }
 
 extension UserSettings {
-    /// Which user agent a Safari pane sends. A store that has never held it
-    /// and whose custom text is not empty reads as `.custom`
+    /// Which user agent a Safari pane sends. When no layer holds it, the
+    /// global store's custom text decides: non-empty text reads as `.custom`
     /// (`BrowserUserAgent.choice(in:)`), so a custom string set before the
-    /// picker existed keeps being sent.
+    /// picker existed keeps being sent; a pane's own pre-picker text is
+    /// adopted as that pane's Custom choice instead.
     public static let browserUserAgentChoice = UserSetting<BrowserUserAgentChoice>(
         "browser.user_agent_choice", default: .app
     )

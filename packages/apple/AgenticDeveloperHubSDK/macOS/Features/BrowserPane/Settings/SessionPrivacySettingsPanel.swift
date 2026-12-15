@@ -19,7 +19,7 @@ import AgenticDeveloperHubSDKCore
 /// accessibility identifier (`keys-never-change`).
 ///
 /// Protection and Site Data are WebKit's alone, so a Chrome pane's sheet
-/// leaves them out, as General leaves out AirPlay and Web Inspector
+/// leaves them out, as General leaves out AirPlay
 /// (`principle-of-least-astonishment`).
 ///
 /// Every row binds through the panel's `BrowserSettingsBinding`, so the same
