@@ -11,7 +11,7 @@ final class UnreachableStenographerServiceTests: XCTestCase {
         let sessions = await service.sessions()
         XCTAssertNil(sessions)
         let session = await service.session(id: "s")
-        XCTAssertNil(session, "outer nil: unreachable, not 'no such session'")
+        XCTAssertTrue(session == nil, "outer nil: unreachable, not 'no such session'")
         let deleted = await service.deleteOversightScript(id: "x")
         XCTAssertFalse(deleted)
         let configs = await service.aiProviderConfigs()
