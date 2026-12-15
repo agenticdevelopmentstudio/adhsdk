@@ -2187,8 +2187,10 @@ open class WebBrowserPaneViewController: NSViewController {
         endSelectingItems(.close, on: tab.engine)
         guard tabs.count > 1 else {
             if pageClosedItself { replaceEngine(of: tab) }
-            // A blank tab of the pane's own now, which no page may close.
+            // A blank tab of the pane's own now, which no page may close,
+            // starting over.
             tab.becomePanesOwn()
+            tab.hadHistory = false
             tab.storedTitle = nil
             tab.pendingURL = nil
             startLoad(Self.blankPage, in: tab)
@@ -2459,11 +2461,13 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// Whether `tab`'s page may close it, by the HTML rule for a
     /// script-closable window: one a script opened (a page's popup, an
     /// extension's `tabs.create`), or a top-level tab whose session history
-    /// holds the one page, which is what a page an extension or another app
+    /// holds, and has always held, the one page (`hadHistory`: an engine
+    /// swap empties the history), which is what a page an extension or another app
     /// opened in a tab of its own (Dashlane's "Close this tab") looks like.
     /// A tab the person navigated through more than one page stays.
     private static func pageMayClose(_ tab: BrowserTab, engine: BrowserEngine) -> Bool {
-        tab.openedByPage || tab.openedByScript || (!engine.canGoBack && !engine.canGoForward)
+        tab.openedByPage || tab.openedByScript
+            || (!tab.hadHistory && !engine.canGoBack && !engine.canGoForward)
     }
 
     /// Puts a working engine back in `tab` after its page closed itself out
@@ -3025,7 +3029,15 @@ private final class BrowserTab {
     let id: UUID
     /// The strip's key for the tab when it is not the id (`tabKey`).
     let accessibilityKey: String?
-    var engine: BrowserEngine
+    var engine: BrowserEngine {
+        // A new engine starts with an empty history; what the old one held
+        // still counts for `pageMayClose`.
+        willSet { if engine.canGoBack || engine.canGoForward { hadHistory = true } }
+    }
+    /// Whether an engine this tab had before the current one held more than
+    /// one page: the person navigated this tab, so its page may not close it
+    /// for having one page in its new engine's history.
+    var hadHistory = false
     /// What the tab shows under the bar; holds whichever engine is current.
     let content = BrowserTabContentViewController()
     /// The page to load when the tab is first brought forward.
