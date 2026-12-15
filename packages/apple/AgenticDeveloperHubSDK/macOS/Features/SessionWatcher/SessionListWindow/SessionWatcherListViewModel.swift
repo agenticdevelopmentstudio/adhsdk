@@ -26,6 +26,11 @@ extension SessionWatcher {
         /// Whether there are zero known projects (true only before any session is ever seen).
         @Published private(set) var isEmpty: Bool = true
 
+        /// Why the last load failed (the source's error, e.g. "Daemon
+        /// unreachable"), or nil when it succeeded. While set the list is
+        /// empty and the empty state shows this instead of "No Active Sessions".
+        @Published public private(set) var loadError: String?
+
         /// The total number of live (non-ended) sessions.
         @Published public private(set) var sessionCount: Int = 0
 
@@ -130,7 +135,17 @@ extension SessionWatcher {
             do {
                 allSessions = try await source.fetchSessions()
             } catch {
-                logger.error("Failed to load sessions: \(error.localizedDescription, privacy: .public)")
+                let message = error.localizedDescription
+                logger.error("Failed to load sessions: \(message, privacy: .public)")
+                // The sessions are unknown, not none: the list empties and the
+                // empty state says why.
+                await MainActor.run {
+                    self.loadError = message
+                    self.sessions = []
+                    self.isEmpty = true
+                    self.sessionCount = 0
+                    self.activeSessionCount = 0
+                }
                 return
             }
 
@@ -142,6 +157,7 @@ extension SessionWatcher {
             let empty = ordered.isEmpty
 
             await MainActor.run {
+                self.loadError = nil
                 self.sessions = ordered
                 self.isEmpty = empty
                 self.sessionCount = count

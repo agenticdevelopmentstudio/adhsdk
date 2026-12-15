@@ -20,6 +20,19 @@ public final class StenographerSessionListSource: SessionWatcher.SessionListSour
     private var sinceHours: Int
     private var onChangeCallback: (@Sendable () -> Void)?
 
+    /// Whether the latest read of the daemon failed (it is absent or did not
+    /// answer). Under `lock`. While it holds, ``fetchSessions()`` throws
+    /// ``DaemonUnreachable`` so the window shows the unreachable state rather
+    /// than an empty list that reads as "no sessions".
+    private var lastReadFailed = false
+
+    /// The daemon could not be read: what the Sessions window shows in place
+    /// of its list, in the words the AI Oversight Scripts tab uses.
+    public struct DaemonUnreachable: Error, Equatable, LocalizedError {
+        public init() {}
+        public var errorDescription: String? { "Daemon unreachable" }
+    }
+
     /// Under `lock` like every other mutable field — that is the whole basis of the
     /// `@unchecked Sendable` above, and this one is not special. `deinit` reaches it
     /// from whichever thread drops the last reference (the view model that owns this
@@ -75,7 +88,10 @@ public final class StenographerSessionListSource: SessionWatcher.SessionListSour
     }
 
     public func fetchSessions() async throws -> [SessionWatcher.SessionWatcherSession] {
-        lock.withLock { cache }
+        try lock.withLock {
+            if lastReadFailed { throw DaemonUnreachable() }
+            return cache
+        }
     }
 
     /// Applies a new time filter and refreshes immediately (instead of waiting
@@ -127,16 +143,26 @@ public final class StenographerSessionListSource: SessionWatcher.SessionListSour
         task?.cancel()
     }
 
-    /// Refreshes the cache and returns whether it changed. The window shows a
+    /// Refreshes the cache and returns whether what ``fetchSessions()``
+    /// answers changed: the sessions, or the daemon becoming unreachable or
+    /// reachable again. The window shows a
     /// time slice — every session (any status) active within `sinceHours` — so
     /// recently-ended sessions stay visible; the daemon orders by
     /// `last_activity_at DESC`, which keeps the live ones on top.
     private func refresh() async -> Bool {
         let hours = lock.withLock { sinceHours }
-        // nil = daemon unreachable / transient failure — keep the last good snapshot.
-        guard let sessions = hours == 0 ? await rosterRead() : await fetcher(hours) else { return false }
+        // nil = daemon unreachable: keep the last good snapshot for when it
+        // answers again, and report the change to unreachable once.
+        guard let sessions = hours == 0 ? await rosterRead() : await fetcher(hours) else {
+            return lock.withLock {
+                defer { lastReadFailed = true }
+                return !lastReadFailed
+            }
+        }
         return lock.withLock {
-            guard sessions != cache else { return false }
+            let recovered = lastReadFailed
+            lastReadFailed = false
+            guard sessions != cache || recovered else { return false }
             cache = sessions
             return true
         }

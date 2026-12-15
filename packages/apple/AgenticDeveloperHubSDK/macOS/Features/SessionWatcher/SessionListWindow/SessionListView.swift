@@ -52,6 +52,12 @@ extension SessionWatcher {
         @available(*, unavailable)
         public required init?(coder: NSCoder) { fatalError() }
 
+        /// What the empty state says now (tests read it; the label carries no id).
+        var emptyStateMessage: String { emptyStateView.message }
+
+        /// Whether the empty state, rather than the list, is showing.
+        var isShowingEmptyState: Bool { !emptyStateView.isHidden }
+
         /// Notification posted when content changes and the panel should resize.
         public static let contentSizeDidChangeNotification = Notification.Name("SessionContentViewContentSizeDidChange")
 
@@ -169,6 +175,14 @@ extension SessionWatcher {
                 .sink { [weak self] _ in
                     guard let self else { return }
                     self.updateContent(sessions: self.viewModel.sessions, isEmpty: self.viewModel.isEmpty)
+                }
+                .store(in: &cancellables)
+
+            viewModel.$loadError
+                .removeDuplicates()
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] error in
+                    self?.emptyStateView.show(error: error)
                 }
                 .store(in: &cancellables)
 
@@ -330,7 +344,7 @@ extension SessionWatcher {
             iconView.symbolConfiguration = .init(pointSize: 24, weight: .regular)
             iconView.translatesAutoresizingMaskIntoConstraints = false
 
-            label = NSTextField(labelWithString: "No Active Sessions")
+            label = NSTextField(labelWithString: Self.noSessionsMessage)
             label.alignment = .center
             label.translatesAutoresizingMaskIntoConstraints = false
 
@@ -352,6 +366,21 @@ extension SessionWatcher {
             label.textColor = palette.secondaryTextColor
             label.font = palette.font(.caption)
         }
+
+        /// The text the empty state shows now: "No Active Sessions", or why
+        /// the sessions could not be loaded.
+        public var message: String { label.stringValue }
+
+        /// Shows `error` (the list's load failure, e.g. "Daemon unreachable")
+        /// with a warning icon, or with nil the ordinary "No Active Sessions".
+        public func show(error: String?) {
+            label.stringValue = error ?? Self.noSessionsMessage
+            let symbol = error == nil ? "dog.fill" : "exclamationmark.triangle"
+            iconView.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        }
+
+        /// The empty state's text when the list loaded and holds no session.
+        public static let noSessionsMessage = "No Active Sessions"
     }
 
     // MARK: - List Separator
