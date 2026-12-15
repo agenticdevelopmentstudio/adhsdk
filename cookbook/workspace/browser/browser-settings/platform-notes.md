@@ -34,11 +34,12 @@
   (`UserSettings.browserWebInspectorEnabled` and
   `UserSettings.browserAllowsJavaScriptFromAddressBar`, the Developer
   topic's two settings) before it hands the store out. The user agent choice
-  is `BrowserUserAgent.choice(in:)`, which for a `LayeredSettingsStore` walks
-  from the pane's overrides down to the global store and lets the first
-  layer that overrides `browser.user_agent_choice` or
-  `browser.custom_user_agent` decide (`BrowserUserAgent.decidingLayer`); a
-  layered store's own `contains` answers for its overrides only. A typed
+  is `BrowserUserAgent.choice(in:)`, which for a `LayeredSettingsStore` asks
+  every layer down to the global store whether it holds
+  `browser.user_agent_choice` (`BrowserUserAgent.holds`); a layered store's
+  own `contains` answers for its overrides only. The same factory runs
+  `BrowserUserAgent.adoptPrePickerCustomText` once per pane (marker
+  `pane-migrations.browser-user-agent-picker`). A typed
   `javascript:` entry is recognised by
   `WebBrowserPaneViewController.javaScriptSource(typed:)`, which returns the
   script (empty for an empty one) for every `javascript:` entry, so none

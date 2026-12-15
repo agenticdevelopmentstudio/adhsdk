@@ -70,12 +70,14 @@ extension ComposableTabsViewRegistry {
     /// one saved before the setting moved to the Settings window's Developer
     /// panel (Allow Web Inspector was a pane sheet row) has no control left to
     /// change it and would hide the global value and its changes, so it is
-    /// dropped here, where every pane's store is made.
+    /// dropped here, where every pane's store is made. A pane's custom user
+    /// agent from before the picker is made its own Custom choice here too.
     public static func paneSettings(over state: PaneStateStore, fallback: SettingsStore) -> SettingsStore {
         let store = LayeredSettingsStore(overrides: PaneStateSettingsStorageProvider(store: state), fallback: fallback)
         for key in globalOnlySettings where store.hasOverride(key) {
             store.removeOverride(key)
         }
+        BrowserUserAgent.adoptPrePickerCustomText(in: store)
         return store
     }
 

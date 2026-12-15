@@ -1,7 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 0.5.0 | 2026-12-14 | Mike Fullerton | Developer Mode and Allow JavaScript from Smart Search field are global only, in the Developer topic, and a pane drops a saved override of either; a typed javascript: entry always takes the script path (refused with JavaScript off, an empty script runs nothing); a pane's pre-picker custom user agent outranks a global choice |
+| 0.5.0 | 2026-12-14 | Mike Fullerton | Developer Mode and Allow JavaScript from Smart Search field are global only, in the Developer topic, and a pane drops a saved override of either; a typed javascript: entry always takes the script path (refused with JavaScript off, an empty script runs nothing); a pane's pre-picker custom user agent becomes its own Custom choice once |
 | 0.4.0 | 2026-12-14 | Mike Fullerton | Developer topic: Developer Mode over the Web Inspector key, Safari's Developer groups (quick items working, the rest disabled), javascript: from the address bar, Add Temporary Extension…; top-level topics for a browser app |
 | 0.3.0 | 2026-12-14 | Mike Fullerton | User agent picker: the app's string, Safari's or Custom, with the string in use shown; new key browser.user_agent_choice |
 | 0.2.1 | 2026-12-10 | Mike Fullerton | The privacy popover: an accessibility press is answered before it is built, and Tab stays in it while it holds the focus (Phase 11). |

@@ -24,15 +24,14 @@
   (left out with its `Version/` when that plist cannot be read). Safari's is
   the same without `<App>/<version>`. Custom sends its text as typed, or the
   app's own while the text is empty or only whitespace. A store with no
-  choice stored and non-empty custom text reads as Custom. For a pane's
-  layered store the nearest layer that sets the choice or the custom text
-  MUST decide, from the pane's own overrides down to the global store: a
-  pane whose saved state holds custom text (from before the picker) and no
-  choice of its own MUST read as Custom and send that text even after the
-  Settings window stores a choice beneath it, until the pane stores a
-  choice. Text typed in a pane's sheet MUST also store that pane's own
-  Custom choice when it has none, so a pane override of the custom text
-  alone only ever comes from before the picker. The string in use
+  choice stored and non-empty custom text reads as Custom; a choice stored
+  in any layer of a pane's store (its own or the global one) decides. A pane
+  whose saved state holds non-empty custom text from before the picker and
+  no choice of its own MUST get its own Custom choice once, when its store
+  is made, so it keeps sending that text after the Settings window stores a
+  choice; a marker outside the `browser.` keys records that this ran, so a
+  choice the person later reverts in the pane's sheet is never put back,
+  and the pane then follows the global choice. The string in use
   MUST be shown under the picker, and a change applies to the next page load.
   A Chrome pane sends Chromium's own unless Custom is chosen.
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,

@@ -87,40 +87,45 @@ public enum BrowserUserAgent {
     }
 
     /// The choice `store` holds. One that has never held a choice but has
-    /// custom text reads as `.custom`. For a pane's layered store the nearest
-    /// layer that sets either key decides: a pane that kept a custom string
-    /// from before the picker, with no choice of its own, goes on sending it
-    /// even after the Settings window stores a choice beneath it.
+    /// custom text reads as `.custom`. A pane whose saved custom text dates
+    /// from before the picker gets its own Custom choice once, when its store
+    /// is made (`ComposableTabsViewRegistry.paneSettings`), so that text keeps
+    /// being sent after the Settings window stores a choice.
     @MainActor
     public static func choice(in store: SettingsStore) -> BrowserUserAgentChoice {
         // Read first, always: the settings window's scripting catalog lists
         // the settings a panel reads while it builds (`readObserver`).
         let stored = store.get(UserSettings.browserUserAgentChoice)
-        if decidingLayer(store) == .choice { return stored }
+        if holds(store, UserSettings.browserUserAgentChoice) { return stored }
         return isBlank(store.get(UserSettings.browserCustomUserAgent)) ? .app : .custom
     }
 
-    /// What the nearest layer that sets a user agent key sets.
-    enum DecidingLayer: Equatable {
-        /// A choice was stored.
-        case choice
-        /// Only custom text, from before the picker.
-        case customText
-        /// Neither key anywhere.
-        case none
+    /// Whether a choice was ever stored in `store` or, for a pane's layered
+    /// store, in any layer under it: a layered store's `contains` answers
+    /// for its own overrides only, and the Settings window's choice lives in
+    /// the global store beneath every pane.
+    @MainActor
+    static func holds<Value: Codable & Sendable>(_ store: SettingsStore, _ key: UserSetting<Value>) -> Bool {
+        if let layered = store as? LayeredSettingsStore {
+            return layered.hasOverride(key) || holds(layered.fallback, key)
+        }
+        return store.contains(key)
     }
 
-    /// Walks a pane's layered store from the pane down to the global store
-    /// (a layered store's `contains` answers for its own overrides only):
-    /// the first layer that overrides the choice or the custom text decides.
+    /// Done once per pane, when its store is made: a pane override of the
+    /// custom text with no choice of its own, which only a pane saved before
+    /// the picker can hold, becomes that pane's own Custom choice. A marker
+    /// outside the `browser.` keys records that it ran, so a choice the person
+    /// later reverts in the pane's sheet is never put back.
     @MainActor
-    static func decidingLayer(_ store: SettingsStore) -> DecidingLayer {
-        if let layered = store as? LayeredSettingsStore {
-            if layered.hasOverride(UserSettings.browserUserAgentChoice) { return .choice }
-            if layered.hasOverride(UserSettings.browserCustomUserAgent) { return .customText }
-            return decidingLayer(layered.fallback)
+    static func adoptPrePickerCustomText(in pane: LayeredSettingsStore) {
+        guard !pane.hasOverride(UserSettings.browserUserAgentPickerAdopted) else { return }
+        if pane.hasOverride(UserSettings.browserCustomUserAgent),
+           !pane.hasOverride(UserSettings.browserUserAgentChoice),
+           !isBlank(pane.get(UserSettings.browserCustomUserAgent)) {
+            pane.set(BrowserUserAgentChoice.custom, for: UserSettings.browserUserAgentChoice)
         }
-        return store.contains(UserSettings.browserUserAgentChoice) ? .choice : .none
+        pane.set(true, for: UserSettings.browserUserAgentPickerAdopted)
     }
 
     /// The string `store`'s settings send, in this app, with this Safari.

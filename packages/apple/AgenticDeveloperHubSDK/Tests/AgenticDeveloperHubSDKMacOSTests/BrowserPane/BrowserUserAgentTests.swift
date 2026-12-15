@@ -115,16 +115,35 @@ final class BrowserUserAgentTests: XCTestCase {
         XCTAssertEqual(BrowserUserAgent.current(in: pane), "Leftover/1")
     }
 
-    // A pane that kept its own custom string from before the picker, with no
-    // choice of its own, still sends it after the Settings window stores one.
-    func testAPanesLegacyCustomTextOutranksTheGlobalChoice() {
+    // A pane that kept its own custom string from before the picker gets
+    // its own Custom choice once, so it still sends that string after the
+    // Settings window stores a choice; reverting that choice later in the
+    // pane's sheet makes it follow the global choice, and is never undone.
+    func testAPanesPrePickerCustomTextIsAdoptedOnce() {
         let global = makeStore()
-        let pane = LayeredSettingsStore(overrides: InMemorySettingsStorageProvider(), fallback: global)
-        pane.set("PaneAgent/2", for: UserSettings.browserCustomUserAgent)
+        let state = EphemeralPaneStateStore()
+        let old = LayeredSettingsStore(overrides: PaneStateSettingsStorageProvider(store: state), fallback: global)
+        old.set("PaneAgent/2", for: UserSettings.browserCustomUserAgent)
         global.set(BrowserUserAgentChoice.app, for: UserSettings.browserUserAgentChoice)
+
+        let pane = ComposableTabsViewRegistry.paneSettings(over: state, fallback: global)
         XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
         XCTAssertEqual(BrowserUserAgent.current(in: pane), "PaneAgent/2")
-        pane.set(BrowserUserAgentChoice.safari, for: UserSettings.browserUserAgentChoice)
+
+        (pane as? LayeredSettingsStore)?.removeOverride(UserSettings.browserUserAgentChoice)
+        let reopened = ComposableTabsViewRegistry.paneSettings(over: state, fallback: global)
+        XCTAssertEqual(BrowserUserAgent.choice(in: reopened), .app)
+    }
+
+    // Text a pane overrides while the global choice is Custom follows a later
+    // global choice: only a pre-picker string is adopted.
+    func testAPanesCustomTextFollowsALaterGlobalChoice() {
+        let global = makeStore()
+        global.set(BrowserUserAgentChoice.custom, for: UserSettings.browserUserAgentChoice)
+        let pane = ComposableTabsViewRegistry.paneSettings(over: EphemeralPaneStateStore(), fallback: global)
+        pane.set("Typed/1", for: UserSettings.browserCustomUserAgent)
+        XCTAssertEqual(BrowserUserAgent.current(in: pane), "Typed/1")
+        global.set(BrowserUserAgentChoice.safari, for: UserSettings.browserUserAgentChoice)
         XCTAssertEqual(BrowserUserAgent.choice(in: pane), .safari)
     }
 }

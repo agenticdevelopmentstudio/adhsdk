@@ -98,15 +98,14 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   (left out with its `Version/` when that plist cannot be read). Safari's is
   the same without `<App>/<version>`. Custom sends its text as typed, or the
   app's own while the text is empty or only whitespace. A store with no
-  choice stored and non-empty custom text reads as Custom. For a pane's
-  layered store the nearest layer that sets the choice or the custom text
-  MUST decide, from the pane's own overrides down to the global store: a
-  pane whose saved state holds custom text (from before the picker) and no
-  choice of its own MUST read as Custom and send that text even after the
-  Settings window stores a choice beneath it, until the pane stores a
-  choice. Text typed in a pane's sheet MUST also store that pane's own
-  Custom choice when it has none, so a pane override of the custom text
-  alone only ever comes from before the picker. The string in use
+  choice stored and non-empty custom text reads as Custom; a choice stored
+  in any layer of a pane's store (its own or the global one) decides. A pane
+  whose saved state holds non-empty custom text from before the picker and
+  no choice of its own MUST get its own Custom choice once, when its store
+  is made, so it keeps sending that text after the Settings window stores a
+  choice; a marker outside the `browser.` keys records that this ran, so a
+  choice the person later reverts in the pane's sheet is never put back,
+  and the pane then follows the global choice. The string in use
   MUST be shown under the picker, and a change applies to the next page load.
   A Chrome pane sends Chromium's own unless Custom is chosen.
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,
@@ -356,7 +355,7 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 | browser-settings-041 | javascript-from-address-bar | Setting on; type `javascript:` and press Return | Nothing runs and nothing loads |
 | browser-settings-042 | developer-settings-global-only | A pane's saved state overrides `browser.web_inspector_enabled` (true) and `browser.page_zoom`; the global Developer Mode is off; make the pane's settings store | The pane reads Developer Mode off and follows a later global change; its zoom override is kept |
 | browser-settings-043 | developer-settings-global-only | Same, overriding `browser.developer.allows_javascript_from_address_bar` | The override is dropped; the pane reads the global value |
-| browser-settings-044 | user-agent-choice | A pane's saved state holds custom text "X/1" and no choice; the global store holds the choice Safari | The pane reads Custom and sends "X/1" |
+| browser-settings-044 | user-agent-choice | A pane's saved state holds custom text "X/1" and no choice; the global store holds the choice Safari | The pane's store, once made, holds its own Custom choice; the pane reads Custom and sends "X/1"; with that choice reverted and the store made again, it reads Safari (`testAPanesPrePickerCustomTextIsAdoptedOnce`) |
 | browser-settings-045 | user-agent-choice | Same, then the pane stores the choice app | The pane reads app and sends the app's own string |
 | browser-settings-046 | user-agent-choice | A pane with no user agent override; the global store holds custom text "X/1" and the choice Safari | The pane reads Safari |
 ## Edge Cases
@@ -404,9 +403,11 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   script would run as app-initiated JavaScript, which Behavior > "Enable
   JavaScript" does not stop on its own.
 - **A pane's custom user agent from before the picker**: a pane whose saved
-  state holds custom text and no choice keeps sending that text after the
-  Settings window stores a choice; the pane reads Custom until it stores a
-  choice of its own (`user-agent-choice`).
+  state holds custom text and no choice gets its own Custom choice once, when
+  its store is made, and keeps sending that text after the Settings window
+  stores a choice. Reverting that choice in the pane's sheet ("Use Global
+  Setting") makes the pane follow the global choice, and reopening it never
+  puts the Custom choice back (`user-agent-choice`).
 
 ## Configuration
 
@@ -547,11 +548,12 @@ Not applicable: the design asks for no log line of the topics' own.
   (`UserSettings.browserWebInspectorEnabled` and
   `UserSettings.browserAllowsJavaScriptFromAddressBar`, the Developer
   topic's two settings) before it hands the store out. The user agent choice
-  is `BrowserUserAgent.choice(in:)`, which for a `LayeredSettingsStore` walks
-  from the pane's overrides down to the global store and lets the first
-  layer that overrides `browser.user_agent_choice` or
-  `browser.custom_user_agent` decide (`BrowserUserAgent.decidingLayer`); a
-  layered store's own `contains` answers for its overrides only. A typed
+  is `BrowserUserAgent.choice(in:)`, which for a `LayeredSettingsStore` asks
+  every layer down to the global store whether it holds
+  `browser.user_agent_choice` (`BrowserUserAgent.holds`); a layered store's
+  own `contains` answers for its overrides only. The same factory runs
+  `BrowserUserAgent.adoptPrePickerCustomText` once per pane (marker
+  `pane-migrations.browser-user-agent-picker`). A typed
   `javascript:` entry is recognised by
   `WebBrowserPaneViewController.javaScriptSource(typed:)`, which returns the
   script (empty for an empty one) for every `javascript:` entry, so none
@@ -646,7 +648,7 @@ Notes: no compliance checks have been run against the code yet.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 0.5.0 | 2026-12-14 | Mike Fullerton | Developer Mode and Allow JavaScript from Smart Search field are global only, in the Developer topic, and a pane drops a saved override of either; a typed javascript: entry always takes the script path (refused with JavaScript off, an empty script runs nothing); a pane's pre-picker custom user agent outranks a global choice |
+| 0.5.0 | 2026-12-14 | Mike Fullerton | Developer Mode and Allow JavaScript from Smart Search field are global only, in the Developer topic, and a pane drops a saved override of either; a typed javascript: entry always takes the script path (refused with JavaScript off, an empty script runs nothing); a pane's pre-picker custom user agent becomes its own Custom choice once |
 | 0.4.0 | 2026-12-14 | Mike Fullerton | Developer topic: Developer Mode over the Web Inspector key, Safari's Developer groups (quick items working, the rest disabled), javascript: from the address bar, Add Temporary Extension…; top-level topics for a browser app |
 | 0.3.0 | 2026-12-14 | Mike Fullerton | User agent picker: the app's string, Safari's or Custom, with the string in use shown; new key browser.user_agent_choice |
 | 0.2.1 | 2026-12-10 | Mike Fullerton | The privacy popover: an accessibility press is answered before it is built, and Tab stays in it while it holds the focus (Phase 11). |

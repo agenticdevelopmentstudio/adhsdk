@@ -231,6 +231,12 @@ extension UserSettings {
     public static let browserJavaScriptEnabled = UserSetting<Bool>("browser.javascript_enabled", default: true)
     public static let browserBlocksPopups = UserSetting<Bool>("browser.blocks_popups", default: true)
     public static let browserCustomUserAgent = UserSetting<String>("browser.custom_user_agent", default: "")
+    /// A pane's marker that its pre-picker custom user agent was adopted
+    /// (`BrowserUserAgent.adoptPrePickerCustomText`). Outside the `browser.`
+    /// keys on purpose: a pane's "Use Global Settings" reset leaves it, and
+    /// no browser setting lists it.
+    public static let browserUserAgentPickerAdopted = UserSetting<Bool>(
+        "pane-migrations.browser-user-agent-picker", default: false)
 
     // Tabs
     /// A browser pane's own tab positions. Meaningful only as a pane's
