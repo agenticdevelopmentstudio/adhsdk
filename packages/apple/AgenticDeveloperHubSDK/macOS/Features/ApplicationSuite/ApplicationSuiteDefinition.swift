@@ -14,7 +14,7 @@ import Foundation
 /// member's name lower-cased in full: ADEmail under
 /// `com.agenticdevelopmentstudio.adkitchen` is
 /// `com.agenticdevelopmentstudio.adkitchen.ademail`.
-/// ``scheme(id:hostName:helperNames:daemonName:appGroupID:isSandboxed:sharedKeychainGroup:)``
+/// ``scheme(id:hostName:helperNames:daemonName:appGroupID:isSandboxed:sharedKeychainGroup:daemonDefaultRunMode:)``
 /// builds a definition whose members follow it; ``validate()`` checks a
 /// definition built from explicit members.
 public struct ApplicationSuiteDefinition: Sendable, Hashable {
@@ -48,6 +48,11 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
     /// suite's secure shared settings.
     public let sharedKeychainGroup: String
 
+    /// The daemon's run mode while the suite has stored none: what the
+    /// controller, the Daemon panel and the daemon's listener use until the
+    /// user picks one.
+    public let daemonDefaultRunMode: ApplicationSuiteDaemonRunMode
+
     public init(
         id: String,
         host: ApplicationSuiteMember,
@@ -55,7 +60,8 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
         daemon: ApplicationSuiteMember? = nil,
         appGroupID: String,
         isSandboxed: Bool = false,
-        sharedKeychainGroup: String = ApplicationSuiteDefinition.studioKeychainGroup
+        sharedKeychainGroup: String = ApplicationSuiteDefinition.studioKeychainGroup,
+        daemonDefaultRunMode: ApplicationSuiteDaemonRunMode = ApplicationSuiteDaemonRunMode.defaultMode
     ) {
         self.id = id
         self.host = host
@@ -64,6 +70,7 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
         self.appGroupID = appGroupID
         self.isSandboxed = isSandboxed
         self.sharedKeychainGroup = sharedKeychainGroup
+        self.daemonDefaultRunMode = daemonDefaultRunMode
     }
 
     /// A definition whose every member has the bundle id the scheme gives it.
@@ -74,7 +81,8 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
         daemonName: String? = nil,
         appGroupID: String,
         isSandboxed: Bool = false,
-        sharedKeychainGroup: String = ApplicationSuiteDefinition.studioKeychainGroup
+        sharedKeychainGroup: String = ApplicationSuiteDefinition.studioKeychainGroup,
+        daemonDefaultRunMode: ApplicationSuiteDaemonRunMode = ApplicationSuiteDaemonRunMode.defaultMode
     ) -> ApplicationSuiteDefinition {
         ApplicationSuiteDefinition(
             id: id,
@@ -90,7 +98,8 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
             },
             appGroupID: appGroupID,
             isSandboxed: isSandboxed,
-            sharedKeychainGroup: sharedKeychainGroup)
+            sharedKeychainGroup: sharedKeychainGroup,
+            daemonDefaultRunMode: daemonDefaultRunMode)
     }
 
     /// The scheme for a helper or the daemon: the host's id, a dot, and the
@@ -198,6 +207,11 @@ extension ApplicationSuiteDefinition {
         /// The App Group id, team prefix included; also what puts the app's
         /// folder in the suite's data area (`AppStorageLocation`).
         public static let appGroupIdentifier = AppStorageLocation.suiteAppGroupInfoKey
+        /// The daemon's name; absent or empty: the suite has no daemon.
+        public static let daemonName = "ApplicationSuiteDaemonName"
+        /// The daemon's default run mode, `at-login` or `while-apps-run`;
+        /// absent or unknown: `ApplicationSuiteDaemonRunMode.defaultMode`.
+        public static let daemonRunMode = "ApplicationSuiteDaemonRunMode"
     }
 
     /// The definition an Info.plist spells with ``InfoKey``, every member's
@@ -214,11 +228,34 @@ extension ApplicationSuiteDefinition {
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        self = .scheme(id: id, hostName: hostName, helperNames: helpers, appGroupID: appGroupID)
+        self = .scheme(
+            id: id, hostName: hostName, helperNames: helpers, daemonName: text(InfoKey.daemonName),
+            appGroupID: appGroupID,
+            daemonDefaultRunMode: ApplicationSuiteDaemonRunMode(stored: text(InfoKey.daemonRunMode)))
     }
 
     /// The running bundle's suite (``init(infoDictionary:)``), or nil.
     public static var mainBundle: ApplicationSuiteDefinition? {
         ApplicationSuiteDefinition(infoDictionary: Bundle.main.infoDictionary ?? [:])
+    }
+
+    /// The suite of the nearest app bundle enclosing `executableURL`, read
+    /// from that app's `Contents/Info.plist`: for a command-line tool at
+    /// `<App>.app/Contents/Helpers/<cli>` (a symbolic link to it, as in
+    /// `~/.local/bin`, is followed first). Nil when no `.app` encloses it or
+    /// its Info.plist names no suite.
+    public static func enclosingApp(of executableURL: URL) -> ApplicationSuiteDefinition? {
+        var url = executableURL.resolvingSymlinksInPath().standardizedFileURL.deletingLastPathComponent()
+        while url.path != "/", !url.path.isEmpty {
+            if url.pathExtension == "app" {
+                let plist = url.appendingPathComponent("Contents/Info.plist", isDirectory: false)
+                guard let data = try? Data(contentsOf: plist),
+                      let info = try? PropertyListSerialization.propertyList(from: data, format: nil)
+                          as? [String: Any] else { return nil }
+                return ApplicationSuiteDefinition(infoDictionary: info)
+            }
+            url = url.deletingLastPathComponent()
+        }
+        return nil
     }
 }

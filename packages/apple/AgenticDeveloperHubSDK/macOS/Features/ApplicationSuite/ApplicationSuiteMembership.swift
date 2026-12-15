@@ -45,6 +45,11 @@ public final class ApplicationSuiteMembership {
     /// sets it).
     public var showSettings: (@MainActor () -> Void)?
 
+    /// The daemon's controller, once
+    /// ``makeDaemonController(isHost:hostBundleURL:registration:connector:connectsUnderTestHome:)``
+    /// made it; nil before, and for a suite that declares no daemon.
+    public private(set) var daemonController: ApplicationSuiteDaemonController?
+
     private init(
         definition: ApplicationSuiteDefinition, appName: String, settings: ApplicationSuiteSettings,
         keyCommandRegistry: KeyCommandRegistry
@@ -117,20 +122,52 @@ public final class ApplicationSuiteMembership {
         return membership
     }
 
+    /// Makes the daemon's controller as `ApplicationSuiteAppDelegate` does
+    /// (`ApplicationSuiteDaemonControllerFactory`), once, and keeps it in
+    /// ``daemonController``; nil when the suite declares no daemon. Under a
+    /// scratch home it never registers, and connects only with
+    /// `connectsUnderTestHome`. The app starts it (`start()`) at launch.
+    /// - Parameters:
+    ///   - isHost: whether this app is the suite's host.
+    ///   - hostBundleURL: the host's bundle; nil: found from this bundle.
+    ///   - registration: nil: `SMAppService` in the host, the host's published
+    ///     status in a helper.
+    ///   - connector: makes the XPC connection.
+    ///   - connectsUnderTestHome: lets a scratch home connect and attach.
+    @discardableResult
+    public func makeDaemonController(
+        isHost: Bool = false,
+        hostBundleURL: URL? = nil,
+        registration: (any ApplicationSuiteDaemonRegistering)? = nil,
+        connector: any ApplicationSuiteDaemonConnecting = ApplicationSuiteMachServiceConnector(),
+        connectsUnderTestHome: Bool = false
+    ) -> ApplicationSuiteDaemonController? {
+        if let daemonController { return daemonController }
+        daemonController = ApplicationSuiteDaemonControllerFactory.make(
+            definition: definition, appName: appName, settings: settings, isHost: isHost,
+            hostBundleURL: hostBundleURL, registration: registration, connector: connector,
+            connectsUnderTestHome: connectsUnderTestHome)
+        return daemonController
+    }
+
     /// The listed panels' recipe for this app: its suite, name and key
     /// commands, with what the app hands in (see ``ApplicationSuiteListedPanels``).
+    /// The Daemon panel shows `daemonController`, or with nil passed the
+    /// membership's own ``daemonController``.
     public func listedPanels(
         accounts: AccountRegistry,
         privacyVault: PrivacyWordsVault?,
         showSecretsWindow: (@MainActor () -> Void)? = nil,
         pluginManager: AIPluginManager,
         permissions: [AgenticDeveloperHubSDKPermissions.Permission] = ApplicationSuitePermissionRecord.permissions,
+        daemonController: (any ApplicationSuiteDaemonControlling)? = nil,
         makeGeneral: (@MainActor () -> GeneralSettingsPanelViewController)? = nil
     ) -> ApplicationSuiteListedPanels {
         ApplicationSuiteListedPanels(
             definition: definition, appName: appName, accounts: accounts, privacyVault: privacyVault,
             showSecretsWindow: showSecretsWindow, pluginManager: pluginManager,
-            keyCommandRegistry: keyCommandRegistry, permissions: permissions, makeGeneral: makeGeneral)
+            keyCommandRegistry: keyCommandRegistry, permissions: permissions,
+            daemonController: daemonController ?? self.daemonController, makeGeneral: makeGeneral)
     }
 
     /// The layout this app's settings window follows.

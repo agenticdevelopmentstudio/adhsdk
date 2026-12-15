@@ -88,6 +88,21 @@ public final class ApplicationSuiteDaemonClient: @unchecked Sendable {
         try await call { proxy, reply in proxy.echo(text) { answer, pid in reply(Echo(text: answer, pid: pid)) } }
     }
 
+    /// The endpoint of the service the daemon publishes under `name`, to make
+    /// an `NSXPCConnection(listenerEndpoint:)` with. Does not attach, so a
+    /// command-line tool can ask without keeping a while-apps-run daemon up.
+    /// Throws `ApplicationSuiteDaemonError.serviceUnavailable` when the
+    /// daemon publishes no such service, and `.notRunning` as every call does.
+    public func serviceEndpoint(named name: String) async throws -> NSXPCListenerEndpoint {
+        let answer: EndpointReply = try await call { proxy, reply in
+            proxy.serviceEndpoint(named: name) { endpoint in reply(EndpointReply(endpoint: endpoint)) }
+        }
+        guard let endpoint = answer.endpoint else {
+            throw ApplicationSuiteDaemonError.serviceUnavailable(daemon: daemonName, service: name)
+        }
+        return endpoint
+    }
+
     /// Asks the daemon to exit once it has replied.
     public func terminate() async throws {
         try await call { proxy, reply in proxy.terminate { reply(()) } }
@@ -177,6 +192,12 @@ extension ApplicationSuiteDaemonClient {
     public struct Echo: Sendable, Equatable {
         public let text: String
         public let pid: Int32
+    }
+
+    /// A published endpoint, or nil, carried out of the reply. An endpoint is
+    /// an immutable token XPC hands across processes, so it may cross threads.
+    struct EndpointReply: @unchecked Sendable {
+        let endpoint: NSXPCListenerEndpoint?
     }
 
     /// A failed attempt, before it becomes the client's error.

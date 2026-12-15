@@ -8,7 +8,8 @@ import OSLog
 /// the shared run mode, and recovers or prompts when the daemon stops.
 ///
 /// - At launch (``start()``): a bundle without the daemon is reported and
-///   nothing more is tried. The host registers a login item that is not
+///   nothing more is tried. An app that may not connect (a scratch home that
+///   did not opt in) reads the login item's state and makes no XPC call. The host registers a login item that is not
 ///   registered, unless registration is not allowed (a scratch home). A
 ///   login item waiting for approval gets the prompt; otherwise the app
 ///   attaches, which starts the daemon on demand.
@@ -33,6 +34,13 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     /// Whether register and unregister may be called: never under a scratch
     /// home unless the app opted in for a live check.
     public let allowsRegistration: Bool
+    /// Whether the app may connect to the daemon over XPC at all: never under
+    /// a scratch home unless the app opted in to connect or to register.
+    /// Without it the state is read from the bundle and the login item only.
+    public let connects: Bool
+    /// The run mode used while the suite has stored none (the definition's
+    /// `daemonDefaultRunMode`).
+    public let defaultRunMode: ApplicationSuiteDaemonRunMode
     /// The longest a recovery or a start keeps trying to attach.
     public let recoveryLimit: TimeInterval
     /// The wait between two attempts to attach.
@@ -70,6 +78,9 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     ///     the host's published registration).
     ///   - alertPresenter: shows the Login Items prompt.
     ///   - allowsRegistration: false under a scratch home.
+    ///   - connects: false under a scratch home unless the app opted in; then
+    ///     no XPC connection is made.
+    ///   - defaultRunMode: the suite's run mode while none is stored.
     ///   - recoveryLimit: how long a recovery tries (10 s, 4.5 a).
     ///   - retryInterval: the wait between attempts.
     public init(
@@ -83,6 +94,8 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         sharedPreferences: ApplicationSuiteSharedPreferences,
         alertPresenter: any ApplicationSuiteDaemonAlertPresenting,
         allowsRegistration: Bool,
+        connects: Bool = true,
+        defaultRunMode: ApplicationSuiteDaemonRunMode = .defaultMode,
         recoveryLimit: TimeInterval = 9,
         retryInterval: TimeInterval = 0.5,
         approvalPollInterval: TimeInterval = 3
@@ -97,6 +110,8 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         self.sharedPreferences = sharedPreferences
         self.alertPresenter = alertPresenter
         self.allowsRegistration = allowsRegistration
+        self.connects = connects
+        self.defaultRunMode = defaultRunMode
         self.recoveryLimit = recoveryLimit
         self.retryInterval = retryInterval
         self.approvalPollInterval = approvalPollInterval
@@ -113,7 +128,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
 
     public var runMode: ApplicationSuiteDaemonRunMode {
         let stored = sharedPreferences.defaults.string(forKey: ApplicationSuiteDaemonRunMode.key)
-        return ApplicationSuiteDaemonRunMode(stored: stored)
+        return ApplicationSuiteDaemonRunMode(stored: stored, default: defaultRunMode)
     }
 
     public func setRunMode(_ mode: ApplicationSuiteDaemonRunMode) {
@@ -157,6 +172,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
             status = registration.status(identifier: daemon.bundleIdentifier)
         }
         publish(status)
+        guard connects else { return setState(Self.stateWithoutAnswer(status)) }
         if status == .requiresApproval { return enterNeedsApproval() }
         let deadline = Date().addingTimeInterval(status == .enabled ? recoveryLimit : 0)
         if await !attach(until: deadline) {
@@ -171,15 +187,28 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         let status = registration.status(identifier: daemon.bundleIdentifier)
         publish(status)
         if status == .requiresApproval { return setState(.needsApproval) }
-        if let answer = try? await client.status() {
+        if connects, let answer = try? await client.status() {
             return setState(.running(pid: answer.pid, version: answer.version))
         }
-        setState(status == .enabled ? .registeredNotRunning : .notRegistered)
+        setState(Self.stateWithoutAnswer(status))
+    }
+
+    /// The state a login item's status gives when no daemon answers (or none
+    /// is asked).
+    nonisolated static func stateWithoutAnswer(
+        _ status: ApplicationSuiteLoginItemStatus
+    ) -> ApplicationSuiteDaemonState {
+        switch status {
+        case .requiresApproval: .needsApproval
+        case .enabled: .registeredNotRunning
+        case .notRegistered, .notFound: .notRegistered
+        }
     }
 
     // MARK: - Panel actions
 
     public func performAction() async {
+        guard connects else { return await refresh() }
         switch state {
         case let .running(oldPID, _):
             // The old daemon replies, then exits; attaching before it has
@@ -256,6 +285,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     /// `notPID`, a daemon answering with that pid (one on its way out) does
     /// not count.
     private func attach(until deadline: Date, notPID: Int32? = nil) async -> Bool {
+        guard connects else { return false }
         repeat {
             do {
                 let pid = try await client.attach(appName: appName, runMode: runMode)

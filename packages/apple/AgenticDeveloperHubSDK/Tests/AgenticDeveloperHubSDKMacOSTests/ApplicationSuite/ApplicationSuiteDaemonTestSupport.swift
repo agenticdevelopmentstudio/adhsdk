@@ -138,7 +138,9 @@ struct DaemonControllerRig {
         inBundle: Bool = true,
         allowsRegistration: Bool = true,
         preferencesFile: String = "Shared.plist",
-        recoveryLimit: TimeInterval = 9
+        recoveryLimit: TimeInterval = 9,
+        connects: Bool = true,
+        defaultRunMode: ApplicationSuiteDaemonRunMode = .defaultMode
     ) {
         registration = FakeDaemonRegistration(status: status)
         connector = RecordingDaemonConnector(endpoint: endpoint)
@@ -152,7 +154,8 @@ struct DaemonControllerRig {
             client: ApplicationSuiteDaemonClient(
                 daemonName: Self.daemon.name, machServiceName: Self.daemon.bundleIdentifier, connector: connector),
             sharedPreferences: preferences, alertPresenter: alert,
-            allowsRegistration: allowsRegistration, recoveryLimit: recoveryLimit, retryInterval: 0.1)
+            allowsRegistration: allowsRegistration, connects: connects, defaultRunMode: defaultRunMode,
+            recoveryLimit: recoveryLimit, retryInterval: 0.1)
     }
 }
 

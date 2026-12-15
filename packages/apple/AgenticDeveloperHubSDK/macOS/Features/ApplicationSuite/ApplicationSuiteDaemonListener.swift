@@ -31,6 +31,7 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     private var connections: [ObjectIdentifier: NSXPCConnection] = [:]
     private var mode: ApplicationSuiteDaemonRunMode
     private var idleExit: DispatchWorkItem?
+    private var services: [String: NSXPCListenerEndpoint] = [:]
 
     /// - Parameters:
     ///   - listener: `NSXPCListener(machServiceName:)` in the daemon; an
@@ -60,14 +61,22 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
 
     /// The listener for a suite's daemon: its Mach service, the suite's team
     /// requirement, the version from its bundle and the run mode stored in
-    /// the suite's shared preferences.
-    public convenience init(definition: ApplicationSuiteDefinition, bundle: Bundle = .main) {
+    /// the suite's shared preferences (the definition's default when none is).
+    /// - Parameter exitProcess: ends the process when the daemon is done;
+    ///   `exit(0)` by default, `{ raise(SIGTERM) }` for a daemon whose
+    ///   SIGTERM handler shuts it down in order.
+    public convenience init(
+        definition: ApplicationSuiteDefinition,
+        bundle: Bundle = .main,
+        exitProcess: @escaping @Sendable () -> Void = { exit(0) }
+    ) {
         let name = definition.daemonMachServiceName ?? bundle.bundleIdentifier ?? ""
         self.init(
             listener: NSXPCListener(machServiceName: name),
             version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
-            runMode: Self.storedRunMode(appGroupID: definition.appGroupID),
-            codeSigningRequirement: definition.teamIdentifier.map(Self.teamRequirement(teamIdentifier:)))
+            runMode: Self.storedRunMode(appGroupID: definition.appGroupID, default: definition.daemonDefaultRunMode),
+            codeSigningRequirement: definition.teamIdentifier.map(Self.teamRequirement(teamIdentifier:)),
+            exitProcess: exitProcess)
     }
 
     /// The requirement that admits only code signed by Apple-issued
@@ -77,10 +86,15 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     }
 
     /// The run mode in the suite's real shared preferences (the daemon runs
-    /// under launchd, never a scratch home), the default when none is stored.
-    public static func storedRunMode(appGroupID: String) -> ApplicationSuiteDaemonRunMode {
+    /// under launchd, never a scratch home); `fallback`, the suite's default,
+    /// when none is stored.
+    public static func storedRunMode(
+        appGroupID: String,
+        default fallback: ApplicationSuiteDaemonRunMode = .defaultMode
+    ) -> ApplicationSuiteDaemonRunMode {
         ApplicationSuiteDaemonRunMode(
-            stored: UserDefaults(suiteName: appGroupID)?.string(forKey: ApplicationSuiteDaemonRunMode.key))
+            stored: UserDefaults(suiteName: appGroupID)?.string(forKey: ApplicationSuiteDaemonRunMode.key),
+            default: fallback)
     }
 
     /// Whether the daemon should be on its way out: while apps run, with no
@@ -121,6 +135,21 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
 
     /// The run mode now.
     public var runMode: ApplicationSuiteDaemonRunMode { queue.sync { mode } }
+
+    /// Hands `endpoint` out to callers asking for the service called `name`
+    /// (``ApplicationSuiteDaemonXPC/serviceEndpoint(named:withReply:)``), in
+    /// place of any endpoint published under that name before. A login item
+    /// vends only its one Mach service, so its other XPC services are reached
+    /// this way. Callable before or after ``resume()``.
+    public func publish(service name: String, endpoint: NSXPCListenerEndpoint) {
+        queue.sync { services[name] = endpoint }
+        Self.logger.info("daemon publishes the service \(name, privacy: .public)")
+    }
+
+    /// The endpoint published under `name`, or nil.
+    fileprivate func endpoint(named name: String) -> NSXPCListenerEndpoint? {
+        queue.sync { services[name] }
+    }
 
     // MARK: - From the sessions
 
@@ -221,6 +250,12 @@ extension ApplicationSuiteDaemonListener {
 
         func echo(_ text: String, withReply reply: @escaping @Sendable (String, Int32) -> Void) {
             reply(text, getpid())
+        }
+
+        func serviceEndpoint(
+            named name: String, withReply reply: @escaping @Sendable (NSXPCListenerEndpoint?) -> Void
+        ) {
+            reply(daemon?.endpoint(named: name))
         }
 
         func terminate(withReply reply: @escaping @Sendable () -> Void) {

@@ -105,6 +105,13 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
     /// registered under `APP_TEST_HOME`. Set before ``run()``.
     public var registersDaemonUnderTestHome = false
 
+    /// Lets the app connect to the daemon and attach under a scratch home,
+    /// never registering it (unless ``registersDaemonUnderTestHome`` is on
+    /// too); off by default, so under `APP_TEST_HOME` no XPC connection to the
+    /// daemon is made at all. Registering under a scratch home implies
+    /// connecting. Set before ``run()``.
+    public var connectsToDaemonUnderTestHome = false
+
     /// The host's bundle, whose `Contents/Library/LoginItems/` holds the
     /// daemon. Nil: this app's bundle in the host, the bundle three levels up
     /// (`<host>/Contents/Helpers/<App>.app`) in a helper.
@@ -309,44 +316,29 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
     /// service is asked anything and no connection is made. Launching calls
     /// it; a test calls it after ``openSuite(into:realHome:)``.
     public func makeDaemonController() {
-        guard daemonController == nil, let daemon = definition.daemon, let settings,
-              let machService = definition.daemonMachServiceName else { return }
-        let hostURL = daemonHostBundleURL ?? (isSuiteHost
-            ? Bundle.main.bundleURL
-            : ApplicationSuiteDaemonLocation.hostBundleURL(ofHelperAt: Bundle.main.bundleURL))
-        let daemonURL = ApplicationSuiteDaemonLocation.bundleURL(daemonName: daemon.name, hostBundleURL: hostURL)
-        let preferences = settings.sharedPreferences
-        let registration = daemonRegistration ?? (isSuiteHost
-            ? SMAppServiceDaemonRegistration()
-            : ApplicationSuiteHelperDaemonRegistration(
-                readPublished: { preferences.defaults.string(forKey: SharedSettingKeys.daemonLoginItemStatus) },
-                openHost: { Self.openQuietly(hostURL) }))
-        daemonController = ApplicationSuiteDaemonController(
-            daemon: daemon,
-            appName: appName,
-            suiteName: definition.host.name,
-            isHost: isSuiteHost,
-            daemonInBundle: FileManager.default.fileExists(atPath: daemonURL.path),
-            registration: registration,
-            client: ApplicationSuiteDaemonClient(
-                daemonName: daemon.name, machServiceName: machService, connector: daemonConnector),
-            sharedPreferences: preferences,
-            alertPresenter: daemonAlertPresenter ?? ApplicationSuiteLoginItemAlert(),
-            allowsRegistration: !settings.dataArea.isTestHome || registersDaemonUnderTestHome)
+        guard daemonController == nil, let settings else { return }
+        daemonController = ApplicationSuiteDaemonControllerFactory.make(
+            definition: definition, appName: appName, settings: settings, isHost: isSuiteHost,
+            hostBundleURL: daemonHostBundleURL, registration: daemonRegistration, connector: daemonConnector,
+            alertPresenter: daemonAlertPresenter, registersUnderTestHome: registersDaemonUnderTestHome,
+            connectsUnderTestHome: connectsToDaemonUnderTestHome)
     }
 
-    /// Starts the daemon's launch path (``ApplicationSuiteDaemonController/start()``);
-    /// nothing when the suite declares none.
+    /// Starts the daemon's launch path: awaits ``prepareDaemon()``, then
+    /// ``ApplicationSuiteDaemonController/start()``; nothing when the suite
+    /// declares no daemon.
     public func startDaemon() {
         guard let controller = daemonController else { return }
-        Task { await controller.start() }
+        Task {
+            await prepareDaemon()
+            await controller.start()
+        }
     }
 
-    private static func openQuietly(_ url: URL) {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration)
-    }
+    /// Runs before the daemon's launch path starts, only when the suite
+    /// declares a daemon: where an app retires an older copy of its daemon
+    /// that holds something the bundled one needs. Does nothing by default.
+    open func prepareDaemon() async {}
 
     // MARK: - Presentation
 

@@ -11,7 +11,8 @@ public enum ApplicationSuiteDaemonRunMode: String, Sendable, CaseIterable {
     /// last one quitting.
     case whileAppsRun = "while-apps-run"
 
-    /// The mode when the suite has stored none.
+    /// The mode when the suite has stored none and its definition names no
+    /// other default (`ApplicationSuiteDefinition.daemonDefaultRunMode`).
     public static let defaultMode: ApplicationSuiteDaemonRunMode = .whileAppsRun
 
     /// The shared preferences key that holds it.
@@ -25,8 +26,9 @@ public enum ApplicationSuiteDaemonRunMode: String, Sendable, CaseIterable {
         }
     }
 
-    /// The mode stored under `rawValue`, the default for anything else.
-    public init(stored rawValue: String?) {
-        self = rawValue.flatMap(Self.init(rawValue:)) ?? Self.defaultMode
+    /// The mode stored under `rawValue`; `fallback` (the suite's default)
+    /// for nothing stored or anything else.
+    public init(stored rawValue: String?, default fallback: ApplicationSuiteDaemonRunMode = .defaultMode) {
+        self = rawValue.flatMap(Self.init(rawValue:)) ?? fallback
     }
 }

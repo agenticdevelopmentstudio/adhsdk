@@ -13,6 +13,10 @@ import Foundation
     /// Answers `text` back, with the daemon's pid: the plain call a suite's
     /// apps and tests make to see the daemon answer.
     func echo(_ text: String, withReply reply: @escaping @Sendable (String, Int32) -> Void)
+    /// The listener endpoint of another XPC service the daemon publishes
+    /// under `name` (a login item vends only its one Mach service), or nil
+    /// when it publishes none by that name. Never attaches the caller.
+    func serviceEndpoint(named name: String, withReply reply: @escaping @Sendable (NSXPCListenerEndpoint?) -> Void)
     /// Replies, then exits; launchd starts it again at the next call
     /// (Restart).
     func terminate(withReply reply: @escaping @Sendable () -> Void)
