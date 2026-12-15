@@ -658,9 +658,15 @@ final class BrowserSettingsBinding {
     func settingDidChange(_ name: String) {
         if Self.lockingKeyNames.contains(name) { updateLocks() }
         // A pane's tab-position row shows the app-wide value while it has no
-        // override, so a change to that value is a change to the row.
-        let names = name == UserSettings.tabsPositions.name
-            ? [name, UserSettings.browserTabsPositions.name] : [name]
+        // override, so a change to that value is a change to the row. The
+        // user agent picker reads the custom text while no choice is stored
+        // (`BrowserUserAgent.choice(in:)`), so a change to the text is a
+        // change to the picker.
+        let names: [String] = switch name {
+        case UserSettings.tabsPositions.name: [name, UserSettings.browserTabsPositions.name]
+        case UserSettings.browserCustomUserAgent.name: [name, UserSettings.browserUserAgentChoice.name]
+        default: [name]
+        }
         for row in names.flatMap({ rows(named: $0) }) {
             row.refresh()
             showMarker(of: row)

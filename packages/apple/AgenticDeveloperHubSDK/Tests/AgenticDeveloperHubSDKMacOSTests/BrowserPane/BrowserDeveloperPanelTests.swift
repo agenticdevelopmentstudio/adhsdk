@@ -100,6 +100,22 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         XCTAssertNoThrow(try control("settings.browser.user-agent.choice", in: general.view))
     }
 
+    /// With no choice stored, the picker follows the custom text: clearing it
+    /// moves the picker off Custom, where the choice in use now is.
+    func test_userAgentPickerFollowsTheCustomTextWithNoChoiceStored() throws {
+        let settings = makeSettings()
+        settings.set("Old/1", for: UserSettings.browserCustomUserAgent)
+        let panels = makePanels(settings: settings)
+        let general = try XCTUnwrap(panels.leading.first { $0.descriptor.title == "General" })
+        let control = try control("settings.browser.user-agent.choice", in: general.view)
+        let picker = try XCTUnwrap(control as? NSPopUpButton)
+        XCTAssertEqual(picker.titleOfSelectedItem, "Custom")
+        settings.set("", for: UserSettings.browserCustomUserAgent)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(BrowserUserAgent.choice(in: settings), .app)
+        XCTAssertEqual(picker.indexOfSelectedItem, 0)
+    }
+
     /// 3.2.11: no Allow Web Inspector anywhere, in either form.
     func test_noAllowWebInspector() {
         let settings = makeSettings()
