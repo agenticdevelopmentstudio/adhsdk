@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "meta": {
+    "title": "Suite App Types",
+    "type": "ingredient",
+    "language": "en",
+    "license": "MIT",
+    "summary": "The two starting types a suite's apps are built from: a helper type and a host type, each giving the app the suite definition, its data stores, the shared preferences, a settings window and a standard main menu.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "application-suite",
+      "app-delegate",
+      "composition"
+    ],
+    "depends-on": [
+      "0c16ff3d-70a9-4de0-a42c-1b06ce77e6c3",
+      "473ccfe8-a6f1-4139-b669-6f55eb66c535",
+      "5f805ebc-14f2-4123-b78c-e74cca6b1445",
+      "a1209a26-1502-41da-b5ef-0f5e30681b05",
+      "0b8ea850-a3e2-460d-a607-ea8e83138cf9",
+      "1f11706a-08ae-4e99-8b7f-477655a687f1"
+    ],
+    "related": [],
+    "references": [],
+    "approved-by": "",
+    "approved-date": "",
+    "id": "71e615fe-5ca0-4e30-acae-e574366acb83",
+    "version": "1.0.0",
+    "status": "review",
+    "created": "2026-12-14",
+    "modified": "2026-12-14",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton"
+  },
+  "synced": "8c20838b5edf8531",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

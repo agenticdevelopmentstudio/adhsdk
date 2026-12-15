@@ -2,7 +2,7 @@
 id: 6363b5ff-f511-4e21-9ba7-6850787dba62
 title: "Settings Storage"
 type: ingredient
-version: 1.6.0
+version: 1.7.0
 status: review
 language: en
 created: 2026-09-24
@@ -126,7 +126,7 @@ Settings the apps of a suite share (the theme, the terminal's look, the AI provi
 
 Shared settings
 
-- **shared-keys-membership**: A shared-settings key set MUST contain a key exactly when the key's name is one of its names or starts with one of its prefixes. The suite's set MUST hold the active theme id, the custom themes, the terminal font name, font size, cursor shape and cursor blink, the AI provider configuration list, and the prefix `aiplugin.config.`. The application-suite set MUST be that set plus the appearance mode (`appearance_mode`), which only an application suite shares (`system/application-suite/suite-settings`).
+- **shared-keys-membership**: A shared-settings key set MUST contain a key exactly when the key's name is one of its names or starts with one of its prefixes. The suite's set MUST hold the active theme id, the custom themes, the terminal font name, font size, cursor shape and cursor blink, the AI provider configuration list, and the prefix `aiplugin.config.`. The application-suite set MUST be that set plus what only an application suite shares (`system/application-suite/suite-settings`): the appearance mode (`appearance_mode`), the text size (`text_size`), rounded corners (`prefer_rounded_corners`), the ten spacing values (`pane_spacing_*` and `pane_content_spacing_*`), the selected AI provider configuration (`aiplugin.selectedConfigurationId`), the three Secrets lock settings (`secrets.lock.*`), the shared key command bindings (`shared_key_command_bindings`) and the hub session's three items (`adh.api.token`, `adh.api.token.kind`, `adh.api.refresh`).
 - **routed-unrouted-to-fallback**: The routed provider MUST send every get, set, remove and contains for a key outside its key set to the provider it wraps, unchanged.
 - **routed-reads-before-load**: Until a load has succeeded, a routed key MUST read the cached value when one was written through this provider, and otherwise the wrapped provider's value, so an app that cannot reach the backend still shows the values it had.
 - **routed-reads-after-load**: Once a load has succeeded, every routed key MUST be answered from the cache, and a routed key the backend does not hold MUST read as its default.
@@ -397,6 +397,7 @@ The `SettingsStorageProvider` contract cleanly separates the key/value contract 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.0 | 2026-12-14 | Mike Fullerton | Application suite phase 3: the application-suite key set holds every Shared-card setting |
 | 1.6.0 | 2026-12-14 | Mike Fullerton | The application-suite shared key set: the suite's set plus the appearance mode |
 | 1.5.1 | 2026-12-09 | Mike Fullerton | InMemoryUserDefaults, the stand-in a test home gives code that would otherwise write UserDefaults.standard; AppearanceManager pushes a text size change to ThemeManager.textScale (Phase 10). |
 | 1.5.0 | 2026-12-06 | Mike Fullerton | NoticeSettings.install(backing:) as a second routed-provider installer; routed-install-stacks. |

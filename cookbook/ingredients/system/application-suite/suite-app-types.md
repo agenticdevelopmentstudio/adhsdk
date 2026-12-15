@@ -23,7 +23,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 71e615fe-5ca0-4e30-acae-e574366acb83
-version: 1.0.0
+version: 1.1.0
 status: review
 created: 2026-12-14
 modified: 2026-12-14
@@ -45,7 +45,7 @@ A suite's app is built from one starting type, given the suite definition and th
 - **own-database**: The type MUST open the app's own database in the data area (`<area>/<App>/<App>.db`), distinct from every other app's.
 - **definition-available**: The type MUST hand the app the definition and its own member (name and bundle id).
 - **standard-main-menu**: The type MUST install the toolkit's standard main menu with the app's name, About, `Settings…` (⌘,) and Quit.
-- **settings-window**: The type MUST give the app a settings window, opened by Settings…, holding a General panel.
+- **settings-window**: The type MUST give the app a settings window, opened by Settings…, built from the suite settings layout (`system/application-suite/suite-settings-layout`): System and Appearance with the listed panels, General first, then the app's own panels; Settings… is the suite's shared key command in every app.
 
 **The helper type**
 
@@ -83,7 +83,7 @@ The main menu's items carry the standard main menu's identifiers (`menu.app.sett
 |--------|------|---------|-------------|
 | `definition` | suite definition | required | The suite. |
 | `name` | string | required | The app's name in the definition. |
-| `settingsPanels` | hook | none | The app's own settings panels after General. |
+| `settingsPanels` | hook | none | The app's own settings panels, filed under the heading each names (the app's name when none), after the listed ones. |
 | `didLaunch` | hook | none | Called once the suite's parts are in place. |
 ## Deep Linking
 
@@ -135,4 +135,5 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteAppDelegate`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-14 | Mike Fullerton | Application suite phase 3: the settings window follows the suite settings layout |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

@@ -6,7 +6,7 @@
 - **own-database**: The type MUST open the app's own database in the data area (`<area>/<App>/<App>.db`), distinct from every other app's.
 - **definition-available**: The type MUST hand the app the definition and its own member (name and bundle id).
 - **standard-main-menu**: The type MUST install the toolkit's standard main menu with the app's name, About, `Settings…` (⌘,) and Quit.
-- **settings-window**: The type MUST give the app a settings window, opened by Settings…, holding a General panel.
+- **settings-window**: The type MUST give the app a settings window, opened by Settings…, built from the suite settings layout (`system/application-suite/suite-settings-layout`): System and Appearance with the listed panels, General first, then the app's own panels; Settings… is the suite's shared key command in every app.
 
 **The helper type**
 

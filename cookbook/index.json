@@ -8968,7 +8968,7 @@
           "conformance": {
             "hash": "sha256:b427b3bfb8a7b3ea3aa6ce727bea684de4f1be5b7582d67bd4b159142dbed000",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingScope.swift",
           "platform": "macos"
@@ -8977,7 +8977,7 @@
           "conformance": {
             "hash": "sha256:a9bfec277d6d2bd735542b2706e43e303669db150c2e2eaef8ff84460a60eab7",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSharedPreferences.swift",
           "platform": "macos"
@@ -8986,7 +8986,7 @@
           "conformance": {
             "hash": "sha256:1f72a552834d943671cadb696d1a46e16849c7a47173040ec3e8f61db342f51b",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingsProvider.swift",
           "platform": "macos"
@@ -8995,7 +8995,7 @@
           "conformance": {
             "hash": "sha256:4b2a32815000265bdfed21c7ed56407a01201ddeaf5e11cfd54258c8b1850369",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSecureSettingsProvider.swift",
           "platform": "macos"
@@ -9004,7 +9004,7 @@
           "conformance": {
             "hash": "sha256:3143e721152d6fbe8d2aa49d587c0a43e353e62474bc95ba379862a5c78ad370",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/InMemorySuiteSecretKeychain.swift",
           "platform": "macos"
@@ -9013,21 +9013,25 @@
           "conformance": {
             "hash": "sha256:786b6635f04c9ac250e8ecd832666c8950fe9560cab5b7d729beb7e7367f6f02",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettings.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:f02305b97697dffedd54ad80efca61a3ad0603a54242442a58e099d29624a658",
+            "state": "confirmed",
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHubSession.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:2bc5f575b5cdb889dbfd789a282464f30d02ed051d9c7909ad16a1d48505586b",
+            "state": "confirmed",
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/HubAuth/Session/KeyValueSessionStore.swift",
           "platform": "macos"
@@ -9407,7 +9411,7 @@
           "conformance": {
             "hash": "sha256:c244b4bdb1c8e536e3508ec615371a8cd93f7a077b2ceb6ac015b7ce64a9e05f",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/ColorSetting.swift",
           "platform": "apple"
@@ -9416,7 +9420,7 @@
           "conformance": {
             "hash": "sha256:6eda8a634709585b75cf8e443f00126760846d3527296a3fe7c353003929595f",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/InMemorySecureSettingsStorageProvider.swift",
           "platform": "apple"
@@ -9425,7 +9429,7 @@
           "conformance": {
             "hash": "sha256:2e26118ab89799be4b2df803e0220401b814ece07f5294fad8de1db5417f35aa",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/InMemorySettingsStorageProvider.swift",
           "platform": "apple"
@@ -9434,7 +9438,7 @@
           "conformance": {
             "hash": "sha256:86a322672b3e2fe8ba7f601dafdbf2519024a9fa0e7c06d6bae1c1daca328d6e",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/KeychainSecureSettingsStorageProvider.swift",
           "platform": "apple"
@@ -9443,7 +9447,7 @@
           "conformance": {
             "hash": "sha256:0127e242be98c6e1e208f798dfb085c1ca71798d95b3eb268fedd7ef3679a2da",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/SecureStoredSettingsStorageProvider.swift",
           "platform": "apple"
@@ -9452,7 +9456,7 @@
           "conformance": {
             "hash": "sha256:4f023036d4a49d94b713906634042022364354f7f7aa82ff846a2324a8744a00",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SettingsStorageProviders/SqliteStorageProvider.swift",
           "platform": "apple"
@@ -9461,7 +9465,7 @@
           "conformance": {
             "hash": "sha256:7ead67deb74d602993472e117055098609cad1c8397c32e069c4086c0ffd4804",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/UserDefaultsSettingsStorageProvider.swift",
           "platform": "apple"
@@ -9470,16 +9474,16 @@
           "conformance": {
             "hash": "sha256:95a01456948969d37024857a35814caf5a2556abe535a81eaf6ea71de08921f5",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SettingsStorageProviders/iCloudSettingsStorageProvider.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:d70d89e48024b9535c327c0ad58920367712f61ba7ecd1dce2888b26e6187603",
+            "hash": "sha256:1cf9a51c8d0717a8d5a417925aebd1750b3533638665b996fc7004808e4438d9",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/SettingsStore.swift",
           "platform": "apple"
@@ -9488,16 +9492,16 @@
           "conformance": {
             "hash": "sha256:2f9406b7545b884f19b63a70365258320008eacd2ab6013e61c98790882cdc6e",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/StorableSetting.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:c4e01cebcdc54044b1e0e91ddddca516b863a5dbd031af9f53123e2adf63afce",
+            "hash": "sha256:ce8d85c5432bb8e165b968711a3504b4619249d16240d8fa58945beb26abbf09",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/StoredSettingPropertyWrapper.swift",
           "platform": "apple"
@@ -9506,16 +9510,16 @@
           "conformance": {
             "hash": "sha256:db034218f6a549aff7acce99079fbbe266a3bdec6f815e1a3ce272fdf2b311e9",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/StoredSettingsStorageProvider.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:4ad5664cd60b599b0b34ed9cf64609aa2f8fae4b29cdeca7e405b106f9bdf56c",
+            "hash": "sha256:df9da9aa453a689f018757c211f3cae121a7fe895896f4fd0723bfdd8276c913",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSetting.swift",
           "platform": "apple"
@@ -9524,43 +9528,43 @@
           "conformance": {
             "hash": "sha256:8eb64c7c712a31c00508511b83e11dfcc84f9eecf105da87eaff2445605d095c",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Editor.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:8b1e8e626d188028af459756516d021b5daa93c4455997b3344380c0a2c75203",
+            "hash": "sha256:2e4af8e2d4f097837fcb6aac08c8ce5e755e014cadc2053189f077596ecb2139",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Git.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:59777dbd8ce2f74e47bb7e3c9385b2fe95a4697953b339e60110af604d25abf6",
+            "hash": "sha256:c0c1a3adcaf0b828c7f341d74276b38b53cada8694d81e1eff2e4a8d68740392",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Theme.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:b891b81d7d945e54b88a85025136990549146241d9d40ee42b4b607290e08dc8",
+            "hash": "sha256:aff0387b0f6119e67836c1c590f63358eec1139948a7e1b9b46fe57c006f867d",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/UserSettings.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:f15a260ab2f01c89d6ad151849988841d363d7a5994013e36da0009523ba285e",
+            "hash": "sha256:edbf3ae4b87f6824589935e82f99b746e4bdeb0d455603040a53606f3bf400aa",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/CommandPaletteCoordinator.swift",
           "platform": "apple"
@@ -9569,16 +9573,16 @@
           "conformance": {
             "hash": "sha256:0ad6a68a74ec7b4c4473b5ea6249281758cc84aef303be1c7931e34d9a170197",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/CommandPaletteModel.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:85c26ac71623baeae443367631db975e30a73d3cc3e68b687b95c293187cbddc",
+            "hash": "sha256:586603ad2712fb76efed113f2198305373a20ba9d36c352745877e0894d0c726",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/AppearanceManager.swift",
           "platform": "apple"
@@ -9587,7 +9591,7 @@
           "conformance": {
             "hash": "sha256:b3b0793cffcce319f013b4d2746cab4fea59de81dc9dd6dfd52f40bd5f1b7f0e",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/AbstractViewModel.swift",
           "platform": "apple"
@@ -9596,7 +9600,7 @@
           "conformance": {
             "hash": "sha256:008f55dd8c3f8823934e0ac165c9f9ae610747d3e8674de007491dfd34798026",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ButtonViewModel.swift",
           "platform": "apple"
@@ -9605,7 +9609,7 @@
           "conformance": {
             "hash": "sha256:e0dcc9174dfe9e8c203c0494d34db7a02f075e6ebeb3b6a4d459485279cdd443",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ChoiceViewModel.swift",
           "platform": "apple"
@@ -9614,7 +9618,7 @@
           "conformance": {
             "hash": "sha256:059fff7c48381f0cd2a0f2b17da1855cfd3b6e4e17be61a493d8345ddf00cc95",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ColorViewModel.swift",
           "platform": "apple"
@@ -9623,7 +9627,7 @@
           "conformance": {
             "hash": "sha256:c0d035096b1d957188422165bf95e0b1e95ad4223ba28fca6f009f8bab738c5d",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/FontViewModel.swift",
           "platform": "apple"
@@ -9632,7 +9636,7 @@
           "conformance": {
             "hash": "sha256:40c5ef551537b43eb7dd709d4947f4b838ebca6ed3a89a595b46aee6ac32ac87",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ProgressViewModel.swift",
           "platform": "apple"
@@ -9641,7 +9645,7 @@
           "conformance": {
             "hash": "sha256:90bf13c3d9c7f471fc1005a0d00a793505dd10adb37846fbb42affaf06b028a1",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/RangeViewModel.swift",
           "platform": "apple"
@@ -9650,16 +9654,16 @@
           "conformance": {
             "hash": "sha256:6f9056f5537b9a1eb1cbe9fde73f1b84877e10f11913a2df546ec3185fd40390",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ThemeChoiceViewModel.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:3b0f17e9e8d4c206275d2959ee4e4be79eedbb9a570ae047ab581b716e23bf76",
+            "hash": "sha256:54b3e97a11ffc773e846dc2004f2fffd9a97c68bc354e74c74a8f05541c6616e",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ViewModel.swift",
           "platform": "apple"
@@ -9668,51 +9672,61 @@
           "conformance": {
             "hash": "sha256:96552455314e44f9bdccce364013c013e2c122b5f026bb8a4b7ca0d42a5c4395",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/LaunchAtLoginManager.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:78fea6c1502373feeed91d25f21b2403efbf1e5226c88adc6b78d9926b969dd9",
+            "hash": "sha256:ac4b6771c3c35df10e8dc6338ab05bcc3c2fd609f6e43cc8a0a71e572ded1b7a",
             "state": "confirmed",
-            "version": "1.6.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SharedSettingKeys.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:25e8f4930d46cf5955f385726ba76c3681d4c08229791be27e0e5a99211616aa",
+            "state": "confirmed",
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SharedSettingsBackend.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:f02fcab63e3fa602326eee869ac7b7b742c0b490a3d72a2db490639f4831d374",
+            "state": "confirmed",
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/RoutedSettingsStorageProvider.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:89bcb023c1ea804ea49e8a3a826a5eaab7ed6d293eeb3ba0b950008067bd42f3",
+            "state": "confirmed",
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Database/Daemon/SharedSettings/SharedSettingsStore.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:fac47422ebbe71bd3fd1998a8ce667e118b319529f891e2f2cb1c8258fbd0ffb",
+            "state": "confirmed",
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Providers/AIProviderSharedSecrets.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:251aff46a7cb9f8fdebdefa13e48e51e93465276b494ffb294d740cf7a13239f",
+            "state": "confirmed",
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/InMemoryUserDefaults.swift",
           "platform": "apple"
@@ -10879,9 +10893,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:43e3e9c69838174a42f1dfcba8d6e9b8d735d08b9dd2ca69fb48e30e0251bf9f",
+            "hash": "sha256:5b880308affc6635c2a1888b16962adf82d9f7b23b43384a9741eb772ee7f886",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift",
           "platform": "macos"
@@ -10890,16 +10904,16 @@
           "conformance": {
             "hash": "sha256:5b71973259a72cd079fc60b60855f1c53de54a5861f367d0221ba1ed4205fbd4",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:63f3d56071ee09ddc6d5da0cd65d757c5de755291968f868dfaf34bd1a31f3bc",
+            "hash": "sha256:d6ab86759c9ad5e4883e9cdd0af2ea7d6bfb45ba11384b4a8e8827a142f6ef51",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift",
           "platform": "macos"
@@ -21160,49 +21174,63 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:4f27b30949fc6ed2be18fc9a91e61f6ef77443b2909f2ba8b089687b71756a0c",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingsLayout.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:ee0a1d48f6a81eaaa1bbd9050e65ca5120004e12b5589658455868b7170992f2",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteCardPanel.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:d2cba542a7326a6f06b6d281a0dfcaa503de231ab554aa14eb12036ef3a3d766",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonSettingsPanel.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:413d7e76da2721ad183d37d9d1492fd9b234dff9495beeba2fde15c389e4316f",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionRecord.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:0a9bd719dbdbca99b09f11ac7f0935c7690fc34203b0dbbc5269ee4bc67f9a10",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionMeasurement.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:4aecef51f4f04f3df94b455197b6491ddea3b2361487a965c8befcaf956e2e5a",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteKeyCommands.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:c4297e54977078bba6429911a5bc313b7708e6b12727e0b80b7a699f5551e609",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/ScopeCard.swift",
           "platform": "macos"
