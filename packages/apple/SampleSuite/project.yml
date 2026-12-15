@@ -1,5 +1,5 @@
 # The toolkit's sample application suite: a host app (SampleSuite) that embeds
-# one helper app (SampleHelper) at Contents/Helpers/, both built from the
+# two helper apps (SampleHelper, SampleHelperTwo) at Contents/Helpers/, all built from the
 # Application Suite feature (AgenticDeveloperHubSDKMacOS,
 # macOS/Features/ApplicationSuite/). It proves the feature: the tests in
 # Tests/ launch the built host and helper under a scratch APP_TEST_HOME and
@@ -94,8 +94,11 @@ targets:
       - target: SampleHelper
         embed: false
         link: false
+      - target: SampleHelperTwo
+        embed: false
+        link: false
     postBuildScripts:
-      # The helper, at SampleSuite.app/Contents/Helpers/SampleHelper.app,
+      # The helpers, at SampleSuite.app/Contents/Helpers/<Name>.app,
       # copied whole. A copy-files phase strips the headers of the helper's
       # own embedded frameworks, which breaks their signatures; the host is
       # signed after this phase, sealing the helper in.
@@ -105,11 +108,12 @@ targets:
         script: |
           import os, shutil, subprocess
           from pathlib import Path
-          helper = Path(os.environ["BUILT_PRODUCTS_DIR"], "SampleHelper.app")
           helpers = Path(os.environ["TARGET_BUILD_DIR"], os.environ["WRAPPER_NAME"], "Contents", "Helpers")
           helpers.mkdir(parents=True, exist_ok=True)
-          shutil.rmtree(helpers / helper.name, ignore_errors=True)
-          subprocess.run(["/usr/bin/ditto", str(helper), str(helpers / helper.name)], check=True)
+          for name in ("SampleHelper", "SampleHelperTwo"):
+              helper = Path(os.environ["BUILT_PRODUCTS_DIR"], f"{name}.app")
+              shutil.rmtree(helpers / helper.name, ignore_errors=True)
+              subprocess.run(["/usr/bin/ditto", str(helper), str(helpers / helper.name)], check=True)
 
   SampleHelper:
     templates:
@@ -120,6 +124,17 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuite.samplehelper
+        CODE_SIGN_ENTITLEMENTS: Resources/SampleHelper.entitlements
+
+  SampleHelperTwo:
+    templates:
+      - SampleSuiteApp
+    sources:
+      - Shared
+      - HelperTwo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.samplesuite.samplehelpertwo
         CODE_SIGN_ENTITLEMENTS: Resources/SampleHelper.entitlements
 
   # Launches the built apps: no test host, so the apps run as themselves.
@@ -155,6 +170,7 @@ schemes:
       targets:
         SampleSuite: all
         SampleHelper: all
+        SampleHelperTwo: all
         SampleSuiteTests: [test]
     run:
       config: Debug

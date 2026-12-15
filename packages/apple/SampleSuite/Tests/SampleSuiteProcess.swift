@@ -15,14 +15,19 @@ final class SampleSuiteProcess: @unchecked Sendable {
     private var lines: [String] = []
     private var partial = ""
 
-    /// Starts the executable of `app` (a `.app` bundle) under `testHome`.
-    init(app: URL, testHome: URL) throws {
+    /// Starts the executable of `app` (a `.app` bundle) under `testHome`,
+    /// with `environment` added to its environment and `arguments` passed.
+    /// The quiet presentation switch is always on, so a helper it launches
+    /// is launched quietly too.
+    init(app: URL, testHome: URL, environment extra: [String: String] = [:], arguments: [String] = []) throws {
         name = app.deletingPathExtension().lastPathComponent
         process.executableURL = app.appendingPathComponent("Contents/MacOS/\(name)")
         var environment = ProcessInfo.processInfo.environment
         environment["APP_TEST_HOME"] = testHome.path
         environment["SAMPLE_SUITE_PROBE"] = "1"
+        environment.merge(extra) { _, new in new }
         process.environment = environment
+        process.arguments = ["-QuietWindowPresentation", "YES"] + arguments
         process.standardInput = input
         process.standardOutput = output
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in
@@ -49,6 +54,23 @@ final class SampleSuiteProcess: @unchecked Sendable {
             Thread.sleep(forTimeInterval: 0.02)
         } while Date() < deadline
         return nil
+    }
+
+    /// Sends `command` and waits for the first later line starting with `prefix`.
+    func ask(_ command: String, expecting prefix: String, timeout: TimeInterval = 10) -> String? {
+        let from = lineCount
+        send(command)
+        return waitForLine(startingWith: prefix, after: from, timeout: timeout)
+    }
+
+    /// Sends `command` and collects the lines up to `end`, `end` excluded.
+    func collect(_ command: String, until end: String, timeout: TimeInterval = 10) -> [String] {
+        let from = lineCount
+        send(command)
+        guard waitForLine(startingWith: end, after: from, timeout: timeout) != nil else { return [] }
+        return lock.withLock {
+            Array(lines.dropFirst(from).prefix { !$0.hasPrefix(end) })
+        }
     }
 
     /// How many lines have arrived so far, to wait only for later ones.

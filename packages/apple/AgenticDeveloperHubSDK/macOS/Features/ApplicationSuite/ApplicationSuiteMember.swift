@@ -21,3 +21,22 @@ public struct ApplicationSuiteMember: Sendable, Hashable {
         self.bundleIdentifier = bundleIdentifier
     }
 }
+
+extension ApplicationSuiteMember {
+
+    /// The member's name as an identifier segment: lower-cased, each run of
+    /// characters other than letters and digits a hyphen, with no split at a
+    /// change of case (`SampleHelper` is `samplehelper`, `ADCode` is
+    /// `adcode`, `Agentic Developer Kitchen` is `agentic-developer-kitchen`),
+    /// so it reads as the member's bundle id ends. The Applications menu's
+    /// items are `menu.applications.<slug>`.
+    public var slug: String { Self.slug(name) }
+
+    /// The slug rule, for a name.
+    public static func slug(_ name: String) -> String {
+        name.lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+    }
+}

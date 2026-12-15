@@ -15,9 +15,24 @@ public final class GeneralSettingsPanelViewController: ComposableSettings.Settin
     /// that opens files in Document windows (`DocumentWindowsFeature`).
     private let showsSingleDocumentsOpenIn: Bool
 
-    public init(showsNewPrefersTabs: Bool = false, showsSingleDocumentsOpenIn: Bool = false) {
+    /// Whether the panel shows Tab Behavior, for an app with tabbed windows.
+    private let showsTabBehavior: Bool
+
+    /// Groups of the app's own, after Window Behavior and Tab Behavior: an
+    /// application suite's host adds its Dock and Menu Bar group here.
+    /// Built when the panel's view loads.
+    private let additionalGroups: @MainActor () -> [ComposableSettings.GroupView]
+
+    public init(
+        showsNewPrefersTabs: Bool = false,
+        showsSingleDocumentsOpenIn: Bool = false,
+        showsTabBehavior: Bool = true,
+        additionalGroups: @escaping @MainActor () -> [ComposableSettings.GroupView] = { [] }
+    ) {
         self.showsNewPrefersTabs = showsNewPrefersTabs
         self.showsSingleDocumentsOpenIn = showsSingleDocumentsOpenIn
+        self.showsTabBehavior = showsTabBehavior
+        self.additionalGroups = additionalGroups
         super.init(with: ComposableSettings.SettingsPanelDescriptor(
             title: "General",
             icon: NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
@@ -86,8 +101,13 @@ public final class GeneralSettingsPanelViewController: ComposableSettings.Settin
         super.viewDidLoad()
         self.settingsView.addGroup(createStartupGroup())
         self.settingsView.addGroup(createWindowBehaviorGroup())
-        // Always shown: Tab Position is every app's, whichever optional rows join it.
-        self.settingsView.addGroup(createTabBehaviorGroup())
+        // Tab Position is every tabbed app's, whichever optional rows join it.
+        if showsTabBehavior {
+            self.settingsView.addGroup(createTabBehaviorGroup())
+        }
+        for group in additionalGroups() {
+            self.settingsView.addGroup(group)
+        }
     }
 
     private func createStartupGroup() -> ComposableSettings.GroupView {

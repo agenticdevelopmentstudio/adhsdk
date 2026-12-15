@@ -1,0 +1,2 @@
+
+- **AppKit / UIKit**: `ApplicationSuiteGlobalMenu`, `ApplicationSuiteMenuBarIcon`, `ApplicationSuiteDockAndMenuBarState` (the rule), `ApplicationSuiteHostPresentation` (applies it: activation policy, status item, image), `ApplicationSuiteStatusMenu`, `ApplicationSuiteDockAndMenuBarGroup` and `ApplicationSuiteMenuBarIconChooser` (the settings rows, in `GeneralSettingsPanelViewController`'s extra groups).

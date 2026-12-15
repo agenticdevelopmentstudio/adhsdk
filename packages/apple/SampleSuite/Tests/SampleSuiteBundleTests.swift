@@ -17,7 +17,7 @@ final class SampleSuiteBundleTests: XCTestCase {
     func test_1_6_4_hostHelpersFolderHoldsHelperApp() throws {
         let helpers = SampleSuiteCrossProcessTests.hostApp.appendingPathComponent("Contents/Helpers")
         let contents = try FileManager.default.contentsOfDirectory(atPath: helpers.path)
-        XCTAssertEqual(contents, ["SampleHelper.app"])
+        XCTAssertEqual(contents.sorted(), ["SampleHelper.app", "SampleHelperTwo.app"])
     }
 
     /// 1.6.5 (b): the embedded helper's bundle id follows the scheme, as the

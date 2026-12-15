@@ -1028,6 +1028,22 @@
       "path": "ui/settings/record-detail-panel",
       "rdid": "adhsdk.ingredient.ui.settings.record-detail-panel"
     },
+    "0b8ea850-a3e2-460d-a607-ea8e83138cf9": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:21783c37e10c0a7089ab81693c4a2f4f428c5c455bf82a967e63b5ce037723ab",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteApplicationsMenu.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/system/application-suite/suite-applications-menu",
+      "rdid": "adhsdk.ingredient.system.application-suite.suite-applications-menu"
+    },
     "0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8": {
       "implementations": [
         {
@@ -2822,6 +2838,112 @@
       "kind": "ingredient",
       "path": "status/dashboard/logic/project-key",
       "rdid": "adhsdk.ingredient.status.dashboard.logic.project-key"
+    },
+    "1f11706a-08ae-4e99-8b7f-477655a687f1": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:44ea2b0b75b02c9839e0bce335ddb78e3f554a0545b6bd384b8800f372df87e6",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteGlobalMenu.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:e9caf38abac5e2c1df79e49ab5121b2c2a5c5927706bf30bbb5730360e2650e4",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteMenuBarIcon.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:12dacf4baf0d2ecab66fd5144d5eb2758bcb06d30c19941145b73e4ae09caf49",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDockAndMenuBarState.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:5fceaf59be6ce2e699de7fc6d0e9df35f2678f285c868d3ab42a7f46a85e3be6",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostPresentation.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:551575f30901157c91904461041736cb3c1fbdf2cb02c93e818ce33b77490bfb",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostPresentationStore.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:691804e6a11b90da957726057115792c50c8ca6799d4853ca8a44fe633fbd3dd",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/UserSettingsHostPresentationStore.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:2c3f1b7f8a75caca2febad82a219b00614b8051f89a8bf980d2041083ae857dc",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteStatusItemHost.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:d75f29c96087526deede3955b9fdd1fef7f767d549d0eabdbd808134cb05c368",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/SystemApplicationSuiteStatusItemHost.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:f771588d202d0e6fc31fd82893ab7b7af6b85c5cda1890de063c0896606b7068",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteStatusMenu.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:635c0cebaf277cbb9086952162fff1b38f56a3e6a98870de847c62f729b00c64",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteMenuBarIconChooser.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:42b617f1b7580ac1393b0fd9a8dad5e83ac7f6734c14867a4cb8b5b1ce17d803",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDockAndMenuBarGroup.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/system/application-suite/suite-global-menu",
+      "rdid": "adhsdk.ingredient.system.application-suite.suite-global-menu"
     },
     "1f14e4d7-07ea-4f59-8365-5a15eb162def": {
       "implementations": [
@@ -10732,6 +10854,40 @@
       "path": "ui/blocks/detail-header",
       "rdid": "adhsdk.ingredient.ui.blocks.detail-header"
     },
+    "71e615fe-5ca0-4e30-acae-e574366acb83": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:43e3e9c69838174a42f1dfcba8d6e9b8d735d08b9dd2ca69fb48e30e0251bf9f",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:5b71973259a72cd079fc60b60855f1c53de54a5861f367d0221ba1ed4205fbd4",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:63f3d56071ee09ddc6d5da0cd65d757c5de755291968f868dfaf34bd1a31f3bc",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/system/application-suite/suite-app-types",
+      "rdid": "adhsdk.ingredient.system.application-suite.suite-app-types"
+    },
     "720cc52e-9567-4643-9639-014403ef0ea7": {
       "implementations": [
         {
@@ -16067,6 +16223,76 @@
       "kind": "ingredient",
       "path": "ui/settings/settings-split-view",
       "rdid": "adhsdk.ingredient.ui.settings.settings-split-view"
+    },
+    "a1209a26-1502-41da-b5ef-0f5e30681b05": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:e532d6e26279c462495b05648a6a94b62c09b008511b399b4003789939b80ce5",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperLauncher.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:eef1103c83f33d87db2a21908ba303b7caa346553423e0ae33639b80de79c056",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperCatalog.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:9f59fcec2248bcc6c560e8037ea85950eeaae6637f248cd6cff3c7dd4befb1ce",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteInstalledHelper.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:39d8ecb4921201bd8fab28bc0fae38e814a8cbc0c98679cd6ee3ab621aab96a0",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteProcessControl.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:9893ea3c68ab173503e0e48d8c0f576ddbc28588cfeb87a908cbb9d407b8e20e",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/WorkspaceApplicationSuiteProcessControl.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:18bcb4f2f8afd5dc94421de7ef195eaa4448b4d875394fa889dd221463404e35",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLaunchError.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:b9d0ddf832ef9cfb4a499c16bb690739a3f56861f309a631ca02d98c21365ead",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteQuitResult.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/system/application-suite/suite-helper-launching",
+      "rdid": "adhsdk.ingredient.system.application-suite.suite-helper-launching"
     },
     "a14244f8-c1c6-47b2-9135-bcf14ab044fe": {
       "implementations": [

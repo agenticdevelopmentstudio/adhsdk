@@ -30,6 +30,20 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A4D33F6800CCF0FB431DAE5E"
+               BuildableName = "SampleHelperTwo.app"
+               BlueprintName = "SampleHelperTwo"
+               ReferencedContainer = "container:SampleSuite.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "B60441AF567E4A916C780246"
                BuildableName = "SampleSuite.app"
                BlueprintName = "SampleSuite"

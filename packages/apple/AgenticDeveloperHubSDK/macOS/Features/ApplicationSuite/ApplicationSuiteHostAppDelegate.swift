@@ -1,0 +1,117 @@
+import AgenticDeveloperHubSDKUI
+import AppKit
+
+/// The starting type of a suite's host app: the suite's parts
+/// (`ApplicationSuiteAppDelegate`), the helper launcher, the Applications
+/// menu in its main menu and, when it declares one, the global menu bar
+/// menu with its Dock and Menu Bar group in General.
+///
+/// ```swift
+/// ApplicationSuiteHostAppDelegate(definition: MySuite.definition, globalMenu: MySuite.globalMenu).run()
+/// ```
+///
+/// Quitting the host quits no helper: Quit All Applications does that.
+@MainActor
+open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
+
+    /// The global menu, when the host declares it.
+    public let globalMenu: ApplicationSuiteGlobalMenu?
+
+    /// Launches and quits the helpers in this host's bundle.
+    public let launcher: ApplicationSuiteHelperLauncher
+
+    /// The Applications menu (also the target of the status menu's helper items).
+    public let applicationsMenu: ApplicationSuiteApplicationsMenu
+
+    /// The Dock switch, the menu bar switch and the status item, when the
+    /// host declares the global menu.
+    public private(set) var presentation: ApplicationSuiteHostPresentation?
+
+    /// The status item host the presentation uses; tests pass a fake.
+    private let statusItemHost: any ApplicationSuiteStatusItemHost
+
+    /// Where the presentation keeps its switches; nil: the host's settings.
+    private let presentationStore: (any ApplicationSuiteHostPresentationStore)?
+
+    /// - Parameters:
+    ///   - definition: the suite; the app is its host.
+    ///   - globalMenu: the global menu, or nil for none.
+    ///   - hostBundleURL: the host's bundle, holding `Contents/Helpers/`.
+    ///   - environment: read for `APP_TEST_HOME`, passed on to helpers.
+    ///   - processes: opens, lists and quits helpers.
+    ///   - statusItemHost: shows the status item.
+    ///   - presentationStore: keeps the switches and the icon; nil: the
+    ///     host's own settings (`UserSettingsHostPresentationStore`).
+    public init(
+        definition: ApplicationSuiteDefinition,
+        globalMenu: ApplicationSuiteGlobalMenu? = nil,
+        hostBundleURL: URL = Bundle.main.bundleURL,
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        processes: any ApplicationSuiteProcessControl = WorkspaceApplicationSuiteProcessControl(),
+        statusItemHost: any ApplicationSuiteStatusItemHost = SystemApplicationSuiteStatusItemHost(),
+        presentationStore: (any ApplicationSuiteHostPresentationStore)? = nil
+    ) {
+        self.globalMenu = globalMenu
+        self.statusItemHost = statusItemHost
+        self.presentationStore = presentationStore
+        let launcher = ApplicationSuiteHelperLauncher(
+            catalog: ApplicationSuiteHelperCatalog(definition: definition, hostBundleURL: hostBundleURL),
+            processes: processes, environment: environment)
+        self.launcher = launcher
+        self.applicationsMenu = ApplicationSuiteApplicationsMenu(launcher: launcher)
+        super.init(definition: definition, appName: definition.host.name, environment: environment)
+    }
+
+    /// Only the definition's host.
+    open override var acceptsAppName: Bool {
+        appName == definition.host.name
+    }
+
+    /// The standard main menu with the Applications menu.
+    open override func mainMenuConfiguration() -> StandardMainMenu.Configuration {
+        var configuration = super.mainMenuConfiguration()
+        configuration.sections.append(applicationsMenu.mainMenuSection)
+        return configuration
+    }
+
+    /// General with the Dock and Menu Bar group when the host has the
+    /// global menu, and neither switch nor the chooser when it does not.
+    open override func makeGeneralPanel() -> GeneralSettingsPanelViewController {
+        GeneralSettingsPanelViewController(showsTabBehavior: false, additionalGroups: { [weak self] in
+            guard let presentation = self?.presentation else { return [] }
+            let group = ApplicationSuiteDockAndMenuBarGroup(presentation: presentation)
+            self?.dockAndMenuBarGroup = group
+            return [group.view]
+        })
+    }
+
+    /// The group shown in General, once its panel has loaded.
+    public private(set) var dockAndMenuBarGroup: ApplicationSuiteDockAndMenuBarGroup?
+
+    /// With the global menu: the stored switches and icon, applied. Without:
+    /// a Dock app with no status item.
+    open override func startPresentation() {
+        guard let globalMenu else {
+            applyActivationPolicy(.regular)
+            return
+        }
+        let presentation = ApplicationSuiteHostPresentation(
+            globalMenu: globalMenu,
+            store: presentationStore ?? UserSettingsHostPresentationStore(),
+            statusItemHost: statusItemHost,
+            applyActivationPolicy: { [weak self] in self?.applyActivationPolicy($0) },
+            makeMenu: { [weak self] in self?.makeStatusMenu() ?? NSMenu() })
+        self.presentation = presentation
+        presentation.start()
+    }
+
+    /// The global menu bar menu.
+    public func makeStatusMenu() -> NSMenu {
+        ApplicationSuiteStatusMenu.make(
+            applications: applicationsMenu,
+            hostName: appName,
+            hostItems: globalMenu?.hostItems() ?? [],
+            settingsTarget: self,
+            settingsAction: #selector(showSettings(_:)))
+    }
+}

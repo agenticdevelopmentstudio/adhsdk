@@ -1,10 +1,6 @@
-import AppKit
+import AgenticDeveloperHubSDKMacOS
 
-// The sample suite's helper app. Under the test probe it may never activate.
-let delegate = SampleSuiteAppDelegate(appName: SampleSuite.helperName)
-let application = NSApplication.shared
-if delegate.isProbe {
-    application.setActivationPolicy(.prohibited)
-}
-application.delegate = delegate
-application.run()
+// The sample suite's helper: the toolkit's helper type and nothing else.
+let app = ApplicationSuiteHelperAppDelegate(definition: SampleSuite.definition, helperName: SampleSuite.helperName)
+SampleSuite.attachSampleParts(to: app)
+app.run()

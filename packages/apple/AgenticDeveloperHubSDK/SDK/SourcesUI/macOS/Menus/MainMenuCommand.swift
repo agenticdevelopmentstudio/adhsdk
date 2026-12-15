@@ -28,6 +28,10 @@ public struct MainMenuCommand {
     /// `performTextFinderAction(_:)` reads it for the `NSTextFinder.Action`.
     public var tag: Int = 0
 
+    /// The item's image, shown before its title (an app's icon in a list of
+    /// apps). `nil`, the usual case, shows none.
+    public var image: NSImage?
+
     /// A command. Pass `target: nil` to send the action up the responder chain,
     /// which is what every editing and window command here wants.
     public init(
@@ -87,6 +91,7 @@ public struct MainMenuCommand {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: keyEquivalent)
         item.keyEquivalentModifierMask = modifiers
         item.tag = tag
+        item.image = image
         if let target { item.target = target }
 
         if let children {

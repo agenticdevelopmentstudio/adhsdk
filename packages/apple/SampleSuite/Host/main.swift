@@ -1,10 +1,7 @@
-import AppKit
+import AgenticDeveloperHubSDKMacOS
 
-// The sample suite's host app. Under the test probe it may never activate.
-let delegate = SampleSuiteAppDelegate(appName: SampleSuite.hostName)
-let application = NSApplication.shared
-if delegate.isProbe {
-    application.setActivationPolicy(.prohibited)
-}
-application.delegate = delegate
-application.run()
+// The sample suite's host: the toolkit's host type, with the global menu
+// unless SAMPLE_SUITE_GLOBAL_MENU=0.
+let app = ApplicationSuiteHostAppDelegate(definition: SampleSuite.definition, globalMenu: SampleSuite.globalMenu())
+SampleSuite.attachSampleParts(to: app)
+app.run()
