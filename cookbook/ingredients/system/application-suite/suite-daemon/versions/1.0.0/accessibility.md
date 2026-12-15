@@ -1,0 +1,1 @@
+Every control has an accessibility identifier and a label: `settings.daemon.status` (label `Status`, value the state's text), `settings.daemon.run-mode` (label `Runs`), `settings.daemon.restart` (label its title), `settings.daemon.open-login-items` (label its title).

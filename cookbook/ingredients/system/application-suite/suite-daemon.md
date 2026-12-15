@@ -22,10 +22,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: e84cf32c-edb1-47da-9b49-658900e67f7a
-version: 1.0.0
+version: 1.1.0
 status: review
 created: 2026-12-14
-modified: 2026-12-14
+modified: 2026-12-15
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -45,6 +45,9 @@ A suite that declares no daemon has none of this: no panel, no registration, no 
 - **register-login-item**: Registering MUST call `SMAppService.loginItem(identifier:)` with the daemon's bundle id, never `SMAppService.agent`, `mainApp` or a launchd plist, and MUST write no file in `~/Library/LaunchAgents`.
 - **register-host-only**: Only the host registers or unregisters; a helper's registration status is the one the host last published to the shared preferences.
 - **test-home-no-registration**: Under `APP_TEST_HOME` register and unregister MUST never be called, unless the app opts in for a live check.
+- **test-home-no-connection**: Under `APP_TEST_HOME` an app MUST make no XPC connection to the daemon at all, its state left as read from the bundle and the login item, unless it opts in to connect (`connectsToDaemonUnderTestHome`); opted in, it attaches as it would outside a test home and still never registers. Opting in to register under a test home implies connecting.
+- **one-controller-path**: An app that keeps its own delegate and joins through its membership MUST get its daemon controller from the same construction as one built on the suite's app delegate (`ApplicationSuiteDaemonControllerFactory`), with the same registration, test-home and default-run-mode rules, and its listed Daemon panel MUST show that controller.
+- **prepare-before-start**: An app MUST be able to run its own step before the daemon's launch path starts (`prepareDaemon()`, awaited first), such as retiring an older copy of the daemon that holds a resource the new one needs; with no daemon declared it is never called.
 
 **State**
 
@@ -57,10 +60,12 @@ A suite that declares no daemon has none of this: no panel, no registration, no 
 - **team-only**: The daemon's listener MUST set a code-signing requirement naming the suite's team id; a caller outside the team is refused and its call fails with no reply.
 - **reconnect**: After the daemon restarts, the app's next call on the same client MUST succeed without the app relaunching.
 - **not-running-error**: A call made while the daemon is not running MUST fail with an error saying it is not running, within 5 seconds.
+- **service-endpoints**: A login item vends one Mach service, so the daemon MUST be able to publish other XPC services' listener endpoints by name (before or after it starts listening), and a caller MUST be able to fetch one by name over the suite's protocol; an unpublished name MUST fail with an error naming the daemon and the service. Fetching an endpoint MUST NOT count as an attached app, so a command-line tool can use it without keeping a while-apps-run daemon up.
 
 **Run modes**
 
 - **run-mode-shared**: The run mode MUST be a shared setting of the suite, `application_suite.daemon_run_mode`, `at-login` or `while-apps-run`; changing it in one app reaches the daemon and the other apps with no relaunch.
+- **suite-default-run-mode**: With no run mode stored, the controller, the panel and the daemon's listener MUST use the suite definition's default run mode (`daemonDefaultRunMode`), itself `while-apps-run` unless the suite names another.
 - **at-login**: At login, the daemon MUST be registered and MUST keep running when every app has quit.
 - **while-apps-run**: While apps run, launching an app MUST start the daemon, and the daemon MUST exit within 30 seconds of the last attached app's connection going while no app is attached.
 
@@ -70,6 +75,11 @@ A suite that declares no daemon has none of this: no panel, no registration, no 
 - **prompt-approval**: When the login item needs approval (turned off in System Settings), the app MUST show one alert naming the daemon, `Open Login Items Settings` (default) and `Not Now`, and MUST NOT try to start it; the same state does not alert again.
 - **missing-no-loop**: When the daemon is not in the bundle, the app MUST report it in the log and the panel, show no alert and make no further start or register attempts.
 - **no-daemon-nothing**: With no daemon declared there MUST be no Daemon panel, no registration call and no XPC connection.
+
+**Command-line tools**
+
+- **cli-probe**: A command-line tool MUST be able to read the daemon's state without an app or the main actor (`ApplicationSuiteDaemonProbe`): not found when the suite declares no daemon; needs approval when the host published `requiresApproval`; running, with pid and version, when the daemon answers its status call; otherwise registered and not running when the host published `enabled`, else not registered. It reads the status the host publishes in the suite's shared preferences (the App Group's defaults suite, or under `APP_TEST_HOME` the scratch data area's preferences file) and never registers or writes anything.
+- **cli-enclosing-suite**: A command-line tool inside an app (`<App>.app/Contents/Helpers/<cli>`) MUST be able to read its suite's definition from the nearest enclosing app's Info.plist.
 ## Appearance
 System › Daemon holds one Shared card with one group titled with the daemon's name:
 
@@ -102,6 +112,11 @@ Every control has an accessibility identifier and a label: `settings.daemon.stat
 | sd-010 | prompt-approval | connection lost, `.requiresApproval` | one alert, no register |
 | sd-011 | missing-no-loop | bundle lacks the daemon, connection lost repeatedly | one report, zero start attempts |
 | sd-012 | no-daemon-nothing | definition without daemon | no panel, no status/register call, no connection |
+| sd-013 | service-endpoints | listener publishes `adhd`; client asks for `adhd`, then `nope` | the endpoint; `serviceUnavailable`; attached count 0 |
+| sd-014 | cli-probe | published `requiresApproval` / daemon answers / published `enabled` with no answer / nothing published / no daemon declared | needs approval / running / registered not running / not registered / not found; no register call |
+| sd-015 | test-home-no-connection | `APP_TEST_HOME`, opt-in off | no register, no connection made |
+| sd-016 | test-home-no-connection | `APP_TEST_HOME`, opt-in on, nothing answers | connection attempted, no register, state not running |
+| sd-017 | suite-default-run-mode | nothing stored, definition default `at-login` | controller reports `at-login` |
 ## Edge Cases
 
 - A host bundle with no daemon in `Contents/Library/LoginItems/` reports *Not found in the app bundle* once, and nothing registers, connects, retries or prompts.
@@ -118,11 +133,13 @@ Every control has an accessibility identifier and a label: `settings.daemon.stat
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `definition.daemon` | suite member | none | The daemon; with none, the app has no daemon parts at all. |
-| `application_suite.daemon_run_mode` | shared setting | `while-apps-run` | `at-login` or `while-apps-run`. |
+| `application_suite.daemon_run_mode` | shared setting | the definition's `daemonDefaultRunMode` | `at-login` or `while-apps-run`. |
 | `idleExitDelay` | seconds | 10 | How long the daemon waits, while apps run, after the last app goes. |
 | `recoveryLimit` | seconds | 9 | How long an app keeps re-attaching after the daemon stopped. |
 | `callTimeout` | seconds | 4.5 | The deadline of one XPC call. |
 | `registersDaemonUnderTestHome` | bool | false | A test's opt-in to register under a scratch home. |
+| `connectsToDaemonUnderTestHome` | bool | false | An app's opt-in to connect and attach (never register) under a scratch home. |
+| `publish(service:endpoint:)` | listener call | none | Hands a named XPC service's endpoint to callers through the daemon's one Mach service. |
 ## Deep Linking
 
 Not applicable: the daemon registers no URL.
@@ -198,4 +215,5 @@ Subsystem: the app's | Category: `ApplicationSuiteDaemonController`, `Applicatio
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-15 | Mike Fullerton | Application suite phase 6: service endpoints by name, the suite's default run mode, no connection under a test home unless asked, prepareDaemon, the CLI probe |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

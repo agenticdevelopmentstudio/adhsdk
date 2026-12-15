@@ -20,3 +20,6 @@
 - **validate-exact-match**: The comparison MUST be exact: an id that differs from the expected one only by letter case, or sits under another prefix, fails.
 - **validate-passes**: A definition whose members all follow the scheme MUST validate without error, with or without a daemon, sandboxed or not.
 - **from-info-plist**: A definition MUST be readable from an app's Info.plist (`ApplicationSuiteIdentifier`, `ApplicationSuiteHostName`, `ApplicationSuiteHelperNames` comma-separated in the suite's order, `ApplicationSuiteAppGroupIdentifier`), every member's bundle id given by the scheme; an Info.plist missing the id, the host name or the App Group MUST read as no suite.
+- **daemon-from-info-plist**: In the same Info.plist, `ApplicationSuiteDaemonName` MUST name the daemon (absent or empty: no daemon, its bundle id given by the scheme) and `ApplicationSuiteDaemonRunMode` its default run mode (`at-login` or `while-apps-run`; absent or unknown: `while-apps-run`).
+- **daemon-default-run-mode**: A definition MUST carry the daemon's default run mode, `while-apps-run` unless given.
+- **enclosing-app**: Given an executable inside an app bundle, the definition MUST be readable from the nearest enclosing `.app`'s Info.plist; none, or one that names no suite, reads as no suite.

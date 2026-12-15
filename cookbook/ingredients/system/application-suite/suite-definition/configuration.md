@@ -8,3 +8,4 @@
 | `appGroupID` | string | none (required) | The App Group id the suite's apps share (team-prefixed on macOS). |
 | `isSandboxed` | bool | `false` | Whether the suite's apps are sandboxed. |
 | `sharedKeychainGroup` | string | `com.agenticdevelopmentstudio.shared` | The Keychain access group (without team prefix) the suite's secure shared settings are kept in. |
+| `daemonDefaultRunMode` | run mode | `while-apps-run` | The run mode used while none is stored (Info.plist `ApplicationSuiteDaemonRunMode`). |

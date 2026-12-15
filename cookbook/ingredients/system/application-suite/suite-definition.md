@@ -19,10 +19,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 0c16ff3d-70a9-4de0-a42c-1b06ce77e6c3
-version: 1.2.0
+version: 1.3.0
 status: review
 created: 2026-12-14
-modified: 2026-12-14
+modified: 2026-12-15
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -57,6 +57,9 @@ A member (the host, a helper or the daemon) is a name and the bundle id it is bu
 - **validate-exact-match**: The comparison MUST be exact: an id that differs from the expected one only by letter case, or sits under another prefix, fails.
 - **validate-passes**: A definition whose members all follow the scheme MUST validate without error, with or without a daemon, sandboxed or not.
 - **from-info-plist**: A definition MUST be readable from an app's Info.plist (`ApplicationSuiteIdentifier`, `ApplicationSuiteHostName`, `ApplicationSuiteHelperNames` comma-separated in the suite's order, `ApplicationSuiteAppGroupIdentifier`), every member's bundle id given by the scheme; an Info.plist missing the id, the host name or the App Group MUST read as no suite.
+- **daemon-from-info-plist**: In the same Info.plist, `ApplicationSuiteDaemonName` MUST name the daemon (absent or empty: no daemon, its bundle id given by the scheme) and `ApplicationSuiteDaemonRunMode` its default run mode (`at-login` or `while-apps-run`; absent or unknown: `while-apps-run`).
+- **daemon-default-run-mode**: A definition MUST carry the daemon's default run mode, `while-apps-run` unless given.
+- **enclosing-app**: Given an executable inside an app bundle, the definition MUST be readable from the nearest enclosing `.app`'s Info.plist; none, or one that names no suite, reads as no suite.
 ## Appearance
 
 Not applicable: this is a model and storage layer with no visual surface.
@@ -96,6 +99,7 @@ Not applicable: this is a model and storage layer with no visual surface.
 | `appGroupID` | string | none (required) | The App Group id the suite's apps share (team-prefixed on macOS). |
 | `isSandboxed` | bool | `false` | Whether the suite's apps are sandboxed. |
 | `sharedKeychainGroup` | string | `com.agenticdevelopmentstudio.shared` | The Keychain access group (without team prefix) the suite's secure shared settings are kept in. |
+| `daemonDefaultRunMode` | run mode | `while-apps-run` | The run mode used while none is stored (Info.plist `ApplicationSuiteDaemonRunMode`). |
 ## Deep Linking
 
 Not applicable: nothing here registers a URL scheme, route or link handler.
@@ -145,6 +149,7 @@ Not applicable: a definition logs nothing; validation reports through the error 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-15 | Mike Fullerton | Application suite phase 6: the daemon and its default run mode from Info.plist; the enclosing app's definition |
 | 1.2.0 | 2026-12-14 | Mike Fullerton | A definition read from an app's Info.plist (from-info-plist) |
 | 1.1.0 | 2026-12-14 | Mike Fullerton | Application suite phase 4: a sandboxed daemon's id from the App Group; the Mach service name and team |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |
