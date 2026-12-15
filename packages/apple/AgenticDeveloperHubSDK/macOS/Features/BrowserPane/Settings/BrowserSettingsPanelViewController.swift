@@ -776,7 +776,25 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
         // The custom field is made first, though shown last: the picker reads
         // the custom text too, and the settings catalog titles a key by the
         // row that reads it first.
-        let custom = binding.model("Custom user agent", UserSettings.browserCustomUserAgent)
+        // In a pane's sheet, text typed here also stores the pane's own Custom
+        // choice, so a pane override of the custom text alone only ever comes
+        // from before the picker (`BrowserUserAgent.decidingLayer` reads it
+        // as that legacy string) and never silently outranks a later global
+        // choice the pane did not mean to override.
+        let customAccess = binding.accessors(UserSettings.browserCustomUserAgent)
+        let layered = binding.layered
+        let custom = ComposableSettings.ViewModel<String>(
+            title: "Custom user agent",
+            get: customAccess.get,
+            set: { text in
+                customAccess.set(text)
+                if let layered, layered.hasOverride(UserSettings.browserCustomUserAgent),
+                   !layered.hasOverride(UserSettings.browserUserAgentChoice) {
+                    layered.set(BrowserUserAgentChoice.custom, for: UserSettings.browserUserAgentChoice)
+                }
+            },
+            explanation: nil
+        )
         let field = ComposableSettings.TextEditView(with: custom)
         field.textField.placeholderString = "Sent exactly as typed"
         _ = field.textField.accessibilityID("settings.browser.user-agent.custom")

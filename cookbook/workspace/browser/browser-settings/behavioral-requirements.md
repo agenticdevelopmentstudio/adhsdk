@@ -30,7 +30,9 @@
   pane whose saved state holds custom text (from before the picker) and no
   choice of its own MUST read as Custom and send that text even after the
   Settings window stores a choice beneath it, until the pane stores a
-  choice. The string in use
+  choice. Text typed in a pane's sheet MUST also store that pane's own
+  Custom choice when it has none, so a pane override of the custom text
+  alone only ever comes from before the picker. The string in use
   MUST be shown under the picker, and a change applies to the next page load.
   A Chrome pane sends Chromium's own unless Custom is chosen.
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,
