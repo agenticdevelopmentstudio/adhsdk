@@ -2,7 +2,7 @@
 id: 5a246e6c-2125-4427-a8ab-2f43f2fecba5
 title: "Web Browser Settings Topics"
 type: ingredient
-version: 0.3.0
+version: 0.4.0
 status: draft
 language: en
 created: 2026-11-15
@@ -73,7 +73,8 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 - **topic-order**: The browser settings container MUST list its topics in
   exactly this order: General, Behavior, Appearance, Privacy and Security,
   Downloads, Extensions, then the Chrome engine's topics when that engine is
-  compiled in, then Reset.
+  compiled in, then, in the app's Settings window only, Developer, then
+  Reset. A pane's settings sheet MUST NOT list Developer.
 - **removed-topics**: The browser settings container MUST NOT list a topic
   titled "History", "Cookies", "Media and Permissions" or "Safari".
 - **keys-never-change**: The browser settings container MUST bind every control
@@ -81,8 +82,9 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   only its topic and group change. A new key MUST start with `browser.`.
 - **general-topic-contents**: The General topic MUST hold a User Agent group
   (the user agent picker, the string in use, and the custom user agent field
-  shown only while Custom is chosen), a Media group with "Allow AirPlay", and a Web Inspector group with
-  "Allow Web Inspector", and nothing else.
+  shown only while Custom is chosen) and a Media group with "Allow AirPlay",
+  and nothing else. "Allow Web Inspector" MUST NOT appear in any topic: it is
+  Developer Mode in the Developer topic, over the same key.
 - **user-agent-choice**: The user agent picker MUST offer the app's own
   string, Safari's and Custom, and a Safari pane MUST always send the chosen
   string. The app's own is `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
@@ -188,7 +190,46 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   MUST NOT say it under the checkbox); "Agent can see history" MUST have a
   help topic of its own.
 - **agent-privacy-open-secrets**: The agent privacy group MUST offer an Open Secrets… button that opens the Secrets window, and MUST NOT itself authenticate or show the testing words, which belong to Settings > Features > Secrets.
-
+- **top-level-topics**: A browser app whose settings are the browser's MUST
+  be able to list the topics as panels of its Settings window's own sidebar,
+  in the order the host gives, with the same controls and accessibility
+  identifiers each shows as a topic of the container, and no "Web Browser"
+  panel. The Developer and Reset panels MUST be handed out apart from the
+  others so the host can put its own panels between them.
+- **developer-mode**: The Developer topic MUST show, as its first control and
+  above its groups, a "Developer Mode" checkbox with identifier
+  `settings.developer.mode`, bound to `browser.web_inspector_enabled` (the
+  key "Allow Web Inspector" used), off by default. While it is on a Safari
+  pane's web view MUST be inspectable (`isInspectable`), and while it is off
+  MUST NOT be.
+- **developer-groups**: After Developer Mode, the Developer topic MUST hold,
+  in this order: Automation ("Allow remote automation and external agents",
+  "Allow JavaScript from Smart Search field", "Allow JavaScript from Apple
+  Events"); Compatibility ("Disable site-specific quirks"); Security
+  ("Disable local file restrictions", "Disable cross-origin restrictions");
+  Privacy ("Enable Intelligent Tracking Prevention debug mode", "Enable
+  Private Click Measurement debug mode"); Extensions ("Allow unsigned
+  extensions", then a button "Add Temporary Extension…"). Every control in the
+  topic MUST have an identifier `settings.developer.<slug>`.
+- **developer-deferred-items**: "Allow remote automation and external
+  agents", "Allow JavaScript from Apple Events", "Disable site-specific
+  quirks", "Disable local file restrictions", "Disable cross-origin
+  restrictions", "Enable Intelligent Tracking Prevention debug mode", "Enable
+  Private Click Measurement debug mode" and "Allow unsigned extensions" MUST
+  be shown off and disabled, and MUST read and write no setting.
+- **javascript-from-address-bar**: "Allow JavaScript from Smart Search field"
+  MUST be bound to `browser.developer.allows_javascript_from_address_bar`,
+  off by default. While it is on, a `javascript:` entry typed in a pane's
+  address bar MUST run its script, percent-decoded, in the page in front, in
+  the page's own world, and the address bar MUST show the page's address
+  again; while it is off the entry MUST run nothing, load nothing and stay in
+  the field. It MUST NOT change how a `javascript:` URL that reaches the pane
+  any other way is handled.
+- **add-temporary-extension**: "Add Temporary Extension…" MUST ask for a
+  folder and load the unpacked extension in it into the global profile for
+  the rest of the run, never adding it to the extension library; a folder
+  with no valid manifest MUST show an error and load nothing. Where web
+  extensions do not run the button MUST be disabled.
 ## Appearance
 
 - **Corner radius**: Not applicable — the topics use the settings framework's
@@ -248,11 +289,11 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
-| browser-settings-001 | topic-order | Open the browser settings with the Chrome engine compiled out | Topic titles are General, Behavior, Appearance, Privacy and Security, Downloads, Extensions, Reset |
+| browser-settings-001 | topic-order | Open the browser settings with the Chrome engine compiled out | Topic titles are General, Behavior, Appearance, Privacy and Security, Downloads, Extensions, Developer, Reset; a pane's sheet lists no Developer |
 | browser-settings-002 | removed-topics | Same container | No topic titled History, Cookies, Media and Permissions or Safari |
 | browser-settings-003 | keys-never-change, open-sites-in-tabs-rename | Turn on "Open sites in tabs" in Behavior | `browser.new_opens_tabs` reads true; no other key changed |
 | browser-settings-004 | keys-never-change | Set Autoplay in Behavior to Never; set Zoom in Appearance to 150% | `browser.autoplay` and `browser.page_zoom` hold the new values |
-| browser-settings-005 | general-topic-contents | Open General | Rows: user agent picker, the string in use, custom user agent (Custom only), Allow AirPlay, Allow Web Inspector; nothing else |
+| browser-settings-005 | general-topic-contents | Open General | Rows: user agent picker, the string in use, custom user agent (Custom only), Allow AirPlay; nothing else; no "Allow Web Inspector" in any topic |
 | browser-settings-006 | behavior-topic-contents | Open Behavior in the Settings window | Rows in order: Open sites in tabs, Enable JavaScript, Block pop-up windows, home page address, Autoplay |
 | browser-settings-007 | open-sites-in-tabs-app-only | Open Behavior in a pane's settings sheet | No "Open sites in tabs" row |
 | browser-settings-008 | appearance-topic-contents | Open Appearance | Rows: Zoom, Minimum font size, tab position override |
@@ -268,7 +309,7 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 | browser-settings-018 | agent-history-access-choices | Fresh settings store | `browser.agent.history_access` reads None; the popup lists All history, Current tab only, None |
 | browser-settings-019 | agent-history-access-pane-override | Global All history; set the pane's row to None | The pane reads None, the global still All history; the row shows the override marker; Use Global Setting returns it to All history |
 | browser-settings-020 | agent-history-access-gates-tool | Pane's effective value None; the agent asks for history | The request is refused with a reason |
-| browser-settings-021 | keywords-follow-controls | Search the sidebar for "Autoplay", "Zoom", "Web Inspector", "Open sites in tabs", "Lockdown", "cookies" | Each finds the topic that now holds the control (Behavior, Appearance, General, Behavior, Privacy and Security, Privacy and Security) |
+| browser-settings-021 | keywords-follow-controls | Search the sidebar for "Autoplay", "Zoom", "Web Inspector", "Open sites in tabs", "Lockdown", "cookies" | Each finds the topic that now holds the control (Behavior, Appearance, Developer, Behavior, Privacy and Security, Privacy and Security) |
 | browser-settings-022 | container-keywords-union | Read the container's search keywords before opening any topic | They contain every keyword of every listed topic |
 | browser-settings-023 | every-browser-key-has-a-home | For every key in the browser key list, look for a row bound to it in the listed topics | Every key is found, the Chrome-only keys only when the Chrome topics are compiled in |
 | browser-settings-024 | downloads-and-reset-unchanged | Open Downloads and Reset | Same rows and buttons as before the regroup |
@@ -277,7 +318,15 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 | browser-settings-027 | toolbar-buttons-have-tooltips | Walk a browser pane's view tree, privacy toolbar off and on, with several tabs, and a Safari pane's extension toolbar | Every button found has a non-empty tooltip naming its action; an unlabeled extension falls back to its name, then "Run Extension" |
 | browser-settings-028 | help-covers-regrouped-topics | Read Behavior's help in a pane's sheet, and Privacy and Security's help in either scope | Behavior has no "Open Sites in Tabs" topic in a pane; the Settings window's Appearance has a Tab Position topic naming where the control lives; History's help names Browser ▸ Show History; "Agent Can See History" is a topic |
 | browser-settings-029 | help-covers-regrouped-topics | Open the Privacy and Security topic in an app with no history store; read the History group and the History help topic | No text under Record history; the History help says nothing is recorded whatever Record history says |
-
+| browser-settings-030 | top-level-topics | Build the top-level panels and list them in a Settings window in authored order | General, Behavior, Appearance, Privacy and Security, Downloads, Extensions (where available), the host's own, Developer, Reset; no "Web Browser" panel; each panel's identifiers are the topic's |
+| browser-settings-031 | developer-mode | Fresh store; open Developer | The first control is the checkbox "Developer Mode", `settings.developer.mode`, off; turning it on writes `browser.web_inspector_enabled` true and the next page's web view is inspectable |
+| browser-settings-032 | developer-mode | A store where `browser.web_inspector_enabled` is true | Developer Mode shows on |
+| browser-settings-033 | developer-groups | Open Developer | Groups Automation, Compatibility, Security, Privacy, Extensions with the items in the listed order, each with an identifier `settings.developer.<slug>` |
+| browser-settings-034 | developer-deferred-items | Inspect the eight deferred items, then press each | Each is off and disabled; no setting changes |
+| browser-settings-035 | javascript-from-address-bar | Setting off; type `javascript:document.title='ran'` in the address bar and press Return | The title is unchanged, nothing loads, the text stays in the field |
+| browser-settings-036 | javascript-from-address-bar | Setting on; the same entry | The page's title becomes "ran"; the address bar shows the page's address |
+| browser-settings-037 | add-temporary-extension | Choose a folder holding an unpacked extension | It loads and runs until quit, and the extension library is unchanged |
+| browser-settings-038 | add-temporary-extension | Choose a folder with no manifest.json | An error is shown and nothing loads |
 ## Edge Cases
 
 - **Null and empty input**: An empty site data store shows an empty table in
@@ -522,6 +571,7 @@ Notes: no compliance checks have been run against the code yet.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 0.4.0 | 2026-12-14 | Mike Fullerton | Developer topic: Developer Mode over the Web Inspector key, Safari's Developer groups (quick items working, the rest disabled), javascript: from the address bar, Add Temporary Extension…; top-level topics for a browser app |
 | 0.3.0 | 2026-12-14 | Mike Fullerton | User agent picker: the app's string, Safari's or Custom, with the string in use shown; new key browser.user_agent_choice |
 | 0.2.1 | 2026-12-10 | Mike Fullerton | The privacy popover: an accessibility press is answered before it is built, and Tab stays in it while it holds the focus (Phase 11). |
 | 0.2.0 | 2026-11-18 | Mike Fullerton | Privacy toolbar: bordered groups and bezels, green for protections in force, coloured eye, Secrets button and settings gear, legible shared-jar Cookies |

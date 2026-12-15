@@ -2,7 +2,8 @@
 - **topic-order**: The browser settings container MUST list its topics in
   exactly this order: General, Behavior, Appearance, Privacy and Security,
   Downloads, Extensions, then the Chrome engine's topics when that engine is
-  compiled in, then Reset.
+  compiled in, then, in the app's Settings window only, Developer, then
+  Reset. A pane's settings sheet MUST NOT list Developer.
 - **removed-topics**: The browser settings container MUST NOT list a topic
   titled "History", "Cookies", "Media and Permissions" or "Safari".
 - **keys-never-change**: The browser settings container MUST bind every control
@@ -10,8 +11,9 @@
   only its topic and group change. A new key MUST start with `browser.`.
 - **general-topic-contents**: The General topic MUST hold a User Agent group
   (the user agent picker, the string in use, and the custom user agent field
-  shown only while Custom is chosen), a Media group with "Allow AirPlay", and a Web Inspector group with
-  "Allow Web Inspector", and nothing else.
+  shown only while Custom is chosen) and a Media group with "Allow AirPlay",
+  and nothing else. "Allow Web Inspector" MUST NOT appear in any topic: it is
+  Developer Mode in the Developer topic, over the same key.
 - **user-agent-choice**: The user agent picker MUST offer the app's own
   string, Safari's and Custom, and a Safari pane MUST always send the chosen
   string. The app's own is `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
@@ -117,4 +119,43 @@
   MUST NOT say it under the checkbox); "Agent can see history" MUST have a
   help topic of its own.
 - **agent-privacy-open-secrets**: The agent privacy group MUST offer an Open Secrets… button that opens the Secrets window, and MUST NOT itself authenticate or show the testing words, which belong to Settings > Features > Secrets.
-
+- **top-level-topics**: A browser app whose settings are the browser's MUST
+  be able to list the topics as panels of its Settings window's own sidebar,
+  in the order the host gives, with the same controls and accessibility
+  identifiers each shows as a topic of the container, and no "Web Browser"
+  panel. The Developer and Reset panels MUST be handed out apart from the
+  others so the host can put its own panels between them.
+- **developer-mode**: The Developer topic MUST show, as its first control and
+  above its groups, a "Developer Mode" checkbox with identifier
+  `settings.developer.mode`, bound to `browser.web_inspector_enabled` (the
+  key "Allow Web Inspector" used), off by default. While it is on a Safari
+  pane's web view MUST be inspectable (`isInspectable`), and while it is off
+  MUST NOT be.
+- **developer-groups**: After Developer Mode, the Developer topic MUST hold,
+  in this order: Automation ("Allow remote automation and external agents",
+  "Allow JavaScript from Smart Search field", "Allow JavaScript from Apple
+  Events"); Compatibility ("Disable site-specific quirks"); Security
+  ("Disable local file restrictions", "Disable cross-origin restrictions");
+  Privacy ("Enable Intelligent Tracking Prevention debug mode", "Enable
+  Private Click Measurement debug mode"); Extensions ("Allow unsigned
+  extensions", then a button "Add Temporary Extension…"). Every control in the
+  topic MUST have an identifier `settings.developer.<slug>`.
+- **developer-deferred-items**: "Allow remote automation and external
+  agents", "Allow JavaScript from Apple Events", "Disable site-specific
+  quirks", "Disable local file restrictions", "Disable cross-origin
+  restrictions", "Enable Intelligent Tracking Prevention debug mode", "Enable
+  Private Click Measurement debug mode" and "Allow unsigned extensions" MUST
+  be shown off and disabled, and MUST read and write no setting.
+- **javascript-from-address-bar**: "Allow JavaScript from Smart Search field"
+  MUST be bound to `browser.developer.allows_javascript_from_address_bar`,
+  off by default. While it is on, a `javascript:` entry typed in a pane's
+  address bar MUST run its script, percent-decoded, in the page in front, in
+  the page's own world, and the address bar MUST show the page's address
+  again; while it is off the entry MUST run nothing, load nothing and stay in
+  the field. It MUST NOT change how a `javascript:` URL that reaches the pane
+  any other way is handled.
+- **add-temporary-extension**: "Add Temporary Extension…" MUST ask for a
+  folder and load the unpacked extension in it into the global profile for
+  the rest of the run, never adding it to the extension library; a folder
+  with no valid manifest MUST show an error and load nothing. Where web
+  extensions do not run the button MUST be disabled.

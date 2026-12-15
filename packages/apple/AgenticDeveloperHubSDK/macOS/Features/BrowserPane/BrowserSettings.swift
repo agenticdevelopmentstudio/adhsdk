@@ -323,7 +323,15 @@ extension UserSettings {
     )
 
     // Developer
+    /// Developer Mode: page web views are inspectable (`isInspectable`).
+    /// The key Allow Web Inspector wrote, kept so whoever had that on has
+    /// Developer Mode on.
     public static let browserWebInspectorEnabled = UserSetting<Bool>("browser.web_inspector_enabled", default: false)
+    /// Allow JavaScript from Smart Search field: a `javascript:` address
+    /// typed in the address bar runs in the page in front. Off, it is refused.
+    public static let browserAllowsJavaScriptFromAddressBar = UserSetting<Bool>(
+        "browser.developer.allows_javascript_from_address_bar", default: false
+    )
 
     // Chrome only. The Safari-only keys above keep the names they shipped
     // with; these are new, so they say which browser they belong to.
@@ -374,7 +382,8 @@ public enum BrowserSettings {
         UserSettings.browserUpgradesToHTTPS, UserSettings.browserLockdownMode,
         UserSettings.browserAutoplay, UserSettings.browserAllowsAirPlay, UserSettings.browserMediaCapture,
         UserSettings.browserDownloadDirectory, UserSettings.browserAsksDownloadLocation,
-        UserSettings.browserWebInspectorEnabled, UserSettings.browserChromeDevToolsEnabled,
+        UserSettings.browserWebInspectorEnabled, UserSettings.browserAllowsJavaScriptFromAddressBar,
+        UserSettings.browserChromeDevToolsEnabled,
         UserSettings.browserChromeRemoteDebuggingPort, UserSettings.browserChromeHardwareAcceleration,
         UserSettings.browserChromeExtensionUpdateInterval,
         UserSettings.browserPrivacyKeyboard, UserSettings.browserPrivacyMouse,

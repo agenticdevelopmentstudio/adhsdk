@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 0.4.0 | 2026-12-14 | Mike Fullerton | Developer topic: Developer Mode over the Web Inspector key, Safari's Developer groups (quick items working, the rest disabled), javascript: from the address bar, Add Temporary Extension…; top-level topics for a browser app |
 | 0.3.0 | 2026-12-14 | Mike Fullerton | User agent picker: the app's string, Safari's or Custom, with the string in use shown; new key browser.user_agent_choice |
 | 0.2.1 | 2026-12-10 | Mike Fullerton | The privacy popover: an accessibility press is answered before it is built, and Tab stays in it while it holds the focus (Phase 11). |
 | 0.2.0 | 2026-11-18 | Mike Fullerton | Privacy toolbar: bordered groups and bezels, green for protections in force, coloured eye, Secrets button and settings gear, legible shared-jar Cookies |

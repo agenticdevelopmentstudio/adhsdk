@@ -47,7 +47,8 @@ final class BrowserSettingsTopicLayoutTests: XCTestCase {
         let panel = makePanel(settings: makeSettings())
         var expected = ["General", "Behavior", "Appearance", "Privacy and Security", "Downloads"]
         if panel.safariExtensionsAvailable { expected.append("Extensions") }
-        expected.append("Reset")
+        // The Settings window's own: a pane's sheet has no Developer topic.
+        expected.append(contentsOf: ["Developer", "Reset"])
         XCTAssertEqual(topicTitles(of: panel), expected)
     }
 

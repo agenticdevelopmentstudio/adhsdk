@@ -22,6 +22,10 @@ extension ComposableSettings {
         /// The sidebar row each section is shown as, by section title.
         private let sectionIcons: [String: NSImage]
 
+        /// False keeps the panels in the order they were handed over,
+        /// `addPanel` appending at the end. See `init`.
+        private let sortsPanels: Bool
+
         /// Every panel handed over, before sections are folded into topic lists.
         private var panels: [any ComposableSettingsPanel]
 
@@ -40,6 +44,11 @@ extension ComposableSettings {
         ///   leaves one alphabetical list for apps whose panels have no sections.
         /// - Parameter sectionIcons: The icon of each section's sidebar row, by
         ///   section title. A section left out takes its first panel's icon.
+        /// - Parameter sortsPanels: True (the default) sorts the sidebar as
+        ///   `sortedForSidebar` says. False lists the panels in the order they
+        ///   are handed over, then each `addPanel` after them, for an app whose
+        ///   panel order is meaning (ADWeb's settings follow Safari's); a
+        ///   section is still shown as one topic, where its first panel is.
         /// - Parameter commandRegistry: See `ProjectsCoordinator.init` —
         ///   required, so a dropped registry is a compile error rather than a
         ///   palette that silently lost this feature.
@@ -48,6 +57,7 @@ extension ComposableSettings {
             settingsPanels: [any ComposableSettingsPanel],
             sectionOrder: [String] = [],
             sectionIcons: [String: NSImage] = [:],
+            sortsPanels: Bool = true,
             commandRegistry registry: CommandRegistry
         ) {
             let settingsWindow = ComposableSettings.SettingsWindow()
@@ -58,6 +68,7 @@ extension ComposableSettings {
             settingsWindow.viewController?.sortsPanelsByTitle = false
             self.sectionOrder = sectionOrder
             self.sectionIcons = sectionIcons
+            self.sortsPanels = sortsPanels
             self.panels = settingsPanels
 
             settingsWindow.windowSpec = WindowSpec(
@@ -164,7 +175,8 @@ extension ComposableSettings {
         private func publishTopics() {
             var topics: [any ComposableSettingsPanel] = []
             var members: [String: [any ComposableSettingsPanel]] = [:]
-            for panel in Self.sortedForSidebar(panels, sectionOrder: sectionOrder) {
+            let ordered = sortsPanels ? Self.sortedForSidebar(panels, sectionOrder: sectionOrder) : panels
+            for panel in ordered {
                 guard let section = panel.descriptor.section else {
                     topics.append(panel)
                     continue

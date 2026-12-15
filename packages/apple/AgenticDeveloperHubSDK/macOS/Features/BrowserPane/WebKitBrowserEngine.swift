@@ -745,7 +745,12 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
         // token, and Google serves that its legacy homepage.
         let agent = BrowserUserAgent.current(in: settings)
         if webView.customUserAgent != agent { webView.customUserAgent = agent }
-        webView.isInspectable = settings.get(UserSettings.browserWebInspectorEnabled)
+        // Developer Mode. Logged when it changes, so a check can see it.
+        let inspectable = settings.get(UserSettings.browserWebInspectorEnabled)
+        if webView.isInspectable != inspectable {
+            webView.isInspectable = inspectable
+            logger.notice("web view inspectable: \(inspectable, privacy: .public)")
+        }
         applyContentRules()
 
         let preferences = webView.configuration.preferences

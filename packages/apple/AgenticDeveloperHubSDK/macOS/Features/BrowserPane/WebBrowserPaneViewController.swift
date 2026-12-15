@@ -1842,6 +1842,12 @@ open class WebBrowserPaneViewController: NSViewController {
         // The field shows the stand-ins, so what is sent is revealed first,
         // whole words only, so an alias inside a host is not rewritten.
         let typed = pageWordFilter?.revealing(addressField.stringValue, wholeWords: true) ?? addressField.stringValue
+        // Read before the address rules, which refuse an entry with spaces
+        // in it, and a script usually has some.
+        if let source = Self.javaScriptSource(typed: typed) {
+            runTypedJavaScript(source)
+            return
+        }
         guard let url = Self.resolveAddress(typed) else {
             // What was typed is the user's, and may be anything; it stays out
             // of the public log.
@@ -1849,6 +1855,42 @@ open class WebBrowserPaneViewController: NSViewController {
             return
         }
         load(url)
+    }
+
+    /// The script a typed `javascript:` address carries, percent-decoded as
+    /// a bookmarklet's is; `nil` for any other entry, or an empty script.
+    static func javaScriptSource(typed entry: String) -> String? {
+        let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
+        let scheme = "javascript:"
+        guard trimmed.lowercased().hasPrefix(scheme) else { return nil }
+        let raw = String(trimmed.dropFirst(scheme.count))
+        let source = (raw.removingPercentEncoding ?? raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        return source.isEmpty ? nil : source
+    }
+
+    /// A `javascript:` address typed in the address bar runs in the page in
+    /// front only while Developer ▸ Allow JavaScript from Smart Search field
+    /// is on, as in Safari; otherwise it is refused, nothing runs and the
+    /// typed text stays in the field. It runs
+    /// in the page's own world, as a bookmarklet would, and the address bar
+    /// keeps showing the page's address.
+    private func runTypedJavaScript(_ source: String) {
+        guard settings.get(UserSettings.browserAllowsJavaScriptFromAddressBar) else {
+            logger.notice("browser pane refused javascript: address: Allow JavaScript from Smart Search field is off")
+            return
+        }
+        let engine = self.engine
+        let logger = self.logger
+        showAddress(engine.url ?? activeTab.requestedURL)
+        view.window?.makeFirstResponder(engine.view)
+        Task { @MainActor in
+            do {
+                _ = try await engine.callAsyncFunction(body: source, arguments: [:], world: .page)
+                logger.notice("browser pane ran javascript: address in the page")
+            } catch {
+                logger.error("browser pane javascript: address failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
 
     /// Navigates the pane. Public so a host — a link in a note, a scripting

@@ -109,7 +109,7 @@ public final class BrowserSettingsPanelViewController: ComposableSettings.Settin
                         + "drawn by WebKit or by Chromium. These topics decide how their pages "
                         + "load, what they remember about where you have been, what sites may "
                         + "keep and do, and where downloads land. Chrome holds what only "
-                        + "Chromium has; General's AirPlay and Web Inspector, Privacy and "
+                        + "Chromium has; General's AirPlay, Developer's Developer Mode, Privacy and "
                         + "Security's Protection and Site Data, and Extensions are Safari's "
                         + "alone; every other setting applies to both. The history itself is "
                         + "not a setting: Browser ▸ Show History opens it. Pick a topic on "
@@ -168,6 +168,7 @@ public final class BrowserSettingsPanelViewController: ComposableSettings.Settin
             + safariExtensionsKeywords
             + (showsChromeTopic ? ChromeBrowserTopicPanel.keywords : [])
             + (extensionsProfile != nil ? ChromeExtensionsTopicPanel.keywords : [])
+            + (binding.isPaneScope ? [] : BrowserDeveloperPanel.keywords)
             + BrowserResetPanel.keywords
     }
 
@@ -195,6 +196,10 @@ public final class BrowserSettingsPanelViewController: ComposableSettings.Settin
         if let chrome, let extensionsProfile {
             addPanel(ChromeExtensionsTopicPanel(
                 engine: chrome, profile: extensionsProfile, destination: extensionsDestination, binding: binding))
+        }
+        if !binding.isPaneScope {
+            addPanel(BrowserDeveloperPanel(
+                binding: binding, temporaryExtensionLoader: BrowserDeveloperPanel.globalTemporaryExtensionLoader()))
         }
         addPanel(BrowserResetPanel(binding: binding))
     }
@@ -306,6 +311,55 @@ public final class BrowserSettingsPanelViewController: ComposableSettings.Settin
         case .pane, nil:
             return "This Pane"
         }
+    }
+}
+
+// MARK: - Top-level panels
+
+/// The browser topics as panels of the Settings window's own sidebar rather
+/// than topics of one Web Browser panel: what a browser app (ADWeb) lists,
+/// where the browser's settings are the app's settings. The same topics over
+/// one global binding (`dry`), the Developer panel included; Chrome's topics
+/// are not offered, since a host that lists these runs no Chromium.
+///
+/// `leading` is General, Behavior, Appearance, Privacy and Security,
+/// Downloads and, where web extensions run (macOS 15.4 and later, once the
+/// app has said where they live), Extensions; `developer` and `reset` are
+/// handed out apart so the host can put its own panels between them
+/// (`ComposableSettings.AppCoordinator(sortsPanels: false)` keeps the order).
+@MainActor
+public final class BrowserTopLevelSettingsPanels {
+
+    let binding: BrowserSettingsBinding
+    public let leading: [any ComposableSettingsPanel]
+    public let developer: any ComposableSettingsPanel
+    public let reset: any ComposableSettingsPanel
+
+    /// The parameters are `BrowserSettingsPanelViewController`'s, in global
+    /// scope.
+    public init(
+        history: (any BrowserHistoryStoring)?,
+        siteData: BrowserSiteData = BrowserSiteData(),
+        settings: SettingsStore = UserSettings.shared,
+        privacyVault: PrivacyWordsVault? = nil
+    ) {
+        let binding = BrowserSettingsBinding(settings: settings, scope: .global, privacyVault: privacyVault)
+        self.binding = binding
+        var leading: [any ComposableSettingsPanel] = [
+            BrowserGeneralPanel(binding: binding),
+            BrowserBehaviorPanel(binding: binding),
+            BrowserAppearancePanel(binding: binding),
+            BrowserPrivacySettingsPanel(binding: binding, siteData: { siteData }, hasHistoryStore: history != nil),
+            BrowserDownloadsPanel(binding: binding)
+        ]
+        if #available(macOS 15.4, *), SafariExtensionSupport.isAvailable,
+           let host = SafariExtensionHost.host(for: BrowserExtensionProfile.global) {
+            leading.append(SafariExtensionsTopicPanel(host: host, destination: { nil }, binding: binding))
+        }
+        self.leading = leading
+        self.developer = BrowserDeveloperPanel(
+            binding: binding, temporaryExtensionLoader: BrowserDeveloperPanel.globalTemporaryExtensionLoader())
+        self.reset = BrowserResetPanel(binding: binding)
     }
 }
 
@@ -647,9 +701,10 @@ class BrowserTopicPanel: ComposableSettings.SettingsPanelViewController {
 // MARK: - General
 
 /// What is the browser's own rather than a page's: the name it gives sites,
-/// and the two WebKit-only switches that were the Safari topic's — AirPlay
-/// and Web Inspector. A Chrome pane's sheet leaves those two out, since
-/// Chromium honours neither (`principle-of-least-astonishment`).
+/// and AirPlay, WebKit-only, which a Chrome pane's sheet leaves out, since
+/// Chromium does not honour it (`principle-of-least-astonishment`). Allow
+/// Web Inspector was here; it is Developer Mode in the Developer topic now
+/// (`BrowserDeveloperPanel`), over the same key.
 @MainActor
 private final class BrowserGeneralPanel: BrowserTopicPanel {
 
@@ -683,22 +738,13 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
                 + "Settings window it applies to panes opened after the change, and in a "
                 + "pane's settings when the sheet closes."
         ))
-        topics.append(.init(
-            title: "Web Inspector",
-            body: "Safari's Web Inspector, attached to a Safari pane's page. With it "
-                + "on, right-click a page and choose Inspect Element, or open Safari's "
-                + "Develop menu and find this app under your Mac's name. Off is the "
-                + "default because an inspectable page is one any process with "
-                + "Safari's privileges can read. Chrome panes have their own developer "
-                + "tools."
-        ))
         return ComposableSettings.PanelHelp(topics: topics)
     }
 
     /// Every control's title, then the other words someone might search by.
     static let keywords: [String] = [
-        "User agent", "Custom user agent", "Allow AirPlay", "Allow Web Inspector",
-        "user agent", "Safari", "airplay", "Web Inspector", "inspect element", "develop"
+        "User agent", "Custom user agent", "Allow AirPlay",
+        "user agent", "Safari", "airplay"
     ]
 
     override var searchKeywords: [String] { Self.keywords }
@@ -708,7 +754,6 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
         settingsView.addGroup(makeUserAgentGroup())
         if showsSafariOnlyGroups {
             settingsView.addGroup(makeMediaGroup())
-            settingsView.addGroup(makeInspectorGroup())
         }
     }
 
@@ -777,18 +822,6 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
         let airPlayView = ComposableSettings.CheckboxView(with: airPlay)
         _ = airPlayView.toggle.accessibilityID("settings.browser.safari.airplay")
         binding.add(airPlayView, model: airPlay, key: UserSettings.browserAllowsAirPlay, to: group)
-        return group
-    }
-
-    private func makeInspectorGroup() -> ComposableSettings.GroupView {
-        let group = ComposableSettings.GroupView(withTitle: "Web Inspector")
-        let inspector = binding.model(
-            "Allow Web Inspector", UserSettings.browserWebInspectorEnabled,
-            explanation: "Right-click a page and choose Inspect Element."
-        )
-        let inspectorView = ComposableSettings.CheckboxView(with: inspector)
-        _ = inspectorView.toggle.accessibilityID("settings.browser.safari.inspector")
-        binding.add(inspectorView, model: inspector, key: UserSettings.browserWebInspectorEnabled, to: group)
         return group
     }
 }
@@ -915,7 +948,7 @@ private final class BrowserResetPanel: BrowserTopicPanel {
                 )
                 : .init(
                     title: "Reset",
-                    body: "Puts every setting in the Web Browser topics, Safari's and "
+                    body: "Puts every browser setting, Safari's and "
                         + "Chrome's included, back to its default — the "
                         + "value each control shows on a fresh install. Settings only: "
                         + "history and site data are kept, and are cleared from the History "
