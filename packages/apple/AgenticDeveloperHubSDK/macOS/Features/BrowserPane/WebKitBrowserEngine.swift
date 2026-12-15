@@ -749,6 +749,9 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
         let inspectable = settings.get(UserSettings.browserWebInspectorEnabled)
         if webView.isInspectable != inspectable {
             webView.isInspectable = inspectable
+            // Connect Web Inspector turns on the private developer extras;
+            // Developer Mode off takes them away again.
+            if !inspectable { BrowserWebInspector.turnOffDeveloperExtras(of: webView) }
             logger.notice("web view inspectable: \(inspectable, privacy: .public)")
         }
         applyContentRules()

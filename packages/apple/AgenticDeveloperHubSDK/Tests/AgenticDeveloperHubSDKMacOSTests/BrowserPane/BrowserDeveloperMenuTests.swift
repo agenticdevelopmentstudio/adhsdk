@@ -346,6 +346,16 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         XCTAssertTrue(inspector.canPerform(.showConsole, on: webView))
     }
 
+    func test_4_3_developerExtras_turnedOffAgain() {
+        let webView = WKWebView()
+        let preferences = webView.configuration.preferences
+        preferences.setValue(true, forKey: "developerExtrasEnabled")
+        XCTAssertEqual(preferences.value(forKey: "developerExtrasEnabled") as? Bool, true)
+        XCTAssertTrue(BrowserWebInspector.turnOffDeveloperExtras(of: webView))
+        XCTAssertEqual(preferences.value(forKey: "developerExtrasEnabled") as? Bool, false)
+        XCTAssertFalse(BrowserWebInspector.turnOffDeveloperExtras(of: NSObject()))
+    }
+
     func test_4_3_inspectorItemsDisabled_whenTheInspectorDoesNotAnswerTheAction() {
         // An object whose "inspector" (its description string) answers neither
         // `show` nor `showConsole`.

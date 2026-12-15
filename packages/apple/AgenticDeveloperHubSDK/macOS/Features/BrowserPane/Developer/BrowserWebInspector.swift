@@ -92,6 +92,19 @@ public struct BrowserWebInspector: Sendable {
         return inspector(of: webView)?.responds(to: NSSelectorFromString(action.rawValue)) == true
     }
 
+    /// Turns `webView`'s developer extras off again, when its preferences
+    /// answer the setter: Developer Mode going off undoes what `perform`
+    /// turned on, so the inspector and Inspect Element go with it. Returns
+    /// whether the setter was sent.
+    @discardableResult
+    public static func turnOffDeveloperExtras(of webView: NSObject) -> Bool {
+        guard let preferences = preferences(of: webView),
+              preferences.responds(to: NSSelectorFromString(developerExtrasSetter))
+        else { return false }
+        preferences.setValue(false, forKey: "developerExtrasEnabled")
+        return true
+    }
+
     /// Turns on `webView`'s developer extras and sends `action` to its
     /// inspector. Returns false, changing and sending nothing, when
     /// `canPerform` is false.
