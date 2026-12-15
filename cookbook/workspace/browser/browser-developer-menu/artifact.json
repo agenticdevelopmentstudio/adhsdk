@@ -28,11 +28,16 @@
     "related": [
       "5a246e6c-2125-4427-a8ab-2f43f2fecba5"
     ],
-    "references": [],
+    "references": [
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserDeveloperMenu.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserPageSource.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserWebInspector.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/WebKitBrowserEngine.swift (adhsdk)"
+    ],
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bb4cedb31c11f04e",
+  "synced": "52bcf4763ef30edf",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

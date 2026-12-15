@@ -23,7 +23,11 @@ tags:
 depends-on: []
 related:
   - 5a246e6c-2125-4427-a8ab-2f43f2fecba5
-references: []
+references:
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserDeveloperMenu.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserPageSource.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserWebInspector.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/WebKitBrowserEngine.swift (adhsdk)
 approved-by: ""
 approved-date: ""
 ---
@@ -507,3 +511,4 @@ public values. Every title is an English literal.
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
 | 1.1.0 | 2026-12-14 | Mike Fullerton | Open Page With finds web browsers from an https probe address by handler rank, not the front page's address, and asks the system only when the menu opens; Show Page Source refuses a main resource that is not text; Developer Mode off turns the web view's developer extras off again |
+| 1.0.0 | 2026-12-14 | Mike Fullerton | First version: the Developer menu before Window while Developer Mode is on, Safari's items, order and shortcuts, the easy items working and the rest disabled |
