@@ -7,7 +7,9 @@
   `BrowserTopicPanel(title:symbol:binding:)` subclass. New:
   `BrowserBehaviorPanel` (symbol `hand.tap`) and `BrowserAppearancePanel`
   (symbol `textformat.size`); `BrowserGeneralPanel` keeps only User Agent and
-  gains the Media and Web Inspector groups; `BrowserPrivacySettingsPanel`
+  gains the Media group (Allow Web Inspector left it for the Developer topic);
+  `BrowserDeveloperPanel` (`Settings/BrowserDeveloperPanel.swift`) is the
+  Developer topic, Developer Mode first, Settings window only; `BrowserPrivacySettingsPanel`
   (`SessionPrivacySettingsPanel.swift`) is retitled "Privacy and Security" and
   gains the five groups. Removed: `BrowserHistoryPanel`,
   `BrowserCookiesPanel`, `BrowserMediaPanel` and `SafariBrowserTopicPanel`.
@@ -26,7 +28,23 @@
   `"browser.agent.history_access"`, listed in `BrowserSettings.allKeys` and not
   in `globalOnlyKeyNames`. Per-pane overrides go through
   `LayeredSettingsStore` and `BrowserSettingsBinding.add(...)`, which draws the
-  override marker. Tooltips are `NSButton.toolTip` (a segmented control's
+  override marker. Every pane's store is made by
+  `ComposableTabsViewRegistry.paneSettings(over:fallback:)`, which removes
+  any override of the keys in `globalOnlySettings`
+  (`UserSettings.browserWebInspectorEnabled` and
+  `UserSettings.browserAllowsJavaScriptFromAddressBar`, the Developer
+  topic's two settings) before it hands the store out. The user agent choice
+  is `BrowserUserAgent.choice(in:)`, which for a `LayeredSettingsStore` walks
+  from the pane's overrides down to the global store and lets the first
+  layer that overrides `browser.user_agent_choice` or
+  `browser.custom_user_agent` decide (`BrowserUserAgent.decidingLayer`); a
+  layered store's own `contains` answers for its overrides only. A typed
+  `javascript:` entry is recognised by
+  `WebBrowserPaneViewController.javaScriptSource(typed:)`, which returns the
+  script (empty for an empty one) for every `javascript:` entry, so none
+  reaches `resolveAddress`; the script runs through `callAsyncJavaScript`,
+  which `allowsContentJavaScript` does not stop, so the pane checks
+  `browser.javascript_enabled` itself. Tooltips are `NSButton.toolTip` (a segmented control's
   per segment, `setToolTip(_:forSegment:)`). The privacy toolbar's row in
   `WebBrowserPaneViewController` also holds the Hide elements from agent
   button and the Agent view control (recipes

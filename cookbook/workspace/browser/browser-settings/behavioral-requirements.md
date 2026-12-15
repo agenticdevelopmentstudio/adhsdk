@@ -24,7 +24,13 @@
   (left out with its `Version/` when that plist cannot be read). Safari's is
   the same without `<App>/<version>`. Custom sends its text as typed, or the
   app's own while the text is empty or only whitespace. A store with no
-  choice stored and non-empty custom text reads as Custom. The string in use
+  choice stored and non-empty custom text reads as Custom. For a pane's
+  layered store the nearest layer that sets the choice or the custom text
+  MUST decide, from the pane's own overrides down to the global store: a
+  pane whose saved state holds custom text (from before the picker) and no
+  choice of its own MUST read as Custom and send that text even after the
+  Settings window stores a choice beneath it, until the pane stores a
+  choice. The string in use
   MUST be shown under the picker, and a change applies to the next page load.
   A Chrome pane sends Chromium's own unless Custom is chosen.
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,
@@ -130,7 +136,16 @@
   `settings.developer.mode`, bound to `browser.web_inspector_enabled` (the
   key "Allow Web Inspector" used), off by default. While it is on a Safari
   pane's web view MUST be inspectable (`isInspectable`), and while it is off
-  MUST NOT be.
+  MUST NOT be. Developer Mode is global only: it MUST NOT appear in a pane's
+  settings sheet.
+- **developer-settings-global-only**: Developer Mode
+  (`browser.web_inspector_enabled`) and "Allow JavaScript from Smart Search
+  field" (`browser.developer.allows_javascript_from_address_bar`) MUST be
+  set for every pane at once, from the Developer topic only. A pane's
+  settings store MUST drop any saved override of either key when it is
+  made, so a pane that saved one (when "Allow Web Inspector" was a row of
+  its sheet) reads the global value and follows its changes; it MUST leave
+  every other override alone.
 - **developer-groups**: After Developer Mode, the Developer topic MUST hold,
   in this order: Automation ("Allow remote automation and external agents",
   "Allow JavaScript from Smart Search field", "Allow JavaScript from Apple
@@ -148,12 +163,16 @@
   be shown off and disabled, and MUST read and write no setting.
 - **javascript-from-address-bar**: "Allow JavaScript from Smart Search field"
   MUST be bound to `browser.developer.allows_javascript_from_address_bar`,
-  off by default. While it is on, a `javascript:` entry typed in a pane's
-  address bar MUST run its script, percent-decoded, in the page in front, in
-  the page's own world, and the address bar MUST show the page's address
-  again; while it is off the entry MUST run nothing, load nothing and stay in
-  the field. It MUST NOT change how a `javascript:` URL that reaches the pane
-  any other way is handled.
+  off by default. Every `javascript:` entry typed in a pane's address bar
+  MUST take the script path and MUST NOT be loaded as an address. While the
+  setting is on and the pane's JavaScript (`browser.javascript_enabled`,
+  Behavior > "Enable JavaScript") is on, the entry MUST run its script,
+  percent-decoded, in the page in front, in the page's own world, and the
+  address bar MUST show the page's address again. While the setting is off,
+  or the pane's JavaScript is off, the entry MUST run nothing, load nothing
+  and stay in the field. An empty script (`javascript:`, `javascript:%20`)
+  MUST run nothing and load nothing. It MUST NOT change how a `javascript:`
+  URL that reaches the pane any other way is handled.
 - **add-temporary-extension**: "Add Temporary Extension…" MUST ask for a
   folder and load the unpacked extension in it into the global profile for
   the rest of the run, never adding it to the extension library; a folder

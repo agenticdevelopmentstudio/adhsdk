@@ -2,7 +2,7 @@
 id: 5a246e6c-2125-4427-a8ab-2f43f2fecba5
 title: "Web Browser Settings Topics"
 type: ingredient
-version: 0.4.0
+version: 0.5.0
 status: draft
 language: en
 created: 2026-11-15
@@ -33,6 +33,9 @@ references:
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Settings/BrowserEngineTopicPanels.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Settings/SafariExtensionsTopicPanel.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/WebBrowserPaneViewController.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Settings/BrowserDeveloperPanel.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserUserAgent.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserPane.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/BrowserPane/BrowserSettingsTopicLayoutTests.swift (adhsdk, planned)
   - packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/BrowserPane/BrowserHistoryRecordingTests.swift (adhsdk, planned)
   - packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/BrowserPane/BrowserSettingsTests.swift (adhsdk)
@@ -95,7 +98,13 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   (left out with its `Version/` when that plist cannot be read). Safari's is
   the same without `<App>/<version>`. Custom sends its text as typed, or the
   app's own while the text is empty or only whitespace. A store with no
-  choice stored and non-empty custom text reads as Custom. The string in use
+  choice stored and non-empty custom text reads as Custom. For a pane's
+  layered store the nearest layer that sets the choice or the custom text
+  MUST decide, from the pane's own overrides down to the global store: a
+  pane whose saved state holds custom text (from before the picker) and no
+  choice of its own MUST read as Custom and send that text even after the
+  Settings window stores a choice beneath it, until the pane stores a
+  choice. The string in use
   MUST be shown under the picker, and a change applies to the next page load.
   A Chrome pane sends Chromium's own unless Custom is chosen.
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,
@@ -201,7 +210,16 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   `settings.developer.mode`, bound to `browser.web_inspector_enabled` (the
   key "Allow Web Inspector" used), off by default. While it is on a Safari
   pane's web view MUST be inspectable (`isInspectable`), and while it is off
-  MUST NOT be.
+  MUST NOT be. Developer Mode is global only: it MUST NOT appear in a pane's
+  settings sheet.
+- **developer-settings-global-only**: Developer Mode
+  (`browser.web_inspector_enabled`) and "Allow JavaScript from Smart Search
+  field" (`browser.developer.allows_javascript_from_address_bar`) MUST be
+  set for every pane at once, from the Developer topic only. A pane's
+  settings store MUST drop any saved override of either key when it is
+  made, so a pane that saved one (when "Allow Web Inspector" was a row of
+  its sheet) reads the global value and follows its changes; it MUST leave
+  every other override alone.
 - **developer-groups**: After Developer Mode, the Developer topic MUST hold,
   in this order: Automation ("Allow remote automation and external agents",
   "Allow JavaScript from Smart Search field", "Allow JavaScript from Apple
@@ -219,12 +237,16 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   be shown off and disabled, and MUST read and write no setting.
 - **javascript-from-address-bar**: "Allow JavaScript from Smart Search field"
   MUST be bound to `browser.developer.allows_javascript_from_address_bar`,
-  off by default. While it is on, a `javascript:` entry typed in a pane's
-  address bar MUST run its script, percent-decoded, in the page in front, in
-  the page's own world, and the address bar MUST show the page's address
-  again; while it is off the entry MUST run nothing, load nothing and stay in
-  the field. It MUST NOT change how a `javascript:` URL that reaches the pane
-  any other way is handled.
+  off by default. Every `javascript:` entry typed in a pane's address bar
+  MUST take the script path and MUST NOT be loaded as an address. While the
+  setting is on and the pane's JavaScript (`browser.javascript_enabled`,
+  Behavior > "Enable JavaScript") is on, the entry MUST run its script,
+  percent-decoded, in the page in front, in the page's own world, and the
+  address bar MUST show the page's address again. While the setting is off,
+  or the pane's JavaScript is off, the entry MUST run nothing, load nothing
+  and stay in the field. An empty script (`javascript:`, `javascript:%20`)
+  MUST run nothing and load nothing. It MUST NOT change how a `javascript:`
+  URL that reaches the pane any other way is handled.
 - **add-temporary-extension**: "Add Temporary Extension…" MUST ask for a
   folder and load the unpacked extension in it into the global profile for
   the rest of the run, never adding it to the extension library; a folder
@@ -256,7 +278,7 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 |-------|------------------|
 | Settings window scope | Every topic shows every row it holds, including "Open sites in tabs" and "Keep visits for". |
 | Pane scope | "Open sites in tabs" and "Keep visits for" are absent; pane-overridable rows show the override marker when the pane overrides them. |
-| Chrome pane scope | General leaves out its Media and Web Inspector groups, which only WebKit honours, as the Safari topic they came from was left out of a Chrome pane's sheet. |
+| Chrome pane scope | General leaves out its Media group, which only WebKit honours, as the Safari topic it came from was left out of a Chrome pane's sheet. Developer is in no pane's sheet, Safari's or Chrome's. |
 | Overridden (pane scope) | The row shows the override marker and "Use Global Setting", which removes the pane's value. |
 | Site Data window open | The window is modal to the app; the settings window behind it does not take input until Done closes it. |
 | Site Data loading | Refresh re-reads the store; the table keeps its rows until the new answer arrives. |
@@ -327,6 +349,14 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 | browser-settings-036 | javascript-from-address-bar | Setting on; the same entry | The page's title becomes "ran"; the address bar shows the page's address |
 | browser-settings-037 | add-temporary-extension | Choose a folder holding an unpacked extension | It loads and runs until quit, and the extension library is unchanged |
 | browser-settings-038 | add-temporary-extension | Choose a folder with no manifest.json | An error is shown and nothing loads |
+| browser-settings-039 | javascript-from-address-bar | Setting on, the pane's Enable JavaScript off; type `javascript:document.title='ran'` and press Return | The title is unchanged, nothing loads, the text stays in the field |
+| browser-settings-040 | javascript-from-address-bar | Setting off; type `javascript:` (and, again, `javascript:%20`) and press Return | Nothing runs and nothing loads; the entry is not resolved as an address |
+| browser-settings-041 | javascript-from-address-bar | Setting on; type `javascript:` and press Return | Nothing runs and nothing loads |
+| browser-settings-042 | developer-settings-global-only | A pane's saved state overrides `browser.web_inspector_enabled` (true) and `browser.page_zoom`; the global Developer Mode is off; make the pane's settings store | The pane reads Developer Mode off and follows a later global change; its zoom override is kept |
+| browser-settings-043 | developer-settings-global-only | Same, overriding `browser.developer.allows_javascript_from_address_bar` | The override is dropped; the pane reads the global value |
+| browser-settings-044 | user-agent-choice | A pane's saved state holds custom text "X/1" and no choice; the global store holds the choice Safari | The pane reads Custom and sends "X/1" |
+| browser-settings-045 | user-agent-choice | Same, then the pane stores the choice app | The pane reads app and sends the app's own string |
+| browser-settings-046 | user-agent-choice | A pane with no user agent override; the global store holds custom text "X/1" and the choice Safari | The pane reads Safari |
 ## Edge Cases
 
 - **Null and empty input**: An empty site data store shows an empty table in
@@ -355,8 +385,26 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   before the change keeps the state it was made with.
 - **A Chrome pane's settings sheet**: Protection and Site Data are WebKit's
   alone, so a Chrome pane's sheet leaves both groups out of Privacy and
-  Security, as General leaves out AirPlay and Web Inspector; the keys keep
-  their rows in the Settings window (`every-browser-key-has-a-home`).
+  Security, as General leaves out AirPlay; the keys keep their rows in the
+  Settings window (`every-browser-key-has-a-home`).
+- **A pane that saved a Developer setting**: A pane whose saved state holds
+  an override of `browser.web_inspector_enabled` (from when "Allow Web
+  Inspector" was a row of its sheet) or of
+  `browser.developer.allows_javascript_from_address_bar` loses it when its
+  settings store is made, and reads the global value from then on
+  (`developer-settings-global-only`). No other override is touched.
+- **A typed `javascript:` entry with nothing to run**: `javascript:` and
+  `javascript:%20` are empty scripts: nothing runs and nothing loads, and the
+  entry is never resolved as an address, whatever "Allow JavaScript from
+  Smart Search field" says.
+- **A typed `javascript:` entry with the pane's JavaScript off**: refused
+  even while "Allow JavaScript from Smart Search field" is on, because the
+  script would run as app-initiated JavaScript, which Behavior > "Enable
+  JavaScript" does not stop on its own.
+- **A pane's custom user agent from before the picker**: a pane whose saved
+  state holds custom text and no choice keeps sending that text after the
+  Settings window stores a choice; the pane reads Custom until it stores a
+  choice of its own (`user-agent-choice`).
 
 ## Configuration
 
@@ -368,7 +416,6 @@ The control table. Keys never change when a control moves
 | General | User Agent | User agent (app, Safari, Custom) | `browser.user_agent_choice` (new) |
 | General | User Agent | Custom user agent (shown for Custom) | `browser.custom_user_agent` |
 | General | Media | Allow AirPlay | `browser.allows_airplay` |
-| General | Web Inspector | Allow Web Inspector | `browser.web_inspector_enabled` |
 | Behavior | Windows | Open sites in tabs (Settings window only) | `browser.new_opens_tabs` |
 | Behavior | Page | Enable JavaScript | `browser.javascript_enabled` |
 | Behavior | Page | Block pop-up windows | `browser.blocks_popups` |
@@ -407,6 +454,9 @@ The control table. Keys never change when a control moves
 | Downloads | Location | Ask where to save each file | `browser.asks_download_location` |
 | Extensions | — | see the Extensions Settings Topic recipe | none |
 | Chrome (compiled out) | Developer Tools, Performance | Allow developer tools; Remote debugging port; Use hardware acceleration | `browser.chrome.devtools_enabled`, `browser.chrome.remote_debugging_port`, `browser.chrome.hardware_acceleration` |
+| Developer (Settings window only) | — | Developer Mode (global only) | `browser.web_inspector_enabled` |
+| Developer (Settings window only) | Automation | Allow JavaScript from Smart Search field (global only) | `browser.developer.allows_javascript_from_address_bar` (new) |
+| Developer (Settings window only) | Extensions | Add Temporary Extension… | none — loads a folder for the run |
 | Chrome Extensions (compiled out) | Updates | Check for updates | `browser.chrome.extension_update_interval` |
 | Reset | — | Use Global Settings for This Pane; Reset Browser Settings… | none |
 
@@ -414,8 +464,11 @@ Topics no longer listed: History (its Recording group moved to Privacy and
 Security › History; its visit list and Clear History… are the History
 window's), Cookies (→ Privacy and Security › Cookies), Media and Permissions
 (Playback → Behavior, Camera and Microphone → Privacy and Security), Safari
-(Protection → Privacy and Security, Media › AirPlay and Web Inspector →
-General, Site Data → the Site Data window).
+(Protection → Privacy and Security, Media › AirPlay → General, Web Inspector
+→ the Developer topic as Developer Mode, Site Data → the Site Data window).
+Developer Mode was General's "Allow Web Inspector" and a row of a pane's
+sheet; it is global only now, and a pane's saved override of it is dropped
+(`developer-settings-global-only`).
 
 ## Deep Linking
 
@@ -465,7 +518,9 @@ Not applicable: the design asks for no log line of the topics' own.
   `BrowserTopicPanel(title:symbol:binding:)` subclass. New:
   `BrowserBehaviorPanel` (symbol `hand.tap`) and `BrowserAppearancePanel`
   (symbol `textformat.size`); `BrowserGeneralPanel` keeps only User Agent and
-  gains the Media and Web Inspector groups; `BrowserPrivacySettingsPanel`
+  gains the Media group (Allow Web Inspector left it for the Developer topic);
+  `BrowserDeveloperPanel` (`Settings/BrowserDeveloperPanel.swift`) is the
+  Developer topic, Developer Mode first, Settings window only; `BrowserPrivacySettingsPanel`
   (`SessionPrivacySettingsPanel.swift`) is retitled "Privacy and Security" and
   gains the five groups. Removed: `BrowserHistoryPanel`,
   `BrowserCookiesPanel`, `BrowserMediaPanel` and `SafariBrowserTopicPanel`.
@@ -484,7 +539,23 @@ Not applicable: the design asks for no log line of the topics' own.
   `"browser.agent.history_access"`, listed in `BrowserSettings.allKeys` and not
   in `globalOnlyKeyNames`. Per-pane overrides go through
   `LayeredSettingsStore` and `BrowserSettingsBinding.add(...)`, which draws the
-  override marker. Tooltips are `NSButton.toolTip` (a segmented control's
+  override marker. Every pane's store is made by
+  `ComposableTabsViewRegistry.paneSettings(over:fallback:)`, which removes
+  any override of the keys in `globalOnlySettings`
+  (`UserSettings.browserWebInspectorEnabled` and
+  `UserSettings.browserAllowsJavaScriptFromAddressBar`, the Developer
+  topic's two settings) before it hands the store out. The user agent choice
+  is `BrowserUserAgent.choice(in:)`, which for a `LayeredSettingsStore` walks
+  from the pane's overrides down to the global store and lets the first
+  layer that overrides `browser.user_agent_choice` or
+  `browser.custom_user_agent` decide (`BrowserUserAgent.decidingLayer`); a
+  layered store's own `contains` answers for its overrides only. A typed
+  `javascript:` entry is recognised by
+  `WebBrowserPaneViewController.javaScriptSource(typed:)`, which returns the
+  script (empty for an empty one) for every `javascript:` entry, so none
+  reaches `resolveAddress`; the script runs through `callAsyncJavaScript`,
+  which `allowsContentJavaScript` does not stop, so the pane checks
+  `browser.javascript_enabled` itself. Tooltips are `NSButton.toolTip` (a segmented control's
   per segment, `setToolTip(_:forSegment:)`). The privacy toolbar's row in
   `WebBrowserPaneViewController` also holds the Hide elements from agent
   button and the Agent view control (recipes
@@ -519,6 +590,7 @@ Not applicable: the design asks for no log line of the topics' own.
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserPrivacyStrip.swift` | confirmed (0.2.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserUserAgent.swift` | unverified |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Settings/BrowserDeveloperPanel.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserPane.swift` | unverified |
 
 ## Design Decisions
 
@@ -572,6 +644,7 @@ Notes: no compliance checks have been run against the code yet.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 0.5.0 | 2026-12-14 | Mike Fullerton | Developer Mode and Allow JavaScript from Smart Search field are global only, in the Developer topic, and a pane drops a saved override of either; a typed javascript: entry always takes the script path (refused with JavaScript off, an empty script runs nothing); a pane's pre-picker custom user agent outranks a global choice |
 | 0.4.0 | 2026-12-14 | Mike Fullerton | Developer topic: Developer Mode over the Web Inspector key, Safari's Developer groups (quick items working, the rest disabled), javascript: from the address bar, Add Temporary Extension…; top-level topics for a browser app |
 | 0.3.0 | 2026-12-14 | Mike Fullerton | User agent picker: the app's string, Safari's or Custom, with the string in use shown; new key browser.user_agent_choice |
 | 0.2.1 | 2026-12-10 | Mike Fullerton | The privacy popover: an accessibility press is answered before it is built, and Tab stays in it while it holds the focus (Phase 11). |

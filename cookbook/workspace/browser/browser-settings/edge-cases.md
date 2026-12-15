@@ -25,6 +25,24 @@
   before the change keeps the state it was made with.
 - **A Chrome pane's settings sheet**: Protection and Site Data are WebKit's
   alone, so a Chrome pane's sheet leaves both groups out of Privacy and
-  Security, as General leaves out AirPlay and Web Inspector; the keys keep
-  their rows in the Settings window (`every-browser-key-has-a-home`).
+  Security, as General leaves out AirPlay; the keys keep their rows in the
+  Settings window (`every-browser-key-has-a-home`).
+- **A pane that saved a Developer setting**: A pane whose saved state holds
+  an override of `browser.web_inspector_enabled` (from when "Allow Web
+  Inspector" was a row of its sheet) or of
+  `browser.developer.allows_javascript_from_address_bar` loses it when its
+  settings store is made, and reads the global value from then on
+  (`developer-settings-global-only`). No other override is touched.
+- **A typed `javascript:` entry with nothing to run**: `javascript:` and
+  `javascript:%20` are empty scripts: nothing runs and nothing loads, and the
+  entry is never resolved as an address, whatever "Allow JavaScript from
+  Smart Search field" says.
+- **A typed `javascript:` entry with the pane's JavaScript off**: refused
+  even while "Allow JavaScript from Smart Search field" is on, because the
+  script would run as app-initiated JavaScript, which Behavior > "Enable
+  JavaScript" does not stop on its own.
+- **A pane's custom user agent from before the picker**: a pane whose saved
+  state holds custom text and no choice keeps sending that text after the
+  Settings window stores a choice; the pane reads Custom until it stores a
+  choice of its own (`user-agent-choice`).
 

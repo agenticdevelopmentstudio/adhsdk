@@ -39,3 +39,11 @@
 | browser-settings-036 | javascript-from-address-bar | Setting on; the same entry | The page's title becomes "ran"; the address bar shows the page's address |
 | browser-settings-037 | add-temporary-extension | Choose a folder holding an unpacked extension | It loads and runs until quit, and the extension library is unchanged |
 | browser-settings-038 | add-temporary-extension | Choose a folder with no manifest.json | An error is shown and nothing loads |
+| browser-settings-039 | javascript-from-address-bar | Setting on, the pane's Enable JavaScript off; type `javascript:document.title='ran'` and press Return | The title is unchanged, nothing loads, the text stays in the field |
+| browser-settings-040 | javascript-from-address-bar | Setting off; type `javascript:` (and, again, `javascript:%20`) and press Return | Nothing runs and nothing loads; the entry is not resolved as an address |
+| browser-settings-041 | javascript-from-address-bar | Setting on; type `javascript:` and press Return | Nothing runs and nothing loads |
+| browser-settings-042 | developer-settings-global-only | A pane's saved state overrides `browser.web_inspector_enabled` (true) and `browser.page_zoom`; the global Developer Mode is off; make the pane's settings store | The pane reads Developer Mode off and follows a later global change; its zoom override is kept |
+| browser-settings-043 | developer-settings-global-only | Same, overriding `browser.developer.allows_javascript_from_address_bar` | The override is dropped; the pane reads the global value |
+| browser-settings-044 | user-agent-choice | A pane's saved state holds custom text "X/1" and no choice; the global store holds the choice Safari | The pane reads Custom and sends "X/1" |
+| browser-settings-045 | user-agent-choice | Same, then the pane stores the choice app | The pane reads app and sends the app's own string |
+| browser-settings-046 | user-agent-choice | A pane with no user agent override; the global store holds custom text "X/1" and the choice Safari | The pane reads Safari |

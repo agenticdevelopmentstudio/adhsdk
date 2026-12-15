@@ -4,7 +4,7 @@
     "id": "5a246e6c-2125-4427-a8ab-2f43f2fecba5",
     "title": "Web Browser Settings Topics",
     "type": "ingredient",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "status": "draft",
     "language": "en",
     "created": "2026-11-15",
@@ -37,6 +37,9 @@
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Settings/BrowserEngineTopicPanels.swift (adhsdk)",
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Settings/SafariExtensionsTopicPanel.swift (adhsdk)",
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/WebBrowserPaneViewController.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Settings/BrowserDeveloperPanel.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserUserAgent.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserPane.swift (adhsdk)",
       "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/BrowserPane/BrowserSettingsTopicLayoutTests.swift (adhsdk, planned)",
       "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/BrowserPane/BrowserHistoryRecordingTests.swift (adhsdk, planned)",
       "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/BrowserPane/BrowserSettingsTests.swift (adhsdk)",
@@ -45,7 +48,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "65440ca0e5ef94ed",
+  "synced": "163348d8fb785169",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

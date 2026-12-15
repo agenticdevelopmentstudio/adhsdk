@@ -7,7 +7,6 @@ The control table. Keys never change when a control moves
 | General | User Agent | User agent (app, Safari, Custom) | `browser.user_agent_choice` (new) |
 | General | User Agent | Custom user agent (shown for Custom) | `browser.custom_user_agent` |
 | General | Media | Allow AirPlay | `browser.allows_airplay` |
-| General | Web Inspector | Allow Web Inspector | `browser.web_inspector_enabled` |
 | Behavior | Windows | Open sites in tabs (Settings window only) | `browser.new_opens_tabs` |
 | Behavior | Page | Enable JavaScript | `browser.javascript_enabled` |
 | Behavior | Page | Block pop-up windows | `browser.blocks_popups` |
@@ -46,6 +45,9 @@ The control table. Keys never change when a control moves
 | Downloads | Location | Ask where to save each file | `browser.asks_download_location` |
 | Extensions | — | see the Extensions Settings Topic recipe | none |
 | Chrome (compiled out) | Developer Tools, Performance | Allow developer tools; Remote debugging port; Use hardware acceleration | `browser.chrome.devtools_enabled`, `browser.chrome.remote_debugging_port`, `browser.chrome.hardware_acceleration` |
+| Developer (Settings window only) | — | Developer Mode (global only) | `browser.web_inspector_enabled` |
+| Developer (Settings window only) | Automation | Allow JavaScript from Smart Search field (global only) | `browser.developer.allows_javascript_from_address_bar` (new) |
+| Developer (Settings window only) | Extensions | Add Temporary Extension… | none — loads a folder for the run |
 | Chrome Extensions (compiled out) | Updates | Check for updates | `browser.chrome.extension_update_interval` |
 | Reset | — | Use Global Settings for This Pane; Reset Browser Settings… | none |
 
@@ -53,6 +55,9 @@ Topics no longer listed: History (its Recording group moved to Privacy and
 Security › History; its visit list and Clear History… are the History
 window's), Cookies (→ Privacy and Security › Cookies), Media and Permissions
 (Playback → Behavior, Camera and Microphone → Privacy and Security), Safari
-(Protection → Privacy and Security, Media › AirPlay and Web Inspector →
-General, Site Data → the Site Data window).
+(Protection → Privacy and Security, Media › AirPlay → General, Web Inspector
+→ the Developer topic as Developer Mode, Site Data → the Site Data window).
+Developer Mode was General's "Allow Web Inspector" and a row of a pane's
+sheet; it is global only now, and a pane's saved override of it is dropped
+(`developer-settings-global-only`).
 
