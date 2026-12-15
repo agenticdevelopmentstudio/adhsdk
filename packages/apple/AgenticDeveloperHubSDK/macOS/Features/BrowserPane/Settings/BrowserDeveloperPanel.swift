@@ -107,8 +107,9 @@ final class BrowserDeveloperPanel: BrowserTopicPanel {
             .init(
                 title: "Allow JavaScript from Smart Search Field",
                 body: "With it on, a javascript: address typed in the address bar runs in the "
-                    + "page in front, as a bookmarklet does. With it off, such an address is "
-                    + "refused and nothing runs."
+                    + "page in front, as a bookmarklet does, unless that page's JavaScript is "
+                    + "turned off (Behavior > Enable JavaScript). With it off, such an address "
+                    + "is refused and nothing runs. An empty script never runs."
             ),
             .init(
                 title: "Add Temporary Extension…",
