@@ -105,7 +105,7 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         let settings = makeSettings()
         let panels = makePanels(settings: settings)
         for panel in panels.leading + [panels.developer, panels.reset] {
-            let titles = controls(in: panel.view).compactMap { ($0 as? NSButton)?.title }
+            let titles = controls(in: panel.view).compactMap { $0.accessibilityLabel() ?? ($0 as? NSButton)?.title }
             XCTAssertFalse(titles.contains("Allow Web Inspector"), panel.descriptor.title)
             let inspector = "settings.browser.safari.inspector"
             XCTAssertFalse(controls(in: panel.view).contains { $0.accessibilityIdentifier() == inspector })
@@ -114,7 +114,7 @@ final class BrowserDeveloperPanelTests: XCTestCase {
             history: nil, siteData: BrowserSiteData(dataStore: .nonPersistent()), settings: settings)
         _ = container.view
         for topic in container.panels {
-            let titles = controls(in: topic.view).compactMap { ($0 as? NSButton)?.title }
+            let titles = controls(in: topic.view).compactMap { $0.accessibilityLabel() ?? ($0 as? NSButton)?.title }
             XCTAssertFalse(titles.contains("Allow Web Inspector"), topic.descriptor.title)
         }
     }
@@ -148,8 +148,8 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         let view = developerView(panels)
         let first = try XCTUnwrap(controls(in: view).first)
         XCTAssertEqual(first.accessibilityIdentifier(), "settings.developer.mode")
-        let box = try XCTUnwrap(first as? NSButton)
-        XCTAssertEqual(box.title, "Developer Mode")
+        let box = try XCTUnwrap(first as? NSSwitch)
+        XCTAssertEqual(box.accessibilityLabel(), "Developer Mode")
         XCTAssertEqual(box.state, .off)
         XCTAssertTrue(box.isEnabled)
     }
@@ -159,7 +159,7 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         let settings = makeSettings()
         settings.set(true, for: UserSettings.browserWebInspectorEnabled)
         let box = try XCTUnwrap(
-            try control("settings.developer.mode", in: developerView(makePanels(settings: settings))) as? NSButton)
+            try control("settings.developer.mode", in: developerView(makePanels(settings: settings))) as? NSSwitch)
         XCTAssertEqual(box.state, .on)
         XCTAssertEqual(UserSettings.browserWebInspectorEnabled.name, "browser.web_inspector_enabled")
     }
@@ -199,7 +199,7 @@ final class BrowserDeveloperPanelTests: XCTestCase {
             "settings.developer.add-temporary-extension"
         ])
         XCTAssertEqual(Set(identifiers).count, identifiers.count)
-        let titles = controls(in: view).compactMap { ($0 as? NSButton)?.title }
+        let titles = controls(in: view).compactMap { $0.accessibilityLabel() ?? ($0 as? NSButton)?.title }
         XCTAssertEqual(titles, [
             "Developer Mode",
             "Allow remote automation and external agents",
@@ -219,7 +219,7 @@ final class BrowserDeveloperPanelTests: XCTestCase {
     func test_deferredItemsAreDisabled() throws {
         let view = developerView(makePanels(settings: makeSettings()))
         for slug in Self.deferredSlugs {
-            let box = try XCTUnwrap(try control("settings.developer.\(slug)", in: view) as? NSButton)
+            let box = try XCTUnwrap(try control("settings.developer.\(slug)", in: view) as? NSSwitch)
             XCTAssertFalse(box.isEnabled, slug)
             XCTAssertEqual(box.state, .off, slug)
         }
@@ -231,7 +231,7 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         let settings = makeSettings()
         let view = developerView(makePanels(settings: settings))
         let smart = try XCTUnwrap(
-            try control("settings.developer.javascript-from-smart-search", in: view) as? NSButton)
+            try control("settings.developer.javascript-from-smart-search", in: view) as? NSSwitch)
         XCTAssertTrue(smart.isEnabled)
         XCTAssertEqual(smart.state, .off)
         XCTAssertFalse(settings.get(UserSettings.browserAllowsJavaScriptFromAddressBar))
