@@ -146,4 +146,19 @@ final class BrowserUserAgentTests: XCTestCase {
         global.set(BrowserUserAgentChoice.safari, for: UserSettings.browserUserAgentChoice)
         XCTAssertEqual(BrowserUserAgent.choice(in: pane), .safari)
     }
+
+    // With no choice stored globally, reverting a pane's adopted Custom choice
+    // still makes it follow the global setting: its own text is not read.
+    func testARevertedAdoptedChoiceFollowsAGlobalStoreWithNoChoice() {
+        let global = makeStore()
+        let state = EphemeralPaneStateStore()
+        let old = LayeredSettingsStore(overrides: PaneStateSettingsStorageProvider(store: state), fallback: global)
+        old.set("PaneAgent/2", for: UserSettings.browserCustomUserAgent)
+        let pane = ComposableTabsViewRegistry.paneSettings(over: state, fallback: global)
+        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
+        (pane as? LayeredSettingsStore)?.removeOverride(UserSettings.browserUserAgentChoice)
+        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .app)
+        global.set("Global/1", for: UserSettings.browserCustomUserAgent)
+        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
+    }
 }

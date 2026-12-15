@@ -97,15 +97,18 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   from `/Applications/Safari.app/Contents/Info.plist`, never spelled in code
   (left out with its `Version/` when that plist cannot be read). Safari's is
   the same without `<App>/<version>`. Custom sends its text as typed, or the
-  app's own while the text is empty or only whitespace. A store with no
-  choice stored and non-empty custom text reads as Custom; a choice stored
-  in any layer of a pane's store (its own or the global one) decides. A pane
+  app's own while the text is empty or only whitespace. A choice stored in
+  any layer of a pane's store (its own or the global one) decides; with no
+  choice stored in any layer, non-empty custom text in the global store
+  (set before the picker existed) reads as Custom, and a pane's own custom
+  text is not consulted. A pane
   whose saved state holds non-empty custom text from before the picker and
   no choice of its own MUST get its own Custom choice once, when its store
   is made, so it keeps sending that text after the Settings window stores a
   choice; a marker outside the `browser.` keys records that this ran, so a
   choice the person later reverts in the pane's sheet is never put back,
-  and the pane then follows the global choice. The string in use
+  and the pane then follows the global setting (the app's string when the
+  global store holds neither a choice nor custom text). The string in use
   MUST be shown under the picker, and a change applies to the next page load.
   A Chrome pane sends Chromium's own unless Custom is chosen.
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,
@@ -406,7 +409,8 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   state holds custom text and no choice gets its own Custom choice once, when
   its store is made, and keeps sending that text after the Settings window
   stores a choice. Reverting that choice in the pane's sheet ("Use Global
-  Setting") makes the pane follow the global choice, and reopening it never
+  Setting") makes the pane follow the global setting, even when the global
+  store has never stored a choice, and reopening it never
   puts the Custom choice back (`user-agent-choice`).
 
 ## Configuration

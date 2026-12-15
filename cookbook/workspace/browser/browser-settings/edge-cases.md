@@ -45,6 +45,7 @@
   state holds custom text and no choice gets its own Custom choice once, when
   its store is made, and keeps sending that text after the Settings window
   stores a choice. Reverting that choice in the pane's sheet ("Use Global
-  Setting") makes the pane follow the global choice, and reopening it never
+  Setting") makes the pane follow the global setting, even when the global
+  store has never stored a choice, and reopening it never
   puts the Custom choice back (`user-agent-choice`).
 

@@ -86,18 +86,28 @@ public enum BrowserUserAgent {
         }
     }
 
-    /// The choice `store` holds. One that has never held a choice but has
-    /// custom text reads as `.custom`. A pane whose saved custom text dates
-    /// from before the picker gets its own Custom choice once, when its store
-    /// is made (`ComposableTabsViewRegistry.paneSettings`), so that text keeps
-    /// being sent after the Settings window stores a choice.
+    /// The choice `store` holds. When no layer holds a choice, the global
+    /// store's custom text decides: non-empty text set before the picker
+    /// existed reads as `.custom`. A pane's own pre-picker text is not read
+    /// here: it gets its own Custom choice once, when its store is made
+    /// (`ComposableTabsViewRegistry.paneSettings`), so reverting that choice
+    /// in the pane's sheet makes the pane follow the global setting again.
     @MainActor
     public static func choice(in store: SettingsStore) -> BrowserUserAgentChoice {
         // Read first, always: the settings window's scripting catalog lists
         // the settings a panel reads while it builds (`readObserver`).
         let stored = store.get(UserSettings.browserUserAgentChoice)
+        _ = store.get(UserSettings.browserCustomUserAgent)
         if holds(store, UserSettings.browserUserAgentChoice) { return stored }
-        return isBlank(store.get(UserSettings.browserCustomUserAgent)) ? .app : .custom
+        return isBlank(globalStore(of: store).get(UserSettings.browserCustomUserAgent)) ? .app : .custom
+    }
+
+    /// The store at the bottom of a pane's layers: the global one.
+    @MainActor
+    static func globalStore(of store: SettingsStore) -> SettingsStore {
+        var current = store
+        while let layered = current as? LayeredSettingsStore { current = layered.fallback }
+        return current
     }
 
     /// Whether a choice was ever stored in `store` or, for a pane's layered
