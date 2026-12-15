@@ -114,4 +114,17 @@ final class BrowserUserAgentTests: XCTestCase {
         XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
         XCTAssertEqual(BrowserUserAgent.current(in: pane), "Leftover/1")
     }
+
+    // A pane that kept its own custom string from before the picker, with no
+    // choice of its own, still sends it after the Settings window stores one.
+    func testAPanesLegacyCustomTextOutranksTheGlobalChoice() {
+        let global = makeStore()
+        let pane = LayeredSettingsStore(overrides: InMemorySettingsStorageProvider(), fallback: global)
+        pane.set("PaneAgent/2", for: UserSettings.browserCustomUserAgent)
+        global.set(BrowserUserAgentChoice.app, for: UserSettings.browserUserAgentChoice)
+        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
+        XCTAssertEqual(BrowserUserAgent.current(in: pane), "PaneAgent/2")
+        pane.set(BrowserUserAgentChoice.safari, for: UserSettings.browserUserAgentChoice)
+        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .safari)
+    }
 }
