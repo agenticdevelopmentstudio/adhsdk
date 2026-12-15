@@ -215,6 +215,9 @@ public final class SafariExtensionHost: NSObject {
         var observers: [NSObjectProtocol] = []
         /// The errors of its context already logged, so each is logged once.
         var loggedErrors: Set<String> = []
+        /// Whether its context was already reloaded this launch after its
+        /// background content failed to load (`reloadAfterBackgroundFailure`).
+        var reloadedAfterBackgroundFailure = false
         /// Loaded for this session from a folder on disk: never saved, never
         /// copied into the library, gone at the next launch.
         var isTemporary = false
@@ -388,6 +391,42 @@ public final class SafariExtensionHost: NSObject {
             let id = entry.record.id
             logger.error(
                 "extension \(name, privacy: .public) (\(id, privacy: .public)) error: \(line, privacy: .public)")
+        }
+        let failed = context.errors.contains {
+            let error = $0 as NSError
+            return error.domain == WKWebExtensionContext.errorDomain
+                && error.code == WKWebExtensionContext.Error.backgroundContentFailedToLoad.rawValue
+        }
+        if failed, !entry.reloadedAfterBackgroundFailure {
+            entry.reloadedAfterBackgroundFailure = true
+            reloadAfterBackgroundFailure(entry)
+        }
+    }
+
+    /// Unloads `entry`'s context from the controller and loads a new one, the
+    /// first time its background content fails to load in a launch, and
+    /// never again in that launch. WebKit can restart a service worker
+    /// background in a worker with no extension API (context error 7, then
+    /// 6), after which nothing the extension's pages send it is answered
+    /// until a later wake, about two minutes on; a fresh context starts a
+    /// fresh background (docs/designs/adweb-extension-plumbing.md).
+    private func reloadAfterBackgroundFailure(_ entry: Entry) {
+        let id = entry.record.id
+        Task { @MainActor [weak self] in
+            guard let self, let entry = self.entry(id), entry.context != nil else { return }
+            self.stop(entry)
+            do {
+                try self.start(entry)
+                self.logger.notice(
+                    "extension \(id, privacy: .public): reloaded after its background content failed to load")
+            } catch {
+                entry.failure = error.localizedDescription
+                let reason = error.localizedDescription
+                self.logger.error("""
+                    extension \(id, privacy: .public): reload after a background failure failed: \
+                    \(reason, privacy: .public)
+                    """)
+            }
         }
     }
 
