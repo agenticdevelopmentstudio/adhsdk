@@ -98,6 +98,8 @@ async function addDescriptions(page: Page, count: number) {
 
 async function toAccess(page: Page) {
   await toArrange(page);
+  // A custom page goes on from Arrange only once it holds an element.
+  await addDescriptions(page, 1);
   await next(page).click();
   await expect(dialog(page).getByRole("button", { name: "Create site" })).toBeVisible();
 }

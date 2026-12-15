@@ -15,9 +15,9 @@
 | hint.manager | "Select a site to view or edit it here." / "A site is a small live page that you or your models publish and feed with data. Pick one from the list, or add one with + in the list's toolbar." | Select hint, manager |
 | hint.member | "Select a site to view it here." / "These are the sites this workspace shares with you." | Select hint, member |
 | list.empty-body | "A site is a small live page at <address>. You pick a starting layout, then send it data. The page updates as the data arrives." | "No sites yet" |
-| topic.names | "Page", "Data", "Files" | A site's topics |
+| topic.names | "Page", "Settings", "Design", "Data", "Files", "CLI" | A site's topics |
 | topic.title | "<Topic> (<site name>)" | Topic pane title |
-| bar.buttons | "Deactivate", "Activate", "Extend", "Open in new tab" | A site's button bar |
+| bar.buttons | "Deactivate", "Activate", "Extend", "Open Site" | A site's button bar |
 | summary.lifespan | "Goes inactive in <until>", "Archived in <until>", "Deleted in <until>", "Never goes inactive", "Never archived", "Never deleted" | Summary line |
 | summary.last-data | "Last data <ago>" / "No data yet" | Summary line |
 | summary.copy | "Copy address" | Summary line |

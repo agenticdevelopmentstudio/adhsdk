@@ -52,6 +52,7 @@ import { SiteDesignPane } from "./SiteDesignPane";
 import { SiteCliPane } from "./SiteCliPane";
 import type { SiteTopicName } from "./SiteTopicFrame";
 import { NewSiteWizard } from "./NewSiteWizard";
+import { AdhSitesVisitorFeature } from "./AdhSitesVisitorFeature";
 
 export interface AdhSitesFeatureProps {
   /** The workspace whose sites to show; also the visitor routes' owner handle. */
@@ -213,9 +214,24 @@ function NoSitesYet({
 interface OwnSites {
   /** The scope and, for a manager, the managed lists have settled: neither loading nor re-reading. */
   settled: boolean;
+  /** The viewer manages the workspace's own ecosystem (the manager view, not a member's list). */
+  manager: boolean;
   /** A manager's own lists, archived included, hold the slug: the site is here, whatever the owner
    *  list says (it leaves archived sites out, and may not have re-read a site just made). */
   holdsSlug: boolean;
+}
+
+/** What {@link useMovedSite} answers. */
+interface MovedSite {
+  /** The path the site is served at now, when that is not below the workspace; else null. */
+  movedTo: string | null;
+  /**
+   * A manager asked for a site their workspace's own ecosystem does not hold, and the owner list
+   * names one served at this very address by another ecosystem the workspace's owner has: the
+   * Personal ecosystem, whose sites are addressed by the account's slug too (adhbackend migration
+   * 0360). The manager view has nothing of it to draw, so the page shows it as a visitor sees it.
+   */
+  servedHere: boolean;
 }
 
 /**
@@ -232,12 +248,14 @@ function useMovedSite(
   workspaceSlug: string,
   onMoved: ((path: string) => void) | undefined,
   own: OwnSites,
-): string | null {
+): MovedSite {
   const owner = workspaceSlug.toLowerCase();
   const asked = slug !== undefined && onMoved !== undefined;
   const list = useOwnerSites(asked ? owner : undefined);
   const settled = own.settled && list.data !== undefined && !list.isFetching;
-  const movedTo = asked && settled && !own.holdsSlug ? ownerSiteAt(list.data, owner, slug).movedTo : null;
+  const at = asked && settled && !own.holdsSlug ? ownerSiteAt(list.data, owner, slug) : null;
+  const movedTo = at?.movedTo ?? null;
+  const servedHere = own.manager && at !== null && at.site !== undefined && at.movedTo === null;
   const onMovedRef = useRef(onMoved);
   useEffect(() => {
     onMovedRef.current = onMoved;
@@ -248,7 +266,7 @@ function useMovedSite(
     told.current = movedTo;
     onMovedRef.current?.(movedTo);
   }, [movedTo]);
-  return movedTo;
+  return { movedTo, servedHere };
 }
 
 /** The Sites feature: the "Sites" rail level and the list, or a site's topic pane, the path names,
@@ -270,7 +288,8 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
   const managed = useManagedSites(manager ? scope.ecosystemId : undefined);
   const archivedQuery = useManagedSites(manager ? scope.ecosystemId : undefined, "archived");
   const askedSlug = view.kind === "site" && !ecosystemId ? view.slug : undefined;
-  const movedTo = useMovedSite(askedSlug, workspaceSlug, onMoved, {
+  const { movedTo, servedHere } = useMovedSite(askedSlug, workspaceSlug, onMoved, {
+    manager,
     settled:
       scope.status !== "loading" &&
       (!manager ||
@@ -408,6 +427,17 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
   function renderDetail(): ReactElement {
     // On its way to the address the site has now: nothing of this workspace's to draw.
     if (movedTo || scope.status === "loading") return <SitesLoading />;
+    // A site of the owner's other ecosystem at this same address: shown as its visitors see it.
+    if (servedHere)
+      return (
+        <AdhSitesVisitorFeature
+          owner={workspaceSlug.toLowerCase()}
+          path={path}
+          navigate={navigate}
+          signInHref=""
+          onMoved={onMoved}
+        />
+      );
     if (scope.status === "error")
       return (
         <PaneReadError

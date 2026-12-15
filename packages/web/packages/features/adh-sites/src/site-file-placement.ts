@@ -175,7 +175,8 @@ export const CANNOT_ADD_FILE_LIST = "This page can't take another element, so a 
 
 /**
  * The document with the dialog's choice applied: each offered row whose box was changed from how it
- * opened (`rows[i].checked`) against the ids now checked. A File list checked gets each of `paths`
+ * opened (`rows[i].checked`) against the ids now checked, and the new File list's row whenever it is
+ * checked. A File list checked gets each of `paths`
  * it lacks, appended; unchecked, loses all of them. A File link or Image checked shows the single
  * path; unchecked, while it shows that path, has the prop cleared. A checked
  * {@link NEW_FILE_LIST_ROW} adds a File list at the end of the page's top level holding `paths`.
@@ -194,7 +195,8 @@ export function applySitePlacement(
   let next = doc;
   for (const row of rows) {
     const want = checked.has(row.id);
-    if (want === row.checked) continue;
+    // The new File list is not on the page yet, so its row opens checked and still has to be added:
+    // only its box, never a change from how it opened, decides it.
     if (row.id === NEW_FILE_LIST_ROW) {
       if (!want) continue;
       const added = addSiteElement(next, 'file-list', null);
@@ -202,6 +204,7 @@ export function applySitePlacement(
       next = setSiteElementProp(added.document, added.id, 'files', dedupe(paths));
       continue;
     }
+    if (want === row.checked) continue;
     const element = next.elements[row.id];
     if (!element || element.type !== row.type) continue;
     const prop = FILE_PROP[row.type];

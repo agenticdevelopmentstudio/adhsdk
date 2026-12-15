@@ -108,12 +108,12 @@ const inactiveSite = managed({
   schedule: { inactivatesAt: null, archivesAt: "2026-12-02T11:00:00Z", deletesAt: null },
 });
 
-function renderPane(canManage: boolean, siteHandle: string | undefined = "mikefullerton") {
+function renderPane(canManage: boolean, siteHandle: string | null = "mikefullerton") {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage,
     owner: "mikefullerton",
-    siteHandle,
+    siteHandle: siteHandle ?? undefined,
     workspaceSlug: "mikefullerton",
     navigate,
     now: NOW,
@@ -274,7 +274,7 @@ describe("SiteViewPane", () => {
   it("1.4.11 1.4.14 the manager's Open Site is disabled while the address is not known, and opens nothing", () => {
     hooks.site.current = managed({ address: null });
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    renderPane(true, undefined);
+    renderPane(true, null);
     const button = within(bar()).getByRole("button", { name: "Open Site" });
     expect(button).toBeDisabled();
     fireEvent.click(button);

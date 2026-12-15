@@ -154,12 +154,12 @@ const LINES: AdhSiteLogLine[] = [
   { seq: 2, kind: "ok", text: "Build finished", at: null },
 ];
 
-function renderPane(siteHandle: string | undefined = "mikefullerton") {
+function renderPane(siteHandle: string | null = "mikefullerton") {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage: true,
     owner: "mikefullerton",
-    siteHandle,
+    siteHandle: siteHandle ?? undefined,
     workspaceSlug: "mikefullerton",
     navigate: vi.fn(),
     now: Date.parse("2026-12-01T12:00:00Z"),
@@ -487,7 +487,7 @@ describe("SiteDataPane", () => {
   it("1.4.11 1.4.14 holds Open Site while the site's address is not known, and opens nothing", () => {
     hooks.site.current = managed({ address: null });
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    renderPane(undefined);
+    renderPane(null);
     const openSite = button("Open Site");
     expect(openSite.disabled).toBe(true);
     fireEvent.click(openSite);

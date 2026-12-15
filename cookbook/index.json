@@ -18910,9 +18910,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:01871c89db21b9b642b882592078eaf7757b7a2f3cdb74f4956a1ca26e381d3d",
+            "hash": "sha256:742058f3e01ab4330bdd1c312eeb56346cbd77f78d8c05265347d17c5b03b564",
             "state": "confirmed",
-            "version": "2.7.0"
+            "version": "2.8.0"
           },
           "location": "packages/web/packages/features/adh-sites/src/",
           "platform": "web"

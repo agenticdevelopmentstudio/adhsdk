@@ -86,12 +86,12 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
   };
 }
 
-function renderPane(siteHandle: string | undefined = "mikefullerton") {
+function renderPane(siteHandle: string | null = "mikefullerton") {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage: true,
     owner: "mikefullerton",
-    siteHandle,
+    siteHandle: siteHandle ?? undefined,
     workspaceSlug: "mikefullerton",
     navigate,
     now: NOW,
@@ -271,7 +271,7 @@ describe("SiteSettingsPane", () => {
 
   it("1.3.10 shows no broken link on the General card while the address is not known", () => {
     hooks.site = managed({ address: null });
-    renderPane(undefined);
+    renderPane(null);
     expect(within(card("General")).queryByRole("link")).toBeNull();
     expect(screen.getByText("…/sites/narratives-run")).toBeInTheDocument();
   });

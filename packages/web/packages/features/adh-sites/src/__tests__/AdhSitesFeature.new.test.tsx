@@ -29,6 +29,8 @@ const hooks = vi.hoisted(() => ({
   error: null as unknown,
   /** The site list is still being read. */
   pending: false,
+  /** The owner list's rows, when they differ from the managed list's; undefined uses `sites`. */
+  ownerSites: undefined as unknown[] | undefined,
 }));
 
 vi.mock("@adh-sdk/data/ecosystems", async (importOriginal) => {
@@ -64,6 +66,8 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
     },
     useOwnerSites: (owner: string | undefined) => {
       if (owner !== undefined) hooks.ownerReads.push(owner);
+      if (owner !== undefined && hooks.ownerSites !== undefined)
+        return { ...query(true), data: hooks.ownerSites, error: null, isFetching: hooks.ownerFetching };
       return { ...query(owner !== undefined), isFetching: owner !== undefined && hooks.ownerFetching };
     },
     useSiteEcosystemAddress: (ecosystemId: string | undefined) => {
@@ -153,6 +157,12 @@ vi.mock("../SiteDataPane", () => ({
 vi.mock("../SiteFilesPane", () => ({
   SiteFilesPane: ({ slug }: { slug: string }) => <div data-testid="pane">{`files ${slug}`}</div>,
 }));
+// The visitor view, as a stand-in naming the owner and path it was asked for.
+vi.mock("../AdhSitesVisitorFeature", () => ({
+  AdhSitesVisitorFeature: ({ owner, path }: { owner: string; path: readonly string[] }) => (
+    <div data-testid="visitor">{`visitor ${owner}/${path.join("/")}`}</div>
+  ),
+}));
 vi.mock("../SiteCliPane", () => ({
   SiteCliPane: ({ slug }: { slug: string }) => <div data-testid="pane">{`cli ${slug}`}</div>,
 }));
@@ -214,6 +224,7 @@ beforeEach(() => {
   hooks.handleError = null;
   hooks.error = null;
   hooks.pending = false;
+  hooks.ownerSites = undefined;
   navigate.mockReset();
 });
 
@@ -561,5 +572,53 @@ describe("AdhSitesFeature onMoved", () => {
     render(<AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />);
     expect(onMoved).not.toHaveBeenCalled();
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+  });
+});
+
+describe("AdhSitesFeature: a Personal ecosystem's site at the account's address (adh-sites-ux-fixes 5.3(e))", () => {
+  // Migration 0360 addresses a Personal ecosystem's sites by the account's slug, so Open Site sends
+  // the signed-in owner to /<account>/sites/<slug>, the workspace's own path.
+  const personal = () =>
+    site({
+      id: "s-personal",
+      ecosystemId: "eco-personal",
+      address: { ecosystem: "acme", site: "owner-walk-page", path: "/acme/sites/owner-walk-page" },
+      slug: "owner-walk-page",
+      title: "Owner walk page",
+    });
+
+  it("shows the manager the site as its visitors see it when the workspace's own ecosystem holds no such slug", () => {
+    hooks.archived = [];
+    hooks.sites = [site()];
+    hooks.ownerSites = [personal()];
+    const onMoved = vi.fn();
+    render(<AdhSitesFeature workspaceSlug="Acme" path={["owner-walk-page"]} navigate={navigate} onMoved={onMoved} />);
+    expect(screen.getByTestId("visitor")).toHaveTextContent("visitor acme/owner-walk-page");
+    expect(onMoved).not.toHaveBeenCalled();
+  });
+
+  it("shows it too when Sites is off for the workspace's own ecosystem", () => {
+    hooks.archived = [];
+    hooks.sites = [];
+    hooks.error = Object.assign(new Error("Sites is not enabled"), { status: 404, code: "feature_not_enabled" });
+    hooks.ownerSites = [personal()];
+    render(<AdhSitesFeature workspaceSlug="acme" path={["owner-walk-page"]} navigate={navigate} onMoved={vi.fn()} />);
+    expect(screen.getByTestId("visitor")).toHaveTextContent("visitor acme/owner-walk-page");
+    expect(screen.queryByText("Sites isn't turned on for this workspace")).not.toBeInTheDocument();
+  });
+
+  it("keeps the manager view for a slug the workspace's own ecosystem holds", () => {
+    hooks.archived = [];
+    hooks.sites = [site({ slug: "owner-walk-page", title: "Workspace page" })];
+    hooks.ownerSites = [personal()];
+    render(<AdhSitesFeature workspaceSlug="acme" path={["owner-walk-page"]} navigate={navigate} onMoved={vi.fn()} />);
+    expect(screen.queryByTestId("visitor")).not.toBeInTheDocument();
+  });
+
+  it("leaves a member's view alone: their list already opens such a site", () => {
+    hooks.canManage = false;
+    hooks.sites = [personal()];
+    render(<AdhSitesFeature workspaceSlug="acme" path={["owner-walk-page"]} navigate={navigate} onMoved={vi.fn()} />);
+    expect(screen.queryByTestId("visitor")).not.toBeInTheDocument();
   });
 });

@@ -141,7 +141,10 @@ class FakeBackend {
 
     if (rest === "" && method === "GET") return this.json(route, { site: found });
     if (rest === "" && method === "PATCH") {
-      Object.assign(found, body());
+      // As the backend does: `lifespan` carries only its changed fields, merged into the site's.
+      const { lifespan, ...patch } = body();
+      Object.assign(found, patch);
+      if (lifespan) found.lifespan = { ...found.lifespan, ...lifespan };
       return this.json(route, { site: found });
     }
     if (rest === "" && method === "DELETE") {

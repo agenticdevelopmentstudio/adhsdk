@@ -2,8 +2,7 @@
 // (disabled and inert), so what is sent is what is on screen. Its size is the fixed one, byte for
 // byte as before, unless a host passes `size="large"`, which only the New site wizard does.
 import { readdirSync, readFileSync } from "node:fs"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { join, resolve } from "node:path"
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
@@ -81,7 +80,8 @@ describe("MultiStepDialog", () => {
 
     it("is opted into by the New site wizard alone: every other MultiStepDialog passes no size (2.1.10)", () => {
       // Every workspace package's sources and fixtures, tests aside.
-      const packagesDir = fileURLToPath(new URL("../../../", import.meta.url))
+      // `import.meta.dirname`, not `import.meta.url`: under jsdom the URL is not a file: URL.
+      const packagesDir = resolve(import.meta.dirname, "../../..") + "/"
       const skip = new Set(["node_modules", "dist", "__tests__", ".turbo", "test-results"])
       const files: string[] = []
       const walk = (dir: string) => {
