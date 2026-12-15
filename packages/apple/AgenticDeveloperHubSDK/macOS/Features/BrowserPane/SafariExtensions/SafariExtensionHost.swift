@@ -427,6 +427,9 @@ public final class SafariExtensionHost: NSObject {
                     \(reason, privacy: .public)
                     """)
             }
+            // The toolbar's buttons and the settings list hold the old
+            // context; tell them about the new one, or the failure.
+            self.changed()
         }
     }
 
