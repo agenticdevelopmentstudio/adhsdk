@@ -83,8 +83,9 @@
   app's user agent token), "Safari" and "Custom…", always enabled, with a
   checkmark on the choice in use in the tab in front: the front pane's
   settings when there is one (a pane can hold its own), else the global
-  settings (a store with no stored choice and non-empty custom text reads as
-  Custom). Choosing one MUST write it to the global
+  settings (with no choice stored in any layer, non-empty custom text in the
+  global store reads as Custom; a pane's own custom text is not consulted,
+  as browser-settings' `user-agent-choice` says). Choosing one MUST write it to the global
   `browser.user_agent_choice` and, when the front pane holds a user agent
   choice of its own, to that pane's
   choice too, so it takes effect in the tab in front, and move the checkmark
