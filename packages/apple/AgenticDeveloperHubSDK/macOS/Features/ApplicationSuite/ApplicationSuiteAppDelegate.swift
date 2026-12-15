@@ -207,9 +207,10 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
     /// - Parameters:
     ///   - store: the settings store the suite's providers go into.
     ///   - realHome: the home without a scratch home; tests pass a scratch root.
+    ///     Nil: the system's container for the suite's group.
     public func openSuite(
         into store: SettingsStore = UserSettings.shared,
-        realHome: URL = ApplicationSuiteDataArea.realUserHome
+        realHome: URL? = nil
     ) throws {
         guard acceptsAppName else {
             throw ApplicationSuiteSettings.OpenError.unknownApp(appName)

@@ -23,6 +23,9 @@ public struct ApplicationSuiteDataArea: Sendable, Hashable {
     /// Whether `<home>` is a scratch home (`APP_TEST_HOME`).
     public let isTestHome: Bool
 
+    /// The path alone, the system not asked: for naming the area (the daemon
+    /// probe's preferences suite) and for tests. An app that makes folders in
+    /// the real area opens it through ``resolve(definition:environment:realHome:containerResolver:)``.
     /// - Parameters:
     ///   - definition: supplies the App Group id.
     ///   - environment: read for `APP_TEST_HOME`; empty counts as unset.
@@ -37,6 +40,39 @@ public struct ApplicationSuiteDataArea: Sendable, Hashable {
         self.groupID = definition.appGroupID
         self.isTestHome = testHome != nil
         self.url = Self.containerURL(groupID: definition.appGroupID, home: testHome ?? realHome)
+    }
+
+    private init(groupID: String, url: URL, isTestHome: Bool) {
+        self.groupID = groupID
+        self.url = url
+        self.isTestHome = isTestHome
+    }
+
+    /// The data area an app opens its settings and database in, resolved as
+    /// the app must before it makes a folder in it:
+    ///
+    /// - under a scratch home (`APP_TEST_HOME`), the plain path in it; the
+    ///   system is never asked;
+    /// - with `realHome` given (a test's scratch root), the plain path under it;
+    /// - otherwise the system's container for the group
+    ///   (`ApplicationSuiteDataRule.realDataArea`, through `containerResolver`),
+    ///   which makes the container for this app and lets it write there. A
+    ///   path built by hand is refused on a fresh Mac (`NSCocoaErrorDomain` 513).
+    /// - Throws: `ApplicationSuiteDataRule.ContainerError.unavailable` when the
+    ///   system gives no container (the binary lacks the group's entitlement).
+    public static func resolve(
+        definition: ApplicationSuiteDefinition,
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        realHome: URL? = nil,
+        containerResolver: ApplicationSuiteDataRule.ContainerResolver = ApplicationSuiteDataRule.systemContainerResolver
+    ) throws -> ApplicationSuiteDataArea {
+        if AppStorageLocation.testHome(environment: environment) != nil || realHome != nil {
+            return ApplicationSuiteDataArea(
+                definition: definition, environment: environment, realHome: realHome ?? realUserHome)
+        }
+        let url = try ApplicationSuiteDataRule.realDataArea(
+            appGroup: definition.appGroupID, resolver: containerResolver)
+        return ApplicationSuiteDataArea(groupID: definition.appGroupID, url: url, isTestHome: false)
     }
 
     /// `<home>/Library/Group Containers/<group id>/`.

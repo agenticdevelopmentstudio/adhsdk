@@ -38,8 +38,23 @@ public struct AppDataStores: Sendable, Loggable {
     /// Opens (creating if needed) `<CFBundleName>.db` in `home`'s support
     /// folder. Throws when the folder cannot be made or the file will not
     /// open, which fails the app's launch.
-    public static func open(home: URL) throws -> AppDataStores {
-        let support = AppStorageLocation.supportDirectory(inHome: home)
+    ///
+    /// For an app of a suite whose folder is in the signed-in user's real
+    /// group container, the system is asked for that container first
+    /// (`ApplicationSuiteDataRule.realDataArea`), which makes it for this app
+    /// and lets it write there; a folder made there by path alone is refused
+    /// on a fresh Mac (`NSCocoaErrorDomain` 513). A scratch home is never asked.
+    public static func open(
+        home: URL,
+        suiteAppGroup: String? = AppStorageLocation.suiteAppGroupIdentifier,
+        realHome: URL = ApplicationSuiteDataArea.realUserHome,
+        containerResolver: ApplicationSuiteDataRule.ContainerResolver = ApplicationSuiteDataRule.systemContainerResolver
+    ) throws -> AppDataStores {
+        if let suiteAppGroup,
+           home.standardizedFileURL.path == realHome.standardizedFileURL.path {
+            _ = try ApplicationSuiteDataRule.realDataArea(appGroup: suiteAppGroup, resolver: containerResolver)
+        }
+        let support = AppStorageLocation.supportDirectory(inHome: home, suiteAppGroup: suiteAppGroup)
         let url = AppStorageLocation.databaseURL(inSupportDirectory: support)
         // Every app opens its stores once at launch, so this is where the
         // restore lists of deleted scratch homes are swept out of the

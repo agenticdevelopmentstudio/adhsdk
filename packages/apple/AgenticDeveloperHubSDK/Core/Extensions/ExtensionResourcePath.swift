@@ -321,4 +321,51 @@ public enum ApplicationSuiteDataRule {
             .appendingPathComponent("Group Containers", isDirectory: true)
             .appendingPathComponent(appGroup, isDirectory: true)
     }
+
+    // MARK: - The real container, from the system
+
+    /// Answers the App Group container of a group id for the calling
+    /// process, or nil when the system gives none.
+    public typealias ContainerResolver = @Sendable (_ appGroup: String) -> URL?
+
+    /// The system's answer: `FileManager.containerURL(forSecurityApplicationGroupIdentifier:)`,
+    /// which also makes the container for the calling app and grants it
+    /// access. On macOS 15 and later a group container is protected: a
+    /// process that builds `~/Library/Group Containers/<group>/<App>/` by
+    /// path, without asking the system first, is refused with
+    /// `NSCocoaErrorDomain` 513 ("You don't have permission to save the
+    /// file"), even with the entitlement and with the container already
+    /// there (seen on a fresh Mac, 2026-12-15).
+    public static let systemContainerResolver: ContainerResolver = {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
+    }
+
+    /// Why the real data area could not be had.
+    public enum ContainerError: Error, Equatable, LocalizedError {
+        /// The system gave no container for the group.
+        case unavailable(appGroup: String)
+
+        public var errorDescription: String? {
+            switch self {
+            case .unavailable(let appGroup):
+                return "the system gave no App Group container for \(appGroup): this binary is not signed "
+                    + "with the com.apple.security.application-groups entitlement for that group "
+                    + "(or its provisioning profile does not allow it)"
+            }
+        }
+    }
+
+    /// The real data area of `appGroup`, asked of the system through
+    /// `resolver` (by default ``systemContainerResolver``), so the container
+    /// exists and this process may write in it before any folder is made
+    /// under it. Never for a scratch home, whose data area is a plain path
+    /// (``dataArea(inHome:appGroup:)``).
+    /// - Throws: ``ContainerError/unavailable(appGroup:)`` when the system
+    ///   gives none.
+    public static func realDataArea(
+        appGroup: String, resolver: ContainerResolver = ApplicationSuiteDataRule.systemContainerResolver
+    ) throws -> URL {
+        guard let url = resolver(appGroup) else { throw ContainerError.unavailable(appGroup: appGroup) }
+        return url
+    }
 }

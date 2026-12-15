@@ -28,6 +28,10 @@ public final class ApplicationSuiteSettings {
     ///   - appName: the app these settings are for, one of `definition.apps`.
     ///   - environment: read for `APP_TEST_HOME`.
     ///   - realHome: the home without a scratch home; tests pass a scratch root.
+    ///     Nil (an app's launch): the system's container for the group
+    ///     (`ApplicationSuiteDataArea.resolve`).
+    ///   - containerResolver: asks the system for the group's container when
+    ///     `realHome` is nil and there is no scratch home.
     ///   - sharedKeys: which keys are shared.
     ///   - realSharedDefaults: opens the real group suite from the group id;
     ///     never called under a scratch home.
@@ -42,7 +46,9 @@ public final class ApplicationSuiteSettings {
         definition: ApplicationSuiteDefinition,
         appName: String,
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        realHome: URL = ApplicationSuiteDataArea.realUserHome,
+        realHome: URL? = nil,
+        containerResolver: ApplicationSuiteDataRule.ContainerResolver =
+            ApplicationSuiteDataRule.systemContainerResolver,
         sharedKeys: SharedSettingKeys = .applicationSuite,
         realSharedDefaults: (String) -> UserDefaults? = { UserDefaults(suiteName: $0) },
         sharedKeychain: (any AIProviderSecretKeychain)? = nil,
@@ -52,7 +58,9 @@ public final class ApplicationSuiteSettings {
         guard definition.apps.contains(where: { $0.name == appName }) else {
             throw OpenError.unknownApp(appName)
         }
-        let dataArea = ApplicationSuiteDataArea(definition: definition, environment: environment, realHome: realHome)
+        let dataArea = try ApplicationSuiteDataArea.resolve(
+            definition: definition, environment: environment, realHome: realHome,
+            containerResolver: containerResolver)
         guard let shared = ApplicationSuiteSharedPreferences.resolve(
             dataArea: dataArea, realSuite: { realSharedDefaults(definition.appGroupID) })
         else {
