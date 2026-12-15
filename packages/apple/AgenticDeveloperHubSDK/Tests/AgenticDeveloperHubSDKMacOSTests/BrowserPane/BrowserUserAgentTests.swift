@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 import AgenticDeveloperHubSDKCore
 @testable import AgenticDeveloperHubSDKMacOS
@@ -160,5 +161,20 @@ final class BrowserUserAgentTests: XCTestCase {
         XCTAssertEqual(BrowserUserAgent.choice(in: pane), .app)
         global.set("Global/1", for: UserSettings.browserCustomUserAgent)
         XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
+    }
+
+    // A pane's custom-text override hides the global text from its own
+    // changes, but the global text decides while no choice is stored, so the
+    // engines' change stream carries it.
+    func testSettingChangesCarryTheGlobalCustomTextUnderAPaneOverride() {
+        let global = makeStore()
+        let state = EphemeralPaneStateStore()
+        let pane = LayeredSettingsStore(overrides: PaneStateSettingsStorageProvider(store: state), fallback: global)
+        pane.set("Pane/1", for: UserSettings.browserCustomUserAgent)
+        var seen: [String] = []
+        let subscription = BrowserUserAgent.settingChanges(of: pane).sink { seen.append($0) }
+        global.set("Global/1", for: UserSettings.browserCustomUserAgent)
+        XCTAssertEqual(seen, [UserSettings.browserCustomUserAgent.name])
+        subscription.cancel()
     }
 }

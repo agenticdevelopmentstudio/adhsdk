@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import AgenticDeveloperHubSDKCore
 
@@ -103,6 +104,17 @@ public enum BrowserUserAgent {
         _ = store.get(UserSettings.browserCustomUserAgent)
         if holds(store, UserSettings.browserUserAgentChoice) { return stored }
         return isBlank(globalStore(of: store).get(UserSettings.browserCustomUserAgent)) ? .app : .custom
+    }
+
+    /// The changes an engine follows to keep the user agent it sends in step:
+    /// `store`'s own, plus the global store's custom text, which decides the
+    /// choice while no layer holds one (`choice(in:)`) even when a pane's own
+    /// custom-text override hides it from `store.changes`.
+    @MainActor
+    public static func settingChanges(of store: SettingsStore) -> AnyPublisher<String, Never> {
+        guard store is LayeredSettingsStore else { return store.changes }
+        let customText = globalStore(of: store).changes.filter { $0 == UserSettings.browserCustomUserAgent.name }
+        return Publishers.Merge(store.changes, customText).eraseToAnyPublisher()
     }
 
     /// The store at the bottom of a pane's layers: the global one.

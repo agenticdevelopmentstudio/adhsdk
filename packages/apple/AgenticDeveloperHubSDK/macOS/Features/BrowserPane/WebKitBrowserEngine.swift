@@ -833,7 +833,7 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
     }
 
     private func observeSettings() {
-        settings.changes
+        BrowserUserAgent.settingChanges(of: settings)
             .filter { $0.hasPrefix("browser.") }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.applyLiveSettings() }
