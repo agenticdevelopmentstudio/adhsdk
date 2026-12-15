@@ -1417,9 +1417,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:b1750f42fa27146a4bdf437f7a3cf0979a0c4c5de4d63436ef5c3986195d5494",
+            "hash": "sha256:8d069036c42cf4cd32048ccdf9521dcce3d0ef69b827ce935b39bf907fb0a8ab",
             "state": "confirmed",
-            "version": "1.8.0"
+            "version": "1.9.0"
           },
           "location": "packages/web/packages/site-renderer/src/",
           "platform": "web"
@@ -1428,7 +1428,7 @@
           "conformance": {
             "hash": "sha256:e8f3af93c8b6ecf1531bf27ffb86ed0283be753f43da829e8aa6301a0ffb08a9",
             "state": "confirmed",
-            "version": "1.8.0"
+            "version": "1.9.0"
           },
           "location": "packages/web/packages/site-renderer/tools/",
           "platform": "python"
@@ -19258,7 +19258,7 @@
           "conformance": {
             "hash": "sha256:abacbe2cbff4716de66071232d51cad98a57a082ccca53eaa832eb87c4b3fe96",
             "state": "confirmed",
-            "version": "2.8.1"
+            "version": "2.9.0"
           },
           "location": "packages/web/packages/features/adh-sites/src/",
           "platform": "web"

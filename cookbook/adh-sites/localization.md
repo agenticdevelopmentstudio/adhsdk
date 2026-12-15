@@ -86,7 +86,7 @@
 | wizard.faults | "The page can't be saved yet:" / "More problems were found than are listed." / "Couldn't check the layout." | Wizard Arrange faults |
 | wizard.guard | "The new site has not been created." | Wizard exit guard |
 | wizard.slug-taken | "The site was not created: the slug <slug> was taken a moment ago. Go back to Name and choose another." | Wizard create refused |
-| wizard.done | "Site created" / "<title> is live and waiting for data." / "Close" / "Open site" | Wizard Done |
+| wizard.done | "Site created" / "<title> is live." / "Close" / "Open Site" | Wizard Done |
 | wizard.data | "Fill in what it shows from the site's Data topic." | Wizard Done |
 | waiting.manager | "This site has no data yet" / "The page is live, and it is empty because nothing has been sent to it. It has <n> parts. Fill them in from the Data topic, and each part appears here at once." / "Open Data" / "Listening. This page redraws by itself the moment the first value arrives." | Manager waiting state |
 | waiting.part | "<Part name> has no data yet." / "no data yet" / "Open Data" | A part with no data |

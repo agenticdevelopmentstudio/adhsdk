@@ -50,7 +50,7 @@
 | adh-sites-047 | wizard-initial-template | a manager at `["new", "progress"]` | the wizard opens on Name with Progress chosen |
 | adh-sites-048 | level-selection, design-topic | `[slug, "layout"]` | the Design topic; the slug selected in the rail (AdhSitesFeature.new.test.tsx) |
 | adh-sites-049 | level-new | + in the list toolbar for a manager; for a member | navigates to `["new"]`; disabled with "Only people who manage this workspace's sites can create one" |
-| adh-sites-050 | wizard-name-next, wizard-access, wizard-create, wizard-done | a template walked through Name and Access, then Create | Arrange skipped; `create` sent `templateKey` and no `document`; Done shows the snippets (NewSiteWizard.test.tsx) |
+| adh-sites-050 | wizard-name-next, wizard-access, wizard-create, wizard-done | a template walked through Name and Access, then Create | Arrange skipped; `create` sent `templateKey` and no `document`; Done shows the site's address, with no command (NewSiteWizard.test.tsx) |
 | adh-sites-051 | wizard-arrange, wizard-create | Custom: an element placed, the check passes, Create | `validateManagedSiteDocument` called; `create` sent `document` and no `templateKey` |
 | adh-sites-052 | wizard-arrange | Custom with a check that returns faults | stays on Arrange and names the element at fault |
 | adh-sites-053 | wizard-slug, wizard-name-next | a title whose slug is taken | Next disabled |
@@ -58,7 +58,7 @@
 | adh-sites-055 | wizard-close | a title typed, then close; then the same with browser Back; then, after Create, press Escape | the unsaved-changes alert opens; it opens again for Back; after Create no alert opens and the new site is selected in the rail |
 | adh-sites-056 | palette, arranger-selection | a palette click; with a container selected | a row added and the document reported; the element added inside the container (SiteArranger.test.tsx) |
 | adh-sites-057 | page-reorder, arranger-selection | Move down; Remove on the selected row | the order reported swapped; the row and its selection gone |
-| adh-sites-058 | prop-data-key | type a prop, type a data key, clear the key | the literal written; `{ "$data": "/<key>" }` written; the literal written back |
+| adh-sites-058 | prop-data-key | type a prop, type a data key, clear the key | the literal written; `{ "$data": "/<key>", "$literal": <the literal> }` written, the literal field still shown and editable; the plain literal written back (SiteArranger.test.tsx "writes a prop, then a data key that keeps the literal, and the plain literal when the key is cleared") |
 | adh-sites-059 | prop-json | invalid then valid JSON in a JSON field | only the valid value is reported |
 | adh-sites-060 | design-split, design-save | the Design topic, Layout: move an element, Save, the check passes | `update` called with `{ document }` only, no `templateKey` (SiteDesignPane.test.tsx) |
 | adh-sites-061 | design-save | Save with a layout check that returns faults | "The layout can't be saved yet:" with each fault; no `update` (SiteDesignPane.test.tsx) |
@@ -102,7 +102,7 @@
 | adh-sites-099 | member-view | a member at `[]` with `onMoved`, the list holding `narratives-run` at `acme` ("Workspace run") and at `acme-docs` ("Docs run") | both rows shown; Open and the rail row of "Docs run" call `onMoved("/acme-docs/sites/narratives-run")`, those of "Workspace run" `navigate(["narratives-run"])` (AdhSitesFeature.new.test.tsx "lists both of a member's sites that share a slug, and opens the other ecosystem's at its address") |
 | adh-sites-100 | member-view | the same list, no `onMoved` | only "Workspace run" in the rail and the list, opening `navigate(["narratives-run"])` ("without an onMoved shows a member one row per slug, the workspace's own") |
 | adh-sites-101 | select-hint | a manager with two sites at `[]`; a member | "Select a site to view or edit it here." with its line, and no table or counts; "Select a site to view it here." with "These are the sites this workspace shares with you." |
-| adh-sites-102 | site-topics, topic-titles, topic-frame | a manager chooses "Narratives run" | a child level Page, Data, Files with Page selected; the title "Page (Narratives run)" over the bar and the summary line |
+| adh-sites-102 | site-topics, topic-titles, topic-frame | a manager chooses "Narratives run" | a child level Page, Settings, Design, Data, Files and CLI with Page selected; the title "Page (Narratives run)" over the bar and the summary line |
 | adh-sites-103 | parse-data, parse-files, path-of | `["narratives-run", "data"]`; `["narratives-run", "files"]` | `{ kind: "data", slug }`; `{ kind: "files", slug }`; each round-trips |
 | adh-sites-104 | view-title-row | a manager opens a site | the title row holds the title, the actions slot, API and help, and no state, visibility, lifespan, Settings or Close control |
 | adh-sites-105 | frame-from-row, settings-draws-at-once | choose a site whose own read is pending; open its Settings topic while it still is | the title row and the cards draw from the list row |

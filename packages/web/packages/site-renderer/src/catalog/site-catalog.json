@@ -431,19 +431,18 @@
       "props": [
         {
           "name": "files",
-          "description": "The site's files to list, up to 100, each a site file path /files/<name>. Empty, visitors see nothing.",
+          "description": "The site's files to list, any number of them, each a site file path /files/<name>. Empty, visitors see nothing.",
           "required": true,
           "bindable": false,
           "default": null,
           "schema": {
-            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",
               "minLength": 1,
               "maxLength": 2048
             },
-            "description": "The site's files to list, up to 100, each a site file path /files/<name>. Empty, visitors see nothing."
+            "description": "The site's files to list, any number of them, each a site file path /files/<name>. Empty, visitors see nothing."
           }
         },
         {
@@ -2422,14 +2421,13 @@
                   "type": "object",
                   "properties": {
                     "files": {
-                      "maxItems": 100,
                       "type": "array",
                       "items": {
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 2048
                       },
-                      "description": "The site's files to list, up to 100, each a site file path /files/<name>. Empty, visitors see nothing. Literal only; never a binding."
+                      "description": "The site's files to list, any number of them, each a site file path /files/<name>. Empty, visitors see nothing. Literal only; never a binding."
                     },
                     "title": {
                       "type": "string",

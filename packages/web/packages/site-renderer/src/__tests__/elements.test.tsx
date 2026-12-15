@@ -193,6 +193,14 @@ describe('file-list (adh-sites-ux-fixes 4.2)', () => {
     expect(links(container).map((link) => link.textContent)).toEqual(['run-diagram.png', 'narratives-brief.pdf']);
   });
 
+  it("8.1 draws a file list of 150 of the site's files, every one of them, in order", () => {
+    const paths = Array.from({ length: 150 }, (_, i) => `/files/f${i}.txt`);
+    const fileIds = Object.fromEntries(paths.map((path, i) => [path, `file_${i}`]));
+    const ctx = makeContext([], { fileIds });
+    const { container } = render(<>{fileList({ files: paths }, ctx)}</>);
+    expect(links(container).map((link) => link.textContent)).toEqual(paths.map((_, i) => `f${i}.txt`));
+  });
+
   it('4.2.6 shows the title of a file list that has one', () => {
     render(<>{fileList({ files: [BRIEF], title: 'Downloads' }, makeContext())}</>);
     expect(screen.getByText('Downloads')).toBeInTheDocument();

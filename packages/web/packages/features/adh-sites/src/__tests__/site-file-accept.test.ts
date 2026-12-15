@@ -31,6 +31,11 @@ describe("siteFileProblem", () => {
     expect(siteFileProblem(file("big.png", "image/png", SITE_FILE_MAX_BYTES + 1))).toBe("big.png is over 25 MB.");
   });
 
+  it("takes an 8.9 MB file, the size the owner uploaded on the live hub (W.1 (f))", () => {
+    expect(siteFileProblem(file("Narratives handbook.pdf", "application/pdf", Math.round(8.9 * 1000 * 1000)))).toBeNull();
+    expect(siteFileProblem(file("run-diagram.png", "image/png", Math.round(8.9 * 1024 * 1024)))).toBeNull();
+  });
+
   it("names the size before the type", () => {
     expect(siteFileProblem(file("huge.zip", "application/zip", SITE_FILE_MAX_BYTES + 1))).toBe(
       "huge.zip is over 25 MB.",

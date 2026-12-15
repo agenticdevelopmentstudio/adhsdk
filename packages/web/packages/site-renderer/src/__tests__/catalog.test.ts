@@ -88,6 +88,14 @@ describe('bindings', () => {
 });
 
 describe('the file-list kind in the snapshot (adh-sites-ux-fixes 4.2)', () => {
+  it('8.1 the synced snapshot puts no cap on how many files a file list holds', () => {
+    const files = catalogElement('file-list')!.props.find((prop) => prop.name === 'files')!;
+    expect(files.schema).not.toHaveProperty('maxItems');
+    expect(files.description).not.toMatch(/up to \d+/);
+    // The document schema's copy of the prop, which the JSON-schema readers see, is uncapped too.
+    expect(JSON.stringify(siteCatalog)).not.toContain('files to list, up to');
+  });
+
   it('4.2.16 the adhsdk catalog snapshot knows file-list, with files (required) and title, neither bindable', () => {
     const fileList = catalogElement('file-list');
     expect(fileList).toBeDefined();
@@ -97,7 +105,8 @@ describe('the file-list kind in the snapshot (adh-sites-ux-fixes 4.2)', () => {
     expect(fileList?.props.map((prop) => prop.name)).toEqual(['files', 'title']);
     const [files, title] = fileList!.props;
     expect(files).toMatchObject({ name: 'files', required: true, bindable: false });
-    expect(files!.schema).toMatchObject({ type: 'array', maxItems: 100, items: { type: 'string' } });
+    expect(files!.schema).toMatchObject({ type: 'array', items: { type: 'string' } });
+    expect(files!.schema).not.toHaveProperty('maxItems');
     expect(title).toMatchObject({ name: 'title', required: false, bindable: false });
     expect(title!.schema).toMatchObject({ type: 'string' });
     const types = siteCatalog.elements.map((element) => element.type);
