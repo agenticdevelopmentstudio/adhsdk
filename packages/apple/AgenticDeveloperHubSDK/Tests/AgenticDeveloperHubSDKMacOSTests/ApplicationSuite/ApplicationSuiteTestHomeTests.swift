@@ -88,6 +88,7 @@ final class ApplicationSuiteTestHomeTests: XCTestCase {
     func test_1_5_4_testsUseInjectedRealHomeRootNotHome() {
         let owner = ApplicationSuiteDataArea.realUserHome.standardizedFileURL.path
         XCTAssertFalse(scratch.realHome.standardizedFileURL.path.hasPrefix(owner + "/Library/Group Containers"))
+        // temp-leak-check: ok — compares a path; the scratch fixture removes what it made.
         XCTAssertTrue(scratch.realHome.path.hasPrefix(FileManager.default.temporaryDirectory.path))
         let area = ApplicationSuiteDataArea(definition: suite, environment: [:], realHome: scratch.realHome)
         XCTAssertTrue(area.url.path.hasPrefix(scratch.root.path))
