@@ -6,7 +6,7 @@ import Foundation
 /// a suite's Permissions panel follows (the Shared card holds exactly the
 /// permissions marked shared, the app's card the rest).
 ///
-/// The record the document `docs/designs/application-suite-permission-sharing.md`
+/// The record the document `docs/architecture/application-suite-permission-sharing.md`
 /// reflects, row for row: the document says how each was measured. A
 /// permission the record does not list is per-app (``scope(of:)``).
 public enum ApplicationSuitePermissionRecord {
