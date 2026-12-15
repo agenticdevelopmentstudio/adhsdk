@@ -560,9 +560,10 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
     /// Asks Launch Services for the browsers only when the Developer menu
     /// really opens (so an app installed or removed since is seen):
     /// `menuNeedsUpdate` also runs whenever AppKit searches the menu bar for
-    /// a key equivalent. The Open Page With submenu is rebuilt here, while it
-    /// is still closed; nothing is changed in a menu from its own
-    /// `menuWillOpen`.
+    /// a key equivalent. The Open Page With submenu's items are rebuilt
+    /// here, while that submenu is still closed; in the opening Developer
+    /// menu only item states change (Open Page With is enabled once the list
+    /// has browsers), never its structure.
     public func menuWillOpen(_ menu: NSMenu) {
         guard menu === self.menu else { return }
         openPageWithBrowsers = Self.browsers(applications: applications)

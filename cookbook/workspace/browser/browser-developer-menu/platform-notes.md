@@ -17,12 +17,15 @@
   inspector items and `session.clearCache()` for Empty Caches.
 - **AppKit / UIKit**: AppKit: `BrowserDeveloperMenu.swift` builds an
   `NSMenu` with `autoenablesItems = false` and an `NSMenuDelegate`
-  (`menuNeedsUpdate`), inserted into `NSApp.mainMenu` and refreshed on
+  (`menuNeedsUpdate`, `menuWillOpen`), inserted into `NSApp.mainMenu` and refreshed on
   `NSApplication.didUpdateNotification`; Open Page With's browsers are
   `NSWorkspace.urlsForApplications(toOpen:)` for `https://example.com/`
   intersected with `urlsForApplications(toOpen: .html)` and filtered by each
   bundle's `CFBundleURLTypes` (`BrowserDeveloperMenu.webBrowsers`,
-  `claimsWebLinks`), kept and asked again only after `menuNeedsUpdate`;
+  `claimsWebLinks`), asked only in the Developer menu's `menuWillOpen`
+  (never from `menuNeedsUpdate`, which also runs on key-equivalent searches),
+  which rebuilds the closed submenu and updates the Open Page With item's
+  enabled state;
   `BrowserWebInspector.swift` checks
   `responds(to:)` before sending `show`/`showConsole` to `_WKInspector`, and
   `turnOffDeveloperExtras(of:)` is called from
