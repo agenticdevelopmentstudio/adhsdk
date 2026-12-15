@@ -28,7 +28,7 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         pane: WebBrowserPaneViewController? = nil,
         inspector: BrowserWebInspector = BrowserWebInspector(inspectorSelector: "_inspector"),
         applications: @escaping () -> [URL] = { [] },
-        opened: ((URL, URL) -> Void)? = nil
+        opened: (@MainActor @Sendable (URL, URL) -> Void)? = nil
     ) -> BrowserDeveloperMenu {
         BrowserDeveloperMenu(
             settings: settings,
