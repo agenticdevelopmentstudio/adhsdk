@@ -160,8 +160,83 @@ final class WebPageDestinationTests: XCTestCase {
         XCTAssertEqual(system, [page])
     }
 
+    func testTheDefaultBrowserIsTheAppThatHandlesHTTPSNotTheHTMLFileHandler() {
+        let safari = URL(fileURLWithPath: "/Applications/Safari.app")
+        var asked: [URL] = []
+        var openedWith: [(URL, URL)] = []
+        var openedPlain: [URL] = []
+        WebPageDestination.openInDefaultBrowser(
+            page,
+            browser: { asked.append($0); return safari },
+            openWith: { openedWith.append(($0, $1)) },
+            openPlain: { openedPlain.append($0) })
+        XCTAssertEqual(asked.map(\.scheme), ["https"])
+        XCTAssertEqual(openedWith.map(\.0), [page])
+        XCTAssertEqual(openedWith.map(\.1), [safari])
+        XCTAssertEqual(openedPlain, [])
+    }
+
+    func testWithNoHTTPSHandlerThePageOpensInItsOwnDefaultApp() {
+        var openedWith: [(URL, URL)] = []
+        var openedPlain: [URL] = []
+        WebPageDestination.openInDefaultBrowser(
+            page,
+            browser: { _ in nil },
+            openWith: { openedWith.append(($0, $1)) },
+            openPlain: { openedPlain.append($0) })
+        XCTAssertTrue(openedWith.isEmpty)
+        XCTAssertEqual(openedPlain, [page])
+    }
+
     func testTheChoiceFollowsWhetherTheHostCanOpenAWindow() {
         XCTAssertEqual(WebPageDestination.choose(canOpenBrowserWindow: true), .browserWindow)
         XCTAssertEqual(WebPageDestination.choose(canOpenBrowserWindow: false), .defaultBrowser)
+    }
+}
+
+/// The menu item itself: "Open in Web Browser" sends the page with whether the
+/// host can open a web browser window, read from
+/// `WebBrowserWindowController.canOpen` (that is, whether the host set
+/// `makePane`) at the moment the item is chosen.
+@MainActor
+final class OpenInWebBrowserMenuItemTests: XCTestCase {
+
+    private func chooseOpenInWebBrowser() throws -> [(URL, Bool)] {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OpenInWebBrowserMenuItemTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let controller = FileTreeOutlineViewController(
+            roots: FileBrowserRootsModel(),
+            directories: FileBrowserDirectories(primary: directory),
+            selection: FileBrowserSelection(),
+            restoration: FileBrowserRestorationState(),
+            documentStore: TextDocumentStore()
+        )
+        controller.loadViewIfNeeded()
+        let page = directory.appendingPathComponent("index.html")
+        try "<p>hi</p>\n".write(to: page, atomically: true, encoding: .utf8)
+
+        var sent: [(URL, Bool)] = []
+        controller.openWebPage = { sent.append(($0, $1)) }
+        let items = try XCTUnwrap(controller.openMenuItems(for: page))
+        let item = try XCTUnwrap(items.first { $0.title == "Open in Web Browser" })
+        _ = item.target?.perform(item.action, with: item)
+        XCTAssertEqual(sent.map(\.0), [page])
+        return sent
+    }
+
+    func testAHostWithNoBrowserWindowsSendsThePageToTheDefaultBrowser() throws {
+        let saved = WebBrowserWindowController.makePane
+        defer { WebBrowserWindowController.makePane = saved }
+        WebBrowserWindowController.makePane = nil
+        XCTAssertEqual(try chooseOpenInWebBrowser().map(\.1), [false])
+    }
+
+    func testAHostThatBuildsBrowserWindowsSendsThePageToOne() throws {
+        let saved = WebBrowserWindowController.makePane
+        defer { WebBrowserWindowController.makePane = saved }
+        WebBrowserWindowController.makePane = { _, _ in fatalError("not called: the opener is replaced") }
+        XCTAssertEqual(try chooseOpenInWebBrowser().map(\.1), [true])
     }
 }

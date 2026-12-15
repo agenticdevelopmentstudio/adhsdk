@@ -44,6 +44,14 @@ final class FileTreeOutlineViewController: NSViewController {
     /// context-menu items send the destination they name.
     var onOpenRequest: ((URL, DocumentDestination) -> Void)?
 
+    /// Where "Open in Web Browser" sends a page, given whether the host can
+    /// open a web browser window of its own (`WebBrowserWindowController.canOpen`,
+    /// read when the item is chosen). A test replaces it to see the page and
+    /// the choice without opening a window or a browser.
+    var openWebPage: (URL, Bool) -> Void = { url, canOpenBrowserWindow in
+        WebPageDestination.open(url, canOpenBrowserWindow: canOpenBrowserWindow)
+    }
+
     /// Called whenever the rows drawn may have changed — a reload, an expand
     /// or collapse, a directory's contents arriving, the filter changing — so
     /// the enclosing pane can re-measure its width. Called often and in
@@ -952,7 +960,7 @@ final class FileTreeOutlineViewController: NSViewController {
 
     @objc private func openInWebBrowser(_ sender: NSMenuItem) {
         guard let url = sender.representedObject as? NSURL else { return }
-        WebPageDestination.open(url as URL, canOpenBrowserWindow: WebBrowserWindowController.canOpen)
+        openWebPage(url as URL, WebBrowserWindowController.canOpen)
     }
 
     /// Reveal and copy, which apply to anything that exists — a file, a folder,
@@ -1525,11 +1533,36 @@ enum WebPageDestination: Equatable {
         _ url: URL,
         canOpenBrowserWindow: Bool,
         inBrowserWindow: (URL) -> Void = { WebBrowserWindowController.openNew(url: $0) },
-        inDefaultBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
+        inDefaultBrowser: (URL) -> Void = { openInDefaultBrowser($0) }
     ) {
         switch choose(canOpenBrowserWindow: canOpenBrowserWindow) {
         case .browserWindow: inBrowserWindow(url)
         case .defaultBrowser: inDefaultBrowser(url)
+        }
+    }
+
+    /// The URL whose handler is the system's default web browser. A page is a
+    /// file URL, and `NSWorkspace.open` on it would pick the default app for
+    /// HTML files, which is often an editor; the browser is the app that
+    /// handles `https`.
+    static let defaultBrowserProbe = URL(string: "https://example.com")!
+
+    /// Opens the page `url` in the app that handles `https`, the default web
+    /// browser. Only when no app handles `https` does it fall back to the
+    /// default app for the file. The two lookups are parameters so a test can
+    /// see which app was asked without opening one.
+    static func openInDefaultBrowser(
+        _ url: URL,
+        browser: (URL) -> URL? = { NSWorkspace.shared.urlForApplication(toOpen: $0) },
+        openWith: (URL, URL) -> Void = { page, app in
+            NSWorkspace.shared.open([page], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        },
+        openPlain: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    ) {
+        if let app = browser(defaultBrowserProbe) {
+            openWith(url, app)
+        } else {
+            openPlain(url)
         }
     }
 }
