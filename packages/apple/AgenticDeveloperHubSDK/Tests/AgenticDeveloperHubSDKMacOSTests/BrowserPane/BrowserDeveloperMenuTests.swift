@@ -27,7 +27,7 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         settings: SettingsStore,
         pane: WebBrowserPaneViewController? = nil,
         inspector: BrowserWebInspector = BrowserWebInspector(inspectorSelector: "_inspector"),
-        applications: @escaping (URL) -> [URL] = { _ in [] },
+        applications: @escaping () -> [URL] = { [] },
         opened: ((URL, URL) -> Void)? = nil
     ) -> BrowserDeveloperMenu {
         BrowserDeveloperMenu(
@@ -220,19 +220,33 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         let apps = [URL(fileURLWithPath: "/Applications/Safari.app"),
                     Bundle.main.bundleURL,
                     URL(fileURLWithPath: "/Applications/Safari.app")]
-        let found = BrowserDeveloperMenu.browsers(
-            for: URL(string: "https://example.com")!, applications: { _ in apps })
+        let found = BrowserDeveloperMenu.browsers(applications: { apps })
         XCTAssertEqual(found.map(\.lastPathComponent), ["Safari.app"])
     }
 
+    /// 4.3 (a), judge attempt 1: a Show Page Source tab's URL is a local text
+    /// file, and the apps that open it are text editors. The list is the web
+    /// browsers, found from an https URL and HTML, never from the tab's URL.
+    func test_4_3_openPageWith_webBrowsers_needHTTPSAndHTML_notTheTabsURL() {
+        let safari = URL(fileURLWithPath: "/Applications/Safari.app")
+        let chrome = URL(fileURLWithPath: "/Applications/Google Chrome.app")
+        let warp = URL(fileURLWithPath: "/Applications/Warp.app")
+        let textEdit = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
+        let xcode = URL(fileURLWithPath: "/Applications/Xcode.app")
+        let found = BrowserDeveloperMenu.webBrowsers(
+            openingWeb: [safari, warp, chrome],
+            openingHTML: [textEdit, chrome, xcode, safari])
+        XCTAssertEqual(found, [safari, chrome])
+        XCTAssertEqual(BrowserDeveloperMenu.webBrowserProbeURL.scheme, "https")
+    }
+
     func test_4_3_openPageWith_noOtherBrowser_listsNone() {
-        let found = BrowserDeveloperMenu.browsers(
-            for: URL(string: "https://example.com")!, applications: { _ in [Bundle.main.bundleURL] })
+        let found = BrowserDeveloperMenu.browsers(applications: { [Bundle.main.bundleURL] })
         XCTAssertTrue(found.isEmpty)
     }
 
     func test_4_3_openPageWith_disabledWithNoFrontTab() throws {
-        let menu = makeMenu(settings: makeSettings(), applications: { _ in
+        let menu = makeMenu(settings: makeSettings(), applications: {
             [URL(fileURLWithPath: "/Applications/Safari.app")]
         })
         menu.refresh()

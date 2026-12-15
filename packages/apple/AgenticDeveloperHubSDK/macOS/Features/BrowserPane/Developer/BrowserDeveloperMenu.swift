@@ -171,7 +171,7 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
     private let frontPane: () -> WebBrowserPaneViewController?
     private let showSettings: (SettingsDestination) -> Void
     private let inspector: BrowserWebInspector
-    private let applications: (URL) -> [URL]
+    private let applications: () -> [URL]
     private let openWithApplication: @MainActor (URL, URL) -> Void
 
     /// The top-level item that holds the menu; in the menu bar only while
@@ -196,7 +196,9 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
     ///   - showSettings: Opens the settings window at a destination; the
     ///     host's, since the window is the host's.
     ///   - inspector: How the inspector items reach WebKit's inspector.
-    ///   - applications: The apps that can open a URL (`NSWorkspace`).
+    ///   - applications: The installed web browsers (`NSWorkspace`); asked
+    ///     without the front tab's URL, so the list never depends on what the
+    ///     tab shows (a page-source tab's file URL would let text editors in).
     ///   - openWithApplication: Opens a URL (first) with an app (second).
     public init(
         settings: SettingsStore = UserSettings.shared,
@@ -204,7 +206,7 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         showSettings: @escaping (SettingsDestination) -> Void,
         inspector: BrowserWebInspector = BrowserWebInspector(),
         macName: String = BrowserDeveloperMenu.currentMacName(),
-        applications: @escaping (URL) -> [URL] = { BrowserDeveloperMenu.webBrowsers(toOpen: $0) },
+        applications: @escaping () -> [URL] = { BrowserDeveloperMenu.webBrowsers() },
         openWithApplication: @escaping @MainActor (URL, URL) -> Void = {
             BrowserDeveloperMenu.open($0, withApplicationAt: $1)
         }
@@ -441,13 +443,15 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
 
     // MARK: - Open Page With
 
-    /// The apps that can open `url`, this app left out, each once (the first
-    /// copy of a bundle identifier, the one the system prefers), by name.
-    static func browsers(for url: URL, applications: (URL) -> [URL],
+    /// The web browsers `applications` gives, this app left out, each once
+    /// (the first copy of a bundle identifier, the one the system prefers),
+    /// by name. Every web browser opens the front tab's URL, whatever it is:
+    /// an http(s) page, or a page-source tab's local file.
+    static func browsers(applications: () -> [URL],
                          excluding ownBundleID: String? = Bundle.main.bundleIdentifier) -> [URL] {
         var seen = Set<String>()
         var result: [URL] = []
-        for app in applications(url) {
+        for app in applications() {
             let id = Bundle(url: app)?.bundleIdentifier ?? app.path
             if let ownBundleID, id == ownBundleID { continue }
             if app.standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL { continue }
@@ -457,12 +461,28 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         return result.sorted { displayName(of: $0).localizedStandardCompare(displayName(of: $1)) == .orderedAscending }
     }
 
-    /// The apps that open `url` and also open HTML documents: web browsers,
-    /// not every app that registers for the URL's scheme (a terminal or a
-    /// chat app can claim `https` links without being a browser).
-    public static func webBrowsers(toOpen url: URL) -> [URL] {
-        let html = Set(NSWorkspace.shared.urlsForApplications(toOpen: .html).map(\.standardizedFileURL))
-        return NSWorkspace.shared.urlsForApplications(toOpen: url).filter { html.contains($0.standardizedFileURL) }
+    /// The URL web browsers are found by: an https address, never the front
+    /// tab's own URL, which for a page-source tab is a local text file that
+    /// every text editor opens.
+    static let webBrowserProbeURL = URL(string: "https://example.com/")!
+
+    /// The installed web browsers: the apps that open an https URL and also
+    /// open HTML documents. The front tab plays no part, so a page-source tab
+    /// lists the same browsers as a web page; and an app that only claims
+    /// `https` links (a terminal, a chat app) or only opens HTML files (a text
+    /// editor) is left out.
+    public static func webBrowsers() -> [URL] {
+        let workspace = NSWorkspace.shared
+        return webBrowsers(
+            openingWeb: workspace.urlsForApplications(toOpen: webBrowserProbeURL),
+            openingHTML: workspace.urlsForApplications(toOpen: .html))
+    }
+
+    /// The apps in `openingWeb` that are also in `openingHTML`, in
+    /// `openingWeb`'s order (the system's preference).
+    static func webBrowsers(openingWeb: [URL], openingHTML: [URL]) -> [URL] {
+        let html = Set(openingHTML.map(\.standardizedFileURL))
+        return openingWeb.filter { html.contains($0.standardizedFileURL) }
     }
 
     static func displayName(of app: URL) -> String {
@@ -475,7 +495,7 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         openPageWithURL = url
         openPageWithMenu.removeAllItems()
         guard let url else { return }
-        for app in Self.browsers(for: url, applications: applications) {
+        for app in Self.browsers(applications: applications) {
             let name = Self.displayName(of: app)
             let item = NSMenuItem(title: name, action: #selector(openPage(with:)), keyEquivalent: "")
             item.target = self
