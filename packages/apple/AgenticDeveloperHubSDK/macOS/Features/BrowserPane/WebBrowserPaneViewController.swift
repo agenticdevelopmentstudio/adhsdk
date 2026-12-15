@@ -2081,12 +2081,15 @@ open class WebBrowserPaneViewController: NSViewController {
 
     /// Opens a tab on `url` (a blank page for nil) after the one in front,
     /// in front unless `inBackground`, and returns its engine: what a web
-    /// extension's `tabs.create` gets back.
+    /// extension's `tabs.create` gets back. `closableByPage` is a tab a
+    /// script opened (an extension's `tabs.create` or `windows.create`),
+    /// whose page may close it with `window.close()`, as a page's popup may.
     @discardableResult
-    public func openTab(_ url: URL?, inBackground: Bool) -> BrowserEngine? {
+    public func openTab(_ url: URL?, inBackground: Bool, closableByPage: Bool = false) -> BrowserEngine? {
         guard !isDiscarded else { return nil }
         let tab = addTab(engine: makeEngine(currentConfiguration), after: activeTab,
                          pendingURL: url ?? Self.blankPage, inBackground: inBackground)
+        if closableByPage { tab.openedByScript = true }
         return tab.engine
     }
 
@@ -2096,6 +2099,15 @@ open class WebBrowserPaneViewController: NSViewController {
         guard let tab = tab(for: tabEngine) else { return }
         tabStrip.selectTab(id: tab.id, on: tabStrip.primaryEdge)
         if activeTab !== tab { activate(tab) }
+    }
+
+    /// The page the tab `engine` renders is on its way to: the one it waits
+    /// to load until it is brought forward, or the one it was told to load
+    /// and has not committed yet. Nil once the engine has a page of its own.
+    public func pendingURL(ofTab tabEngine: BrowserEngine) -> URL? {
+        guard let tab = tab(for: tabEngine) else { return nil }
+        if let pending = tab.pendingURL { return pending }
+        return tabEngine.url == nil ? tab.requestedURL : nil
     }
 
     /// Closes the tab `engine` renders, as its close button would; the last
@@ -2371,22 +2383,33 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
 
     /// The page closed its own window — a sign-in or 2FA window that has
     /// answered — so its tab goes, and the opener's tab is in front again
-    /// when it is the neighbour. Only a window a page opened may close
-    /// itself: a tab the person opened, or one restored at launch, is theirs
-    /// to close, and its page asking is refused, as a browser refuses
-    /// `window.close()` from a window a script did not open. WebKit only
+    /// when it is the neighbour. Only a tab its page may close goes
+    /// (`pageMayClose`: a script opened it, or its history holds one page); a
+    /// tab the person navigated through several pages is theirs to close, and
+    /// its page asking is refused, as a browser refuses `window.close()` from
+    /// a window that is not script-closable. WebKit only
     /// stops a refused page, which stays usable; Chromium has already
     /// destroyed it, so the tab gets a new engine on the page it showed.
     public func browserEngineDidRequestClose(_ engine: BrowserEngine) {
         guard let tab = tab(for: engine) else { return }
         let host = engine.url?.host ?? ""
-        guard tab.openedByPage else {
+        guard Self.pageMayClose(tab, engine: engine) else {
             eventLog.record(channel: "navigation", event: "close-refused", decision: .withheld, detail: host)
             if engine.isClosedByPage { revive(tab) }
             return
         }
         eventLog.record(channel: "navigation", event: "close", decision: .info, detail: host)
         closeTab(tab, pageClosedItself: true)
+    }
+
+    /// Whether `tab`'s page may close it, by the HTML rule for a
+    /// script-closable window: one a script opened (a page's popup, an
+    /// extension's `tabs.create`), or a top-level tab whose session history
+    /// holds the one page, which is what a page an extension or another app
+    /// opened in a tab of its own (Dashlane's "Close this tab") looks like.
+    /// A tab the person navigated through more than one page stays.
+    private static func pageMayClose(_ tab: BrowserTab, engine: BrowserEngine) -> Bool {
+        tab.openedByPage || tab.openedByScript || (!engine.canGoBack && !engine.canGoForward)
     }
 
     /// Puts a working engine back in `tab` after its page closed itself out
@@ -2969,6 +2992,10 @@ private final class BrowserTab {
     /// again; kept apart from `opener`, which lets go when the opener's tab
     /// closes first.
     var openedByPage = false
+    /// Whether a script outside the page opened this tab (an extension's
+    /// `tabs.create`), which also lets its page close it; unlike
+    /// `openedByPage` it gives the tab no opener to return to.
+    var openedByScript = false
     /// The history row for the page on screen, so a title that arrives after
     /// the load is filed against it rather than lost.
     var currentVisitID: Int64?

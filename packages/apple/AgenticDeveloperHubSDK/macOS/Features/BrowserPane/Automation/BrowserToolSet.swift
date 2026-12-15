@@ -764,13 +764,15 @@ public final class BrowserToolSet: ChatToolSource, @unchecked Sendable {
             // writes nothing of a closed pane's; the list says so in words.
             let concealed = AgentPageBuilder(privacy: privacy, hideImages: false).conceal(pane.title)
             let title = concealed.isEmpty && privacy.closedRefusal() != nil ? "(concealed)" : concealed
-            return [
+            var row: [String: Any] = [
                 "id": pane.id, "title": drivable ? title : Self.localFileName,
                 "url": drivable ? privacy.concealing(pane.url) : Self.localFileName,
                 "project": privacy.concealing(pane.project),
                 "tab": privacy.concealing(pane.tab), "engine": pane.engine.rawValue, "is_default": pane.id == defaultID,
                 "access": Self.accessName(pane.access), "agent_privacy": pane.agentPrivacy.isOn
             ]
+            if let tabCount = pane.tabCount { row["tab_count"] = tabCount }
+            return row
         }
         let data = (try? JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys])) ?? Data()
         return String(bytes: data, encoding: .utf8) ?? ""
@@ -805,7 +807,7 @@ public final class BrowserToolSet: ChatToolSource, @unchecked Sendable {
     }
 
     static let definitions: [ToolDefinition] = [
-        tool("browser_list", "List the open Browser panes: id, title, url, project, tab, engine (safari or chrome), access (full, or read only: snapshot, find, text, console, screenshot, wait and history only), and which one is the default for this caller.", [:]),
+        tool("browser_list", "List the open Browser panes: id, title, url, project, tab, engine (safari or chrome), tab_count (how many tabs the pane holds), access (full, or read only: snapshot, find, text, console, screenshot, wait and history only), and which one is the default for this caller.", [:]),
         tool("browser_open", "Open a new Browser pane beside the caller and load a URL (http or https), or the home page (else a blank page) when no URL is given. Every other tool drives a Safari pane and a Chrome pane the same way.", [
             "url": ToolJSONSchema.string("The page to load; optional"),
             "engine": ToolJSONSchema.string("safari (WebKit) or chrome (Chromium); optional, safari by default")

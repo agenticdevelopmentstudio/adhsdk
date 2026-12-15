@@ -43,6 +43,43 @@ public enum SafariExtensionSupport {
         if #available(macOS 15.4, *) { return true }
         return false
     }
+
+    /// The environment variable a Debug build reads at launch for unpacked
+    /// extension folders to load as temporary extensions, separated by `:`.
+    public static let temporaryExtensionsEnvironmentKey = "ADH_BROWSER_TEMPORARY_EXTENSIONS"
+
+    /// Debug builds only: loads each folder `temporaryExtensionsEnvironmentKey`
+    /// names into the global profile's host as a temporary extension
+    /// (`SafariExtensionHost.loadTemporaryExtension(at:)`), the route a check
+    /// uses to put a test extension into a scratch-home copy without a
+    /// sheet. A folder that will not load is logged and skipped. A Release
+    /// build ignores the variable.
+    public static func loadTemporaryExtensionsFromEnvironment(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment
+    ) {
+        #if DEBUG
+        guard let value = environment[temporaryExtensionsEnvironmentKey], !value.isEmpty else { return }
+        let folders = value.split(separator: ":").map { URL(fileURLWithPath: String($0), isDirectory: true) }
+        let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "SafariExtensions")
+        guard #available(macOS 15.4, *), let host = SafariExtensionHost.host(for: BrowserExtensionProfile.global) else {
+            logger.error("temporary extensions not loaded: this app runs no web extensions")
+            return
+        }
+        Task { @MainActor in
+            for folder in folders {
+                do {
+                    let id = try await host.loadTemporaryExtension(at: folder)
+                    let path = folder.path
+                    logger.info("temporary extension \(id, privacy: .public) loaded from \(path, privacy: .public)")
+                } catch {
+                    let (path, reason) = (folder.path, error.localizedDescription)
+                    logger.error(
+                        "temporary extension at \(path, privacy: .public) not loaded: \(reason, privacy: .public)")
+                }
+            }
+        }
+        #endif
+    }
 }
 
 /// One profile's web extensions, run by WebKit: a `WKWebExtensionController`
@@ -144,6 +181,11 @@ public final class SafariExtensionHost: NSObject {
         var context: WKWebExtensionContext?
         var failure: String?
         var observers: [NSObjectProtocol] = []
+        /// The errors of its context already logged, so each is logged once.
+        var loggedErrors: Set<String> = []
+        /// Loaded for this session from a folder on disk: never saved, never
+        /// copied into the library, gone at the next launch.
+        var isTemporary = false
         /// A copied Safari extension whose app is no longer installed: kept
         /// off, whatever `record.isEnabled` says, until the app is back.
         var sourceMissing = false
@@ -284,6 +326,68 @@ public final class SafariExtensionHost: NSObject {
         try controller.load(context)
         entry.context = context
         entry.observers = observePermissions(of: context, id: entry.record.id)
+            + [observeErrors(of: context, id: entry.record.id)]
+        logErrors(of: entry)
+    }
+
+    /// Reads `context.errors` again whenever WebKit says they changed. They
+    /// are the only report of an extension whose background content did not
+    /// load: WebKit logs those under its own name with no description.
+    private func observeErrors(of context: WKWebExtensionContext, id: String) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(
+            forName: WKWebExtensionContext.errorsDidUpdateNotification, object: context, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let entry = self.entry(id) else { return }
+                self.logErrors(of: entry)
+            }
+        }
+    }
+
+    /// Logs each of `entry`'s context errors not logged before: the
+    /// extension's name and id, the error's domain, code and description,
+    /// and its underlying error's.
+    private func logErrors(of entry: Entry) {
+        guard let context = entry.context else { return }
+        let name = context.webExtension.displayName ?? entry.record.id
+        for error in context.errors {
+            let line = Self.describe(error as NSError)
+            guard entry.loggedErrors.insert(line).inserted else { continue }
+            let id = entry.record.id
+            logger.error(
+                "extension \(name, privacy: .public) (\(id, privacy: .public)) error: \(line, privacy: .public)")
+        }
+    }
+
+    /// `domain code: description`, with what the code means for a context
+    /// error (whose description WebKit often leaves empty) and the
+    /// underlying error after `underlying:`.
+    nonisolated static func describe(_ error: NSError) -> String {
+        var text = "\(error.domain) \(error.code)"
+        if error.domain == WKWebExtensionContext.errorDomain, let meaning = contextErrorMeaning(error.code) {
+            text += " (\(meaning))"
+        }
+        text += ": \(error.localizedDescription)"
+        if let debug = error.userInfo[NSDebugDescriptionErrorKey] as? String, !debug.isEmpty {
+            text += " [\(debug)]"
+        }
+        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError {
+            text += "; underlying: " + describe(underlying)
+        }
+        return text
+    }
+
+    /// The name of a `WKWebExtensionContext.Error` code, from WebKit's header.
+    nonisolated static func contextErrorMeaning(_ code: Int) -> String? {
+        switch code {
+        case 1: "unknown"
+        case 2: "already loaded"
+        case 3: "not loaded"
+        case 4: "base URL already in use"
+        case 5: "no background content"
+        case 6: "background content failed to load"
+        default: nil
+        }
     }
 
     private func stop(_ entry: Entry) {
@@ -362,7 +466,7 @@ public final class SafariExtensionHost: NSObject {
     /// order they were made, so a later one is never overtaken by an earlier.
     private func save() {
         guard libraryError == nil else { return }
-        let records = entries.map(\.record)
+        let records = entries.filter { !$0.isTemporary }.map(\.record)
         let library = library
         let logger = logger
         let previous = lastSave
@@ -549,6 +653,45 @@ public final class SafariExtensionHost: NSObject {
             stagedURL, id: id, presentingOn: window, replacing: replacing,
             appModalWithoutWindow: appModalWithoutWindow,
             newRecord: SafariExtensionRecord(id: id, isFromWebStore: false))
+    }
+
+    /// Loads the unpacked extension in `folder` (one holding `manifest.json`)
+    /// for this session only, as Safari's Add Temporary Extension… does: read
+    /// where it is, never copied into the library, never saved, granted what
+    /// its manifest asks for without a sheet, and gone at the next launch.
+    /// Loading the same folder again reloads it. Returns its id.
+    @discardableResult
+    public func loadTemporaryExtension(at folder: URL) async throws -> String {
+        let folder = folder.standardizedFileURL
+        guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("manifest.json").path) else {
+            throw Failure.unsupportedDownload(folder)
+        }
+        let id = "temporary-" + WebStoreExtension.localID(forPath: folder.path)
+        let webExtension = try await WKWebExtension(resourceBaseURL: folder)
+        if let existing = entry(id) {
+            guard existing.isTemporary else { throw Failure.library("\(id) is installed and is not temporary.") }
+            stop(existing)
+            entries.removeAll { $0 === existing }
+        }
+        var record = SafariExtensionRecord(id: id, isFromWebStore: false)
+        record.grantedPermissions = webExtension.requestedPermissions.map(\.rawValue).sorted()
+        record.grantedOrigins = webExtension.allRequestedMatchPatterns.map(\.string).sorted()
+        let entry = Entry(record: record)
+        entry.isTemporary = true
+        entry.webExtension = webExtension
+        entries.append(entry)
+        do { try start(entry) } catch {
+            entry.failure = error.localizedDescription
+            changed()
+            throw error
+        }
+        changed()
+        return id
+    }
+
+    /// Whether `id` was loaded for this session from a folder.
+    public func isTemporary(_ id: String) -> Bool {
+        entry(id)?.isTemporary == true
     }
 
     /// The Safari extensions installed on this Mac that are not in the
@@ -776,9 +919,16 @@ public final class SafariExtensionHost: NSObject {
     }
 
     /// Removes `id`: unloads it, deletes the storage WebKit kept for it,
-    /// its files and its record.
+    /// its files and its record. A temporary extension is only unloaded:
+    /// its folder is the person's.
     public func remove(_ id: String) async throws {
         guard let entry = entry(id) else { throw Failure.notInstalled(id) }
+        if entry.isTemporary {
+            stop(entry)
+            entries.removeAll { $0 === entry }
+            changed()
+            return
+        }
         if let context = entry.context {
             let types = WKWebExtensionController.allExtensionDataTypes
             let record: WKWebExtension.DataRecord? = await withCheckedContinuation { continuation in
@@ -1102,7 +1252,7 @@ extension SafariExtensionHost: WKWebExtensionControllerDelegate {
             return
         }
         for (index, url) in configuration.tabURLs.enumerated() {
-            pane.openTab(url, inBackground: index > 0 || !configuration.shouldBeFocused)
+            pane.openTab(url, inBackground: index > 0 || !configuration.shouldBeFocused, closableByPage: true)
         }
         completionHandler(window, nil)
     }
@@ -1115,7 +1265,8 @@ extension SafariExtensionHost: WKWebExtensionControllerDelegate {
     ) {
         let window = (configuration.window as? SafariExtensionWindow) ?? focusedWindow()
         guard let window, let pane = window.pane,
-              let engine = pane.openTab(configuration.url, inBackground: !configuration.shouldBeActive) else {
+              let engine = pane.openTab(
+                configuration.url, inBackground: !configuration.shouldBeActive, closableByPage: true) else {
             completionHandler(nil, Self.error("No Safari pane is open."))
             return
         }
@@ -1202,7 +1353,11 @@ extension SafariExtensionHost: WKWebExtensionControllerDelegate {
     }
 
     /// Native messaging talks to an app Chrome would have installed beside
-    /// it; there is none here.
+    /// it; there is none here. A Debug build answers one name,
+    /// `probeLogApplicationID`, by logging the message: how a test
+    /// extension (`testing/extensions/probe`) reports what it saw where
+    /// `dev.py logs` reads it, since an extension's own console reaches no
+    /// log. Every other name, in every build, is refused.
     public func webExtensionController(
         _ controller: WKWebExtensionController,
         sendMessage message: Any,
@@ -1210,7 +1365,26 @@ extension SafariExtensionHost: WKWebExtensionControllerDelegate {
         for extensionContext: WKWebExtensionContext,
         replyHandler: @escaping (Any?, (any Error)?) -> Void
     ) {
+        #if DEBUG
+        if applicationIdentifier == Self.probeLogApplicationID {
+            let name = extensionContext.webExtension.displayName ?? extensionContext.uniqueIdentifier
+            logger.info("probe \(name, privacy: .public): \(Self.json(message), privacy: .public)")
+            replyHandler(["logged": true], nil)
+            return
+        }
+        #endif
         replyHandler(nil, Self.error("Native messaging is not supported."))
+    }
+
+    /// The native-messaging name a Debug build logs instead of refusing.
+    public static let probeLogApplicationID = "com.agenticdevelopmentstudio.probe-log"
+
+    /// `value` as compact JSON, or its description when it is not JSON.
+    nonisolated static func json(_ value: Any) -> String {
+        guard JSONSerialization.isValidJSONObject(value),
+              let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]),
+              let text = String(data: data, encoding: .utf8) else { return String(describing: value) }
+        return text
     }
 
     public func webExtensionController(

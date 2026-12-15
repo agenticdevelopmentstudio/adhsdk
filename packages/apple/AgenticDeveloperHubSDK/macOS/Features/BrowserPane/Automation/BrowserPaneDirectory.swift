@@ -42,6 +42,9 @@ public struct BrowserPaneHandle {
     /// when the handle was made. The one value the tools and the pane's
     /// Agent preview and Agent source build under.
     public let hidesImages: Bool
+    /// How many tabs the pane holds, read when the handle was made; nil for
+    /// a handle made without its pane. `browser_list` reports it.
+    public let tabCount: Int?
 
     public init(
         id: String, project: String, tab: String, automation: BrowserAutomation,
@@ -51,7 +54,8 @@ public struct BrowserPaneHandle {
         historyPrivacy: BrowserAgentPrivacy? = nil,
         historyAccess: BrowserAgentHistoryAccess = .none,
         historyStore: (any BrowserHistoryStoring)? = nil,
-        hidesImages: Bool
+        hidesImages: Bool,
+        tabCount: Int? = nil
     ) {
         self.id = id; self.project = project; self.tab = tab; self.automation = automation
         self.engine = engine
@@ -61,6 +65,7 @@ public struct BrowserPaneHandle {
         self.historyAccess = historyAccess
         self.historyStore = historyStore
         self.hidesImages = hidesImages
+        self.tabCount = tabCount
     }
 
     public var title: String { automation.currentTitle }

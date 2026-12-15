@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import NaturalLanguage
 import WebKit
 
 /// A Safari pane as a web extension sees it: one browser window, whose tabs
@@ -27,6 +28,12 @@ final class SafariExtensionWindow: NSObject, WKWebExtensionWindow, BrowserPaneTa
     let isPrivatePane: Bool
 
     private var tabsByEngine: [ObjectIdentifier: SafariExtensionTab] = [:]
+    /// The engines of tabs the pane has said it is closing, which it still
+    /// lists (and may still have in front) until the close finishes. WebKit
+    /// was told the tab closed, so no answer may name it again: an adapter
+    /// made for one afterwards is a tab WebKit never heard of, the source of
+    /// "does not contain the active tab" and "Tab … was not found".
+    private var closingEngines: [ObjectIdentifier] = []
 
     init(pane: WebBrowserPaneViewController, host: SafariExtensionHost) {
         self.pane = pane
@@ -42,24 +49,33 @@ final class SafariExtensionWindow: NSObject, WKWebExtensionWindow, BrowserPaneTa
     }
 
     /// The adapter for `engine`'s tab, made on first use; nil for an engine
-    /// that is not WebKit's.
+    /// that is not WebKit's, one that is not among the pane's tabs (a tab
+    /// already gone, or an engine the pane is swapping out), and one whose
+    /// tab is closing.
     func tab(for engine: BrowserEngine) -> SafariExtensionTab? {
         guard let webKit = engine as? WebKitBrowserEngine else { return nil }
         let key = ObjectIdentifier(webKit)
         if let tab = tabsByEngine[key] { return tab }
+        guard let pane, pane.tabEngines.contains(where: { $0 === webKit }), !closingEngines.contains(key) else {
+            return nil
+        }
         let tab = SafariExtensionTab(engine: webKit, window: self)
         tabsByEngine[key] = tab
         wire(webKit)
         return tab
     }
 
-    /// Every tab, in bar order.
+    /// Every tab, in bar order, without one that is closing.
     var allTabs: [SafariExtensionTab] {
         (pane?.tabEngines ?? []).compactMap { tab(for: $0) }
     }
 
+    /// The tab in front, always one of `allTabs`: nil while the tab in front
+    /// is closing or being swapped for a new engine, until the pane brings
+    /// the next one forward.
     var activeTabAdapter: SafariExtensionTab? {
-        pane.flatMap { tab(for: $0.engine) }
+        guard let front = pane?.engine else { return nil }
+        return allTabs.first { $0.engine === front }
     }
 
     var nsWindow: NSWindow? { pane?.view.window }
@@ -92,6 +108,12 @@ final class SafariExtensionWindow: NSObject, WKWebExtensionWindow, BrowserPaneTa
     }
 
     func pane(_ pane: WebBrowserPaneViewController, willCloseTab engine: BrowserEngine) {
+        let key = ObjectIdentifier(engine)
+        closingEngines.append(key)
+        // The pane drops the tab from its list in this same turn; the mark
+        // only has to outlive the close, never be compared with a later
+        // engine that reuses the address.
+        DispatchQueue.main.async { [weak self] in self?.closingEngines.removeAll { $0 == key } }
         guard let tab = forget(engine) else { return }
         host?.controller.didCloseTab(tab, windowIsClosing: false)
     }
@@ -278,6 +300,33 @@ final class SafariExtensionTab: NSObject, WKWebExtensionTab {
 
     func url(for context: WKWebExtensionContext) -> URL? {
         engine?.url
+    }
+
+    /// A tab an extension made in the background waits for its page until
+    /// it is brought forward; `tabs.create` and `tabs.query` report that
+    /// page as its `pendingUrl` meanwhile.
+    func pendingURL(for context: WKWebExtensionContext) -> URL? {
+        guard let engine else { return nil }
+        return pane?.pendingURL(ofTab: engine)
+    }
+
+    /// `tabs.detectLanguage`: the language the page declares (`<html lang>`),
+    /// else the one its text reads as; nil when neither says.
+    func detectWebpageLocale(
+        for context: WKWebExtensionContext, completionHandler: @escaping (Locale?, (any Error)?) -> Void
+    ) {
+        guard let webView = engine?.webView else { return completionHandler(nil, Self.gone) }
+        let script = "[document.documentElement.lang || '', "
+            + "(document.body ? document.body.innerText : '').slice(0, 4000)]"
+        webView.evaluateJavaScript(script) { result, _ in
+            let parts = result as? [String] ?? []
+            if let declared = parts.first, !declared.isEmpty {
+                return completionHandler(Locale(identifier: declared), nil)
+            }
+            let recognizer = NLLanguageRecognizer()
+            recognizer.processString(parts.count > 1 ? parts[1] : "")
+            completionHandler(recognizer.dominantLanguage.map { Locale(identifier: $0.rawValue) }, nil)
+        }
     }
 
     func isLoadingComplete(for context: WKWebExtensionContext) -> Bool {

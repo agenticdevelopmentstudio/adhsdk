@@ -39,7 +39,8 @@ extension BrowserPaneHandle {
             historyPrivacy: pane.agentHistoryPrivacy(),
             historyAccess: pane.agentHistoryAccess,
             historyStore: pane.historyStore,
-            hidesImages: pane.agentHidesImages)
+            hidesImages: pane.agentHidesImages,
+            tabCount: pane.tabCount)
     }
 }
 
