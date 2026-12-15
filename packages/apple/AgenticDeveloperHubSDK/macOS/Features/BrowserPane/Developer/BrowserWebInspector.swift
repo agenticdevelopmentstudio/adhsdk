@@ -12,8 +12,10 @@ import Foundation
 /// Inspect Element in the page's context menu and Safari's own Develop menu.
 /// Neither can be started from a menu item of the app's, so this goes through
 /// WebKit's inspector object, `-[WKWebView _inspector]` (`_WKInspector`), which
-/// is private. Every selector is checked at run time (`responds(to:)`), never
-/// assumed: when WebKit stops answering one, `canPerform` is false, the menu
+/// is private, and turns on the web view's developer extras
+/// (`-[WKPreferences _setDeveloperExtrasEnabled:]`), also private, without
+/// which the inspector does not connect. Every selector is checked at run
+/// time (`responds(to:)`), never assumed: when WebKit stops answering one, `canPerform` is false, the menu
 /// item that needs it is disabled, and nothing is sent (`fail-fast` without a
 /// crash). `docs/designs/adweb-developer-mode.md` in ADKitchen records the
 /// choice.
@@ -64,19 +66,44 @@ public struct BrowserWebInspector: Sendable {
         return answer
     }
 
-    /// Whether `action` can be sent for `webView`: its inspector object
-    /// exists and answers the action's selector.
-    public func canPerform(_ action: Action, on webView: NSObject) -> Bool {
-        inspector(of: webView)?.responds(to: NSSelectorFromString(action.rawValue)) == true
+    /// The `WKPreferences` setter of WebKit's developer extras, the switch
+    /// the inspector checks before it connects: `isInspectable` alone does
+    /// not turn it on, and with it off `show` does nothing.
+    public static let developerExtrasSetter = "_setDeveloperExtrasEnabled:"
+
+    /// The preferences object whose developer extras the inspector needs:
+    /// a web view's `configuration.preferences`, read by key so any object
+    /// can stand in for a web view.
+    static func preferences(of webView: NSObject) -> NSObject? {
+        guard webView.responds(to: NSSelectorFromString("configuration")),
+              let configuration = webView.value(forKey: "configuration") as? NSObject,
+              configuration.responds(to: NSSelectorFromString("preferences"))
+        else { return nil }
+        return configuration.value(forKey: "preferences") as? NSObject
     }
 
-    /// Sends `action` to `webView`'s inspector. Returns false, sending
-    /// nothing, when `canPerform` is false.
+    /// Whether `action` can be sent for `webView`: its inspector object
+    /// exists and answers the action's selector, and its preferences answer
+    /// the developer extras setter.
+    public func canPerform(_ action: Action, on webView: NSObject) -> Bool {
+        guard let preferences = Self.preferences(of: webView),
+              preferences.responds(to: NSSelectorFromString(Self.developerExtrasSetter))
+        else { return false }
+        return inspector(of: webView)?.responds(to: NSSelectorFromString(action.rawValue)) == true
+    }
+
+    /// Turns on `webView`'s developer extras and sends `action` to its
+    /// inspector. Returns false, changing and sending nothing, when
+    /// `canPerform` is false.
     @discardableResult
     public func perform(_ action: Action, on webView: NSObject) -> Bool {
-        let selector = NSSelectorFromString(action.rawValue)
-        guard let inspector = inspector(of: webView), inspector.responds(to: selector) else { return false }
-        _ = inspector.perform(selector)
+        guard canPerform(action, on: webView),
+              let preferences = Self.preferences(of: webView),
+              let inspector = inspector(of: webView)
+        else { return false }
+        // Key-value coding finds `_setDeveloperExtrasEnabled:`, answered above.
+        preferences.setValue(true, forKey: "developerExtrasEnabled")
+        _ = inspector.perform(NSSelectorFromString(action.rawValue))
         return true
     }
 }

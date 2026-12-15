@@ -74,9 +74,11 @@
 - **web-inspector-items**: Connect Web Inspector MUST ask the front tab's
   inspector to `show`, and Show JavaScript Console to `showConsole`. Each MUST
   be enabled only while the front tab's web view answers the inspector
-  selector with an object that answers the action's selector, checked at run
-  time; when either check fails the item MUST be disabled and nothing MUST be
-  sent.
+  selector with an object that answers the action's selector and its
+  preferences answer `_setDeveloperExtrasEnabled:`, checked at run time; when
+  any check fails the item MUST be disabled and nothing MUST be sent. Before
+  sending, it MUST turn the web view's developer extras on, without which the
+  inspector does not connect.
 - **inspector-selector**: The inspector object MUST be asked for with the
   selector `_inspector`; a Debug build MUST use the non-empty value of
   `ADH_DEVELOPER_INSPECTOR_SELECTOR` instead when it is set, and a Release
