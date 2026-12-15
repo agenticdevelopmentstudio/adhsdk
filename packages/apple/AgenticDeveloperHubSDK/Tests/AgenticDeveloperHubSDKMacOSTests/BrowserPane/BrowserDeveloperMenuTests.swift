@@ -233,11 +233,34 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         let warp = URL(fileURLWithPath: "/Applications/Warp.app")
         let textEdit = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
         let xcode = URL(fileURLWithPath: "/Applications/Xcode.app")
+        let iTerm = URL(fileURLWithPath: "/Applications/iTerm.app")
+        let browserInfo: [String: Any] = ["CFBundleURLTypes": [["CFBundleURLSchemes": ["http", "https"]]]]
+        let alternateInfo: [String: Any] = [
+            "CFBundleURLTypes": [["CFBundleURLSchemes": ["http", "https"], "LSHandlerRank": "Alternate"]],
+        ]
         let found = BrowserDeveloperMenu.webBrowsers(
-            openingWeb: [safari, warp, chrome],
-            openingHTML: [textEdit, chrome, xcode, safari])
+            openingWeb: [safari, warp, iTerm, chrome],
+            openingHTML: [textEdit, chrome, iTerm, xcode, safari],
+            infoDictionary: { $0 == iTerm ? alternateInfo : browserInfo })
         XCTAssertEqual(found, [safari, chrome])
         XCTAssertEqual(BrowserDeveloperMenu.webBrowserProbeURL.scheme, "https")
+    }
+
+    /// 4.3 (a), the mini's check: iTerm opens https links and views HTML, but
+    /// claims the links only as an alternate handler; it is not a browser.
+    func test_4_3_openPageWith_claimsWebLinks_byHandlerRank() {
+        func info(_ schemes: [String], rank: String?) -> [String: Any] {
+            var type: [String: Any] = ["CFBundleURLSchemes": schemes]
+            if let rank { type["LSHandlerRank"] = rank }
+            return ["CFBundleURLTypes": [type]]
+        }
+        XCTAssertTrue(BrowserDeveloperMenu.claimsWebLinks(info(["http", "https"], rank: nil)))
+        XCTAssertTrue(BrowserDeveloperMenu.claimsWebLinks(info(["HTTPS"], rank: "Default")))
+        XCTAssertTrue(BrowserDeveloperMenu.claimsWebLinks(info(["https"], rank: "Owner")))
+        XCTAssertFalse(BrowserDeveloperMenu.claimsWebLinks(info(["http", "https"], rank: "Alternate")))
+        XCTAssertFalse(BrowserDeveloperMenu.claimsWebLinks(info(["https"], rank: "None")))
+        XCTAssertFalse(BrowserDeveloperMenu.claimsWebLinks(info(["http"], rank: nil)))
+        XCTAssertFalse(BrowserDeveloperMenu.claimsWebLinks([:]))
     }
 
     func test_4_3_openPageWith_noOtherBrowser_listsNone() {

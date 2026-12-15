@@ -466,23 +466,44 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
     /// every text editor opens.
     static let webBrowserProbeURL = URL(string: "https://example.com/")!
 
-    /// The installed web browsers: the apps that open an https URL and also
-    /// open HTML documents. The front tab plays no part, so a page-source tab
-    /// lists the same browsers as a web page; and an app that only claims
-    /// `https` links (a terminal, a chat app) or only opens HTML files (a text
-    /// editor) is left out.
+    /// The installed web browsers: the apps that open an https URL as a
+    /// handler of their own rank (not `Alternate` or `None`) and also open
+    /// HTML documents. The front tab plays no part, so a page-source tab lists
+    /// the same browsers as a web page; an app that only claims `https` links
+    /// (a chat app), claims them only as an alternate (a terminal such as
+    /// iTerm, which also views HTML), or only opens HTML files (a text editor)
+    /// is left out.
     public static func webBrowsers() -> [URL] {
         let workspace = NSWorkspace.shared
         return webBrowsers(
             openingWeb: workspace.urlsForApplications(toOpen: webBrowserProbeURL),
-            openingHTML: workspace.urlsForApplications(toOpen: .html))
+            openingHTML: workspace.urlsForApplications(toOpen: .html),
+            infoDictionary: { Bundle(url: $0)?.infoDictionary })
     }
 
-    /// The apps in `openingWeb` that are also in `openingHTML`, in
-    /// `openingWeb`'s order (the system's preference).
-    static func webBrowsers(openingWeb: [URL], openingHTML: [URL]) -> [URL] {
+    /// The apps in `openingWeb` that are also in `openingHTML` and whose
+    /// Info.plist claims https links as a browser does, in `openingWeb`'s
+    /// order (the system's preference).
+    static func webBrowsers(openingWeb: [URL], openingHTML: [URL],
+                            infoDictionary: (URL) -> [String: Any]?) -> [URL] {
         let html = Set(openingHTML.map(\.standardizedFileURL))
-        return openingWeb.filter { html.contains($0.standardizedFileURL) }
+        return openingWeb.filter {
+            html.contains($0.standardizedFileURL) && claimsWebLinks(infoDictionary($0) ?? [:])
+        }
+    }
+
+    /// Whether an app's Info.plist declares the https scheme in a URL type
+    /// whose `LSHandlerRank` is a browser's: absent (the default), `Default`
+    /// or `Owner`. `Alternate` and `None` say the app takes links only when
+    /// asked, as a terminal does.
+    static func claimsWebLinks(_ info: [String: Any]) -> Bool {
+        let types = info["CFBundleURLTypes"] as? [[String: Any]] ?? []
+        return types.contains { type in
+            let schemes = (type["CFBundleURLSchemes"] as? [String] ?? []).map { $0.lowercased() }
+            guard schemes.contains("https") else { return false }
+            let rank = type["LSHandlerRank"] as? String ?? "Default"
+            return rank != "Alternate" && rank != "None"
+        }
     }
 
     static func displayName(of app: URL) -> String {
