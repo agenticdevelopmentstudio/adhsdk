@@ -2,7 +2,7 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.9.0
+version: 1.9.1
 status: review
 language: en
 created: 2026-12-01
@@ -444,8 +444,8 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/site-renderer/src/` | confirmed (1.8.0) |
-| python | `packages/web/packages/site-renderer/tools/` | confirmed (1.8.0) |
+| web | `packages/web/packages/site-renderer/src/` | confirmed (1.9.1) |
+| python | `packages/web/packages/site-renderer/tools/` | confirmed (1.9.0) |
 
 ## Design Decisions
 
@@ -542,6 +542,7 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.1 | 2026-12-14 | Mike Fullerton | safety.ts's synced header names origin/main, not the deleted phase 8 branch; no requirement changed (adh-sites-ux-fixes phase 9 review) |
 | 1.9.0 | 2026-12-14 | Mike Fullerton | A file list holds any number of the site's files: the snapshot's file-list files carries no maxItems (adh-sites-ux-fixes phase 8) |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | LiveSite's unfed gate skips bindings that carry a $literal (siteAwaitedReads), so typed text draws before the first push (adh-sites-ux-fixes phase 6 review) |
 | 1.7.0 | 2026-12-14 | Mike Fullerton | The file-list kind (31 catalog kinds): its adapter, fileSizes, the noFiles empty part and the { files: [] } starter; site file names shown and downloaded whole under the wider file name rule (adh-sites-ux-fixes phase 4) |

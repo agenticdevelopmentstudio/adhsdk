@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.1 | 2026-12-14 | Mike Fullerton | safety.ts's synced header names origin/main, not the deleted phase 8 branch; no requirement changed (adh-sites-ux-fixes phase 9 review) |
 | 1.9.0 | 2026-12-14 | Mike Fullerton | A file list holds any number of the site's files: the snapshot's file-list files carries no maxItems (adh-sites-ux-fixes phase 8) |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | LiveSite's unfed gate skips bindings that carry a $literal (siteAwaitedReads), so typed text draws before the first push (adh-sites-ux-fixes phase 6 review) |
 | 1.7.0 | 2026-12-14 | Mike Fullerton | The file-list kind (31 catalog kinds): its adapter, fileSizes, the noFiles empty part and the { files: [] } starter; site file names shown and downloaded whole under the wider file name rule (adh-sites-ux-fixes phase 4) |
