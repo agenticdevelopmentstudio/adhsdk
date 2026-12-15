@@ -216,9 +216,11 @@ public final class SafariExtensionHost: NSObject {
         /// Whether its context was already reloaded this launch after its
         /// background content failed to load (`reloadAfterBackgroundFailure`).
         var reloadedAfterBackgroundFailure = false
-        /// Loaded for this session from a folder on disk: never saved, never
-        /// copied into the library, gone at the next launch.
-        var isTemporary = false
+        /// The folder a temporary extension was loaded from, for this
+        /// session only: never saved, never copied into the library, gone at
+        /// the next launch. Nil for one in the library.
+        var temporaryFolder: URL?
+        var isTemporary: Bool { temporaryFolder != nil }
         /// A copied Safari extension whose app is no longer installed: kept
         /// off, whatever `record.isEnabled` says, until the app is back.
         var sourceMissing = false
@@ -358,6 +360,8 @@ public final class SafariExtensionHost: NSObject {
         apply(entry.record, to: context)
         try controller.load(context)
         entry.context = context
+        // A failure from an earlier start (a failed reload, say) is over.
+        entry.failure = nil
         entry.observers = observePermissions(of: context, id: entry.record.id)
             + [observeErrors(of: context, id: entry.record.id)]
         logErrors(of: entry)
@@ -736,8 +740,9 @@ public final class SafariExtensionHost: NSObject {
     /// Loads the unpacked extension in `folder` (one holding `manifest.json`)
     /// for this session only, as Safari's Add Temporary Extension… does: read
     /// where it is, never copied into the library, never saved, granted what
-    /// its manifest asks for without a sheet, and gone at the next launch.
-    /// Loading the same folder again reloads it. Returns its id.
+    /// its manifest asks for without a sheet, and gone at the next launch,
+    /// with the storage an earlier launch's load of the folder kept. Loading
+    /// the same folder again reloads it, keeping its storage. Returns its id.
     @discardableResult
     public func loadTemporaryExtension(at folder: URL) async throws -> String {
         let folder = folder.standardizedFileURL
@@ -746,6 +751,11 @@ public final class SafariExtensionHost: NSObject {
         }
         let id = "temporary-" + WebStoreExtension.localID(forPath: folder.path)
         let webExtension = try await WKWebExtension(resourceBaseURL: folder)
+        // Storage a load of this folder kept in an earlier launch (its id is
+        // the folder's) goes, so a session's first load starts clean; a
+        // reload in the same session keeps it.
+        if entry(id) == nil { await removeStoredData(ofID: id) }
+        // Asked after the await, so a load that landed meanwhile is replaced.
         if let existing = entry(id) {
             guard existing.isTemporary else { throw Failure.library("\(id) is installed and is not temporary.") }
             stop(existing)
@@ -755,7 +765,7 @@ public final class SafariExtensionHost: NSObject {
         record.grantedPermissions = webExtension.requestedPermissions.map(\.rawValue).sorted()
         record.grantedOrigins = webExtension.allRequestedMatchPatterns.map(\.string).sorted()
         let entry = Entry(record: record)
-        entry.isTemporary = true
+        entry.temporaryFolder = folder
         entry.webExtension = webExtension
         entries.append(entry)
         do { try start(entry) } catch {
@@ -1003,26 +1013,16 @@ public final class SafariExtensionHost: NSObject {
     }
 
     /// Removes `id`: unloads it, deletes the storage WebKit kept for it,
-    /// its files and its record. A temporary extension is only unloaded:
-    /// its folder is the person's.
+    /// its files and its record. A temporary extension is unloaded and its
+    /// storage deleted; its folder is the person's and stays.
     public func remove(_ id: String) async throws {
         guard let entry = entry(id) else { throw Failure.notInstalled(id) }
+        await removeStoredData(ofID: id)
         if entry.isTemporary {
             stop(entry)
             entries.removeAll { $0 === entry }
             changed()
             return
-        }
-        if let context = entry.context {
-            let types = WKWebExtensionController.allExtensionDataTypes
-            let record: WKWebExtension.DataRecord? = await withCheckedContinuation { continuation in
-                controller.fetchDataRecord(ofTypes: types, for: context) { continuation.resume(returning: $0) }
-            }
-            if let record {
-                await withCheckedContinuation { continuation in
-                    controller.removeData(ofTypes: types, from: [record]) { continuation.resume() }
-                }
-            }
         }
         stop(entry)
         entries.removeAll { $0 === entry }
@@ -1169,7 +1169,24 @@ public final class SafariExtensionHost: NSObject {
             allowsPrivateBrowsing: record.allowsPrivateBrowsing == true,
             isPinned: record.isPinned ?? true,
             optionsURL: entry.context?.optionsPageURL,
-            directory: library.directory(of: id))
+            directory: filesDirectory(of: entry))
+    }
+
+    /// Where `entry`'s files are: the folder a temporary extension was
+    /// loaded from, else its copy in the library.
+    private func filesDirectory(of entry: Entry) -> URL {
+        entry.temporaryFolder ?? library.directory(of: entry.record.id)
+    }
+
+    /// Deletes the storage WebKit keeps for the extension `id` (its
+    /// context's `uniqueIdentifier`), loaded or not.
+    private func removeStoredData(ofID id: String) async {
+        let types = WKWebExtensionController.allExtensionDataTypes
+        let records = await controller.dataRecords(ofTypes: types).filter { $0.uniqueIdentifier == id }
+        guard !records.isEmpty else { return }
+        await withCheckedContinuation { continuation in
+            controller.removeData(ofTypes: types, from: records) { continuation.resume() }
+        }
     }
 
     /// Which sites `id` may read and change. Specific sites are `sites`'
@@ -1231,7 +1248,7 @@ public final class SafariExtensionHost: NSObject {
 
     /// The bytes `id`'s files take on disk, counted off the main thread.
     public func diskSize(of id: String) async -> Int64 {
-        let directory = library.directory(of: id)
+        let directory = entry(id).map(filesDirectory(of:)) ?? library.directory(of: id)
         return await Task.detached(priority: .utility) {
             var total: Int64 = 0
             let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey]
