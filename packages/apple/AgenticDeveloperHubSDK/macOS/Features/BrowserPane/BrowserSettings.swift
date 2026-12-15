@@ -367,7 +367,8 @@ public enum BrowserSettings {
     static let allKeys: [any BrowserSettingKey] = [
         UserSettings.browserHomePage, UserSettings.browserPageZoom, UserSettings.browserMinimumFontSize,
         UserSettings.browserJavaScriptEnabled, UserSettings.browserBlocksPopups,
-        UserSettings.browserCustomUserAgent, UserSettings.browserRecordsHistory,
+        UserSettings.browserCustomUserAgent, UserSettings.browserUserAgentChoice,
+        UserSettings.browserRecordsHistory,
         UserSettings.browserHistoryRetention, UserSettings.browserAcceptsCookies,
         UserSettings.browserPrivateBrowsing, UserSettings.browserFraudWarning,
         UserSettings.browserUpgradesToHTTPS, UserSettings.browserLockdownMode,

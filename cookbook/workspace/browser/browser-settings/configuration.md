@@ -4,7 +4,8 @@ The control table. Keys never change when a control moves
 
 | Topic | Group | Control | Key |
 |-------|-------|---------|-----|
-| General | User Agent | Custom user agent | `browser.custom_user_agent` |
+| General | User Agent | User agent (app, Safari, Custom) | `browser.user_agent_choice` (new) |
+| General | User Agent | Custom user agent (shown for Custom) | `browser.custom_user_agent` |
 | General | Media | Allow AirPlay | `browser.allows_airplay` |
 | General | Web Inspector | Allow Web Inspector | `browser.web_inspector_enabled` |
 | Behavior | Windows | Open sites in tabs (Settings window only) | `browser.new_opens_tabs` |

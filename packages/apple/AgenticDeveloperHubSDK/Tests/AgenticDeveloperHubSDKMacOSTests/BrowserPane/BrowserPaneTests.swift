@@ -131,12 +131,13 @@ final class BrowserPaneTests: XCTestCase {
         let settings = makeSettings()
         let pane = SafariBrowserPaneViewController(store: EphemeralPaneStateStore(), settings: settings)
         XCTAssertEqual(pane.webView.pageZoom, 1.0)
-        // The pane sets nil; WebKit reads an unset agent back as "" on macOS 26.
-        XCTAssertEqual(pane.webView.customUserAgent ?? "", "")
+        // The pane always sends a string: the app's, Safari's with its token.
+        XCTAssertEqual(pane.webView.customUserAgent, BrowserUserAgent.current(in: settings))
         XCTAssertFalse(pane.webView.isInspectable)
 
         settings.set(1.5, for: UserSettings.browserPageZoom)
         settings.set("Kitchen/1.0", for: UserSettings.browserCustomUserAgent)
+        settings.set(BrowserUserAgentChoice.custom, for: UserSettings.browserUserAgentChoice)
         settings.set(true, for: UserSettings.browserWebInspectorEnabled)
         settings.set(12, for: UserSettings.browserMinimumFontSize)
         settings.set(false, for: UserSettings.browserBlocksPopups)

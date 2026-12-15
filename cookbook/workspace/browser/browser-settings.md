@@ -2,11 +2,11 @@
 id: 5a246e6c-2125-4427-a8ab-2f43f2fecba5
 title: "Web Browser Settings Topics"
 type: ingredient
-version: 0.2.1
+version: 0.3.0
 status: draft
 language: en
 created: 2026-11-15
-modified: 2026-12-10
+modified: 2026-12-14
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -79,9 +79,23 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 - **keys-never-change**: The browser settings container MUST bind every control
   that moves to a new topic to the same setting key it used before the move;
   only its topic and group change. A new key MUST start with `browser.`.
-- **general-topic-contents**: The General topic MUST hold the custom user agent
-  field, a Media group with "Allow AirPlay", and a Web Inspector group with
+- **general-topic-contents**: The General topic MUST hold a User Agent group
+  (the user agent picker, the string in use, and the custom user agent field
+  shown only while Custom is chosen), a Media group with "Allow AirPlay", and a Web Inspector group with
   "Allow Web Inspector", and nothing else.
+- **user-agent-choice**: The user agent picker MUST offer the app's own
+  string, Safari's and Custom, and a Safari pane MUST always send the chosen
+  string. The app's own is `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
+  AppleWebKit/605.1.15 (KHTML, like Gecko) <App>/<version> Version/<Safari
+  version> Safari/605.1.15`, `<App>/<version>` the running bundle's
+  `CFBundleName` and `CFBundleShortVersionString`, and `<Safari version>` read
+  from `/Applications/Safari.app/Contents/Info.plist`, never spelled in code
+  (left out with its `Version/` when that plist cannot be read). Safari's is
+  the same without `<App>/<version>`. Custom sends its text as typed, or the
+  app's own while the text is empty or only whitespace. A store with no
+  choice stored and non-empty custom text reads as Custom. The string in use
+  MUST be shown under the picker, and a change applies to the next page load.
+  A Chrome pane sends Chromium's own unless Custom is chosen.
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,
   "Open sites in tabs", "Enable JavaScript", "Block pop-up windows", the home
   page address, and a Playback group with "Autoplay".
@@ -222,6 +236,11 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 - **Keyboard / assistive-technology navigation**: Native controls in the
   settings framework's key-view order; the Site Data window takes keyboard
   focus when it opens and closes on Escape as well as Done.
+- **The pane's privacy popover**: an accessibility press on the privacy eye
+  or the gear is answered before the popover is built (the click follows on
+  the next turn of the run loop), so a client is never left waiting on the
+  settings panel's layout; Tab goes round the popover's own controls while
+  it holds the focus, even when the window under it is key again.
 - **Minimum tap target**: Not applicable — pointer-driven desktop controls of
   platform size.
 
@@ -233,7 +252,7 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
 | browser-settings-002 | removed-topics | Same container | No topic titled History, Cookies, Media and Permissions or Safari |
 | browser-settings-003 | keys-never-change, open-sites-in-tabs-rename | Turn on "Open sites in tabs" in Behavior | `browser.new_opens_tabs` reads true; no other key changed |
 | browser-settings-004 | keys-never-change | Set Autoplay in Behavior to Never; set Zoom in Appearance to 150% | `browser.autoplay` and `browser.page_zoom` hold the new values |
-| browser-settings-005 | general-topic-contents | Open General | Rows: custom user agent, Allow AirPlay, Allow Web Inspector; nothing else |
+| browser-settings-005 | general-topic-contents | Open General | Rows: user agent picker, the string in use, custom user agent (Custom only), Allow AirPlay, Allow Web Inspector; nothing else |
 | browser-settings-006 | behavior-topic-contents | Open Behavior in the Settings window | Rows in order: Open sites in tabs, Enable JavaScript, Block pop-up windows, home page address, Autoplay |
 | browser-settings-007 | open-sites-in-tabs-app-only | Open Behavior in a pane's settings sheet | No "Open sites in tabs" row |
 | browser-settings-008 | appearance-topic-contents | Open Appearance | Rows: Zoom, Minimum font size, tab position override |
@@ -297,7 +316,8 @@ The control table. Keys never change when a control moves
 
 | Topic | Group | Control | Key |
 |-------|-------|---------|-----|
-| General | User Agent | Custom user agent | `browser.custom_user_agent` |
+| General | User Agent | User agent (app, Safari, Custom) | `browser.user_agent_choice` (new) |
+| General | User Agent | Custom user agent (shown for Custom) | `browser.custom_user_agent` |
 | General | Media | Allow AirPlay | `browser.allows_airplay` |
 | General | Web Inspector | Allow Web Inspector | `browser.web_inspector_enabled` |
 | Behavior | Windows | Open sites in tabs (Settings window only) | `browser.new_opens_tabs` |
@@ -448,6 +468,7 @@ Not applicable: the design asks for no log line of the topics' own.
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/WebBrowserPaneViewController.swift` | confirmed (0.2.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/SafariExtensions/SafariExtensionToolbar.swift` | confirmed (0.2.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserPrivacyStrip.swift` | confirmed (0.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserUserAgent.swift` | unverified |
 
 ## Design Decisions
 
@@ -501,6 +522,8 @@ Notes: no compliance checks have been run against the code yet.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 0.3.0 | 2026-12-14 | Mike Fullerton | User agent picker: the app's string, Safari's or Custom, with the string in use shown; new key browser.user_agent_choice |
+| 0.2.1 | 2026-12-10 | Mike Fullerton | The privacy popover: an accessibility press is answered before it is built, and Tab stays in it while it holds the focus (Phase 11). |
 | 0.2.0 | 2026-11-18 | Mike Fullerton | Privacy toolbar: bordered groups and bezels, green for protections in force, coloured eye, Secrets button and settings gear, legible shared-jar Cookies |
 | 0.1.10 | 2026-11-18 | Mike Fullerton | Privacy toolbar: General / Events / Agents groups of toggle buttons, red while protecting, labels state their state. |
 | 0.1.9 | 2026-11-18 | Mike Fullerton | Privacy and Security in General / Events / Agents tabs; Show privacy toolbar removed; Agent access as On/Off plus Read only. |

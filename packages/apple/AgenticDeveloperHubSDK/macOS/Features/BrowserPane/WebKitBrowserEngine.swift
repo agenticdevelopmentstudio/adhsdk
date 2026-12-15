@@ -741,8 +741,10 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
         let zoom = settings.get(UserSettings.browserPageZoom)
         let zoomRange = BrowserSettings.pageZoomRange
         webView.pageZoom = min(max(zoom, zoomRange.lowerBound), zoomRange.upperBound)
-        let agent = settings.get(UserSettings.browserCustomUserAgent)
-        webView.customUserAgent = agent.isEmpty ? nil : agent
+        // Always set, never nil: WebKit's own default has no `Version/`
+        // token, and Google serves that its legacy homepage.
+        let agent = BrowserUserAgent.current(in: settings)
+        if webView.customUserAgent != agent { webView.customUserAgent = agent }
         webView.isInspectable = settings.get(UserSettings.browserWebInspectorEnabled)
         applyContentRules()
 

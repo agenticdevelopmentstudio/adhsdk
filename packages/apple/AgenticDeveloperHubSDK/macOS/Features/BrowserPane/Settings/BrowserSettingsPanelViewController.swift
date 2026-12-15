@@ -666,12 +666,13 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
         var topics: [ComposableSettings.PanelHelp.Topic] = [
             .init(
                 title: "User Agent",
-                body: "The name the browser gives sites. Blank uses each engine's own: "
-                    + "WebKit's, which is what Safari sends, in Safari panes, and "
-                    + "Chromium's, which is what Chrome sends, in Chrome panes. A custom "
-                    + "string applies to pages loaded after the change. Some sites "
-                    + "serve a different page to a browser they do not recognise, which "
-                    + "is the reason to change it and the reason to leave it alone."
+                body: "The name the browser gives sites. The app's own is Safari's "
+                    + "with the app's name and version before Safari's version, so "
+                    + "sites treat it as Safari; Safari's is exactly what the installed "
+                    + "Safari sends; Custom sends the text you type, exactly as typed, "
+                    + "or the app's own while the field is empty. The string in use is "
+                    + "shown under the picker. A change applies to pages loaded after "
+                    + "it. Chrome panes send Chromium's own unless Custom is chosen."
             )
         ]
         guard showsSafariOnlyGroups else { return ComposableSettings.PanelHelp(topics: topics) }
@@ -696,8 +697,8 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
 
     /// Every control's title, then the other words someone might search by.
     static let keywords: [String] = [
-        "Custom user agent", "Allow AirPlay", "Allow Web Inspector",
-        "user agent", "airplay", "Web Inspector", "inspect element", "develop"
+        "User agent", "Custom user agent", "Allow AirPlay", "Allow Web Inspector",
+        "user agent", "Safari", "airplay", "Web Inspector", "inspect element", "develop"
     ]
 
     override var searchKeywords: [String] { Self.keywords }
@@ -711,16 +712,56 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
         }
     }
 
+    /// Keeps the shown string and the custom field in step with the store.
+    private var userAgentObservation: AnyCancellable?
+
+    /// The user agent picker: the app's string, Safari's or a custom one,
+    /// with the string in use shown under it and the custom text field shown
+    /// only for Custom. The choice is read through
+    /// `BrowserUserAgent.choice(in:)`, so a custom string set before the
+    /// picker existed opens as Custom.
     private func makeUserAgentGroup() -> ComposableSettings.GroupView {
         let group = ComposableSettings.GroupView(withTitle: "User Agent")
-        let agent = binding.model(
-            "Custom user agent", UserSettings.browserCustomUserAgent,
-            explanation: "Blank sends each browser's own. Applies to pages loaded after the change."
+        let store = binding.store
+        let appName = BrowserUserAgent.appToken().split(separator: "/").first.map(String.init) ?? "App"
+        let choices: [ComposableSettings.ChoiceViewModel<BrowserUserAgentChoice>.Choice] = [
+            .init(label: appName, value: .app),
+            .init(label: "Safari", value: .safari),
+            .init(label: "Custom", value: .custom)
+        ]
+        let choice = ComposableSettings.ChoiceViewModel(
+            title: "User agent", choices: choices,
+            get: { BrowserUserAgent.choice(in: store) },
+            set: { store.set($0, for: UserSettings.browserUserAgentChoice) },
+            explanation: "Applies to pages loaded after the change."
         )
-        let field = ComposableSettings.TextEditView(with: agent)
-        field.textField.placeholderString = "Default"
-        _ = field.textField.accessibilityID("settings.browser.general.user-agent")
-        binding.add(field, model: agent, key: UserSettings.browserCustomUserAgent, to: group)
+        let picker = ComposableSettings.PopupMenuChoiceView(viewModel: choice)
+        _ = picker.popUpButton.accessibilityID("settings.browser.user-agent.choice")
+        binding.add(picker, model: choice, key: UserSettings.browserUserAgentChoice, to: group)
+
+        let shown = UserAgentStringView()
+        _ = shown.label.accessibilityID("settings.browser.user-agent.string")
+        group.addSettingSubview(shown)
+
+        let custom = binding.model("Custom user agent", UserSettings.browserCustomUserAgent)
+        let field = ComposableSettings.TextEditView(with: custom)
+        field.textField.placeholderString = "Sent exactly as typed"
+        _ = field.textField.accessibilityID("settings.browser.user-agent.custom")
+        let customRow = UserAgentCustomRow(field: field)
+        binding.add(customRow, model: custom, key: UserSettings.browserCustomUserAgent, to: group)
+
+        let refresh = { [weak shown, weak customRow] in
+            shown?.text = BrowserUserAgent.current(in: store)
+            customRow?.setShown(BrowserUserAgent.choice(in: store) == .custom)
+        }
+        refresh()
+        let names: Set<String> = [UserSettings.browserUserAgentChoice.name, UserSettings.browserCustomUserAgent.name]
+        var publishers = [store.changes]
+        if let fallback = binding.layered?.fallback { publishers.append(fallback.changes) }
+        userAgentObservation = Publishers.MergeMany(publishers)
+            .filter { names.contains($0) }
+            .receive(on: DispatchQueue.main)
+            .sink { _ in MainActor.assumeIsolated { refresh() } }
         return group
     }
 
@@ -936,5 +977,87 @@ private final class BrowserResetPanel: BrowserTopicPanel {
             guard let self, confirmed else { return }
             BrowserSettings.reset(in: self.binding.store)
         }
+    }
+}
+
+// MARK: - User agent rows
+
+/// The user agent string in use, under the picker: wrapped, selectable so it
+/// can be copied, and its accessibility value the string itself.
+@MainActor
+private final class UserAgentStringView: NSView {
+
+    let label: ThemedLabel
+
+    var text: String {
+        get { label.stringValue }
+        set {
+            label.stringValue = newValue
+            label.setAccessibilityValue(newValue)
+            needsLayout = true
+        }
+    }
+
+    init() {
+        label = ComposableSettings.makeValueLabel("", monospacedDigits: true)
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.isSelectable = true
+        label.lineBreakMode = .byCharWrapping
+        label.maximumNumberOfLines = 0
+        label.cell?.wraps = true
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        label.setAccessibilityLabel("User agent in use")
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor),
+            label.topAnchor.constraint(equalTo: topAnchor),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    /// A wrapping label needs the width it wraps at before it can say how
+    /// tall it is.
+    override func layout() {
+        if label.preferredMaxLayoutWidth != bounds.width {
+            label.preferredMaxLayoutWidth = bounds.width
+            label.invalidateIntrinsicContentSize()
+        }
+        super.layout()
+    }
+}
+
+/// The custom text field's row, shown only while Custom is chosen; the
+/// group closes up over it otherwise.
+@MainActor
+private final class UserAgentCustomRow: NSView, ComposableSettings.SelfHidingSettingsView {
+
+    var onVisibilityChange: (() -> Void)?
+
+    init(field: ComposableSettings.TextEditView) {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        field.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(field)
+        NSLayoutConstraint.activate([
+            field.leadingAnchor.constraint(equalTo: leadingAnchor),
+            field.trailingAnchor.constraint(equalTo: trailingAnchor),
+            field.topAnchor.constraint(equalTo: topAnchor),
+            field.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    func setShown(_ shown: Bool) {
+        guard isHidden == shown else { return }
+        isHidden = !shown
+        onVisibilityChange?()
     }
 }

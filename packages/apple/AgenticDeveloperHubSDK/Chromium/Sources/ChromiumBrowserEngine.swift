@@ -306,7 +306,8 @@ public final class ChromiumBrowserEngine: NSObject, BrowserEngine {
         case .blockAll: .all
         }
 
-        let agent = settings.get(UserSettings.browserCustomUserAgent)
+        // Chromium keeps its own string unless the custom one is chosen.
+        let agent = BrowserUserAgent.customOverride(in: settings) ?? ""
         if agent != appliedUserAgent {
             appliedUserAgent = agent
             // An empty override is Chromium's own user agent back.

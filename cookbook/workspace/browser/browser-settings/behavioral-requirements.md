@@ -8,9 +8,23 @@
 - **keys-never-change**: The browser settings container MUST bind every control
   that moves to a new topic to the same setting key it used before the move;
   only its topic and group change. A new key MUST start with `browser.`.
-- **general-topic-contents**: The General topic MUST hold the custom user agent
-  field, a Media group with "Allow AirPlay", and a Web Inspector group with
+- **general-topic-contents**: The General topic MUST hold a User Agent group
+  (the user agent picker, the string in use, and the custom user agent field
+  shown only while Custom is chosen), a Media group with "Allow AirPlay", and a Web Inspector group with
   "Allow Web Inspector", and nothing else.
+- **user-agent-choice**: The user agent picker MUST offer the app's own
+  string, Safari's and Custom, and a Safari pane MUST always send the chosen
+  string. The app's own is `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
+  AppleWebKit/605.1.15 (KHTML, like Gecko) <App>/<version> Version/<Safari
+  version> Safari/605.1.15`, `<App>/<version>` the running bundle's
+  `CFBundleName` and `CFBundleShortVersionString`, and `<Safari version>` read
+  from `/Applications/Safari.app/Contents/Info.plist`, never spelled in code
+  (left out with its `Version/` when that plist cannot be read). Safari's is
+  the same without `<App>/<version>`. Custom sends its text as typed, or the
+  app's own while the text is empty or only whitespace. A store with no
+  choice stored and non-empty custom text reads as Custom. The string in use
+  MUST be shown under the picker, and a change applies to the next page load.
+  A Chrome pane sends Chromium's own unless Custom is chosen.
 - **behavior-topic-contents**: The Behavior topic MUST hold, in this order,
   "Open sites in tabs", "Enable JavaScript", "Block pop-up windows", the home
   page address, and a Playback group with "Autoplay".

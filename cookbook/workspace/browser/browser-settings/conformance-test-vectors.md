@@ -5,7 +5,7 @@
 | browser-settings-002 | removed-topics | Same container | No topic titled History, Cookies, Media and Permissions or Safari |
 | browser-settings-003 | keys-never-change, open-sites-in-tabs-rename | Turn on "Open sites in tabs" in Behavior | `browser.new_opens_tabs` reads true; no other key changed |
 | browser-settings-004 | keys-never-change | Set Autoplay in Behavior to Never; set Zoom in Appearance to 150% | `browser.autoplay` and `browser.page_zoom` hold the new values |
-| browser-settings-005 | general-topic-contents | Open General | Rows: custom user agent, Allow AirPlay, Allow Web Inspector; nothing else |
+| browser-settings-005 | general-topic-contents | Open General | Rows: user agent picker, the string in use, custom user agent (Custom only), Allow AirPlay, Allow Web Inspector; nothing else |
 | browser-settings-006 | behavior-topic-contents | Open Behavior in the Settings window | Rows in order: Open sites in tabs, Enable JavaScript, Block pop-up windows, home page address, Autoplay |
 | browser-settings-007 | open-sites-in-tabs-app-only | Open Behavior in a pane's settings sheet | No "Open sites in tabs" row |
 | browser-settings-008 | appearance-topic-contents | Open Appearance | Rows: Zoom, Minimum font size, tab position override |
