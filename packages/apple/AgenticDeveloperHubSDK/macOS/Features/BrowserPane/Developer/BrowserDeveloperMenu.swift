@@ -185,11 +185,12 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
 
     private weak var mainMenu: NSMenu?
     private var cancellables = Set<AnyCancellable>()
-    /// The web browsers Open Page With lists, asked of Launch Services only
-    /// when the Developer menu opens (`menuWillOpen`), never on the
-    /// per-event refresh or a key-equivalent search: the list does not
-    /// depend on the front page (`webBrowserProbeURL`), and nothing shows it
-    /// while the menu is closed. Empty until the menu first opens.
+    /// The web browsers Open Page With lists, asked of Launch Services when
+    /// the menu is put in the menu bar and each time it opens
+    /// (`reloadOpenPageWithBrowsers`), never on the per-event refresh or a
+    /// key-equivalent search: the list does not depend on the front page
+    /// (`webBrowserProbeURL`). Asking at insertion keeps the item's enabled
+    /// state current for accessibility before anyone opens the menu.
     private var openPageWithBrowsers: [URL] = []
     /// Whether the submenu's items were last built for a front page; they are
     /// rebuilt only when that changes or the browser list is asked again.
@@ -333,6 +334,7 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         if let owner = menuItem.menu, owner !== mainMenu { owner.removeItem(menuItem) }
         if menuItem.menu == nil {
             mainMenu.insertItem(menuItem, at: Self.insertionIndex(in: mainMenu))
+            reloadOpenPageWithBrowsers()
         } else {
             // Already there: keep it directly before Window if the bar moved.
             let index = mainMenu.index(of: menuItem)
@@ -557,7 +559,7 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    /// Asks Launch Services for the browsers only when the Developer menu
+    /// Asks Launch Services for the browsers again when the Developer menu
     /// really opens (so an app installed or removed since is seen):
     /// `menuNeedsUpdate` also runs whenever AppKit searches the menu bar for
     /// a key equivalent. The Open Page With submenu's items are rebuilt
@@ -566,9 +568,15 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
     /// has browsers), never its structure.
     public func menuWillOpen(_ menu: NSMenu) {
         guard menu === self.menu else { return }
+        reloadOpenPageWithBrowsers()
+        refresh()
+    }
+
+    /// Asks Launch Services for the browsers and has the next refresh
+    /// rebuild the (closed) submenu from them.
+    private func reloadOpenPageWithBrowsers() {
         openPageWithBrowsers = Self.browsers(applications: applications)
         openPageWithBuiltForPage = nil
-        refresh()
     }
 
     // MARK: - Actions

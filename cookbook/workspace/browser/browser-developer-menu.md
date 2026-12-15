@@ -132,8 +132,10 @@ reader (`BrowserPageSource`).
   presentation. The item MUST be enabled only while the front tab shows a
   page and the list is not empty.
 - **open-page-with-when-asked**: The browsers MUST be asked of the system
-  only when the Developer menu opens (`menuWillOpen`, so an app installed or
-  removed since is seen), whether or not a page is in front, and never on
+  when the menu is put in the menu bar (so the item's state is current
+  before anyone opens it) and again each time the Developer menu opens
+  (`menuWillOpen`, so an app installed or removed since is seen), whether or
+  not a page is in front, and never on
   the refresh that follows every event nor when AppKit only searches the
   menu for a key equivalent; the submenu is rebuilt then, while it is still
   closed. Otherwise its items MUST be rebuilt only when whether the front
@@ -286,7 +288,8 @@ reader (`BrowserPageSource`).
   not depend on the page. Only a change between a page and no page rebuilds
   the submenu's items.
 - **A browser installed or removed while running**: Seen the next time the
-  Developer menu opens, when the
+  Developer menu opens (or the next time Developer Mode puts it in the menu
+  bar), when the
   system is asked again; not before.
 - **A page-source tab in front**: Its address is a local text file, which
   every text editor opens; the list is the same web browsers a web page
@@ -328,7 +331,7 @@ reader (`BrowserPageSource`).
 | `showSettings` | `(SettingsDestination) -> Void` | none (required) | Opens the host's settings window at `.developer` or `.userAgent`. |
 | `inspector` | `BrowserWebInspector` | `BrowserWebInspector()` | The route to WebKit's inspector object; its selector defaults to `_inspector`. |
 | `macName` | `String` | the computer's localized name, else "This Mac" | Title of the third item. |
-| `applications` | `() -> [URL]` | `BrowserDeveloperMenu.webBrowsers()`: the apps `NSWorkspace` says open `https://example.com/` and also open `.html`, whose `CFBundleURLTypes` claim `https` with an `LSHandlerRank` that is not `Alternate` or `None` | The installed web browsers, asked when the Developer menu opens; never given the front tab's URL. |
+| `applications` | `() -> [URL]` | `BrowserDeveloperMenu.webBrowsers()`: the apps `NSWorkspace` says open `https://example.com/` and also open `.html`, whose `CFBundleURLTypes` claim `https` with an `LSHandlerRank` that is not `Alternate` or `None` | The installed web browsers, asked when the menu is put in the menu bar and each time it opens; never given the front tab's URL. |
 | `openWithApplication` | `(URL, URL) -> Void` | `BrowserDeveloperMenu.open(_:withApplicationAt:)` | Opens a URL with an app. |
 | `browser.web_inspector_enabled` | Bool setting | `false` | Developer Mode: the menu is shown exactly while it is true. |
 | `browser.user_agent_choice` | `BrowserUserAgentChoice` setting (`app`, `safari`, `custom`) | `app` | Written by User Agent's items. |
@@ -422,7 +425,8 @@ Subsystem: the running app's bundle identifier | Category: `BrowserDeveloperMenu
   `NSWorkspace.urlsForApplications(toOpen:)` for `https://example.com/`
   intersected with `urlsForApplications(toOpen: .html)` and filtered by each
   bundle's `CFBundleURLTypes` (`BrowserDeveloperMenu.webBrowsers`,
-  `claimsWebLinks`), asked only in the Developer menu's `menuWillOpen`
+  `claimsWebLinks`), asked when the menu is inserted and in the Developer
+  menu's `menuWillOpen`
   (never from `menuNeedsUpdate`, which also runs on key-equivalent searches),
   which rebuilds the closed submenu and updates the Open Page With item's
   enabled state;

@@ -22,7 +22,8 @@
   `NSWorkspace.urlsForApplications(toOpen:)` for `https://example.com/`
   intersected with `urlsForApplications(toOpen: .html)` and filtered by each
   bundle's `CFBundleURLTypes` (`BrowserDeveloperMenu.webBrowsers`,
-  `claimsWebLinks`), asked only in the Developer menu's `menuWillOpen`
+  `claimsWebLinks`), asked when the menu is inserted and in the Developer
+  menu's `menuWillOpen`
   (never from `menuNeedsUpdate`, which also runs on key-equivalent searches),
   which rebuilds the closed submenu and updates the Open Page With item's
   enabled state;
