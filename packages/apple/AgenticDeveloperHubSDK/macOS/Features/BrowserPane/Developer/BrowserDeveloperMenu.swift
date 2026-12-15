@@ -494,7 +494,7 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         guard url != openPageWithURL || (url != nil && openPageWithMenu.items.isEmpty) else { return }
         openPageWithURL = url
         openPageWithMenu.removeAllItems()
-        guard let url else { return }
+        guard url != nil else { return }
         for app in Self.browsers(applications: applications) {
             let name = Self.displayName(of: app)
             let item = NSMenuItem(title: name, action: #selector(openPage(with:)), keyEquivalent: "")
