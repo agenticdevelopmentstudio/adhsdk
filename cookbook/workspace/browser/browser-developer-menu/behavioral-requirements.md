@@ -71,7 +71,7 @@
   page and the list is not empty.
 - **open-page-with-when-asked**: The browsers MUST be asked of the system the
   first time a refresh finds a page in front, and after that only when the
-  Developer menu or the Open Page With submenu opens (`menuWillOpen`, so an
+  Developer menu opens (`menuWillOpen`, so an
   app installed or removed since is seen), never on the refresh that follows
   every event nor when AppKit only searches the menu for a key equivalent. The submenu's items MUST be rebuilt only when that list was
   asked again or when whether the front tab shows a page changes; with no
@@ -83,7 +83,7 @@
   settings (a store with no stored choice and non-empty custom text reads as
   Custom). Choosing one MUST write it to the global
   `browser.user_agent_choice` and, when the front pane holds a user agent
-  override of its own (the choice or the custom text), to that pane's
+  choice of its own, to that pane's
   choice too, so it takes effect in the tab in front, and move the checkmark
   at once; choosing
   Custom… MUST also open the settings window at the panel holding the user

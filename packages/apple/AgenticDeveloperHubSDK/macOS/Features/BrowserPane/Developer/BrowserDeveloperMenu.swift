@@ -186,9 +186,8 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
     private weak var mainMenu: NSMenu?
     private var cancellables = Set<AnyCancellable>()
     /// The web browsers Open Page With lists, asked of Launch Services once
-    /// and again only when the Developer menu or its Open Page With submenu
-    /// opens (`menuWillOpen`), never on the per-event refresh or a
-    /// key-equivalent search:
+    /// and again only when the Developer menu opens (`menuWillOpen`), never
+    /// on the per-event refresh or a key-equivalent search:
     /// the list does not depend on the front page (`webBrowserProbeURL`).
     private var openPageWithBrowsers: [URL]?
     /// Whether the submenu's items were last built for a front page; they are
@@ -566,10 +565,13 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    /// Asks Launch Services for the browsers again only when the menu or its
-    /// Open Page With submenu really opens: `menuNeedsUpdate` also runs
-    /// whenever AppKit searches the menu bar for a key equivalent.
+    /// Asks Launch Services for the browsers again only when the Developer
+    /// menu really opens: `menuNeedsUpdate` also runs whenever AppKit
+    /// searches the menu bar for a key equivalent. The Open Page With
+    /// submenu is rebuilt here, while it is still closed; nothing is changed
+    /// in a menu from its own `menuWillOpen`.
     public func menuWillOpen(_ menu: NSMenu) {
+        guard menu === self.menu else { return }
         openPageWithBrowsersAreStale = true
         refresh()
     }
@@ -590,12 +592,10 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
               let choice = BrowserUserAgentChoice(rawValue: raw)
         else { return }
         settings.set(choice, for: UserSettings.browserUserAgentChoice)
-        // A front pane with a user agent of its own would ignore the global
-        // choice, so the choice is stored in that pane too and takes effect
-        // in the tab in front.
-        if let layer = frontPane()?.paneSettings,
-           layer.hasOverride(UserSettings.browserUserAgentChoice)
-            || layer.hasOverride(UserSettings.browserCustomUserAgent) {
+        // A front pane with a choice of its own would ignore the global one,
+        // so the choice is stored in that pane too and takes effect in the
+        // tab in front.
+        if let layer = frontPane()?.paneSettings, layer.hasOverride(UserSettings.browserUserAgentChoice) {
             layer.set(choice, for: UserSettings.browserUserAgentChoice)
         }
         logger.notice("user agent choice: \(choice.rawValue, privacy: .public)")

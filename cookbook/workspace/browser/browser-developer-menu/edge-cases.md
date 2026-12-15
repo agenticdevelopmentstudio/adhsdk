@@ -12,7 +12,7 @@
   not depend on the page. Only a change between a page and no page rebuilds
   the submenu's items.
 - **A browser installed or removed while running**: Seen the next time the
-  Developer menu or the Open Page With submenu opens, when the
+  Developer menu opens, when the
   system is asked again; not before.
 - **A page-source tab in front**: Its address is a local text file, which
   every text editor opens; the list is the same web browsers a web page
