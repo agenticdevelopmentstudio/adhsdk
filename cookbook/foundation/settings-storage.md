@@ -310,42 +310,42 @@ The in-memory provider, in-memory secure provider, plain persistent provider, an
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/ColorSetting.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/InMemorySecureSettingsStorageProvider.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/InMemorySettingsStorageProvider.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/KeychainSecureSettingsStorageProvider.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/SecureStoredSettingsStorageProvider.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SettingsStorageProviders/SqliteStorageProvider.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/UserDefaultsSettingsStorageProvider.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SettingsStorageProviders/iCloudSettingsStorageProvider.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/SettingsStore.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/StorableSetting.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/StoredSettingPropertyWrapper.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/StoredSettingsStorageProvider.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSetting.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Editor.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Git.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Theme.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/UserSettings.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/CommandPaletteCoordinator.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/CommandPaletteModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/AppearanceManager.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/AbstractViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ButtonViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ChoiceViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ColorViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/FontViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ProgressViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/RangeViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ThemeChoiceViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ViewModel.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/LaunchAtLoginManager.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SharedSettingKeys.swift` | confirmed (1.6.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SharedSettingsBackend.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/RoutedSettingsStorageProvider.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Database/Daemon/SharedSettings/SharedSettingsStore.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Providers/AIProviderSharedSecrets.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/InMemoryUserDefaults.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/ColorSetting.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/InMemorySecureSettingsStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/InMemorySettingsStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/KeychainSecureSettingsStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/SecureStoredSettingsStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SettingsStorageProviders/SqliteStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/Providers/UserDefaultsSettingsStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SettingsStorageProviders/iCloudSettingsStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/SettingsStore.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/StorableSetting.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/StoredSettingPropertyWrapper.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/StoredSettingsStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSetting.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Editor.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Git.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/UserSettings+Theme.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings/UserSettings.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/CommandPaletteCoordinator.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/CommandPaletteModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/AppearanceManager.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/AbstractViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ButtonViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ChoiceViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ColorViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/FontViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ProgressViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/RangeViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ThemeChoiceViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels/ViewModel.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/LaunchAtLoginManager.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SharedSettingKeys.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/SharedSettingsBackend.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/RoutedSettingsStorageProvider.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Database/Daemon/SharedSettings/SharedSettingsStore.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Providers/AIProviderSharedSecrets.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/InMemoryUserDefaults.swift` | confirmed (1.7.0) |
 
 ## Design Decisions
 
