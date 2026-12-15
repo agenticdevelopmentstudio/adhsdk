@@ -1,5 +1,5 @@
 
-Every setting of a suite's app is either shared (one value for the whole suite) or per-app (each app its own value). The declaration is a shared-settings key set: a key whose name is in it, or starts with one of its prefixes, is shared; every other key is per-app. The suite's set is the toolkit's shared set (the theme, the custom themes, the terminal's look, the AI provider registry and its `aiplugin.config.` values) plus the appearance mode.
+Every setting of a suite's app is either shared (one value for the whole suite) or per-app (each app its own value). The declaration is a shared-settings key set: a key whose name is in it, or starts with one of its prefixes, is shared; every other key is per-app. The suite's set is the toolkit's shared set (the theme, the custom themes, the terminal's look, the AI provider registry and its `aiplugin.config.` values) plus every setting a Shared card shows (Suite Settings Layout): the appearance mode, text size, rounded corners, the ten spacing values, the selected AI provider configuration, the three secrets lock settings, the shared key command bindings and the hub account's session.
 
 The suite settings are a settings storage provider pair a host installs into its settings store:
 

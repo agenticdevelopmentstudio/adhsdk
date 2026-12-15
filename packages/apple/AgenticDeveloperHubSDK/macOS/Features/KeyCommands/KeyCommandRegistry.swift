@@ -39,7 +39,24 @@ public final class KeyCommandRegistry {
 
     private var descriptorsByID: [String: KeyCommandDescriptor] = [:]
 
-    private let store = UserSettings.keyCommandBindings
+    private let ownStore = UserSettings.keyCommandBindings
+
+    /// Where the bindings of shared sections' commands are kept.
+    private let sharedStore = UserSettings.sharedKeyCommandBindings
+
+    /// The ids of the commands of installed shared sections
+    /// (``KeyCommandSection/isShared``).
+    public private(set) var sharedCommandIDs: Set<String> = []
+
+    /// Whether `id` is a command of a shared section.
+    public func isShared(_ id: String) -> Bool {
+        sharedCommandIDs.contains(id)
+    }
+
+    /// The store `id`'s binding is kept in.
+    private func store(for id: String) -> UserSetting<[String: KeyCommandBinding]> {
+        isShared(id) ? sharedStore : ownStore
+    }
 
     /// Global commands whose `KeyboardShortcuts` handler is already installed.
     /// Handlers are permanent; only the chord they answer to is changed, by
@@ -106,6 +123,11 @@ public final class KeyCommandRegistry {
 
         for command in section.allCommands {
             descriptorsByID[command.id] = command
+            if section.isShared {
+                sharedCommandIDs.insert(command.id)
+            } else {
+                sharedCommandIDs.remove(command.id)
+            }
             if command.scope == .global {
                 installGlobalHandler(for: command)
             }
@@ -133,6 +155,7 @@ public final class KeyCommandRegistry {
 
     private func withdraw(_ command: KeyCommandDescriptor) {
         descriptorsByID[command.id] = nil
+        sharedCommandIDs.remove(command.id)
         // Released, never cleared: the chord saved for it is the user's, and
         // a section withdrawn at quit must leave it for the next launch.
         if command.scope == .global {
@@ -177,7 +200,7 @@ public final class KeyCommandRegistry {
     /// Whether the user has ever authored a binding for `id` — as opposed to
     /// it still carrying what it shipped with.
     public func hasAuthoredBinding(for id: String) -> Bool {
-        store.currentValue[id] != nil
+        store(for: id).currentValue[id] != nil
     }
 
     /// What `id` is bound to: what the user authored, or the shipped default
@@ -192,9 +215,9 @@ public final class KeyCommandRegistry {
     /// it while it was off), and two commands would answer one key.
     public func binding(for id: String) -> KeyCommandBinding {
         guard let command = descriptorsByID[id] else {
-            return store.currentValue[id] ?? KeyCommandBinding(shortcut: nil, isEnabled: false)
+            return store(for: id).currentValue[id] ?? KeyCommandBinding(shortcut: nil, isEnabled: false)
         }
-        let binding = store.currentValue[id] ?? command.defaultBinding
+        let binding = store(for: id).currentValue[id] ?? command.defaultBinding
         guard command.scope != .global, !binding.isEnabled else { return binding }
         return KeyCommandBinding(shortcut: nil, isEnabled: true)
     }
@@ -205,9 +228,10 @@ public final class KeyCommandRegistry {
     }
 
     public func setBinding(_ binding: KeyCommandBinding, for id: String) {
-        var all = store.currentValue
+        let bindings = store(for: id)
+        var all = bindings.currentValue
         all[id] = binding
-        store.value = all
+        bindings.value = all
 
         if let command = descriptorsByID[id] {
             apply(command)
@@ -217,9 +241,10 @@ public final class KeyCommandRegistry {
 
     /// Put `id` back to what it shipped with.
     public func resetBinding(for id: String) {
-        var all = store.currentValue
+        let bindings = store(for: id)
+        var all = bindings.currentValue
         all[id] = nil
-        store.value = all
+        bindings.value = all
 
         if let command = descriptorsByID[id] {
             apply(command)

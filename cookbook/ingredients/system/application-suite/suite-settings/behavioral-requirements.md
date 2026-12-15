@@ -2,7 +2,7 @@
 **Declaring**
 
 - **scope-by-key-set**: A key MUST be shared when the suite's shared key set contains it (by name or prefix) and per-app otherwise.
-- **suite-key-set**: The suite's shared key set MUST be the toolkit's shared set plus the appearance mode (`appearance_mode`).
+- **suite-key-set**: The suite's shared key set MUST be the toolkit's shared set plus every setting a Shared card shows: the appearance mode (`appearance_mode`), the text size (`text_size`), rounded corners (`prefer_rounded_corners`), the ten spacing values (`pane_spacing_*`, `pane_content_spacing_*`), the selected AI provider configuration (`aiplugin.selectedConfigurationId`), the three secrets lock settings (`secrets.lock.*`), the bindings of shared key commands (`shared_key_command_bindings`) and the hub account's session (`adh.api.token`, `adh.api.token.kind`, `adh.api.refresh`, secure).
 
 **Storing**
 

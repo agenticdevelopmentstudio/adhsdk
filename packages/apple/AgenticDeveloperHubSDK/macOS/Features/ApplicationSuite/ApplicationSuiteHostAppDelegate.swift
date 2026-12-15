@@ -77,7 +77,8 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
     /// General with the Dock and Menu Bar group when the host has the
     /// global menu, and neither switch nor the chooser when it does not.
     open override func makeGeneralPanel() -> GeneralSettingsPanelViewController {
-        GeneralSettingsPanelViewController(showsTabBehavior: false, additionalGroups: { [weak self] in
+        GeneralSettingsPanelViewController(
+            showsTabBehavior: false, appCardTitle: appName, additionalGroups: { [weak self] in
             guard let presentation = self?.presentation else { return [] }
             let group = ApplicationSuiteDockAndMenuBarGroup(presentation: presentation)
             self?.dockAndMenuBarGroup = group

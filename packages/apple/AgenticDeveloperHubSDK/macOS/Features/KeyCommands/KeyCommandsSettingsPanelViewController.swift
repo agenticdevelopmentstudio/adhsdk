@@ -17,7 +17,18 @@ public final class KeyCommandsSettingsPanelViewController: ComposableSettings.Se
 
     /// - Parameter title: the panel's name, for an app that calls it
     ///   something other than "Key Commands".
-    public init(registry: KeyCommandRegistry = .shared, title: String = "Key Commands") {
+    /// In an app of a suite, the app's name: the shared sections'
+    /// commands (``KeyCommandSection/isShared``) are listed under the Shared
+    /// card, every other section's under a card titled with this name
+    /// (`ComposableSettings.ScopeCard`), and a card with no section is left
+    /// out. Nil: the sections under their scopes' headings, no cards.
+    public let appCardTitle: String?
+
+    /// - Parameter title: the panel's name, for an app that calls it
+    ///   something other than "Key Commands".
+    /// - Parameter appCardTitle: the app's name in a suite (``appCardTitle``).
+    public init(registry: KeyCommandRegistry = .shared, title: String = "Key Commands", appCardTitle: String? = nil) {
+        self.appCardTitle = appCardTitle
         self.registry = registry
         super.init(with: ComposableSettings.SettingsPanelDescriptor(
             title: title,
@@ -78,7 +89,10 @@ public final class KeyCommandsSettingsPanelViewController: ComposableSettings.Se
         // panel is. It reads and sets as the JSON text of every binding.
         let catalog = SettingsScriptingCatalog.shared
         if catalog.isCapturing {
-            catalog.withTitle(descriptor.title) { catalog.record(UserSettings.keyCommandBindings) }
+            catalog.withTitle(descriptor.title) {
+                catalog.record(UserSettings.keyCommandBindings)
+                catalog.record(UserSettings.sharedKeyCommandBindings)
+            }
         }
         rebuild()
         // Commands are installed as the app starts, and a panel built before
@@ -104,6 +118,11 @@ public final class KeyCommandsSettingsPanelViewController: ComposableSettings.Se
             return
         }
 
+        if let appCardTitle {
+            rebuildCards(appCardTitle: appCardTitle)
+            return
+        }
+
         // Scope first, then the window, then the feature inside it: a command is
         // only understandable once you know where it fires and what it acts on,
         // and a flat list of titles said neither.
@@ -119,8 +138,37 @@ public final class KeyCommandsSettingsPanelViewController: ComposableSettings.Se
         }
     }
 
-    private func makeGroup(for section: KeyCommandSection) -> ComposableSettings.GroupView {
-        let group = ComposableSettings.GroupView(withTitle: section.title)
+    /// The sections in a suite's two cards (``cardSections``), each section
+    /// a group, a system-wide one titled with its scope too.
+    private func rebuildCards(appCardTitle: String) {
+        for (card, sections) in Self.cardSections(registry.sections, appCardTitle: appCardTitle) {
+            settingsView.addCardHeading(card)
+            for section in sections {
+                let title = section.scope == .app
+                    ? section.title : "\(section.title) (\(section.scope.settingsHeading))"
+                settingsView.addGroup(makeGroup(for: section, title: title))
+            }
+        }
+    }
+
+    /// `sections` split into a suite's cards, in order: the Shared card
+    /// (the shared sections) then the app's (the rest), each keeping the
+    /// order the sections were installed in, app scope before system-wide,
+    /// and a card with no section left out.
+    public static func cardSections(
+        _ sections: [KeyCommandSection], appCardTitle: String
+    ) -> [(card: ComposableSettings.ScopeCard, sections: [KeyCommandSection])] {
+        func ordered(_ sections: [KeyCommandSection]) -> [KeyCommandSection] {
+            KeyCommandScope.allCases.flatMap { scope in sections.filter { $0.scope == scope } }
+        }
+        let shared = ordered(sections.filter(\.isShared))
+        let own = ordered(sections.filter { !$0.isShared })
+        return [(ComposableSettings.ScopeCard.shared, shared), (.app(appCardTitle), own)]
+            .filter { !$0.1.isEmpty }
+    }
+
+    private func makeGroup(for section: KeyCommandSection, title: String? = nil) -> ComposableSettings.GroupView {
+        let group = ComposableSettings.GroupView(withTitle: title ?? section.title)
 
         for command in section.commands {
             group.addSettingSubview(KeyCommandRowView(command: command, registry: registry))

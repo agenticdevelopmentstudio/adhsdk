@@ -1,3 +1,4 @@
+import AIPluginKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreMacOS
 import AgenticDeveloperHubSDKDatabase
@@ -9,8 +10,10 @@ import OSLog
 /// app's name, it opens the app's suite settings and installs them into
 /// `UserSettings.shared` (so a shared setting another app writes reaches
 /// it), opens the app's own database in the data area, installs the
-/// toolkit's standard main menu and gives the app a settings window with a
-/// General panel.
+/// toolkit's standard main menu and gives the app the suite's settings
+/// window (`ApplicationSuiteSettingsLayout`): System and Appearance with the
+/// suite's listed panels, each panel's settings under a Shared card or a card
+/// titled with the app's name, then the app's own panels.
 ///
 /// An app is built from one of its two kinds: `ApplicationSuiteHelperAppDelegate`
 /// or `ApplicationSuiteHostAppDelegate`. Its `main.swift` makes one and calls
@@ -47,8 +50,48 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
     /// windows here.
     public var didLaunch: ((ApplicationSuiteAppDelegate) -> Void)?
 
-    /// The app's own settings panels, shown after General.
+    /// The app's own settings panels, each filed under the heading (and
+    /// section) its descriptor names, shown after the suite's listed ones.
+    /// One with no heading is filed under the app's name.
     public var additionalSettingsPanels: () -> [any ComposableSettingsPanel] = { [] }
+
+    /// The order of the headings the app's own panels are filed under.
+    public var additionalSettingsHeadings: [String] = []
+
+    /// The settings window's topics, top to bottom, once it is made.
+    public private(set) var settingsTopics: [any ComposableSettingsPanel] = []
+
+    /// The listed panels of the window, once it is made.
+    public private(set) var listedSettingsPanels:
+        [ApplicationSuiteSettingsLayout.ListedPanel: any ComposableSettingsPanel] = [:]
+
+    /// The accounts Accounts shows; the app adds the hub account, whose
+    /// session is the suite's (`ApplicationSuiteHubSession`). Set before the
+    /// window is made (``willMakeSettingsWindow``).
+    public var accounts = AccountRegistry()
+
+    /// The private words Secrets counts; nil: no Private Words group. Set
+    /// before the window is made (``willMakeSettingsWindow``).
+    public var privacyVault: PrivacyWordsVault?
+
+    /// Called as the settings window is about to be made, once the suite's
+    /// settings are open at launch: where the app sets ``accounts`` and
+    /// ``privacyVault`` from ``settings``.
+    public var willMakeSettingsWindow: ((ApplicationSuiteAppDelegate) -> Void)?
+
+    /// Where the app's key commands are registered; the suite's shared
+    /// section (`ApplicationSuiteKeyCommands`) is installed into it at
+    /// launch. Set before ``run()``.
+    public var keyCommandRegistry: KeyCommandRegistry = .shared
+
+    /// The AI plugins, made at launch once the suite's settings are
+    /// installed, so the AI provider configurations are the suite's.
+    public private(set) var aiPlugins: AIPluginsCoordinator?
+
+    /// The suite's layout for this app.
+    public var settingsLayout: ApplicationSuiteSettingsLayout {
+        ApplicationSuiteSettingsLayout(definition: definition, appName: appName)
+    }
 
     /// Holds the app's activation policy at `.prohibited` whatever the suite
     /// asks for, recording the request in ``requestedActivationPolicy``
@@ -112,6 +155,8 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
             FileHandle.standardError.write(Data("error: \(message)\n".utf8))
             exit(1)
         }
+        aiPlugins = AIPluginsCoordinator(appName: appName, providerStorage: .appSettings)
+        keyCommandRegistry.install(ApplicationSuiteKeyCommands.section { [weak self] in self?.showSettings(nil) })
         installMainMenu()
         makeSettingsWindow()
         startPresentation()
@@ -152,23 +197,84 @@ open class ApplicationSuiteAppDelegate: NSObject, NSApplicationDelegate {
 
     private func installMainMenu() {
         mainMenu = StandardMainMenu.install(mainMenuConfiguration())
+        // Settings… shows the shared command's chord, and follows a rebind.
+        if let item = Self.item(in: mainMenu, identifier: "menu.app.settings") {
+            KeyCommandMenuBridge.bind(
+                item, toCommand: ApplicationSuiteKeyCommands.showSettingsID, registry: keyCommandRegistry)
+        }
+    }
+
+    private static func item(in menu: NSMenu?, identifier: String) -> NSMenuItem? {
+        for item in menu?.items ?? [] {
+            if item.accessibilityIdentifier() == identifier { return item }
+            if let found = self.item(in: item.submenu, identifier: identifier) { return found }
+        }
+        return nil
     }
 
     // MARK: - Settings
 
-    /// The General panel. The host type adds its Dock and Menu Bar group.
+    /// The General panel, its settings in a card titled with the app's
+    /// name. The host type adds its Dock and Menu Bar group.
     open func makeGeneralPanel() -> GeneralSettingsPanelViewController {
-        GeneralSettingsPanelViewController(showsTabBehavior: false)
+        GeneralSettingsPanelViewController(showsTabBehavior: false, appCardTitle: appName)
     }
 
-    /// Builds the settings window (General, then `additionalSettingsPanels`)
-    /// once; launching calls it, and a test calls it without launching.
+    /// One of the suite's listed panels, its settings split into the Shared
+    /// card and the app's (`ComposableSettings.ScopeCard`).
+    open func makeListedPanel(_ listed: ApplicationSuiteSettingsLayout.ListedPanel) -> (any ComposableSettingsPanel)? {
+        switch listed {
+        case .general:
+            let general = makeGeneralPanel()
+            generalPanel = general
+            return general
+        case .accounts:
+            return ApplicationSuiteCardPanel(
+                card: .shared, content: AccountsSettingsPanelViewController(registry: accounts))
+        case .aiProviders:
+            let manager = aiPlugins?.pluginManager ?? AIPluginManager(appName: appName)
+            return ApplicationSuiteCardPanel(card: .shared, content: AIPanelViewController(pluginManager: manager))
+        case .daemon:
+            return definition.daemon.map { ApplicationSuiteDaemonSettingsPanel(daemon: $0) }
+        case .keyboardShortcuts:
+            return KeyCommandsSettingsPanelViewController(
+                registry: keyCommandRegistry, title: listed.title, appCardTitle: appName)
+        case .permissions:
+            return PermissionsSettingsPanelViewController(
+                permissions: ApplicationSuitePermissionRecord.permissions,
+                cards: .init(appCardTitle: appName, shared: ApplicationSuitePermissionRecord.shared))
+        case .secrets:
+            return SecretsSettingsPanel(appCardTitle: appName, vault: privacyVault)
+        case .appearanceGeneral:
+            return AppearanceSettingsPanelViewController(showsMenuBarGroup: false).headedByCard(.shared)
+        case .spacing:
+            return SpacingSettingsPanelViewController().headedByCard(.shared)
+        case .themes:
+            return ApplicationSuiteCardPanel(card: .shared, content: ThemeSettingsPanelViewController())
+        }
+    }
+
+    /// Builds the settings window from the suite's layout once: System and
+    /// Appearance with the listed panels, then `additionalSettingsPanels`
+    /// under their headings. Launching calls it; a test calls it without
+    /// launching.
     public func makeSettingsWindow() {
         guard settingsWindow == nil else { return }
+        willMakeSettingsWindow?(self)
+        let layout = settingsLayout
+        var listed: [ApplicationSuiteSettingsLayout.ListedPanel: any ComposableSettingsPanel] = [:]
+        for kind in layout.listedPanels {
+            listed[kind] = makeListedPanel(kind)
+        }
+        listedSettingsPanels = listed
+        let topics = layout.arrange(
+            listed: listed, own: additionalSettingsPanels(), ownHeadingOrder: additionalSettingsHeadings)
+        settingsTopics = topics
         let window = ComposableSettings.SettingsWindow()
-        let general = makeGeneralPanel()
-        generalPanel = general
-        window.settingPanels = [general] + additionalSettingsPanels()
+        // The layout's order is the order: an alphabetical pass would mix
+        // the listed panels in with the app's own.
+        window.viewController?.sortsPanelsByTitle = false
+        window.settingPanels = topics
         settingsWindow = window
     }
 

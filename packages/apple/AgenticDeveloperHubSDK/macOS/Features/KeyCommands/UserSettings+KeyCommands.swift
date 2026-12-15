@@ -14,4 +14,12 @@ extension UserSettings {
     /// The key is a stable storage name: do not rename it.
     public static let keyCommandBindings = UserSetting<[String: KeyCommandBinding]>(
         "keyCommandBindings", default: [:])
+
+    /// What the user authored for the commands of shared sections
+    /// (``KeyCommandSection/isShared``), keyed as ``keyCommandBindings`` is.
+    /// In an application suite this key is shared, so a binding set in one
+    /// app is the binding in every app; every other command's binding stays
+    /// the app's own.
+    public static let sharedKeyCommandBindings = UserSetting<[String: KeyCommandBinding]>(
+        SharedSettingKeys.sharedKeyCommandBindings, default: [:])
 }

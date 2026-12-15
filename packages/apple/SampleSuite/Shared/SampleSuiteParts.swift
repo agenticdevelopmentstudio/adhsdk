@@ -14,6 +14,7 @@ extension SampleSuite {
     @MainActor
     static func attachSampleParts(to app: ApplicationSuiteAppDelegate) {
         let environment = ProcessInfo.processInfo.environment
+        attachSettingsParts(to: app)
         if environment[probeVariable] == "1" {
             // `SAMPLE_SUITE_PROBE_APPLIES_POLICY=1` lets the policy apply, for
             // a live check of the real Dock state; an app launched in the

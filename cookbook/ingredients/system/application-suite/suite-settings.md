@@ -22,7 +22,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 5f805ebc-14f2-4123-b78c-e74cca6b1445
-version: 1.0.0
+version: 1.1.0
 status: review
 created: 2026-12-14
 modified: 2026-12-14
@@ -34,7 +34,7 @@ copyright: 2026 Mike Fullerton
 
 ## Overview
 
-Every setting of a suite's app is either shared (one value for the whole suite) or per-app (each app its own value). The declaration is a shared-settings key set: a key whose name is in it, or starts with one of its prefixes, is shared; every other key is per-app. The suite's set is the toolkit's shared set (the theme, the custom themes, the terminal's look, the AI provider registry and its `aiplugin.config.` values) plus the appearance mode.
+Every setting of a suite's app is either shared (one value for the whole suite) or per-app (each app its own value). The declaration is a shared-settings key set: a key whose name is in it, or starts with one of its prefixes, is shared; every other key is per-app. The suite's set is the toolkit's shared set (the theme, the custom themes, the terminal's look, the AI provider registry and its `aiplugin.config.` values) plus every setting a Shared card shows (Suite Settings Layout): the appearance mode, text size, rounded corners, the ten spacing values, the selected AI provider configuration, the three secrets lock settings, the shared key command bindings and the hub account's session.
 
 The suite settings are a settings storage provider pair a host installs into its settings store:
 
@@ -48,7 +48,7 @@ Another process's change to a shared setting reaches a running app with no relau
 **Declaring**
 
 - **scope-by-key-set**: A key MUST be shared when the suite's shared key set contains it (by name or prefix) and per-app otherwise.
-- **suite-key-set**: The suite's shared key set MUST be the toolkit's shared set plus the appearance mode (`appearance_mode`).
+- **suite-key-set**: The suite's shared key set MUST be the toolkit's shared set plus every setting a Shared card shows: the appearance mode (`appearance_mode`), the text size (`text_size`), rounded corners (`prefer_rounded_corners`), the ten spacing values (`pane_spacing_*`, `pane_content_spacing_*`), the selected AI provider configuration (`aiplugin.selectedConfigurationId`), the three secrets lock settings (`secrets.lock.*`), the bindings of shared key commands (`shared_key_command_bindings`) and the hub account's session (`adh.api.token`, `adh.api.token.kind`, `adh.api.refresh`, secure).
 
 **Storing**
 
@@ -144,6 +144,8 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteSettings`
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSecureSettingsProvider.swift` | confirmed (1.0.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/InMemorySuiteSecretKeychain.swift` | confirmed (1.0.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettings.swift` | confirmed (1.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHubSession.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/HubAuth/Session/KeyValueSessionStore.swift` | unverified |
 
 ## Design Decisions
 
@@ -162,4 +164,5 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteSettings`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-14 | Mike Fullerton | The suite's key set covers every setting a Shared card shows |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

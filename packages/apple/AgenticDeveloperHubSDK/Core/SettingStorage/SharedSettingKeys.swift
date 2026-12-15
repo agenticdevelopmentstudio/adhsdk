@@ -38,6 +38,38 @@ public struct SharedSettingKeys: Sendable, Equatable {
     /// suite shares it (``applicationSuite``).
     public static let appearanceMode = "appearance_mode"
 
+    // MARK: - An application suite's further shared settings
+    //
+    // Every setting a suite's Shared cards show (the Suite Settings Layout)
+    // and nothing else. Spelled here, once, because the settings themselves
+    // are declared in the frameworks above this one.
+
+    /// The text size (`UserSettings.textSize`).
+    public static let textSize = "text_size"
+    /// Whether panes and tabs prefer rounded corners (`UserSettings.preferRoundedCorners`).
+    public static let preferRoundedCorners = "prefer_rounded_corners"
+    /// The ten spacing values (`PaneSpacing`): the frame's four insets, the
+    /// two pane dividers and the pane content's four insets.
+    public static let spacing: [String] = [
+        "pane_spacing_top", "pane_spacing_leading", "pane_spacing_bottom", "pane_spacing_trailing",
+        "pane_spacing_between_columns", "pane_spacing_between_rows",
+        "pane_content_spacing_top", "pane_content_spacing_leading",
+        "pane_content_spacing_bottom", "pane_content_spacing_trailing"
+    ]
+    /// The selected AI provider configuration (`UserSettings.selectedAIProviderConfigurationId`).
+    public static let selectedAIProviderConfiguration = "aiplugin.selectedConfigurationId"
+    /// The three secrets lock settings (`UserSettings.secretsLock…`).
+    public static let secretsLock: [String] = [
+        "secrets.lock.app_inactive", "secrets.lock.sleep", "secrets.lock.idle_minutes"
+    ]
+    /// The bindings of the key commands the toolkit registers in every app
+    /// of a suite (`UserSettings.sharedKeyCommandBindings`); every other
+    /// binding stays each app's own `keyCommandBindings`.
+    public static let sharedKeyCommandBindings = "shared_key_command_bindings"
+    /// The hub account's session, three secure items (`ApplicationSuiteHubSession`),
+    /// named as `KeychainSessionStore(keyPrefix: "adh.api")` names them.
+    public static let hubSession: [String] = ["adh.api.token", "adh.api.token.kind", "adh.api.refresh"]
+
     /// The suite's shared set.
     public static let all = SharedSettingKeys(
         names: [
@@ -48,11 +80,18 @@ public struct SharedSettingKeys: Sendable, Equatable {
         prefixes: [aiProviderConfigPrefix]
     )
 
-    /// An application suite's shared set: ``all`` and the appearance mode.
-    /// Every key in it is one value for the whole suite; every other key is
-    /// each app's own (`ApplicationSuiteSettingScope`).
+    /// An application suite's shared set: ``all`` and every setting a
+    /// suite's Shared cards show: the appearance mode, text size, rounded
+    /// corners, the ten spacing values, the selected AI provider
+    /// configuration, the three secrets lock settings, the shared key
+    /// command bindings and the hub account's session. Every key in it is one
+    /// value for the whole suite; every other key is each app's own
+    /// (`ApplicationSuiteSettingScope`).
     public static let applicationSuite = SharedSettingKeys(
-        names: all.names.union([appearanceMode]),
+        names: all.names
+            .union([appearanceMode, textSize, preferRoundedCorners, selectedAIProviderConfiguration,
+                    sharedKeyCommandBindings])
+            .union(spacing).union(secretsLock).union(hubSession),
         prefixes: all.prefixes
     )
 

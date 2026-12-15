@@ -58,6 +58,7 @@
       "depends_on": [
         "apple-adt",
         "apple-core",
+        "apple-hubauth",
         "apple-macos"
       ],
       "shared": false,

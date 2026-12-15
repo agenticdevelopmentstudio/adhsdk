@@ -16,6 +16,17 @@ import AppKit
 ///   item (depth first), then `end main-menu`;
 /// - in `general` answers one `row <identifier>|<label>` per accessibility
 ///   element of the General panel's view that has an identifier, then `end general`;
+/// - in `sidebar` answers one `heading <heading>|<title>,<title>…` per
+///   sidebar heading of the settings window, in order, then `end sidebar`;
+/// - in `cards <heading>/<title>` loads that panel's view and answers one
+///   `card <card title>|<text>;<text>…` per card on it, top to bottom (the
+///   texts are its buttons' titles and its labels), then `end cards`;
+/// - in `panel-png <heading>/<title> <path>` shows the settings window on
+///   that panel, quietly, draws the panel's views off screen into a PNG at
+///   `<path>`, and answers `png <path> <width>x<height>` or `error <reason>`;
+/// - in `permissions` answers one `permission <name>|<raw reading>|<status>`
+///   per permission of the record, read without asking
+///   (`ApplicationSuitePermissionMeasurement`), then `end permissions`;
 /// - in `quit` ends the app.
 ///
 /// The host also:
@@ -88,6 +99,13 @@ final class SampleSuiteProbe {
     }
 
     private func handle(_ line: String) {
+        // A panel's path may hold spaces (`System/AI Providers`): it is the
+        // rest of the line, and for `panel-png` the rest up to the last word.
+        if line.hasPrefix("cards ") { return emitCards(String(line.dropFirst("cards ".count))) }
+        if line.hasPrefix("panel-png "), let space = line.lastIndex(of: " ") {
+            let path = line[line.index(line.startIndex, offsetBy: "panel-png ".count)..<space]
+            return writePanelPNG(String(path), to: String(line[line.index(after: space)...]))
+        }
         let words = line.split(separator: " ", maxSplits: 2).map(String.init)
         switch (words.first, words.count) {
         case ("set", 3): set(words[1], to: words[2])
@@ -106,6 +124,8 @@ final class SampleSuiteProbe {
         case ("show-settings", 1): showSettings()
         case ("chooser-pixels", 1): emitChooserPixels()
         case ("general-png", 2): writeGeneralPNG(to: words[1])
+        case ("sidebar", 1): emitSidebar()
+        case ("permissions", 1): emitPermissions()
         case ("quit", 1): NSApp.terminate(nil)
         default: emit("error unknown command: \(line)")
         }
@@ -235,6 +255,86 @@ final class SampleSuiteProbe {
     /// window, to a PNG at `path`.
     private func writeGeneralPNG(to path: String) {
         guard let view = app.generalPanel?.view else { return emit("error no general panel") }
+        writePNG(of: view, to: path)
+    }
+
+    // MARK: - The settings layout
+
+    private func emitSidebar() {
+        app.makeSettingsWindow()
+        for row in ApplicationSuiteSettingsLayout.sidebar(app.settingsTopics) {
+            emit("heading \(row.heading)|\(row.titles.joined(separator: ","))")
+        }
+        emit("end sidebar")
+    }
+
+    /// The topic `<heading>/<title>`.
+    private func topic(_ path: String) -> (any ComposableSettingsPanel)? {
+        app.makeSettingsWindow()
+        let parts = path.split(separator: "/", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return nil }
+        return app.settingsTopics.first { $0.descriptor.heading == parts[0] && $0.descriptor.title == parts[1] }
+    }
+
+    private func emitCards(_ path: String) {
+        defer { emit("end cards") }
+        guard let panel = topic(path) else { return emit("error no panel \(path)") }
+        let view = panel.view
+        view.layoutSubtreeIfNeeded()
+        for card in ComposableSettings.ScopeCard.cards(in: view) {
+            emit("card \(card.card.title)|\(card.texts.joined(separator: ";"))")
+        }
+    }
+
+    private func writePanelPNG(_ path: String, to file: String) {
+        guard let panel = topic(path) else { return emit("error no panel \(path)") }
+        app.showSettings(nil)
+        app.settingsWindow?.viewController?.selectPanel(panel)
+        // The window settles the new panel's size on a later pass; draw it
+        // once that has run.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.app.settingsWindow?.window?.contentView?.layoutSubtreeIfNeeded()
+                self?.writeDrawnPNG(of: panel.view, to: file)
+            }
+        }
+    }
+
+    /// Draws `view`'s hierarchy into a bitmap (`cacheDisplay`, every view's
+    /// `draw(_:)`, no window server capture, so it works with the screen
+    /// locked and the window sunk) and writes it as a PNG at `path`. A
+    /// layer render alone is blank here: a hidden window's text layers have
+    /// no contents until the window server shows them.
+    private func writeDrawnPNG(of view: NSView, to path: String) {
+        view.layoutSubtreeIfNeeded()
+        let bounds = view.bounds
+        guard bounds.width > 0, bounds.height > 0,
+              let bitmap = view.bitmapImageRepForCachingDisplay(in: bounds)
+        else { return emit("error could not render \(bounds.size)") }
+        view.cacheDisplay(in: bounds, to: bitmap)
+        guard let data = bitmap.representation(using: .png, properties: [:]) else {
+            return emit("error could not encode \(bounds.size)")
+        }
+        do {
+            try data.write(to: URL(fileURLWithPath: path))
+            emit("png \(path) \(Int(bounds.width))x\(Int(bounds.height))")
+        } catch {
+            emit("error \(error.localizedDescription)")
+        }
+    }
+
+    private func emitPermissions() {
+        Task { @MainActor in
+            for reading in await ApplicationSuitePermissionMeasurement.measure() {
+                emit("permission \(reading.name)|\(reading.raw)|\(String(describing: reading.status))")
+            }
+            emit("end permissions")
+        }
+    }
+
+    /// Renders `view`'s layer tree off screen (no window server capture, so
+    /// it works with the screen locked) to a PNG at `path`.
+    private func writePNG(of view: NSView, to path: String) {
         view.wantsLayer = true
         view.layoutSubtreeIfNeeded()
         view.displayIfNeeded()

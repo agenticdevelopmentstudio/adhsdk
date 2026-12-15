@@ -66,6 +66,10 @@ targetTemplates:
       - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKMacOS
         embed: true
         codeSign: true
+      # The hub account in Accounts, its session the suite's.
+      - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKHubAuth-macOS
+        embed: true
+        codeSign: true
     postBuildScripts:
       - name: Embed Transitive Frameworks
         basedOnDependencyAnalysis: false

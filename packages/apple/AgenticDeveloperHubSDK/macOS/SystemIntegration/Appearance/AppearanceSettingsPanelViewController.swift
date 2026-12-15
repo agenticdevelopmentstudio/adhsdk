@@ -8,7 +8,13 @@ import AgenticDeveloperHubSDKCore
 @MainActor
 public final class AppearanceSettingsPanelViewController: ComposableSettings.SettingsPanelViewController {
 
-    public init() {
+    /// Whether the panel shows the Menu Bar group (the single-colour menu
+    /// bar icon). Off in an app of a suite, whose host chooses its icon in
+    /// General and whose helpers have no status item.
+    public let showsMenuBarGroup: Bool
+
+    public init(showsMenuBarGroup: Bool = true) {
+        self.showsMenuBarGroup = showsMenuBarGroup
         super.init(with: ComposableSettings.SettingsPanelDescriptor(
             title: "Appearance",
             icon: NSImage(systemSymbolName: "paintbrush", accessibilityDescription: nil)
@@ -20,7 +26,7 @@ public final class AppearanceSettingsPanelViewController: ComposableSettings.Set
     }
 
     public override var helpContent: ComposableSettings.PanelHelp? {
-        ComposableSettings.PanelHelp(topics: [
+        let topics: [ComposableSettings.PanelHelp.Topic] = [
             .init(
                 title: "Light and Dark",
                 body: "This is the system appearance the app asks macOS for — the one that "
@@ -46,20 +52,25 @@ public final class AppearanceSettingsPanelViewController: ComposableSettings.Set
                 body: "A single scale applied across the app's text. It multiplies the "
                     + "theme's own type sizes rather than replacing them, so a theme with "
                     + "deliberately large headings keeps that relationship at every step."
-            ),
+            )
+        ]
+        let menuBar: [ComposableSettings.PanelHelp.Topic] = [
             .init(
                 title: "Menu Bar Icon",
                 body: "The app's icon in the menu bar is drawn in its own colours. Single "
                     + "colour draws it as a template instead: one shape the system tints to "
                     + "match the bar and every other status icon beside it."
             )
-        ])
+        ]
+        return ComposableSettings.PanelHelp(topics: topics + (showsMenuBarGroup ? menuBar : []))
     }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
         self.settingsView.addGroup(createAppearanceGroup())
-        self.settingsView.addGroup(createMenuBarGroup())
+        if showsMenuBarGroup {
+            self.settingsView.addGroup(createMenuBarGroup())
+        }
         self.settingsView.addGroup(createTextSizeGroup())
     }
 

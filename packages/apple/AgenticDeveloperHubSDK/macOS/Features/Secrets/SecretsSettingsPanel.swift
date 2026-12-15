@@ -1,5 +1,6 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKUI
 
 /// Settings > Features > Secrets: when the window locks itself
 /// (``SecretsLockPolicy``), and in Debug builds only the switch onto a file
@@ -16,7 +17,41 @@ public final class SecretsSettingsPanel: ComposableSettings.SettingsPanelViewCon
     static let testingWordsIdentifier = "settings.secrets.testing-words"
     static let testingWordsPathIdentifier = "settings.secrets.testing-words-path"
 
-    public init() {
+    static let privateWordsCountIdentifier = "settings.secrets.private-words.count"
+    static let showSecretsWindowIdentifier = "settings.secrets.show-window"
+
+    /// The title of the Private Words group.
+    public static let privateWordsTitle = "Private Words"
+    /// The Show Secrets Window button's title.
+    public static let showSecretsWindowTitle = "Show Secrets Window…"
+
+    /// In an app of a suite, the app's name: the private words and the
+    /// locking settings are the suite's, under the Shared card, and the
+    /// Debug testing words the app's own, under a card titled with it
+    /// (`ComposableSettings.ScopeCard`). Nil: no cards.
+    public let appCardTitle: String?
+
+    /// The words whose count the Private Words group shows; nil: no Private
+    /// Words group.
+    private let vault: PrivacyWordsVault?
+
+    /// Opens the Secrets window, from the Private Words group.
+    private let showSecretsWindow: (@MainActor () -> Void)?
+
+    /// - Parameters:
+    ///   - appCardTitle: the app's name in a suite (see ``appCardTitle``).
+    ///   - vault: the private words, counted in a Private Words group; nil
+    ///     for none.
+    ///   - showSecretsWindow: what Show Secrets Window… does; nil: the
+    ///     toolkit's Secrets window over `vault`.
+    public init(
+        appCardTitle: String? = nil,
+        vault: PrivacyWordsVault? = nil,
+        showSecretsWindow: (@MainActor () -> Void)? = nil
+    ) {
+        self.appCardTitle = appCardTitle
+        self.vault = vault
+        self.showSecretsWindow = showSecretsWindow
         super.init(with: ComposableSettings.SettingsPanelDescriptor(
             title: "Secrets",
             icon: NSImage(systemSymbolName: "key", accessibilityDescription: nil)
@@ -76,10 +111,51 @@ public final class SecretsSettingsPanel: ComposableSettings.SettingsPanelViewCon
 
     public override func viewDidLoad() {
         super.viewDidLoad()
+        if appCardTitle != nil { settingsView.addCardHeading(.shared) }
+        if vault != nil { addGroup(makePrivateWordsGroup()) }
         addGroup(makeLockingGroup())
         #if DEBUG
-        if PrivacyTestingWords.isAvailable { addGroup(makeTestingWordsGroup()) }
+        if PrivacyTestingWords.isAvailable {
+            if let appCardTitle { settingsView.addCardHeading(.app(appCardTitle)) }
+            addGroup(makeTestingWordsGroup())
+        }
         #endif
+    }
+
+    /// How many private words there are and the button that opens their
+    /// window. Reading them never prompts; seeing them does, in the window.
+    private func makePrivateWordsGroup() -> ComposableSettings.GroupView {
+        let group = ComposableSettings.GroupView(withTitle: Self.privateWordsTitle)
+        let label = ThemedLabel(string: Self.countText(vault.flatMap { Self.wordCount(in: $0) }))
+        _ = label.accessibilityID(Self.privateWordsCountIdentifier)
+        group.addSettingSubview(label)
+        let button = ComposableSettings.ButtonView(
+            viewModel: ComposableSettings.ButtonViewModel(
+                title: Self.showSecretsWindowTitle,
+                wasPressedCallback: { [weak self] in self?.openSecretsWindow() }),
+            placement: .centered)
+        _ = button.accessibilityID(Self.showSecretsWindowIdentifier)
+        group.addSettingSubview(button)
+        return group
+    }
+
+    /// The words' count, reading them from their store if they have not been
+    /// read yet; nil when they cannot be read.
+    static func wordCount(in vault: PrivacyWordsVault) -> Int? {
+        if !vault.isLoaded { _ = try? vault.load() }
+        return vault.words?.count
+    }
+
+    /// "Private words: 1 word", "… 14 words", or that they could not be read.
+    nonisolated static func countText(_ count: Int?) -> String {
+        guard let count else { return "Private words: not available" }
+        return "Private words: \(count) \(count == 1 ? "word" : "words")"
+    }
+
+    private func openSecretsWindow() {
+        if let showSecretsWindow { return showSecretsWindow() }
+        guard let vault else { return }
+        SecretsWindowController.show(vault: vault)
     }
 
     private func makeLockingGroup() -> ComposableSettings.GroupView {

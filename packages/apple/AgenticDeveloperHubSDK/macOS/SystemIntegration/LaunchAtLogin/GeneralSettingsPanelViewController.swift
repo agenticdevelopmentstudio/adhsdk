@@ -23,12 +23,20 @@ public final class GeneralSettingsPanelViewController: ComposableSettings.Settin
     /// Built when the panel's view loads.
     private let additionalGroups: @MainActor () -> [ComposableSettings.GroupView]
 
+    /// In an app of a suite, the app's name: every group here is the app's
+    /// own (Launch at Login, Window Behavior and what follows), so they sit
+    /// under one card titled with it (`ComposableSettings.ScopeCard`). Nil:
+    /// no card heading.
+    public let appCardTitle: String?
+
     public init(
         showsNewPrefersTabs: Bool = false,
         showsSingleDocumentsOpenIn: Bool = false,
         showsTabBehavior: Bool = true,
+        appCardTitle: String? = nil,
         additionalGroups: @escaping @MainActor () -> [ComposableSettings.GroupView] = { [] }
     ) {
+        self.appCardTitle = appCardTitle
         self.showsNewPrefersTabs = showsNewPrefersTabs
         self.showsSingleDocumentsOpenIn = showsSingleDocumentsOpenIn
         self.showsTabBehavior = showsTabBehavior
@@ -99,6 +107,9 @@ public final class GeneralSettingsPanelViewController: ComposableSettings.Settin
 
     public override func viewDidLoad() {
         super.viewDidLoad()
+        if let appCardTitle {
+            self.settingsView.addCardHeading(.app(appCardTitle))
+        }
         self.settingsView.addGroup(createStartupGroup())
         self.settingsView.addGroup(createWindowBehaviorGroup())
         // Tab Position is every tabbed app's, whichever optional rows join it.

@@ -127,12 +127,18 @@ extension HubAccount {
     /// `SessionController` over direct HTTPS (no adh-daemon), its session kept
     /// in the Keychain. Nothing is read until the accounts UI calls
     /// `restore()`, so building Settings never touches the Keychain.
+    ///
+    /// `defaults` holds the cached user and the recent sign-ins; an app whose
+    /// preferences are not `.standard` (an application suite's, which follow
+    /// a scratch home) passes its own, or `restore()` writes the real home's
+    /// `<bundle id>.plist` from a scratch-home run.
     public static func live(
         sessionStore: any SessionStore = KeychainSessionStore(keyPrefix: "adh.api"),
-        configuration: SignInConfiguration = .fromBundle()
+        configuration: SignInConfiguration = .fromBundle(),
+        defaults: UserDefaults = .standard
     ) -> HubAccount {
         let environment = HubEnvironment.direct(sessionStore: sessionStore)
-        let session = SessionController(environment: environment, configuration: configuration)
+        let session = SessionController(environment: environment, configuration: configuration, defaults: defaults)
         return HubAccount(session: session)
     }
 }

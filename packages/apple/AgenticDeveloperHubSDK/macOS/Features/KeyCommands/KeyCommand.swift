@@ -242,14 +242,24 @@ public struct KeyCommandSection {
     /// another window-specific section's — see ``KeyCommandDescriptor/window``.
     public let isWindowSpecific: Bool
 
+    /// Whether this is a section the toolkit registers in every app of an
+    /// application suite, so its commands' bindings are one value for the
+    /// whole suite: they are kept in ``UserSettings/sharedKeyCommandBindings``
+    /// (a shared setting in a suite) rather than the app's own
+    /// ``UserSettings/keyCommandBindings``, and the settings panel lists the
+    /// section in the Shared card.
+    public let isShared: Bool
+
     public init(
         title: String,
         caption: String? = nil,
         scope: KeyCommandScope,
         isWindowSpecific: Bool = false,
+        isShared: Bool = false,
         commands: [KeyCommandDescriptor] = [],
         features: [KeyCommandFeature] = []
     ) {
+        self.isShared = isShared
         self.title = title
         self.caption = caption
         self.scope = scope

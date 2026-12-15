@@ -22,13 +22,33 @@ public final class PermissionsSettingsPanelViewController: ComposableSettings.Se
     ]
 
     private let permissions: [AgenticDeveloperHubSDKPermissions.Permission]
-    private weak var panel: PermissionsPanelView?
+    private var panels: [PermissionsPanelView] = []
+
+    /// How an app of a suite splits its permissions into cards.
+    public struct Cards: Sendable {
+        /// The app's name, the title of the card of its own permissions.
+        public let appCardTitle: String
+        /// The permissions whose grant is one for every app of the suite;
+        /// every other permission the panel shows is the app's own.
+        public let shared: Set<AgenticDeveloperHubSDKPermissions.Permission>
+
+        public init(appCardTitle: String, shared: Set<AgenticDeveloperHubSDKPermissions.Permission>) {
+            self.appCardTitle = appCardTitle
+            self.shared = shared
+        }
+    }
+
+    /// In an app of a suite, how the permissions split into the Shared card
+    /// and the app's own; nil: one Permissions group and no cards.
+    public let cards: Cards?
 
     public init(
         permissions: [AgenticDeveloperHubSDKPermissions.Permission] =
-            PermissionsSettingsPanelViewController.defaultPermissions
+            PermissionsSettingsPanelViewController.defaultPermissions,
+        cards: Cards? = nil
     ) {
         self.permissions = permissions
+        self.cards = cards
         super.init(with: ComposableSettings.SettingsPanelDescriptor(
             title: "Permissions",
             icon: NSImage(systemSymbolName: "lock.shield", accessibilityDescription: nil)
@@ -87,9 +107,25 @@ public final class PermissionsSettingsPanelViewController: ComposableSettings.Se
         return ComposableSettings.PanelHelp(topics: topics)
     }
 
+    /// The permissions each card holds, in the order shown: with ``cards``,
+    /// the Shared card (the permissions it marks shared) then the app's
+    /// card (the rest), a card with none left out; without, one entry with
+    /// no card. Each list keeps the order the panel was given.
+    public var cardPermissions:
+        [(card: ComposableSettings.ScopeCard?, permissions: [AgenticDeveloperHubSDKPermissions.Permission])] {
+        guard let cards else { return [(nil, permissions)] }
+        let shared = permissions.filter { cards.shared.contains($0) }
+        let own = permissions.filter { !cards.shared.contains($0) }
+        return [(ComposableSettings.ScopeCard.shared, shared), (.app(cards.appCardTitle), own)]
+            .filter { !$0.1.isEmpty }
+    }
+
     public override func viewDidLoad() {
         super.viewDidLoad()
-        self.settingsView.addGroup(createPermissionsGroup())
+        for (card, permissions) in cardPermissions {
+            if let card { settingsView.addCardHeading(card) }
+            settingsView.addGroup(createPermissionsGroup(permissions))
+        }
     }
 
     public override func viewWillAppear() {
@@ -98,17 +134,19 @@ public final class PermissionsSettingsPanelViewController: ComposableSettings.Se
         // tab switches, so the panel's own viewDidMoveToWindow doesn't re-fire.
         // Refresh on every appearance so re-selecting the Permissions tab shows
         // current status.
-        let panel = self.panel
-        Task { @MainActor in await panel?.refresh() }
+        let panels = self.panels
+        Task { @MainActor in for panel in panels { await panel.refresh() } }
     }
 
-    private func createPermissionsGroup() -> ComposableSettings.GroupView {
+    private func createPermissionsGroup(
+        _ permissions: [AgenticDeveloperHubSDKPermissions.Permission]
+    ) -> ComposableSettings.GroupView {
         let group = ComposableSettings.GroupView(withTitle: "Permissions")
 
         // PermissionsPanelView refreshes itself on appear and on app
         // reactivation (e.g. returning from System Settings) — no polling timer.
         let panel = PermissionsPanelView(permissions: permissions)
-        self.panel = panel
+        panels.append(panel)
         group.addSettingSubview(panel)
 
         // In this card rather than one of its own: the walkthrough *is* these
@@ -117,7 +155,7 @@ public final class PermissionsSettingsPanelViewController: ComposableSettings.Se
         group.addSettingSubview(ComposableSettings.ButtonView(
             viewModel: ComposableSettings.ButtonViewModel(
                 title: "Start Permissions Walkthrough",
-                wasPressedCallback: { [weak self] in self?.startWalkthrough() }
+                wasPressedCallback: { [weak self] in self?.startWalkthrough(permissions) }
             ),
             placement: .centered
         ))
@@ -134,7 +172,7 @@ public final class PermissionsSettingsPanelViewController: ComposableSettings.Se
     /// Building one is the fallback for a host that composed no walkthrough at
     /// all, and it is given this panel's permissions so the window lists the
     /// same ones the card does.
-    private func startWalkthrough() {
+    private func startWalkthrough(_ permissions: [AgenticDeveloperHubSDKPermissions.Permission]) {
         let walkthrough = AppFeatureRegistry.shared.feature(PermissionWalkthrough.self)
             ?? PermissionWalkthrough(permissions: permissions)
         walkthrough.run()
