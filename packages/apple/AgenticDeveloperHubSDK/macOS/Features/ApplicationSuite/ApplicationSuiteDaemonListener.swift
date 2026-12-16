@@ -62,21 +62,44 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     /// The listener for a suite's daemon: its Mach service, the suite's team
     /// requirement, the version from its bundle and the run mode stored in
     /// the suite's shared preferences (the definition's default when none is).
-    /// - Parameter exitProcess: ends the process when the daemon is done;
-    ///   `exit(0)` by default, `{ raise(SIGTERM) }` for a daemon whose
-    ///   SIGTERM handler shuts it down in order.
+    /// - Parameters:
+    ///   - allowsAnyCaller: admit every process in the session when the App
+    ///     Group id has no team prefix; false by default, and then such a
+    ///     definition throws instead
+    ///     (``codeSigningRequirement(for:allowsAnyCaller:)``).
+    ///   - exitProcess: ends the process when the daemon is done; `exit(0)`
+    ///     by default, `{ raise(SIGTERM) }` for a daemon whose SIGTERM
+    ///     handler shuts it down in order.
+    /// - Throws: ``SetupError/noTeamIdentifier(appGroupID:)`` when the App
+    ///   Group id names no team and `allowsAnyCaller` is false.
     public convenience init(
         definition: ApplicationSuiteDefinition,
         bundle: Bundle = .main,
+        allowsAnyCaller: Bool = false,
         exitProcess: @escaping @Sendable () -> Void = { exit(0) }
-    ) {
+    ) throws {
+        let requirement = try Self.codeSigningRequirement(for: definition, allowsAnyCaller: allowsAnyCaller)
         let name = definition.daemonMachServiceName ?? bundle.bundleIdentifier ?? ""
         self.init(
             listener: NSXPCListener(machServiceName: name),
             version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
             runMode: Self.storedRunMode(appGroupID: definition.appGroupID, default: definition.daemonDefaultRunMode),
-            codeSigningRequirement: definition.teamIdentifier.map(Self.teamRequirement(teamIdentifier:)),
+            codeSigningRequirement: requirement,
             exitProcess: exitProcess)
+    }
+
+    /// The requirement a suite's daemon admits callers by: its team's
+    /// (``teamRequirement(teamIdentifier:)``), the team read from the App
+    /// Group id's prefix. With no team there, nil (every caller) only when
+    /// `allowsAnyCaller` says so; otherwise it throws, so a daemon never
+    /// serves the whole session by accident.
+    public static func codeSigningRequirement(
+        for definition: ApplicationSuiteDefinition,
+        allowsAnyCaller: Bool = false
+    ) throws -> String? {
+        if let team = definition.teamIdentifier { return teamRequirement(teamIdentifier: team) }
+        guard allowsAnyCaller else { throw SetupError.noTeamIdentifier(appGroupID: definition.appGroupID) }
+        return nil
     }
 
     /// The requirement that admits only code signed by Apple-issued
@@ -222,6 +245,22 @@ extension ApplicationSuiteDaemonListener: NSXPCListenerDelegate {
 }
 
 extension ApplicationSuiteDaemonListener {
+
+    /// Why a suite's daemon listener could not be made.
+    public enum SetupError: Error, Sendable, Equatable, LocalizedError {
+        /// The App Group id has no team prefix, so no caller requirement can
+        /// be built, and the caller did not opt in to admitting every process.
+        case noTeamIdentifier(appGroupID: String)
+
+        public var errorDescription: String? {
+            switch self {
+            case let .noTeamIdentifier(appGroupID):
+                "The App Group id \(appGroupID) has no team prefix, so the daemon cannot require its callers "
+                    + "to be signed by the suite's team; refusing to admit every process "
+                    + "(pass allowsAnyCaller: true to allow it)."
+            }
+        }
+    }
 
     /// One connection's exported object.
     final class Session: NSObject, ApplicationSuiteDaemonXPC, @unchecked Sendable {

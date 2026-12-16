@@ -46,8 +46,9 @@ public final class ApplicationSuiteDaemonClient: @unchecked Sendable {
         self.callTimeout = callTimeout
     }
 
-    /// Called, on any thread, each time the connection is interrupted (the
-    /// daemon went away) or invalidated.
+    /// Called, on any thread, each time the current connection is interrupted
+    /// (the daemon went away) or invalidated; never for one already replaced
+    /// or ended by ``invalidate()``.
     public func onConnectionLost(_ handler: @escaping @Sendable (Loss) -> Void) {
         lock.withLock { lostHandler = handler }
     }
@@ -161,9 +162,14 @@ public final class ApplicationSuiteDaemonClient: @unchecked Sendable {
         }
     }
 
+    /// Reports a loss of the current connection only: a connection already
+    /// replaced or ended by ``invalidate()`` is no longer the app's, and its
+    /// late interruption or invalidation would undo the state the next
+    /// attach set.
     private func lost(_ loss: Loss, _ which: NSXPCConnection?) {
         let handler = lock.withLock { () -> (@Sendable (Loss) -> Void)? in
-            if loss == .invalidated, connection === which { connection = nil }
+            guard let which, connection === which else { return nil }
+            if loss == .invalidated { connection = nil }
             return lostHandler
         }
         handler?(loss)

@@ -69,12 +69,12 @@ final class ApplicationSuiteDaemonXPCTests: XCTestCase {
 
     /// 4.2.3 (b): the daemon's listener requires the suite's team, read
     /// from its App Group id.
-    func test_4_2_3_listenerRequiresSuiteTeam() {
+    func test_4_2_3_listenerRequiresSuiteTeam() throws {
         let suite = ApplicationSuiteDefinition.scheme(
             id: "com.agenticdevelopmentstudio.samplesuite", hostName: "SampleSuite", daemonName: "SampleDaemon",
             appGroupID: "K2NA732JAX.com.agenticdevelopmentstudio.samplesuite")
         XCTAssertEqual(suite.teamIdentifier, "K2NA732JAX")
-        let listener = ApplicationSuiteDaemonListener(definition: suite)
+        let listener = try ApplicationSuiteDaemonListener(definition: suite)
         XCTAssertEqual(
             listener.codeSigningRequirement,
             "anchor apple generic and certificate leaf[subject.OU] = \"K2NA732JAX\"")
@@ -151,5 +151,48 @@ final class ApplicationSuiteDaemonXPCTests: XCTestCase {
             XCTFail("\(error)")
         }
         XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+    }
+
+    /// 8.3 (phase 8 review, finding 3): a definition whose App Group id has
+    /// no team prefix makes no listener unless the caller opts in to admitting
+    /// every process; then, and only then, there is no requirement.
+    func test_8_3_k_listenerWithoutTeamFailsClosedUnlessOptedIn() throws {
+        let suite = ApplicationSuiteDefinition.scheme(
+            id: "com.agenticdevelopmentstudio.samplesuite", hostName: "SampleSuite", daemonName: "SampleDaemon",
+            appGroupID: "group.com.agenticdevelopmentstudio.samplesuite")
+        XCTAssertNil(suite.teamIdentifier)
+        XCTAssertThrowsError(try ApplicationSuiteDaemonListener(definition: suite)) { error in
+            XCTAssertEqual(
+                error as? ApplicationSuiteDaemonListener.SetupError,
+                .noTeamIdentifier(appGroupID: "group.com.agenticdevelopmentstudio.samplesuite"))
+            XCTAssertTrue(error.localizedDescription.contains("allowsAnyCaller"))
+        }
+        XCTAssertThrowsError(try ApplicationSuiteDaemonListener.codeSigningRequirement(for: suite))
+        XCTAssertNil(try ApplicationSuiteDaemonListener.codeSigningRequirement(for: suite, allowsAnyCaller: true))
+        let teamed = ApplicationSuiteDefinition.scheme(
+            id: "com.agenticdevelopmentstudio.samplesuite", hostName: "SampleSuite", daemonName: "SampleDaemon",
+            appGroupID: "K2NA732JAX.com.agenticdevelopmentstudio.samplesuite")
+        XCTAssertEqual(
+            try ApplicationSuiteDaemonListener.codeSigningRequirement(for: teamed, allowsAnyCaller: true),
+            ApplicationSuiteDaemonListener.teamRequirement(teamIdentifier: "K2NA732JAX"))
+    }
+
+    /// 8.4 (phase 8 review, finding 4): a connection the client has ended or
+    /// replaced reports no loss; a loss of the current one still does.
+    func test_8_4_k_lossOfReplacedConnectionIsDropped() async throws {
+        let daemon = InProcessDaemon()
+        let client = ApplicationSuiteDaemonClient(
+            daemonName: "adhd", machServiceName: "unused",
+            connector: RecordingDaemonConnector(endpoint: daemon.endpoint))
+        let losses = LossRecorder()
+        client.onConnectionLost { losses.record($0) }
+        _ = try await client.echo("first")
+        client.invalidate()
+        _ = try await client.echo("second")
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(losses.all, [], "the ended connection's loss was reported")
+        daemon.listener.dropConnections()
+        let reported = await waitUntil(timeout: 5) { !losses.all.isEmpty }
+        XCTAssertTrue(reported, "the current connection's loss was not reported")
     }
 }

@@ -79,6 +79,18 @@ final class RecordingDaemonConnector: ApplicationSuiteDaemonConnecting, @uncheck
     }
 }
 
+/// Records each connection loss a client reports, from any thread.
+final class LossRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var losses: [ApplicationSuiteDaemonClient.Loss] = []
+
+    func record(_ loss: ApplicationSuiteDaemonClient.Loss) {
+        lock.withLock { losses.append(loss) }
+    }
+
+    var all: [ApplicationSuiteDaemonClient.Loss] { lock.withLock { losses } }
+}
+
 /// Records each Login Items prompt and answers as told.
 @MainActor
 final class RecordingDaemonAlert: ApplicationSuiteDaemonAlertPresenting {
