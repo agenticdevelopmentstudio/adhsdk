@@ -90,8 +90,28 @@ public final class KeyCommandRegistry {
     /// or under a test home a store that touches nothing of the owner's.
     public let hotkeys: GlobalHotkeyStore
 
+    /// Follows ``sharedStore``'s value, which another app of the suite
+    /// changes when the user rebinds a shared command there.
+    private var sharedBindingsObserver: UserSettingObserver<[String: KeyCommandBinding]>?
+
     public init(hotkeys: GlobalHotkeyStore = GlobalHotkeyStores.standard()) {
         self.hotkeys = hotkeys
+        sharedBindingsObserver = UserSettingObserver(sharedStore) { [weak self] _ in
+            self?.sharedBindingsChanged()
+        }
+    }
+
+    /// The shared bindings changed, in this app or in another app of the
+    /// suite (the suite's shared preferences publish another process's
+    /// change, and the setting's mirror follows it): every shared global
+    /// command gets its chord again, and every listener (the menu bridge's
+    /// key equivalents, the settings rows) re-reads. Repeating it for this
+    /// app's own change is harmless: both steps only re-read.
+    private func sharedBindingsChanged() {
+        for id in sharedCommandIDs.sorted() {
+            if let command = descriptorsByID[id] { apply(command) }
+        }
+        postBindingsDidChange()
     }
 
     deinit {
