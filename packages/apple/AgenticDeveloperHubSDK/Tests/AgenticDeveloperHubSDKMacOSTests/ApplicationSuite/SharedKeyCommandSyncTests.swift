@@ -13,7 +13,7 @@ import XCTest
 /// touched. The other app's write reaches B through B's shared preferences'
 /// `reload()`, which is what B's change-stamp observer runs.
 @MainActor
-final class ApplicationSuiteSharedKeyCommandSyncTests: XCTestCase {
+final class SharedKeyCommandSyncTests: XCTestCase {
 
     private static let commandID = "test.suite.shared.global"
 
