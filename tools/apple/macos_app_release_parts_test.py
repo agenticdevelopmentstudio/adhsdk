@@ -803,6 +803,81 @@ def test_an_unknown_build_variable_fails(tmp_path):
         profiles.signing_entitlements(r)
 
 
+# A suite's entitlements name its App Group as a build setting
+# (`$(ADK_SUITE_APP_GROUP)`, application-suite phase 7): the re-signature takes the
+# value Xcode signed the same item with, never a copy spelled in the release config.
+
+_GROUP = f"{TEAM}.com.example.suite"
+_GROUPED = {"keychain-access-groups": ["$(AppIdentifierPrefix)com.example.shared"],
+            "com.apple.security.application-groups": ["$(ADK_SUITE_APP_GROUP)"],
+            "com.apple.security.app-sandbox": False}
+
+
+def _codesign(signed, rc=0):
+    return (lambda a: a[:2] == ["codesign", "-d"], rc,
+            plistlib.dumps(signed).decode() if signed is not None else "")
+
+
+def _grouped(tmp_path, *responses, values=_GROUPED):
+    r = release(tmp_path, FakeRunner(list(responses)))
+    r.cfg.entitlements["."].write_bytes(plistlib.dumps(values))
+    r.team = TEAM
+    return r
+
+
+def test_7_6_16_k_an_app_group_variable_takes_the_built_signatures_value(tmp_path):
+    r = _grouped(tmp_path, _codesign({
+        "keychain-access-groups": [f"{TEAM}.com.example.shared"],
+        "com.apple.security.application-groups": [_GROUP],
+        "com.apple.application-identifier": f"{TEAM}.com.example.app"}))
+    values = plistlib.loads(profiles.signing_entitlements(r)["."].read_bytes())
+    assert values["com.apple.security.application-groups"] == [_GROUP]
+    assert values["keychain-access-groups"] == [f"{TEAM}.com.example.shared"]
+    assert "com.apple.application-identifier" not in values, "only the file's keys are signed"
+    (call,) = r.run.find("codesign", "-d")
+    assert call == ["codesign", "-d", "--entitlements", "-", "--xml", str(r.app)]
+
+
+def test_7_6_17_k_an_unsigned_build_leaves_the_variable_refused(tmp_path):
+    r = _grouped(tmp_path, _codesign(None, rc=1))
+    with pytest.raises(RuntimeError, match=r"other than .*\$\(ADK_SUITE_APP_GROUP\)"):
+        profiles.signing_entitlements(r)
+
+
+def test_7_6_18_k_a_signature_without_the_key_leaves_the_variable_refused(tmp_path):
+    r = _grouped(tmp_path, _codesign({"com.apple.security.app-sandbox": False}))
+    with pytest.raises(RuntimeError, match="ADK_SUITE_APP_GROUP"):
+        profiles.signing_entitlements(r)
+
+
+def test_7_6_19_k_one_variable_with_two_signed_values_refuses(tmp_path):
+    values = {"a": ["$(GROUP)"], "b": ["$(GROUP)"]}
+    r = _grouped(tmp_path, _codesign({"a": ["one"], "b": ["two"]}), values=values)
+    with pytest.raises(RuntimeError, match="two values"):
+        profiles.signing_entitlements(r)
+
+
+def test_7_6_20_k_a_nested_item_is_read_from_its_own_signature(tmp_path):
+    r = _grouped(tmp_path, _codesign({"com.apple.security.application-groups": [_GROUP]}))
+    rel = "Contents/Helpers/Helper.app"
+    learned = profiles.built_variables(r, rel, {"com.apple.security.application-groups":
+                                                ["$(ADK_SUITE_APP_GROUP)"]})
+    assert learned == {"ADK_SUITE_APP_GROUP": _GROUP}
+    assert r.run.find("codesign", "-d")[0][-1] == str(r.app / rel)
+
+
+def test_7_6_21_k_literal_text_around_a_variable_is_matched(tmp_path):
+    r = _grouped(tmp_path, _codesign({"g": ["group.ABCDE12345.suite.data"]}))
+    learned = profiles.built_variables(r, ".", {"g": ["group.$(DEVELOPMENT_TEAM).suite.data"]})
+    assert learned == {"DEVELOPMENT_TEAM": "ABCDE12345"}
+
+
+def test_7_6_22_k_prefix_only_files_ask_no_signature(tmp_path):
+    r = _entitled(tmp_path, _KEYCHAIN)
+    profiles.signing_entitlements(r)
+    assert r.run.find("codesign", "-d") == []
+
+
 def test_entitlements_map_takes_the_rendered_sources(tmp_path):
     from macos_app_release_fixtures import make_app
     r = _entitled(tmp_path, _KEYCHAIN, profile=True)

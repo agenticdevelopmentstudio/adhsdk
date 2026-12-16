@@ -126,29 +126,35 @@ def check_developer_id_profile(r: Release, rel: str = ".") -> None:
     bullet(f"{bundle_at(r.app, rel).name}: Developer ID profile verified")
 
 
-_PREFIX_VARIABLES = ("$(AppIdentifierPrefix)", "$(TeamIdentifierPrefix)")
+_PREFIX_NAMES = ("AppIdentifierPrefix", "TeamIdentifierPrefix")
+_PREFIX_VARIABLES = tuple(f"$({name})" for name in _PREFIX_NAMES)
+_VARIABLE = re.compile(r"\$\((\w+)\)")
 
 
-def _expand(value: object, prefix: str) -> object:
+def _expand(value: object, variables: Mapping[str, str]) -> object:
+    """`value` with each `$(NAME)` that `variables` names replaced; any other is left
+    for the caller to refuse."""
     if isinstance(value, str):
-        for variable in _PREFIX_VARIABLES:
-            value = value.replace(variable, prefix)
-        return value
+        return _VARIABLE.sub(lambda m: variables.get(m.group(1), m.group(0)), value)
     if isinstance(value, list):
-        return [_expand(v, prefix) for v in value]
+        return [_expand(v, variables) for v in value]
     if isinstance(value, dict):
-        return {k: _expand(v, prefix) for k, v in value.items()}
+        return {k: _expand(v, variables) for k, v in value.items()}
     return value
 
 
 def signing_entitlements(r: Release) -> dict[str, Path]:
     """signing.entitlements as a Developer ID signature needs them. Xcode expands
-    `$(AppIdentifierPrefix)` and adds the application and team identifiers at build
-    time; a re-signature with the raw file carries neither, and an app whose
-    entitlements a provisioning profile gates (keychain-access-groups) is killed at
-    launch. So a file holding a prefix variable is written expanded, and each item
-    that embeds a Developer ID profile also gets the two identifiers. Anything else
-    is signed with its file unchanged. Rendered files go in `<out>/entitlements/`."""
+    `$(AppIdentifierPrefix)` and the other build settings a file names, and adds the
+    application and team identifiers at build time; a re-signature with the raw file
+    carries none of them, and an app whose entitlements a provisioning profile gates
+    (keychain-access-groups) is killed at launch. So a file holding a variable is
+    written expanded: the two prefix variables with the signing team, and any other
+    build setting (an App Group such as `$(ADK_SUITE_APP_GROUP)`) with the value
+    Xcode signed the same item with in the built bundle (`built_variables`), so the
+    value is read off the build, never restated here. Each item that embeds a
+    Developer ID profile also gets the two identifiers. Anything else is signed with
+    its file unchanged. Rendered files go in `<out>/entitlements/`."""
     rendered: dict[str, Path] = {}
     for rel, source in r.cfg.entitlements.items():
         data = source.read_bytes()
@@ -161,25 +167,92 @@ def signing_entitlements(r: Release) -> dict[str, Path]:
                                f"found no '{r.cfg.app_identity}' identity to read it from")
         prefix = f"{r.team}."
         try:
-            values = _expand(plistlib.loads(data), prefix)
+            raw = plistlib.loads(data)
         except (plistlib.InvalidFileException, ExpatError, ValueError) as exc:
             raise RuntimeError(f"{source} is not a property list: {exc}") from exc
-        if not isinstance(values, dict):
+        if not isinstance(raw, dict):
             raise RuntimeError(f"{source} is not an entitlements dictionary")
+        variables = {name: prefix for name in _PREFIX_NAMES}
+        if _other_variables(raw):
+            variables = {**built_variables(r, rel, raw), **variables}
+        values = _expand(raw, variables)
         if profile is not None:
             values["com.apple.application-identifier"] = f"{prefix}{profile.bundle_id}"
             values["com.apple.developer.team-identifier"] = r.team
         out = plistlib.dumps(values)
         if b"$(" in out:
-            raise RuntimeError(f"{source} holds a build variable other than "
-                               f"{' and '.join(_PREFIX_VARIABLES)}, which a re-signature "
-                               "cannot expand -- write its value into the file")
+            unresolved = sorted(set(_VARIABLE.findall(out.decode())))
+            raise RuntimeError(
+                f"{source} holds a build variable other than {' and '.join(_PREFIX_VARIABLES)} "
+                f"({', '.join(f'$({n})' for n in unresolved)}) that the built "
+                f"{bundle_at(r.app, rel).name}'s own signature gives no value for, so a "
+                "re-signature cannot expand it -- build the app signed, or write its value "
+                "into the file")
         name = "app" if rel == "." else rel.replace("/", "_")
         dest = r.out / "entitlements" / f"{name}.entitlements"
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(out)
         rendered[rel] = dest
     return rendered
+
+
+def built_variables(r: Release, rel: str, raw: dict) -> dict[str, str]:
+    """The build settings `raw` (an entitlements file, unexpanded) names, valued as
+    Xcode expanded them when it signed `rel` in the built bundle: the item's signed
+    entitlements (`codesign -d --entitlements - --xml`) matched key by key against
+    the file. A variable the signature does not give (the item is unsigned, or the
+    key is not in its signature) is left out, and the caller refuses it."""
+    item = bundle_at(r.app, rel)
+    result = r.run(["codesign", "-d", "--entitlements", "-", "--xml", str(item)])
+    if result.returncode != 0 or not (result.stdout or "").strip():
+        return {}
+    try:
+        signed = plistlib.loads((result.stdout or "").encode())
+    except (plistlib.InvalidFileException, ExpatError, ValueError):
+        return {}
+    if not isinstance(signed, dict):
+        return {}
+    learned: dict[str, str] = {}
+    _learn(raw, signed, learned, where=str(item))
+    return learned
+
+
+def _other_variables(value: object) -> bool:
+    if isinstance(value, str):
+        return any(name not in _PREFIX_NAMES for name in _VARIABLE.findall(value))
+    if isinstance(value, list):
+        return any(_other_variables(v) for v in value)
+    if isinstance(value, dict):
+        return any(_other_variables(v) for v in value.values())
+    return False
+
+
+def _learn(template: object, signed: object, learned: dict[str, str], *, where: str) -> None:
+    """Fill `learned` with each `$(NAME)` in `template` from the value at the same
+    place in `signed`: a dictionary by key, an array by position (Xcode keeps the
+    order), a string by matching the literal text around the variables. Two places
+    that give one variable different values refuse, rather than pick one."""
+    if isinstance(template, dict) and isinstance(signed, dict):
+        for key, value in template.items():
+            if key in signed:
+                _learn(value, signed[key], learned, where=where)
+    elif isinstance(template, list) and isinstance(signed, list):
+        if len(template) == len(signed):
+            for value, built in zip(template, signed):
+                _learn(value, built, learned, where=where)
+    elif isinstance(template, str) and isinstance(signed, str):
+        names = _VARIABLE.findall(template)
+        if not names:
+            return
+        pattern = "".join(re.escape(part) if i % 2 == 0 else "(.+?)"
+                          for i, part in enumerate(_VARIABLE.split(template)))
+        match = re.fullmatch(pattern, signed)
+        if match is None:
+            return
+        for name, value in zip(names, match.groups()):
+            if learned.setdefault(name, value) != value:
+                raise RuntimeError(f"{where}'s signature gives $({name}) two values, "
+                                   f"{learned[name]!r} and {value!r}")
 
 
 def entitlements_map(app: Path, cfg: ReleaseConfig,
