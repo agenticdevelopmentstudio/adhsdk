@@ -18,5 +18,6 @@
 - **quit-one**: Quitting a helper MUST ask each process running from its URL to terminate and wait a bounded time for it to end; other helpers and the host MUST keep running.
 - **quit-not-running**: Quitting a helper that is not running MUST end no process and MUST NOT fail.
 - **quit-all**: Quitting the helpers together MUST quit every running helper and MUST NOT quit the host.
+- **quit-all-asks-first**: Quitting the helpers together MUST ask every running helper to terminate, by pid, before waiting for any, then wait for all of them within one bounded time.
 - **quit-refused-reported**: A helper still running when the wait ends MUST be reported as not quit, never assumed quit.
 - **host-quit-leaves-helpers**: Quitting the host MUST NOT quit its helpers.

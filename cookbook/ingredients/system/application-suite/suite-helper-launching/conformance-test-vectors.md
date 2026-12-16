@@ -11,3 +11,4 @@
 | hl-008 | quit-not-running | quit A, not running | nothing ended, no error |
 | hl-009 | quit-all | A and B running | both end, host runs |
 | hl-010 | quit-refused-reported | A ignores terminate | reported still running |
+| hl-011 | quit-all-asks-first | A and B running; quit all | both asked to terminate before the wait; both end |

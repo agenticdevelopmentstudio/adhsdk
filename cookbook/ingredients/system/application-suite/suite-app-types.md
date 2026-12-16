@@ -23,10 +23,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 71e615fe-5ca0-4e30-acae-e574366acb83
-version: 1.3.0
+version: 1.4.0
 status: review
 created: 2026-12-14
-modified: 2026-12-14
+modified: 2026-12-16
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -57,6 +57,7 @@ A suite's app is built from one starting type, given the suite definition and th
 - **host-applications-menu**: The host MUST add the Applications menu (suite-applications-menu) to its main menu.
 - **host-global-menu**: The host MUST take an optional global menu declaration and, declared, add the status item and the General group (suite-global-menu).
 - **host-launcher**: The host MUST hand the app its helper launcher.
+- **host-quits-helpers-before-update**: A host wired to an updater MUST quit every helper running from its bundle (by pid, through the launcher's quit of all helpers) before the updater installs an update, and a relaunching install MUST wait for that quit; a helper that is not running MUST NOT be asked, and a helper still running when the wait ends MUST be reported, the install then going on.
 - **listed-panels-recipe**: The app types MUST build their listed panels other than General through the suite's one listed-panel recipe (`ApplicationSuiteListedPanels`), the same one an app joining through a membership uses.
 ## Appearance
 
@@ -75,6 +76,8 @@ The main menu's items carry the standard main menu's identifiers (`menu.app.sett
 | at-002 | own-database | helper `SampleHelper` under scratch home H | `H/Library/Group Containers/<group>/SampleHelper/SampleHelper.db` |
 | at-003 | helper-no-status-item | helper launched | no status item |
 | at-004 | standard-main-menu | helper launched | `menu.app.settings`, `menu.app.quit` present |
+| at-005 | host-quits-helpers-before-update | host with helpers A (running) and B (not running); the updater announces an install | A asked to terminate by pid, B not asked, the relaunch waits for A to end |
+| at-006 | host-quits-helpers-before-update | A ignores terminate | A reported still running after the wait; the install goes on |
 ## Edge Cases
 
 - A helper launched with the host not running opens everything above from its own bundle; it never starts the host.
@@ -121,9 +124,9 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteAppDelegate`
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift` | confirmed (1.2.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift` | confirmed (1.2.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift` | confirmed (1.4.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift` | confirmed (1.4.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift` | confirmed (1.4.0) |
 
 ## Design Decisions
 
@@ -138,6 +141,7 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteAppDelegate`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-16 | Mike Fullerton | The host quits its running helpers before an update installs (host-quits-helpers-before-update). |
 | 1.3.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.2.0 | 2026-12-14 | Mike Fullerton | Application suite phase 4: the daemon's injected registration, connector and prompt |
 | 1.1.0 | 2026-12-14 | Mike Fullerton | Application suite phase 3: the settings window follows the suite settings layout |

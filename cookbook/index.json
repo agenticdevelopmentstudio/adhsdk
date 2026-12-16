@@ -10941,9 +10941,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:5e7e20163ec5930e8bc92929e5c75e37c554ba0312571deff06f13ea59145eb2",
+            "hash": "sha256:0cdf21f7b8880755d779090babf9dca6a2ce54f269bac5639bba056e6f663abf",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift",
           "platform": "macos"
@@ -10952,16 +10952,16 @@
           "conformance": {
             "hash": "sha256:5b71973259a72cd079fc60b60855f1c53de54a5861f367d0221ba1ed4205fbd4",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:cb30e04e04c1e9b47aaeee9604cdb64c75e2c37f53fe55e8bb52e5e96b9059e8",
+            "hash": "sha256:0491cd640a7f3eff0cce2bec4f18769ebc5a665ef202b7322ab0dd52d5574409",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift",
           "platform": "macos"
@@ -16311,9 +16311,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:e532d6e26279c462495b05648a6a94b62c09b008511b399b4003789939b80ce5",
+            "hash": "sha256:ea9047d860ec24f04b278d905228e20022d0e17a29030e0fd716b155ec570fb7",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperLauncher.swift",
           "platform": "macos"
@@ -16322,7 +16322,7 @@
           "conformance": {
             "hash": "sha256:eef1103c83f33d87db2a21908ba303b7caa346553423e0ae33639b80de79c056",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperCatalog.swift",
           "platform": "macos"
@@ -16331,7 +16331,7 @@
           "conformance": {
             "hash": "sha256:9f59fcec2248bcc6c560e8037ea85950eeaae6637f248cd6cff3c7dd4befb1ce",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteInstalledHelper.swift",
           "platform": "macos"
@@ -16340,7 +16340,7 @@
           "conformance": {
             "hash": "sha256:39d8ecb4921201bd8fab28bc0fae38e814a8cbc0c98679cd6ee3ab621aab96a0",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteProcessControl.swift",
           "platform": "macos"
@@ -16349,7 +16349,7 @@
           "conformance": {
             "hash": "sha256:9893ea3c68ab173503e0e48d8c0f576ddbc28588cfeb87a908cbb9d407b8e20e",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/WorkspaceApplicationSuiteProcessControl.swift",
           "platform": "macos"
@@ -16358,7 +16358,7 @@
           "conformance": {
             "hash": "sha256:18bcb4f2f8afd5dc94421de7ef195eaa4448b4d875394fa889dd221463404e35",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLaunchError.swift",
           "platform": "macos"
@@ -16367,7 +16367,7 @@
           "conformance": {
             "hash": "sha256:b9d0ddf832ef9cfb4a499c16bb690739a3f56861f309a631ca02d98c21365ead",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteQuitResult.swift",
           "platform": "macos"

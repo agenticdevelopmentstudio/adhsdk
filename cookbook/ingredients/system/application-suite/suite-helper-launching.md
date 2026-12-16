@@ -19,10 +19,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: a1209a26-1502-41da-b5ef-0f5e30681b05
-version: 1.0.0
+version: 1.1.0
 status: review
 created: 2026-12-14
-modified: 2026-12-14
+modified: 2026-12-16
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -55,6 +55,7 @@ Running instances are matched by bundle URL (the process's `bundleURL` equal to 
 - **quit-one**: Quitting a helper MUST ask each process running from its URL to terminate and wait a bounded time for it to end; other helpers and the host MUST keep running.
 - **quit-not-running**: Quitting a helper that is not running MUST end no process and MUST NOT fail.
 - **quit-all**: Quitting the helpers together MUST quit every running helper and MUST NOT quit the host.
+- **quit-all-asks-first**: Quitting the helpers together MUST ask every running helper to terminate, by pid, before waiting for any, then wait for all of them within one bounded time.
 - **quit-refused-reported**: A helper still running when the wait ends MUST be reported as not quit, never assumed quit.
 - **host-quit-leaves-helpers**: Quitting the host MUST NOT quit its helpers.
 ## Appearance
@@ -80,6 +81,7 @@ Not applicable: no visual surface.
 | hl-008 | quit-not-running | quit A, not running | nothing ended, no error |
 | hl-009 | quit-all | A and B running | both end, host runs |
 | hl-010 | quit-refused-reported | A ignores terminate | reported still running |
+| hl-011 | quit-all-asks-first | A and B running; quit all | both asked to terminate before the wait; both end |
 ## Edge Cases
 
 - Another copy of a helper with the same bundle id running from another path is not the suite's helper: it is neither reused nor quit.
@@ -126,13 +128,13 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteHelperLauncher`
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperLauncher.swift` | confirmed (1.0.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperCatalog.swift` | confirmed (1.0.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteInstalledHelper.swift` | confirmed (1.0.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteProcessControl.swift` | confirmed (1.0.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/WorkspaceApplicationSuiteProcessControl.swift` | confirmed (1.0.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLaunchError.swift` | confirmed (1.0.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteQuitResult.swift` | confirmed (1.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperLauncher.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperCatalog.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteInstalledHelper.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteProcessControl.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/WorkspaceApplicationSuiteProcessControl.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLaunchError.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteQuitResult.swift` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -147,4 +149,5 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteHelperLauncher`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-16 | Mike Fullerton | Quitting all helpers asks every one first, then waits for all together (quit-all-asks-first). |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |
