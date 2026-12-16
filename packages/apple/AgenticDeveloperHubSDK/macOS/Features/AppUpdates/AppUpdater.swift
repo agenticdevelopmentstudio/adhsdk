@@ -43,6 +43,15 @@ public final class AppUpdater {
         get { policy.beforeInstall }
         set { policy.beforeInstall = newValue }
     }
+
+    /// Called when Sparkle aborts an update cycle with an error (an install
+    /// that failed or that the user cancelled at the authorization prompt
+    /// among them), so work `beforeInstall` held off can resume. Nil:
+    /// nothing is called.
+    public var updateDidAbort: (@MainActor () -> Void)? {
+        get { policy.updateDidAbort }
+        set { policy.updateDidAbort = newValue }
+    }
 }
 
 /// Refuses Sparkle's background work when the channel doesn't allow it.
@@ -61,6 +70,9 @@ final class AppUpdaterPolicy: NSObject, SPUUpdaterDelegate {
     /// What runs before an install; nil: nothing, and no relaunch waits.
     var beforeInstall: (@MainActor () async -> Void)?
 
+    /// What runs when Sparkle aborts an update cycle; nil: nothing.
+    var updateDidAbort: (@MainActor () -> Void)?
+
     /// The run of `beforeInstall` for the install under way, if any.
     private var preparing: Task<Void, Never>?
 
@@ -77,6 +89,11 @@ final class AppUpdaterPolicy: NSObject, SPUUpdaterDelegate {
 
     func updaterShouldPromptForPermissionToCheck(forUpdates updater: SPUUpdater) -> Bool {
         checksInBackground
+    }
+
+    func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
+        let work = updateDidAbort
+        Task { @MainActor in work?() }
     }
 
     func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {

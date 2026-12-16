@@ -28,6 +28,11 @@ public final class ApplicationSuiteHelperLauncher {
     private let arguments: [String]
     private var launching: [String: Task<pid_t, any Error>] = [:]
 
+    /// Whether new launches are refused, while an update is being installed
+    /// (``refuseLaunchesForUpdateInstall()``): a helper started then would
+    /// run the build the update is about to replace.
+    public private(set) var isRefusingLaunches = false
+
     /// - Parameters:
     ///   - catalog: the suite and the host's bundle.
     ///   - processes: opens, lists and terminates processes.
@@ -77,11 +82,16 @@ public final class ApplicationSuiteHelperLauncher {
     /// Launches the helper named `name` from its bundle inside the host and
     /// returns its pid. A helper already running from that bundle is not
     /// launched again: its pid is returned. Throws when the definition does
-    /// not name the helper or its bundle is not in the host.
+    /// not name the helper or its bundle is not in the host, and while an
+    /// update is being installed (``isRefusingLaunches``).
     @discardableResult
     public func launch(_ name: String) async throws -> pid_t {
         guard catalog.definition.helpers.contains(where: { $0.name == name }) else {
             throw ApplicationSuiteLaunchError.unknownHelper(name)
+        }
+        guard !isRefusingLaunches else {
+            Self.logger.info("not launching \(name, privacy: .public): an update is being installed")
+            throw ApplicationSuiteLaunchError.updateInstalling(name)
         }
         if let task = launching[name] {
             return try await task.value
@@ -128,13 +138,15 @@ public final class ApplicationSuiteHelperLauncher {
         return ApplicationSuiteQuitResult(name: name, pids: pids, stillRunning: stillRunning)
     }
 
-    /// Quits every running helper of the suite, and never the host: every
-    /// running helper is asked to quit first, by pid, and then all of them
-    /// are waited for together, up to `quitTimeout`. A helper that is not
-    /// running is not asked. One result per helper, in the definition's
-    /// order.
+    /// Quits every running helper of the suite, and never the host: the
+    /// launches in flight are waited for first, so a helper being opened is
+    /// quit too, then every running helper is asked to quit, by pid, and all
+    /// of them are waited for together, up to `quitTimeout`. A helper that
+    /// is not running is not asked. One result per helper, in the
+    /// definition's order.
     @discardableResult
     public func quitAll() async -> [ApplicationSuiteQuitResult] {
+        await waitForLaunchesInFlight()
         let running = catalog.definition.helpers.map { ($0.name, runningProcesses(ofHelperNamed: $0.name)) }
         for (_, pids) in running {
             for pid in pids {
@@ -148,6 +160,33 @@ public final class ApplicationSuiteHelperLauncher {
                 Self.logger.error("\(name, privacy: .public) pid \(pid) did not quit")
             }
             return ApplicationSuiteQuitResult(name: name, pids: pids, stillRunning: left)
+        }
+    }
+
+    /// Refuses every new launch until ``allowLaunches()``, then quits every
+    /// helper, the launches already in flight included (``quitAll()``):
+    /// what runs before an update replaces the host's bundle.
+    @discardableResult
+    public func refuseLaunchesForUpdateInstall() async -> [ApplicationSuiteQuitResult] {
+        isRefusingLaunches = true
+        return await quitAll()
+    }
+
+    /// Lets helpers be launched again: the update install ended without
+    /// replacing the bundle, or its preparation was cancelled.
+    public func allowLaunches() {
+        isRefusingLaunches = false
+    }
+
+    /// Waits until no launch is in flight, including one started while an
+    /// earlier one was waited for (possible only while launches are allowed).
+    private func waitForLaunchesInFlight() async {
+        var waited: [Task<pid_t, any Error>] = []
+        while let task = launching.values.first(where: { !waited.contains($0) }) {
+            waited.append(task)
+            // A failed launch started nothing to quit; its error is the
+            // launch's caller's.
+            _ = try? await task.value
         }
     }
 

@@ -162,4 +162,88 @@ final class ApplicationSuiteUpdateInstallTests: XCTestCase {
         XCTAssertTrue(relaunch.installed)
         XCTAssertEqual(runs, 1)
     }
+
+    // MARK: - 8.10
+
+    /// 8.10: a helper still being opened when the preparation starts is
+    /// waited for and then quit, so it cannot go on as the old build.
+    func test_8_10_k_aLaunchInFlightIsWaitedForAndQuit() async throws {
+        let host = host()
+        processes.openDelay = .milliseconds(200)
+        let launch = Task { try await host.launcher.launch("ADWeb") }
+        while processes.opened.isEmpty { await Task.yield() }
+
+        let results = await host.prepareForUpdateInstall()
+        let pid = try await launch.value
+
+        XCTAssertEqual(processes.terminated, [pid])
+        XCTAssertFalse(processes.isRunning(pid))
+        XCTAssertEqual(results.first { $0.name == "ADWeb" }?.pids, [pid])
+    }
+
+    /// 8.10: once the preparation has started, no helper is launched: the
+    /// launch fails with `updateInstalling` and nothing is opened.
+    func test_8_10_k_newLaunchesAreRefusedDuringTheInstall() async {
+        let host = host()
+        await host.prepareForUpdateInstall()
+
+        XCTAssertTrue(host.launcher.isRefusingLaunches)
+        do {
+            try await host.launcher.launch("ADCode")
+            XCTFail("a launch during an update install must fail")
+        } catch {
+            XCTAssertEqual(error as? ApplicationSuiteLaunchError, .updateInstalling("ADCode"))
+        }
+        XCTAssertTrue(processes.opened.isEmpty)
+    }
+
+    /// 8.10: a launch made while the preparation waits for helpers to quit
+    /// is refused too, and the result reports only what was running.
+    func test_8_10_k_aLaunchDuringTheQuitWaitIsRefused() async throws {
+        let host = host()
+        let stuck = processes.addRunning(at: bundle.helperURL("ADWeb"))
+        processes.ignoresTerminate = [stuck]
+        let preparation = Task { await host.prepareForUpdateInstall() }
+        while processes.terminated.isEmpty { await Task.yield() }
+
+        await XCTAssertThrowsErrorAsync(try await host.launcher.launch("ADCode"))
+        _ = await preparation.value
+
+        XCTAssertTrue(processes.opened.isEmpty)
+    }
+
+    /// 8.10: when the install ends without replacing the bundle (Sparkle
+    /// aborts the cycle), helpers can be launched again.
+    func test_8_10_k_launchesAreAllowedAgainWhenTheUpdateAborts() async throws {
+        let host = host()
+        let policy = policy(for: host)
+        policy.updateDidAbort = { [weak host] in host?.updateInstallDidEnd() }
+        await host.prepareForUpdateInstall()
+
+        policy.updater(updater, didAbortWithError: NSError(domain: "SUSparkleErrorDomain", code: 4007))
+        for _ in 0..<100 where host.launcher.isRefusingLaunches { await Task.yield() }
+
+        XCTAssertFalse(host.launcher.isRefusingLaunches)
+        let pid = try await host.launcher.launch("ADCode")
+        XCTAssertEqual(processes.runningProcesses(at: bundle.helperURL("ADCode")), [pid])
+    }
+
+    /// 8.10: a cancelled preparation lets helpers be launched again at once.
+    func test_8_10_k_aCancelledPreparationAllowsLaunchesAgain() async {
+        let host = host()
+        let preparation = Task { await host.prepareForUpdateInstall() }
+        preparation.cancel()
+        _ = await preparation.value
+        XCTAssertFalse(host.launcher.isRefusingLaunches)
+    }
+
+    /// Asserts that `expression` throws.
+    private func XCTAssertThrowsErrorAsync<T>(
+        _ expression: @autoclosure () async throws -> T, file: StaticString = #filePath, line: UInt = #line
+    ) async {
+        do {
+            _ = try await expression()
+            XCTFail("expected an error", file: file, line: line)
+        } catch {}
+    }
 }

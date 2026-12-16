@@ -65,30 +65,48 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
 
     /// Has `updater` quit every running helper before it installs an
     /// update: an update replaces the whole host bundle, helpers included,
-    /// so a helper left running would go on as the old build
-    /// (`prepareForUpdateInstall()`).
+    /// so a helper left running, or launched while the install is under
+    /// way, would go on as the old build (`prepareForUpdateInstall()`).
+    /// Launches are allowed again when the update cycle aborts
+    /// (`updateInstallDidEnd()`).
     public func quitsHelpersBeforeInstalling(with updater: AppUpdater) {
         updater.beforeInstall = { [weak self] in
             _ = await self?.prepareForUpdateInstall()
         }
+        updater.updateDidAbort = { [weak self] in
+            self?.updateInstallDidEnd()
+        }
     }
 
-    /// What runs before an update is installed: each helper running from
-    /// this host's bundle is asked to quit, by pid
+    /// What runs before an update is installed: new helper launches are
+    /// refused, the launches in flight are waited for, and each helper
+    /// running from this host's bundle is asked to quit, by pid
     /// (`ApplicationSuiteProcessControl.terminate`), and waited for up to
     /// the launcher's `quitTimeout`; a helper that is not running is not
     /// asked. A helper still running when the wait ends is logged and named
-    /// in its result's `stillRunning`; the install goes on.
+    /// in its result's `stillRunning`; the install goes on. Launches stay
+    /// refused until `updateInstallDidEnd()`, or at once when this
+    /// preparation's task is cancelled.
     @discardableResult
     public func prepareForUpdateInstall() async -> [ApplicationSuiteQuitResult] {
-        let results = await launcher.quitAll()
+        let results = await launcher.refuseLaunchesForUpdateInstall()
         for result in results where !result.didQuit {
             Self.logger.error("""
                 installing an update while \(result.name, privacy: .public) is still running: \
                 pids \(result.stillRunning.map { String($0) }.joined(separator: ", "), privacy: .public)
                 """)
         }
+        if Task.isCancelled {
+            Self.logger.info("update preparation cancelled: helpers may be launched again")
+            launcher.allowLaunches()
+        }
         return results
+    }
+
+    /// The update install ended without replacing the bundle (Sparkle
+    /// aborted it): helpers may be launched again.
+    public func updateInstallDidEnd() {
+        launcher.allowLaunches()
     }
 
     /// The host registers the suite's daemon.
