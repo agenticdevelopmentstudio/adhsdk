@@ -12,10 +12,12 @@ final class ApplicationSuiteApplicationsMenuTests: XCTestCase {
 
     private var bundle: FakeHostBundle!
     private var processes: FakeProcessControl!
+    private var failures: RecordingLaunchFailurePresenter!
 
     override func setUp() async throws {
         try await super.setUp()
         processes = FakeProcessControl()
+        failures = RecordingLaunchFailurePresenter()
     }
 
     override func tearDown() async throws {
@@ -35,7 +37,7 @@ final class ApplicationSuiteApplicationsMenuTests: XCTestCase {
             catalog: ApplicationSuiteHelperCatalog(
                 definition: ApplicationSuiteFixture.definition(helpers: named), hostBundleURL: bundle.url),
             processes: processes, environment: [:], arguments: [], quitTimeout: 0.3)
-        let menu = ApplicationSuiteApplicationsMenu(launcher: launcher)
+        let menu = ApplicationSuiteApplicationsMenu(launcher: launcher, failurePresenter: failures)
         let bar = StandardMainMenu.make(.init(appName: "Host", sections: [menu.mainMenuSection]))
         return (menu, bar)
     }
@@ -160,5 +162,61 @@ final class ApplicationSuiteApplicationsMenuTests: XCTestCase {
         XCTAssertTrue(processes.terminated.isEmpty)
         processes.addRunning(at: bundle.helperURL("ADCode"))
         XCTAssertTrue(menu.validateMenuItem(quitAll))
+    }
+
+    // MARK: - 8.11
+
+    /// 8.11: a helper whose launch fails (its bundle gone after the menu was
+    /// built) is shown to the user once, naming the helper and the reason,
+    /// through the injected presenter; no real alert, no beep.
+    func test_8_11_k_aFailedLaunchFromAMenuIsShownToTheUserOnce() async throws {
+        let (menu, bar) = try make(installed: ["ADCode", "ADWeb"], displayNames: ["ADWeb": "AD Web"])
+        let item = try applications(in: bar).items[1]
+        try FileManager.default.removeItem(at: bundle.helperURL("ADWeb"))
+
+        menu.launchHelper(item)
+        await menu.lastAction?.value
+
+        XCTAssertEqual(failures.presented.count, 1)
+        XCTAssertEqual(failures.presented.first?.helperName, "AD Web")
+        XCTAssertEqual(
+            failures.presented.first?.error as? ApplicationSuiteLaunchError,
+            .helperNotInBundle(name: "ADWeb", path: bundle.helperURL("ADWeb").path))
+        XCTAssertTrue(processes.opened.isEmpty)
+    }
+
+    /// 8.11: the status menu's helper items go through the same path, so a
+    /// failed launch from there is shown too.
+    func test_8_11_k_aFailedLaunchFromTheStatusMenuIsShownToo() async throws {
+        let (menu, _) = try make(installed: ["ADCode"])
+        let item = try XCTUnwrap(menu.helperItems(identifierPrefix: "menu.status").first)
+        try FileManager.default.removeItem(at: bundle.helperURL("ADCode"))
+
+        menu.launchHelper(item)
+        await menu.lastAction?.value
+
+        XCTAssertEqual(failures.presented.map(\.helperName), ["ADCode"])
+    }
+
+    /// 8.11: a launch that succeeds shows nothing.
+    func test_8_11_k_aSuccessfulLaunchShowsNothing() async throws {
+        let (menu, bar) = try make(installed: ["ADCode"])
+        menu.launchHelper(try applications(in: bar).items[0])
+        await menu.lastAction?.value
+        XCTAssertTrue(failures.presented.isEmpty)
+        XCTAssertEqual(processes.opened.count, 1)
+    }
+
+    /// 8.11: a launch refused because an update is being installed is only
+    /// logged: the host is about to quit for the install.
+    func test_8_11_k_aLaunchRefusedForAnUpdateIsNotShown() async throws {
+        let (menu, bar) = try make(installed: ["ADCode"])
+        await menu.launcher.refuseLaunchesForUpdateInstall()
+
+        menu.launchHelper(try applications(in: bar).items[0])
+        await menu.lastAction?.value
+
+        XCTAssertTrue(failures.presented.isEmpty)
+        XCTAssertTrue(processes.opened.isEmpty)
     }
 }

@@ -84,6 +84,16 @@ final class FakeProcessControl: ApplicationSuiteProcessControl {
     static func key(_ url: URL) -> String { url.standardizedFileURL.path }
 }
 
+/// Records the launch failures a menu showed, in place of an alert.
+@MainActor
+final class RecordingLaunchFailurePresenter: ApplicationSuiteLaunchFailurePresenting {
+    private(set) var presented: [(helperName: String, error: any Error)] = []
+
+    func presentLaunchFailure(helperName: String, error: any Error) {
+        presented.append((helperName, error))
+    }
+}
+
 /// Records what the presentation asked of the status bar.
 @MainActor
 final class FakeStatusItemHost: ApplicationSuiteStatusItemHost {

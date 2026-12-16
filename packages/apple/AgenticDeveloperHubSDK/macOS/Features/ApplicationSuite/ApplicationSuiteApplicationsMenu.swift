@@ -31,15 +31,30 @@ public final class ApplicationSuiteApplicationsMenu: NSObject {
     /// waits on it.
     public private(set) var lastAction: Task<Void, Never>?
 
-    public init(helpers: [ApplicationSuiteInstalledHelper], launcher: ApplicationSuiteHelperLauncher) {
+    /// Tells the user when a helper an item launches cannot be launched.
+    private let failurePresenter: any ApplicationSuiteLaunchFailurePresenting
+
+    /// - Parameters:
+    ///   - helpers: the items, in order.
+    ///   - launcher: what the items call.
+    ///   - failurePresenter: shows a failed launch; tests pass a recorder.
+    public init(
+        helpers: [ApplicationSuiteInstalledHelper], launcher: ApplicationSuiteHelperLauncher,
+        failurePresenter: any ApplicationSuiteLaunchFailurePresenting = ApplicationSuiteLaunchFailureAlert()
+    ) {
         self.helpers = helpers
         self.launcher = launcher
+        self.failurePresenter = failurePresenter
         super.init()
     }
 
     /// Builds the menu from the helpers installed in the launcher's host.
-    public convenience init(launcher: ApplicationSuiteHelperLauncher) {
-        self.init(helpers: launcher.catalog.installedHelpers(), launcher: launcher)
+    public convenience init(
+        launcher: ApplicationSuiteHelperLauncher,
+        failurePresenter: any ApplicationSuiteLaunchFailurePresenting = ApplicationSuiteLaunchFailureAlert()
+    ) {
+        self.init(
+            helpers: launcher.catalog.installedHelpers(), launcher: launcher, failurePresenter: failurePresenter)
     }
 
     /// The menu as a section of the standard main menu, which places it
@@ -84,13 +99,23 @@ public final class ApplicationSuiteApplicationsMenu: NSObject {
         return item
     }
 
-    /// Launches the helper the item stands for (its `tag`).
+    /// Launches the helper the item stands for (its `tag`). A launch that
+    /// fails (logged by the launcher) is shown to the user once, through the
+    /// failure presenter; one refused because an update is being installed
+    /// is only logged, the host being about to quit for the install.
     @objc public func launchHelper(_ sender: NSMenuItem) {
         guard helpers.indices.contains(sender.tag) else { return }
-        let name = helpers[sender.tag].member.name
+        let helper = helpers[sender.tag]
         let launcher = self.launcher
+        let presenter = failurePresenter
         lastAction = Task { @MainActor in
-            _ = try? await launcher.launch(name)
+            do {
+                _ = try await launcher.launch(helper.member.name)
+            } catch ApplicationSuiteLaunchError.updateInstalling {
+                return
+            } catch {
+                presenter.presentLaunchFailure(helperName: helper.displayName, error: error)
+            }
         }
     }
 
