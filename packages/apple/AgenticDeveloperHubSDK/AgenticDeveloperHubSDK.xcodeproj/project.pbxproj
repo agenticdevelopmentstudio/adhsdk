@@ -761,6 +761,7 @@
 		1DE3188647CADA7D99DCBE71 /* DisplayMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C255178EB3B2FDAC6FCC41B /* DisplayMode.swift */; };
 		1DE71C87912DBFA72C13DC26 /* MainThreadCommandsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4213D4AC7F40D1453806E970 /* MainThreadCommandsTests.swift */; };
 		1DF00F86BDA10014A5F566B6 /* BillingXPCProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCBB6CB096509A07ADAF4C8 /* BillingXPCProtocol.swift */; };
+		1E0DAEC057E0D52E43833224 /* ApplicationSuiteUpdateInstallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17AFC93713A3DFED6F38F535 /* ApplicationSuiteUpdateInstallTests.swift */; };
 		1E0E1E19104F0F55F83073BB /* AccountMenuModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01DC0855F9406998DD6D3434 /* AccountMenuModel.swift */; };
 		1E12638E57EE91C02062A20B /* ClaudeOAuthCredential.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D9C1FFD419C80470EF7631 /* ClaudeOAuthCredential.swift */; };
 		1E2EBC0DA654D26529774407 /* BrowserCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = E87C92558EB63A977DC5E17E /* BrowserCommands.swift */; };
@@ -8608,6 +8609,7 @@
 		1781BDDD33CD903E589589E2 /* WindowOptionsDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowOptionsDialog.swift; sourceTree = "<group>"; };
 		178CCA7B3038D8E5980F23A7 /* AIPluginABI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIPluginABI.swift; sourceTree = "<group>"; };
 		17A1A3A542ACA5D9756748A9 /* AccountRouterRoutesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountRouterRoutesTests.swift; sourceTree = "<group>"; };
+		17AFC93713A3DFED6F38F535 /* ApplicationSuiteUpdateInstallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationSuiteUpdateInstallTests.swift; sourceTree = "<group>"; };
 		17B2206DC0116073ACA745CD /* SafariExtensionHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariExtensionHost.swift; sourceTree = "<group>"; };
 		17C08776C80CB3C21990187F /* MediaType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaType.swift; sourceTree = "<group>"; };
 		17DC5FB90EDDAB16531574F6 /* SystemWindowSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemWindowSettingsView.swift; sourceTree = "<group>"; };
@@ -18916,6 +18918,7 @@
 				040F37E2ED69B4B14B9ECE97 /* ApplicationSuiteTestHomeDaemonTests.swift */,
 				BEA196E888FB069414EC1B57 /* ApplicationSuiteTestHomeTests.swift */,
 				044FB04758824A3F1E9856EB /* ApplicationSuiteTestSupport.swift */,
+				17AFC93713A3DFED6F38F535 /* ApplicationSuiteUpdateInstallTests.swift */,
 			);
 			path = ApplicationSuite;
 			sourceTree = "<group>";
@@ -24960,6 +24963,7 @@
 				44E590FAE3DD7A20FB3D41A4 /* ApplicationSuiteTestHomeDaemonTests.swift in Sources */,
 				CFD921417D9C61F4107F7233 /* ApplicationSuiteTestHomeTests.swift in Sources */,
 				0E6D7B8180E7E17CFB669FB2 /* ApplicationSuiteTestSupport.swift in Sources */,
+				1E0DAEC057E0D52E43833224 /* ApplicationSuiteUpdateInstallTests.swift in Sources */,
 				2F2745B127CBFCA1EF1F80C1 /* ArrangeOverlayViewConformanceTests.swift in Sources */,
 				F0F4E23513CA1C18C9B52063 /* AttentionPaneModelTests.swift in Sources */,
 				D6076222BEFD66C881F1B72A /* AvatarViewTests.swift in Sources */,

@@ -33,14 +33,36 @@ public final class AppUpdater {
         get { controller.updater.automaticallyDownloadsUpdates }
         set { controller.updater.automaticallyDownloadsUpdates = newValue }
     }
+
+    /// Work that must finish before Sparkle installs an update, such as a
+    /// suite host quitting the helpers it carries
+    /// (`ApplicationSuiteHostAppDelegate.quitsHelpersBeforeInstalling(with:)`).
+    /// It is started when Sparkle announces the install, and a relaunching
+    /// install waits for it. Nil: nothing runs.
+    public var beforeInstall: (@MainActor () async -> Void)? {
+        get { policy.beforeInstall }
+        set { policy.beforeInstall = newValue }
+    }
 }
 
 /// Refuses Sparkle's background work when the channel doesn't allow it.
 /// Asked per check rather than by turning `automaticallyChecksForUpdates` off:
 /// that setting is saved in the bundle id's defaults, which a dev build shares
 /// with a release build of the same app.
+///
+/// It also runs `beforeInstall` before an update is installed: started when
+/// Sparkle says it will install (`updater(_:willInstallUpdate:)`), and
+/// waited for before the relaunch Sparkle lets a delegate postpone
+/// (`updater(_:shouldPostponeRelaunchForUpdate:untilInvokingBlock:)`). The
+/// two share one run, so the work is done once per install.
 final class AppUpdaterPolicy: NSObject, SPUUpdaterDelegate {
     private let checksInBackground: Bool
+
+    /// What runs before an install; nil: nothing, and no relaunch waits.
+    var beforeInstall: (@MainActor () async -> Void)?
+
+    /// The run of `beforeInstall` for the install under way, if any.
+    private var preparing: Task<Void, Never>?
 
     init(checksInBackground: Bool) {
         self.checksInBackground = checksInBackground
@@ -55,5 +77,43 @@ final class AppUpdaterPolicy: NSObject, SPUUpdaterDelegate {
 
     func updaterShouldPromptForPermissionToCheck(forUpdates updater: SPUUpdater) -> Bool {
         checksInBackground
+    }
+
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+        prepareForInstall()
+    }
+
+    func updater(
+        _ updater: SPUUpdater,
+        shouldPostponeRelaunchForUpdate item: SUAppcastItem,
+        untilInvokingBlock installHandler: @escaping () -> Void
+    ) -> Bool {
+        guard beforeInstall != nil else { return false }
+        let preparation = prepareForInstall()
+        Task { @MainActor in
+            await preparation.value
+            installHandler()
+        }
+        return true
+    }
+
+    /// Starts `beforeInstall`, or returns the run already under way, so the
+    /// two Sparkle calls of one install run it once. A finished run is
+    /// forgotten, so the next install runs it again.
+    @discardableResult
+    func prepareForInstall() -> Task<Void, Never> {
+        if let preparing { return preparing }
+        let work = beforeInstall
+        let task = Task<Void, Never> { @MainActor in
+            if let work {
+                await work()
+            }
+        }
+        preparing = task
+        Task { @MainActor [weak self] in
+            await task.value
+            self?.preparing = nil
+        }
+        return task
     }
 }

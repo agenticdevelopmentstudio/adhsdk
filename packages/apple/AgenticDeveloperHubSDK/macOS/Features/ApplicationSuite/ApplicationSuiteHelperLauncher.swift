@@ -128,15 +128,27 @@ public final class ApplicationSuiteHelperLauncher {
         return ApplicationSuiteQuitResult(name: name, pids: pids, stillRunning: stillRunning)
     }
 
-    /// Quits every running helper of the suite, and never the host. One
-    /// result per helper, in the definition's order.
+    /// Quits every running helper of the suite, and never the host: every
+    /// running helper is asked to quit first, by pid, and then all of them
+    /// are waited for together, up to `quitTimeout`. A helper that is not
+    /// running is not asked. One result per helper, in the definition's
+    /// order.
     @discardableResult
     public func quitAll() async -> [ApplicationSuiteQuitResult] {
-        var results: [ApplicationSuiteQuitResult] = []
-        for helper in catalog.definition.helpers {
-            results.append(await quit(helper.name))
+        let running = catalog.definition.helpers.map { ($0.name, runningProcesses(ofHelperNamed: $0.name)) }
+        for (_, pids) in running {
+            for pid in pids {
+                processes.terminate(pid)
+            }
         }
-        return results
+        let stillRunning = Set(await waitForExit(of: running.flatMap(\.1)))
+        return running.map { name, pids in
+            let left = pids.filter(stillRunning.contains)
+            for pid in left {
+                Self.logger.error("\(name, privacy: .public) pid \(pid) did not quit")
+            }
+            return ApplicationSuiteQuitResult(name: name, pids: pids, stillRunning: left)
+        }
     }
 
     private func waitForExit(of pids: [pid_t]) async -> [pid_t] {

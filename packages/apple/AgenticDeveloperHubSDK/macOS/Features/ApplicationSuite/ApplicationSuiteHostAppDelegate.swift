@@ -63,6 +63,34 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
         daemonHostBundleURL = hostBundleURL
     }
 
+    /// Has `updater` quit every running helper before it installs an
+    /// update: an update replaces the whole host bundle, helpers included,
+    /// so a helper left running would go on as the old build
+    /// (`prepareForUpdateInstall()`).
+    public func quitsHelpersBeforeInstalling(with updater: AppUpdater) {
+        updater.beforeInstall = { [weak self] in
+            _ = await self?.prepareForUpdateInstall()
+        }
+    }
+
+    /// What runs before an update is installed: each helper running from
+    /// this host's bundle is asked to quit, by pid
+    /// (`ApplicationSuiteProcessControl.terminate`), and waited for up to
+    /// the launcher's `quitTimeout`; a helper that is not running is not
+    /// asked. A helper still running when the wait ends is logged and named
+    /// in its result's `stillRunning`; the install goes on.
+    @discardableResult
+    public func prepareForUpdateInstall() async -> [ApplicationSuiteQuitResult] {
+        let results = await launcher.quitAll()
+        for result in results where !result.didQuit {
+            Self.logger.error("""
+                installing an update while \(result.name, privacy: .public) is still running: \
+                pids \(result.stillRunning.map { String($0) }.joined(separator: ", "), privacy: .public)
+                """)
+        }
+        return results
+    }
+
     /// The host registers the suite's daemon.
     open override var isSuiteHost: Bool { true }
 
