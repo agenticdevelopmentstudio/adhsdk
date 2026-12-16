@@ -13,6 +13,13 @@ import Foundation
 /// | secure, per-app | the app's own secure provider (a scratch home: in memory) |
 ///
 /// A key is shared when `sharedKeys` contains it (`ApplicationSuiteSettingScope`).
+///
+/// A secure shared value filed where the suite's apps kept it before the
+/// suite (the old shared AI provider group, then each retired bundle id of
+/// `definition.retiredIdentities`, newest first) is still found: the shared
+/// location is a `RecoveringKeychainLocation`, which stores it again in the
+/// shared group and leaves the old item. The hub session's three items are
+/// recovered together.
 @MainActor
 public final class ApplicationSuiteSettings {
 
@@ -42,6 +49,9 @@ public final class ApplicationSuiteSettings {
     ///     scratch home, otherwise `UserSettings.shared`'s current one.
     ///   - entitledAccessGroup: the team-prefixed group this binary carries
     ///     for a group name (`KeychainHelper.entitledAccessGroup`).
+    ///   - retiredKeychain: opens a retired location from its service and its
+    ///     access group (nil: the login keychain). Nil: under a scratch home
+    ///     nothing is recovered, otherwise ``systemRetiredKeychain(service:accessGroup:)``.
     public init(
         definition: ApplicationSuiteDefinition,
         appName: String,
@@ -53,7 +63,8 @@ public final class ApplicationSuiteSettings {
         realSharedDefaults: (String) -> UserDefaults? = { UserDefaults(suiteName: $0) },
         sharedKeychain: (any AIProviderSecretKeychain)? = nil,
         perAppSecure: SecureSettingsStorageProvider? = nil,
-        entitledAccessGroup: (String) -> String? = KeychainHelper.entitledAccessGroup
+        entitledAccessGroup: (String) -> String? = KeychainHelper.entitledAccessGroup,
+        retiredKeychain: RetiredKeychainOpener? = nil
     ) throws {
         guard definition.apps.contains(where: { $0.name == appName }) else {
             throw OpenError.unknownApp(appName)
@@ -72,11 +83,23 @@ public final class ApplicationSuiteSettings {
         guard let perAppDefaults = UserDefaults(suiteName: perAppURL.path) else {
             throw OpenError.preferencesUnavailable(perAppURL.path)
         }
-        let keychain: any AIProviderSecretKeychain = sharedKeychain ?? (dataArea.isTestHome
+        let group = entitledAccessGroup(definition.sharedKeychainGroup) ?? definition.sharedKeychainGroup
+        let sharedLocation: any AIProviderSecretKeychain = sharedKeychain ?? (dataArea.isTestHome
             ? InMemorySuiteSecretKeychain()
-            : SharedGroupAIProviderKeychain(
-                accessGroup: entitledAccessGroup(definition.sharedKeychainGroup) ?? definition.sharedKeychainGroup,
-                service: definition.id))
+            : SharedGroupAIProviderKeychain(accessGroup: group, service: definition.id))
+        var opener: RetiredKeychainOpener? = retiredKeychain
+        if opener == nil, !dataArea.isTestHome {
+            opener = { service, accessGroup in
+                ApplicationSuiteSettings.systemRetiredKeychain(service: service, accessGroup: accessGroup)
+            }
+        }
+        let keychain: any AIProviderSecretKeychain
+        if let opener {
+            keychain = ApplicationSuiteSettings.recovering(
+                sharedLocation, definition: definition, sharedGroup: group, opener: opener)
+        } else {
+            keychain = sharedLocation
+        }
         let ownSecure: SecureSettingsStorageProvider = perAppSecure ?? (dataArea.isTestHome
             ? InMemorySecureSettingsStorageProvider()
             : UserSettings.shared.secureSettingsStorageProvider)
@@ -92,6 +115,31 @@ public final class ApplicationSuiteSettings {
             sharedKeychain: keychain, perApp: ownSecure, sharedKeys: sharedKeys)
     }
 
+    /// `shared`, finding a secret in the retired locations: first the
+    /// studio's old shared AI provider service in `sharedGroup`
+    /// (`SharedGroupAIProviderKeychain.service`, where the apps kept the AI
+    /// keys before the suite), then each of the definition's retired bundle
+    /// ids in the login keychain, newest first. With no retired location it
+    /// is `shared` itself.
+    public static func recovering(
+        _ shared: any AIProviderSecretKeychain,
+        definition: ApplicationSuiteDefinition,
+        sharedGroup: String,
+        opener: RetiredKeychainOpener
+    ) -> any AIProviderSecretKeychain {
+        let retired = [opener(SharedGroupAIProviderKeychain.service, sharedGroup)]
+            + definition.retiredBundleIdentifiers.map { opener($0, nil) }
+        return RecoveringKeychainLocation(
+            current: shared, retired: retired, accountGroups: [SharedSettingKeys.hubSession])
+    }
+
+    /// The real Keychain at a retired location: the group's service, or the
+    /// service's items in the login keychain when `accessGroup` is nil.
+    public static func systemRetiredKeychain(service: String, accessGroup: String?) -> any SecretKeychainLocation {
+        guard let accessGroup else { return LoginKeychainLocation(service: service) }
+        return SharedGroupAIProviderKeychain(accessGroup: accessGroup, service: service)
+    }
+
     /// Sends `store`'s non-secure keys to ``provider`` and its secure keys to
     /// ``secureProvider``. The store stays the same object, so every
     /// `UserSetting` already made reads through the suite from now on.
@@ -102,6 +150,10 @@ public final class ApplicationSuiteSettings {
 }
 
 extension ApplicationSuiteSettings {
+
+    /// Opens a retired Keychain location from its service and its access
+    /// group (nil: the login keychain).
+    public typealias RetiredKeychainOpener = (_ service: String, _ accessGroup: String?) -> any SecretKeychainLocation
 
     /// Why the settings could not be opened.
     public enum OpenError: Error, Equatable {

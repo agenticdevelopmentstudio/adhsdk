@@ -53,6 +53,12 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
     /// user picks one.
     public let daemonDefaultRunMode: ApplicationSuiteDaemonRunMode
 
+    /// The bundle ids the suite's apps shipped under before, newest first:
+    /// the Keychain services their secrets are still filed under
+    /// (`ApplicationSuiteSettings` and an app's own secret store recover
+    /// them). Empty for a suite whose apps never had another id.
+    public let retiredIdentities: [ApplicationSuiteRetiredIdentity]
+
     public init(
         id: String,
         host: ApplicationSuiteMember,
@@ -61,7 +67,8 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
         appGroupID: String,
         isSandboxed: Bool = false,
         sharedKeychainGroup: String = ApplicationSuiteDefinition.studioKeychainGroup,
-        daemonDefaultRunMode: ApplicationSuiteDaemonRunMode = ApplicationSuiteDaemonRunMode.defaultMode
+        daemonDefaultRunMode: ApplicationSuiteDaemonRunMode = ApplicationSuiteDaemonRunMode.defaultMode,
+        retiredIdentities: [ApplicationSuiteRetiredIdentity] = []
     ) {
         self.id = id
         self.host = host
@@ -71,6 +78,7 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
         self.isSandboxed = isSandboxed
         self.sharedKeychainGroup = sharedKeychainGroup
         self.daemonDefaultRunMode = daemonDefaultRunMode
+        self.retiredIdentities = retiredIdentities
     }
 
     /// A definition whose every member has the bundle id the scheme gives it.
@@ -82,7 +90,8 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
         appGroupID: String,
         isSandboxed: Bool = false,
         sharedKeychainGroup: String = ApplicationSuiteDefinition.studioKeychainGroup,
-        daemonDefaultRunMode: ApplicationSuiteDaemonRunMode = ApplicationSuiteDaemonRunMode.defaultMode
+        daemonDefaultRunMode: ApplicationSuiteDaemonRunMode = ApplicationSuiteDaemonRunMode.defaultMode,
+        retiredIdentities: [ApplicationSuiteRetiredIdentity] = []
     ) -> ApplicationSuiteDefinition {
         ApplicationSuiteDefinition(
             id: id,
@@ -99,7 +108,8 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
             appGroupID: appGroupID,
             isSandboxed: isSandboxed,
             sharedKeychainGroup: sharedKeychainGroup,
-            daemonDefaultRunMode: daemonDefaultRunMode)
+            daemonDefaultRunMode: daemonDefaultRunMode,
+            retiredIdentities: retiredIdentities)
     }
 
     /// The scheme for a helper or the daemon: the host's id, a dot, and the
@@ -149,6 +159,17 @@ public struct ApplicationSuiteDefinition: Sendable, Hashable {
     /// The apps of the suite, the host first, then the helpers. Each has a
     /// folder of its own in the data area; the daemon is not an app.
     public var apps: [ApplicationSuiteMember] { [host] + helpers }
+
+    /// Every retired bundle id of the suite's apps, newest first, each once.
+    public var retiredBundleIdentifiers: [String] {
+        var seen: Set<String> = []
+        return retiredIdentities.map(\.bundleIdentifier).filter { seen.insert($0).inserted }
+    }
+
+    /// The retired bundle ids of the app called `name`, newest first.
+    public func retiredBundleIdentifiers(ofApp name: String) -> [String] {
+        retiredIdentities.filter { $0.appName == name }.map(\.bundleIdentifier)
+    }
 
     /// Every member: the apps, then the daemon when there is one.
     public var members: [ApplicationSuiteMember] { apps + (daemon.map { [$0] } ?? []) }
@@ -212,6 +233,10 @@ extension ApplicationSuiteDefinition {
         /// The daemon's default run mode, `at-login` or `while-apps-run`;
         /// absent or unknown: `ApplicationSuiteDaemonRunMode.defaultMode`.
         public static let daemonRunMode = "ApplicationSuiteDaemonRunMode"
+        /// The bundle ids the suite's apps shipped under before, newest
+        /// first, as comma-separated `<App>=<bundle id>` entries
+        /// (`ApplicationSuiteRetiredIdentity.parse`); absent: none.
+        public static let retiredIdentifiers = "ApplicationSuiteRetiredIdentifiers"
     }
 
     /// The definition an Info.plist spells with ``InfoKey``, every member's
@@ -231,7 +256,8 @@ extension ApplicationSuiteDefinition {
         self = .scheme(
             id: id, hostName: hostName, helperNames: helpers, daemonName: text(InfoKey.daemonName),
             appGroupID: appGroupID,
-            daemonDefaultRunMode: ApplicationSuiteDaemonRunMode(stored: text(InfoKey.daemonRunMode)))
+            daemonDefaultRunMode: ApplicationSuiteDaemonRunMode(stored: text(InfoKey.daemonRunMode)),
+            retiredIdentities: ApplicationSuiteRetiredIdentity.parse(text(InfoKey.retiredIdentifiers) ?? ""))
     }
 
     /// The running bundle's suite (``init(infoDictionary:)``), or nil.

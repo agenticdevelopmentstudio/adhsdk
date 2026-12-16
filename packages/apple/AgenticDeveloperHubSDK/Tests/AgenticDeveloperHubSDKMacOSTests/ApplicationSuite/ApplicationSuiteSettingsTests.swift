@@ -120,7 +120,9 @@ final class ApplicationSuiteSettingsTests: XCTestCase {
             realSharedDefaults: { [scratch] in scratch?.realGroupSuite(groupID: $0) },
             perAppSecure: InMemorySecureSettingsStorageProvider(),
             entitledAccessGroup: { "TEAMID." + $0 })
-        let keychain = try XCTUnwrap(settings.secureProvider.sharedKeychain as? SharedGroupAIProviderKeychain)
+        // The group is the current location of the recovery (7.3) around it.
+        let recovering = try XCTUnwrap(settings.secureProvider.sharedKeychain as? RecoveringKeychainLocation)
+        let keychain = try XCTUnwrap(recovering.current as? SharedGroupAIProviderKeychain)
         XCTAssertEqual(keychain.accessGroup, "TEAMID.com.agenticdevelopmentstudio.shared")
         XCTAssertEqual(keychain.service, suite.id)
     }

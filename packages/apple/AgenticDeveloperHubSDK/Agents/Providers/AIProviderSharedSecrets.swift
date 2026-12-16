@@ -3,14 +3,9 @@ import Combine
 import AgenticDeveloperHubSDKCore
 
 /// One Keychain location for AI provider secrets: get, set and delete by
-/// account (the setting's key name). A protocol so the shared-group provider
-/// can be exercised against a fake.
-public protocol AIProviderSecretKeychain: Sendable {
-    func value(forAccount account: String) -> String?
-    @discardableResult func set(_ value: String, forAccount account: String) -> Bool
-    @discardableResult func delete(forAccount account: String) -> Bool
-    func exists(forAccount account: String) -> Bool
-}
+/// account (the setting's key name), as every `SecretKeychainLocation` does.
+/// A protocol so the shared-group provider can be exercised against a fake.
+public protocol AIProviderSecretKeychain: SecretKeychainLocation {}
 
 /// The access group the studio's apps share, holding one copy of each AI
 /// provider secret every app reads.
