@@ -15,7 +15,8 @@ import Foundation
 /// A key is shared when `sharedKeys` contains it (`ApplicationSuiteSettingScope`).
 ///
 /// A secure shared value filed where the suite's apps kept it before the
-/// suite (the old shared AI provider group, then each retired bundle id of
+/// suite (the old shared AI provider group, then the host's own bundle id,
+/// the suite's id, then each retired bundle id of
 /// `definition.retiredIdentities`, newest first) is still found: the shared
 /// location is a `RecoveringKeychainLocation`, which stores it again in the
 /// shared group and leaves the old item. The hub session's three items are
@@ -118,17 +119,23 @@ public final class ApplicationSuiteSettings {
     /// `shared`, finding a secret in the retired locations: first the
     /// studio's old shared AI provider service in `sharedGroup`
     /// (`SharedGroupAIProviderKeychain.service`, where the apps kept the AI
-    /// keys before the suite), then each of the definition's retired bundle
-    /// ids in the login keychain, newest first. With no retired location it
-    /// is `shared` itself.
+    /// keys before the suite), then the host's own service in the login
+    /// keychain (the suite's id, which is the host's bundle id: where the
+    /// host filed its secrets before the suite, the hub session's
+    /// `adh.api.*` items among them, under `HubKeychainHelper.service`), then
+    /// each of the definition's other retired bundle ids in the login
+    /// keychain, newest first. With no retired location it is `shared`
+    /// itself.
     public static func recovering(
         _ shared: any AIProviderSecretKeychain,
         definition: ApplicationSuiteDefinition,
         sharedGroup: String,
         opener: RetiredKeychainOpener
     ) -> any AIProviderSecretKeychain {
+        let loginServices = [definition.id]
+            + definition.retiredBundleIdentifiers.filter { $0 != definition.id }
         let retired = [opener(SharedGroupAIProviderKeychain.service, sharedGroup)]
-            + definition.retiredBundleIdentifiers.map { opener($0, nil) }
+            + loginServices.map { opener($0, nil) }
         return RecoveringKeychainLocation(
             current: shared, retired: retired, accountGroups: [SharedSettingKeys.hubSession])
     }
