@@ -17,7 +17,8 @@ final class OversightFindingsViewController: NSViewController {
     private let source: OversightFindingsListSource
     private let scrollView = NSScrollView()
     private let tableView = NSTableView()
-    private let countLabel = NSTextField(labelWithString: "")
+    /// The header's count line, or the unreachable error; read by tests.
+    let countLabel = NSTextField(labelWithString: "")
     private let refreshButton = NSButton(title: "Refresh", target: nil, action: nil)
     private let spinner = NSProgressIndicator()
     /// The header's gear dialog: the oversight switches + provider/model
@@ -205,10 +206,13 @@ final class OversightFindingsViewController: NSViewController {
         reload()
     }
 
-    private func reload() {
-        guard !isBusy else { return }
+    /// Reads the daemon again. Returns the read, which tests await; nil when a
+    /// read is already running.
+    @discardableResult
+    func reload() -> Task<Void, Never>? {
+        guard !isBusy else { return nil }
         setBusy(true)
-        Task { @MainActor in
+        return Task { @MainActor in
             await source.reload()
             reloadTable()
             setBusy(false)
@@ -217,8 +221,8 @@ final class OversightFindingsViewController: NSViewController {
 
     private func reloadTable() {
         tableView.reloadData()
-        let count = source.rows.count
-        countLabel.stringValue = count == 0 ? "No findings" : "\(count) finding(s)"
+        countLabel.stringValue = OversightFindingsListSource.countText(
+            shown: source.rows.count, loadError: source.loadError)
     }
 
     private func setBusy(_ busy: Bool) {

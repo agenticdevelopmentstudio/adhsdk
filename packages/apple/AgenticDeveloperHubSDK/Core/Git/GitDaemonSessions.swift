@@ -2,7 +2,8 @@ import Foundation
 
 /// The Git window's agent sessions, read from a session daemon (adkd, or whichever
 /// daemon the app's client points at): one read-only `sessions` call per root, merged by
-/// id. A daemon that cannot be reached answers no sessions.
+/// id. A daemon that cannot be reached throws ``StenographerDaemonUnreachable``, which
+/// the Git window shows beside the commits rather than reading it as no sessions.
 public struct GitDaemonSessions: GitSessionsProviding {
     /// The most `sinceHours` a request asks for: 90 days.
     public static let maximumHours = 24 * 90
@@ -15,13 +16,15 @@ public struct GitDaemonSessions: GitSessionsProviding {
         self.now = now
     }
 
-    public func sessions(under roots: [String], since: Date) async -> [GitAgentSession] {
+    public func sessions(under roots: [String], since: Date) async throws -> [GitAgentSession] {
         let hours = Self.hours(since: since, now: now())
         var merged: [String: GitAgentSession] = [:]
         var order: [String] = []
         for root in roots {
-            let found = await service.sessions(status: nil, project: root, sinceHours: hours, includeCounts: false)
-            for session in (found ?? []).compactMap(Self.session(from:)) where merged[session.id] == nil {
+            guard let found = await service.sessions(
+                status: nil, project: root, sinceHours: hours, includeCounts: false
+            ) else { throw StenographerDaemonUnreachable() }
+            for session in found.compactMap(Self.session(from:)) where merged[session.id] == nil {
                 merged[session.id] = session
                 order.append(session.id)
             }

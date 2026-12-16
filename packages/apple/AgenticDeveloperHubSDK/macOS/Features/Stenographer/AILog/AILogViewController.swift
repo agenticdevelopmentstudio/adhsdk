@@ -20,7 +20,8 @@ final class AILogViewController: NSViewController {
     private let splitView = NSSplitView()
     private let scrollView = NSScrollView()
     private let tableView = NSTableView()
-    private let countLabel = NSTextField(labelWithString: "")
+    /// The header's count line, or the unreachable error; read by tests.
+    let countLabel = NSTextField(labelWithString: "")
     private let refreshButton = NSButton(title: "Refresh", target: nil, action: nil)
     private let spinner = NSProgressIndicator()
     private let detailPane = AILogDetailPane()
@@ -220,10 +221,13 @@ final class AILogViewController: NSViewController {
         applyFilter()
     }
 
-    private func reload() {
-        guard !isBusy else { return }
+    /// Reads the daemon again. Returns the read, which tests await; nil when a
+    /// read is already running.
+    @discardableResult
+    func reload() -> Task<Void, Never>? {
+        guard !isBusy else { return nil }
         setBusy(true)
-        Task { @MainActor in
+        return Task { @MainActor in
             // The interaction list and the session-name lookup are independent
             // round-trips, so fetch them concurrently. Names are re-resolved each
             // reload on purpose — a session's summary can land after the first load.
@@ -253,8 +257,7 @@ final class AILogViewController: NSViewController {
 
     private func reloadTable() {
         tableView.reloadData()
-        let count = filteredRows.count
-        countLabel.stringValue = count == 0 ? "No AI interactions" : "\(count) interaction(s)"
+        countLabel.stringValue = AILogListSource.countText(shown: filteredRows.count, loadError: source.loadError)
         // `reloadData` keeps the selected *index*, but after a filter change or a
         // refresh that index can map to a different interaction — so re-render the
         // detail for whatever is selected now (showDetail clears if it's out of

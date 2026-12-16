@@ -193,7 +193,7 @@ final class OversightScriptsViewController: NSViewController {
         Task { @MainActor in
             defer { isBusy = false }
             guard let scripts = await service.oversightScripts() else {
-                statusLabel.stringValue = "Daemon unreachable"
+                statusLabel.stringValue = StenographerDaemonUnreachable.message
                 return
             }
             rows = scripts

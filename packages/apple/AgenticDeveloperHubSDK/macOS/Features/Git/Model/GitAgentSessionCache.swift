@@ -12,8 +12,11 @@ final class GitAgentSessionCache {
     /// The least time between two reads.
     static let refreshInterval: TimeInterval = 60
 
-    /// The sessions the last read returned.
+    /// The sessions the last read that succeeded returned.
     private(set) var sessions: [GitAgentSession] = []
+    /// Why the last read failed ("Daemon unreachable" for an absent daemon); nil once a
+    /// read succeeds. The commit detail and the branch menu show it in place of sessions.
+    private(set) var loadError: String?
     /// The read in flight or last finished; tests await it.
     private(set) var fetchTask: Task<Void, Never>?
     /// Called on the main thread after every read lands.
@@ -55,11 +58,27 @@ final class GitAgentSessionCache {
         let since = now.addingTimeInterval(-Self.window)
         let provider = provider
         fetchTask = Task { [weak self] in
-            let found = await provider.sessions(under: roots, since: since)
+            let read: Result<[GitAgentSession], any Error>
+            do {
+                read = .success(try await provider.sessions(under: roots, since: since))
+            } catch {
+                read = .failure(error)
+            }
             guard let self else { return }
             self.isFetching = false
-            guard !Task.isCancelled, found != self.sessions else { return }
-            self.sessions = found
+            guard !Task.isCancelled else { return }
+            switch read {
+            case .success(let found):
+                // A failed read keeps the sessions it had; the next one that succeeds
+                // clears the error and shows what it found.
+                guard found != self.sessions || self.loadError != nil else { return }
+                self.sessions = found
+                self.loadError = nil
+            case .failure(let error):
+                let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                guard message != self.loadError else { return }
+                self.loadError = message
+            }
             self.onChange?()
         }
     }

@@ -32,7 +32,8 @@ final class ConversationsFeed {
     static let limit = 200
 
     /// The feed as it stands, oldest first, or nil when the daemon can't be
-    /// reached — which the window reads as "keep what's on screen".
+    /// reached — which the window reads as "keep what's on screen" and shows
+    /// as "Daemon unreachable" on its status line.
     ///
     /// `sessionID` narrows to one conversation, which is what the focus overlay
     /// reads. Passed down to the daemon rather than applied here: the merged

@@ -27,11 +27,8 @@ public final class StenographerSessionListSource: SessionWatcher.SessionListSour
     private var lastReadFailed = false
 
     /// The daemon could not be read: what the Sessions window shows in place
-    /// of its list, in the words the AI Oversight Scripts tab uses.
-    public struct DaemonUnreachable: Error, Equatable, LocalizedError {
-        public init() {}
-        public var errorDescription: String? { "Daemon unreachable" }
-    }
+    /// of its list. The one error every session pane shares.
+    public typealias DaemonUnreachable = StenographerDaemonUnreachable
 
     /// Under `lock` like every other mutable field — that is the whole basis of the
     /// `@unchecked Sendable` above, and this one is not special. `deinit` reaches it

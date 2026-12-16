@@ -8,12 +8,30 @@ import AgenticDeveloperHubSDKCore
 public final class AILogListSource {
     private let service: any StenographerDaemonService
     private(set) var rows: [AIInteractionDTO] = []
+    /// Set when the last reload could not read the daemon (it is absent or did
+    /// not answer); nil once a reload reads it. While it is set the window says
+    /// "Daemon unreachable" rather than "No AI interactions".
+    private(set) var loadError: StenographerDaemonUnreachable?
 
     init(service: any StenographerDaemonService) { self.service = service }
 
     func reload() async {
         // Newest first (the daemon's order); list rows carry truncated text.
-        rows = await service.aiInteractions() ?? []
+        // An unreachable daemon keeps the rows already read, for when it
+        // answers again, and is reported rather than read as an empty log.
+        guard let fetched = await service.aiInteractions() else {
+            loadError = StenographerDaemonUnreachable()
+            return
+        }
+        loadError = nil
+        rows = fetched
+    }
+
+    /// The header's count line: the unreachable error while the daemon cannot
+    /// be read, otherwise how many interactions are shown. Pure.
+    nonisolated static func countText(shown count: Int, loadError: StenographerDaemonUnreachable?) -> String {
+        if let loadError { return loadError.errorDescription ?? StenographerDaemonUnreachable.message }
+        return count == 0 ? "No AI interactions" : "\(count) interaction(s)"
     }
 
     /// The full row (untruncated prompts/response) for the detail pane.

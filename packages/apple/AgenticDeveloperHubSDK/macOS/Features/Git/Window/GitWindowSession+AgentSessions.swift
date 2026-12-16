@@ -3,8 +3,9 @@ import AgenticDeveloperHubSDKCore
 
 /// Wires the agent sessions (recipe `workspace/git/git-window`, "Agent sessions") into
 /// the commit detail and the refs sidebar. Without a provider nothing is wired, so the
-/// detail's section and the branch menu's submenu stay absent. Read-only: the window
-/// never writes to the provider.
+/// detail's section and the branch menu's submenu stay absent. A read that fails (an
+/// absent daemon) shows its error in both until a later read succeeds. Read-only: the
+/// window never writes to the provider.
 extension GitWindowSession {
     /// The repository's root and every worktree's directory: the paths a session's
     /// working directory must lie under to belong to this repository.
@@ -27,6 +28,8 @@ extension GitWindowSession {
             return GitAgentSessionMatcher.sessions(
                 cache.sessions, onBranch: ref.name, roots: Self.agentSessionRoots(self.model))
         }
+        detail.agentSessionsError = { [weak cache] in cache?.loadError }
+        sidebar.agentSessionsError = { [weak cache] in cache?.loadError }
         cache.onChange = { [weak self] in self?.detail.reloadAgentSessions() }
         applyOpenAgentSession()
     }

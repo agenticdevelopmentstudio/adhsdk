@@ -147,6 +147,39 @@ private final class FeedSendTarget: @unchecked Sendable {
     }
 }
 
+/// Whether the feed's source answered its last read, written by the poll off
+/// the main actor and read by the status line on it.
+///
+/// A read that answers nil is a source that could not be read (Stenographer's
+/// daemon absent), and the feed keeps what is on screen; this is what makes
+/// that visible, as "Daemon unreachable" on the status line, so an absent
+/// daemon never reads as a feed with nothing in it. The next read that answers
+/// clears it.
+private final class FeedReadHealth: @unchecked Sendable {
+    private let lock = NSLock()
+    private var failed = false
+    private var onChange: (@Sendable () -> Void)?
+
+    func set(onChange: (@Sendable () -> Void)?) {
+        lock.lock(); self.onChange = onChange; lock.unlock()
+    }
+
+    var isUnreachable: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return failed
+    }
+
+    /// Records one read's outcome, reporting only a change.
+    func note(answered: Bool) {
+        lock.lock()
+        let changed = failed == answered
+        failed = !answered
+        let callback = onChange
+        lock.unlock()
+        if changed { callback?() }
+    }
+}
+
 @MainActor
 public final class ConversationsViewController: NSViewController {
 
@@ -154,8 +187,9 @@ public final class ConversationsViewController: NSViewController {
     /// the agent's narration of its own work as well as what it said to the
     /// human. `sourceID` narrows the read to one conversation — nil is the
     /// merged feed, and a value is what the focus overlay asks for. Returning
-    /// nil means "couldn't read it" and keeps what is on screen — a momentary
-    /// failure is not an empty feed.
+    /// nil means "couldn't read it": what is on screen stays — a momentary
+    /// failure is not an empty feed — and the status line says "Daemon
+    /// unreachable" until a read answers again.
     ///
     /// The narrowing is a parameter rather than a filter applied to the merged
     /// result because the merged result is a *page*: the newest few hundred
@@ -308,6 +342,7 @@ public final class ConversationsViewController: NSViewController {
     private let sessionFilter: ConversationsSessionFilter
     private let sendTarget = FeedSendTarget()
     private let workStatus = FeedWorkStatus()
+    private let readHealth = FeedReadHealth()
     /// Kept across updates so its animation runs on rather than restarting from
     /// its first frame on every poll.
     private var statusIcon: SessionWatcher.SessionWatcherActivityIconView?
@@ -387,8 +422,18 @@ public final class ConversationsViewController: NSViewController {
         refreshInterval: Duration = .seconds(5),
         pageLimit: Int = 200,
         watchesFeed: Bool = true,
-        load: @escaping Load
+        load source: @escaping Load
     ) {
+        // Every read, the feed's, the status line's, the prefetch's and the
+        // focus overlay's, goes through this, so any of them finding the
+        // source unreachable (or answering again) reaches the status line. A
+        // read cancelled because the reader moved on says nothing either way.
+        let readHealth = self.readHealth
+        let load: Load = { includeWorkOutput, sourceID, limit in
+            let answer = await source(includeWorkOutput, sourceID, limit)
+            if !Task.isCancelled { readHealth.note(answered: answer != nil) }
+            return answer
+        }
         self.pageLimit = pageLimit
         // The filter is read at load time rather than captured by value, so
         // toggling it changes the *next* read without rebuilding the session.
@@ -496,6 +541,9 @@ public final class ConversationsViewController: NSViewController {
             }
         }
         workStatus.set(onChange: { [weak self] in
+            Task { @MainActor in self?.updateStatus() }
+        })
+        readHealth.set(onChange: { [weak self] in
             Task { @MainActor in self?.updateStatus() }
         })
     }
@@ -646,7 +694,7 @@ public final class ConversationsViewController: NSViewController {
     }
 
     /// Says what the shown session is doing over the composer, for as long as
-    /// it is doing anything.
+    /// it is doing anything, and that the source is unreachable while it is.
     ///
     /// Single mode only: over a merged feed the line would have to pick one
     /// conversation to talk about, and the shelf already shows every session's
@@ -655,6 +703,12 @@ public final class ConversationsViewController: NSViewController {
     /// written before the current turn started says nothing about the turn.
     private func updateStatus() {
         guard let chatView else { return }
+        // In either mode: the feed has kept what it last read, and the reader
+        // has to know that is all there is until the source answers again.
+        if readHealth.isUnreachable {
+            chatView.setStatus(StenographerDaemonUnreachable.message, icon: nil)
+            return
+        }
         guard let id = singleDestination,
               let state = activity[id], state != .idle else {
             chatView.setStatus(nil, icon: nil)

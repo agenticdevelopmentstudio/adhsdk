@@ -32,11 +32,13 @@ public struct GitAgentSession: Sendable, Hashable, Identifiable {
 }
 
 /// Where the Git window reads agent sessions from. Nil in its place (ADTerminal, tests,
-/// no daemon) means the Git window shows no sessions at all.
+/// no provider) means the Git window shows no sessions at all.
 public protocol GitSessionsProviding: Sendable {
     /// The sessions whose directory is under one of `roots` and that were active since
-    /// `since`. Never throws: any failure answers [].
-    func sessions(under roots: [String], since: Date) async -> [GitAgentSession]
+    /// `since`. Throws when they cannot be read (``StenographerDaemonUnreachable`` for a
+    /// daemon that cannot be reached), which the Git window shows in place of the
+    /// sessions, so an absent daemon never reads as "no sessions".
+    func sessions(under roots: [String], since: Date) async throws -> [GitAgentSession]
 }
 
 /// Which sessions belong beside a commit or a branch. Pure.

@@ -105,6 +105,9 @@ public final class GitRefsSidebarViewController: NSViewController {
     /// The agent sessions that ran on a local branch; nil (no provider) leaves the branch
     /// menu without its Agent Sessions submenu.
     public var agentSessionsOnBranch: ((GitRef) -> [GitAgentSession])?
+    /// Why the agent sessions could not be read ("Daemon unreachable"): the branch
+    /// menu's "Agent Sessions" submenu says it in a disabled item. Nil when they were read.
+    public var agentSessionsError: (() -> String?)?
     /// Opens an agent session by id; nil leaves the submenu's items disabled.
     public var onOpenAgentSession: ((String) -> Void)?
 

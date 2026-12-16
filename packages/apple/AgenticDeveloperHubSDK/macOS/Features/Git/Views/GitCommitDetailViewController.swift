@@ -55,6 +55,11 @@ public final class GitCommitDetailViewController: NSViewController {
     public var agentSessionMatches: ((GitCommit) -> [GitAgentSession])? {
         didSet { reloadAgentSessions() }
     }
+    /// Why the agent sessions could not be read ("Daemon unreachable"), shown in the
+    /// section in place of its rows; nil, or a nil answer, when they were read.
+    public var agentSessionsError: (() -> String?)? {
+        didSet { reloadAgentSessions() }
+    }
     /// Opens an agent session by id; nil leaves its rows unclickable.
     public var onOpenAgentSession: ((String) -> Void)? {
         get { agentSessionsView.onOpen }
