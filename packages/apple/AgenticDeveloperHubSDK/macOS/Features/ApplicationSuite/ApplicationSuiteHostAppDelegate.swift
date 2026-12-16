@@ -109,6 +109,24 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
         launcher.allowLaunches()
     }
 
+    /// A reopen (the app opened again from the Finder, Spotlight or the
+    /// Dock) with no window visible shows `showWindowOnReopen()`: with Show
+    /// in Dock off and the status item hidden (by the notch or the menu
+    /// bar's own settings) it is the only way back to the host. With a
+    /// window visible, AppKit's default handling.
+    open func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !flag else { return true }
+        showWindowOnReopen()
+        return false
+    }
+
+    /// What a reopen with no window visible shows: Settings. A host with a
+    /// main window of its own overrides this to show it. Called only for
+    /// the user's reopen, never from an automation path.
+    open func showWindowOnReopen() {
+        showSettings(nil)
+    }
+
     /// The host registers the suite's daemon.
     open override var isSuiteHost: Bool { true }
 
