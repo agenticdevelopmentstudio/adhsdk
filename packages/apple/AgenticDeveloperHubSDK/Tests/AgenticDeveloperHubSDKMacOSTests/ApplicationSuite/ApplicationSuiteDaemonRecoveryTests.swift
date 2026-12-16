@@ -121,4 +121,40 @@ final class ApplicationSuiteDaemonRecoveryTests: XCTestCase {
         XCTAssertTrue(back)
         XCTAssertEqual(alert.shown.count, 1)
     }
+
+    /// 8.1 (phase 8 review, finding 1): a Restart whose attach fails (every
+    /// in-process daemon answers with the test process's pid, so the "new"
+    /// daemon always looks like the old one on its way out) reads the state
+    /// again instead of leaving the old pid shown as running.
+    func test_8_1_k_failedRestartAttachRefreshesState() async throws {
+        let daemon = InProcessDaemon()
+        let rig = DaemonControllerRig(
+            scratch: scratch, status: .enabled, endpoint: daemon.endpoint, recoveryLimit: 0.5)
+        await rig.controller.start()
+        guard case let .running(oldPID, _) = rig.controller.state else {
+            return XCTFail("the daemon did not attach: \(rig.controller.state)")
+        }
+        XCTAssertEqual(oldPID, getpid())
+        await rig.controller.performAction()
+        XCTAssertFalse(rig.controller.state.isRunning, "a dead daemon is shown as running")
+        XCTAssertEqual(rig.controller.state, .registeredNotRunning)
+    }
+
+    /// 8.2 (phase 8 review, finding 2): unregistering closes the app's
+    /// connection and takes the state from the login item, so a daemon still
+    /// answering while it shuts down never reads as running.
+    func test_8_2_k_unregisterClosesConnectionAndSettlesState() async throws {
+        let daemon = InProcessDaemon()
+        let rig = DaemonControllerRig(scratch: scratch, status: .enabled, endpoint: daemon.endpoint)
+        await rig.controller.start()
+        XCTAssertTrue(rig.controller.state.isRunning)
+        XCTAssertEqual(daemon.listener.attachedCount, 1)
+        let connectionsBefore = rig.connector.connectionsMade
+        await rig.controller.unregister()
+        XCTAssertEqual(rig.registration.unregisterCalls, 1)
+        XCTAssertEqual(rig.controller.state, .notRegistered)
+        XCTAssertEqual(rig.connector.connectionsMade, connectionsBefore, "the daemon was asked after unregistering")
+        let detached = await waitUntil(timeout: 5) { daemon.listener.attachedCount == 0 }
+        XCTAssertTrue(detached, "the app's connection stayed open")
+    }
 }
