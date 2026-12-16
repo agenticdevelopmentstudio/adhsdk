@@ -133,7 +133,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
 
     public func setRunMode(_ mode: ApplicationSuiteDaemonRunMode) {
         sharedPreferences.defaults.set(mode.rawValue, forKey: ApplicationSuiteDaemonRunMode.key)
-        sharedPreferences.noteLocalChange()
+        sharedPreferences.noteLocalChange(keys: [ApplicationSuiteDaemonRunMode.key])
         if mode == .atLogin, daemonInBundle {
             let status = registration.status(identifier: daemon.bundleIdentifier)
             if status == .notRegistered || status == .notFound { registerIfAllowed() }
@@ -176,18 +176,24 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         if status == .requiresApproval { return enterNeedsApproval() }
         let deadline = Date().addingTimeInterval(status == .enabled ? recoveryLimit : 0)
         if await !attach(until: deadline) {
-            await refresh()
+            await settleAfterFailedAttach(notPID: nil)
         }
     }
 
     /// Reads the state afresh: the bundle, the registration and whether the
     /// daemon answers.
     public func refresh() async {
+        await refresh(notPID: nil)
+    }
+
+    /// ``refresh()``, a daemon answering with `notPID` (one on its way out)
+    /// counting as no answer.
+    private func refresh(notPID: Int32?) async {
         guard daemonInBundle else { return setState(.notFoundInBundle) }
         let status = registration.status(identifier: daemon.bundleIdentifier)
         publish(status)
         if status == .requiresApproval { return setState(.needsApproval) }
-        if connects, let answer = try? await client.status() {
+        if connects, let answer = try? await client.status(), answer.pid != notPID {
             return setState(.running(pid: answer.pid, version: answer.version))
         }
         setState(Self.stateWithoutAnswer(status))
@@ -216,33 +222,44 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
             isAttached = false
             try? await client.terminate()
             client.invalidate()
-            _ = await attach(until: Date().addingTimeInterval(recoveryLimit), notPID: oldPID)
+            if await !attach(until: Date().addingTimeInterval(recoveryLimit), notPID: oldPID) {
+                await settleAfterFailedAttach(notPID: oldPID)
+            }
         case .registeredNotRunning:
-            _ = await attach(until: Date().addingTimeInterval(recoveryLimit))
+            if await !attach(until: Date().addingTimeInterval(recoveryLimit)) {
+                await settleAfterFailedAttach(notPID: nil)
+            }
         case .notRegistered:
             registerIfAllowed()
             publish(registration.status(identifier: daemon.bundleIdentifier))
-            _ = await attach(until: Date().addingTimeInterval(allowsRegistration ? recoveryLimit : 0))
+            if await !attach(until: Date().addingTimeInterval(allowsRegistration ? recoveryLimit : 0)) {
+                await settleAfterFailedAttach(notPID: nil)
+            }
         case .needsApproval, .notFoundInBundle:
             return
         }
-        if !state.isRunning { await refresh() }
     }
 
     /// Unregisters the login item (the host, when registration is allowed),
-    /// which stops the daemon, and reads the state again. With nothing
-    /// registered it changes nothing and the state is not registered.
+    /// which stops the daemon, closes the app's connection to it and takes
+    /// the state from the login item alone: a daemon still answering while
+    /// it shuts down is on its way out, not running. With nothing registered
+    /// it changes nothing and the state is not registered; when unregistering
+    /// fails, or the app may not unregister, it reads the state again.
     public func unregister() async {
-        if isHost, allowsRegistration, daemonInBundle {
-            isAttached = false
-            do {
-                try registration.unregister(identifier: daemon.bundleIdentifier)
-            } catch {
-                let name = daemon.name, reason = error.localizedDescription
-                Self.logger.error("\(name, privacy: .public) could not be unregistered: \(reason, privacy: .public)")
-            }
+        guard isHost, allowsRegistration, daemonInBundle else { return await refresh() }
+        do {
+            try registration.unregister(identifier: daemon.bundleIdentifier)
+        } catch {
+            let name = daemon.name, reason = error.localizedDescription
+            Self.logger.error("\(name, privacy: .public) could not be unregistered: \(reason, privacy: .public)")
+            return await refresh()
         }
-        await refresh()
+        isAttached = false
+        client.invalidate()
+        let status = registration.status(identifier: daemon.bundleIdentifier)
+        publish(status)
+        setState(Self.stateWithoutAnswer(status))
     }
 
     public func openLoginItemsSettings() {
@@ -305,6 +322,20 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         return false
     }
 
+    /// After an attach that failed: reads the state again, so a state left
+    /// over from before (a restarted daemon's old pid) is never shown, a
+    /// daemon answering with `notPID` counting as none. A daemon that does
+    /// answer is attached once more, so its loss is recovered from; when
+    /// that fails too, the state is the login item's alone.
+    private func settleAfterFailedAttach(notPID: Int32?) async {
+        await refresh(notPID: notPID)
+        guard state.isRunning, !isAttached else { return }
+        if await !attach(until: Date(), notPID: notPID) {
+            let status = registration.status(identifier: daemon.bundleIdentifier)
+            setState(Self.stateWithoutAnswer(status))
+        }
+    }
+
     private func registerIfAllowed() {
         guard allowsRegistration, daemonInBundle else { return }
         do {
@@ -321,7 +352,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         let key = SharedSettingKeys.daemonLoginItemStatus
         guard sharedPreferences.defaults.string(forKey: key) != status.rawValue else { return }
         sharedPreferences.defaults.set(status.rawValue, forKey: key)
-        sharedPreferences.noteLocalChange()
+        sharedPreferences.noteLocalChange(keys: [key])
     }
 
     /// Needs approval: one prompt for the state, no start, and a watch for

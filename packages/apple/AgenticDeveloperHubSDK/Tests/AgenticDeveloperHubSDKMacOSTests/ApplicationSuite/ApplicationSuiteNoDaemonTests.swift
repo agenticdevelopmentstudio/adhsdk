@@ -62,7 +62,7 @@ final class ApplicationSuiteNoDaemonTests: XCTestCase {
         let all = try apps()
         let shared = try XCTUnwrap(all.first?.settings?.sharedPreferences)
         shared.defaults.set("dark", forKey: SharedSettingKeys.appearanceMode)
-        shared.noteLocalChange()
+        shared.noteLocalChange(keys: [SharedSettingKeys.appearanceMode])
         for app in all {
             XCTAssertNil(app.daemonController)
             app.startDaemon()

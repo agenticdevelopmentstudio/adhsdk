@@ -19,7 +19,9 @@ import Foundation
 /// that one key. When it changes, the process re-reads the shared keys and
 /// publishes on ``changes`` the name of each whose value differs from the
 /// last it saw. A process's own write is folded into that snapshot before the
-/// stamp is written (``noteLocalChange()``), so it is not published again.
+/// stamp is written (``noteLocalChange(keys:)``), so it is not published
+/// again; only the keys it wrote are folded, so another process's change
+/// still waiting for its reload is published when that reload runs.
 @MainActor
 public final class ApplicationSuiteSharedPreferences {
 
@@ -67,11 +69,18 @@ public final class ApplicationSuiteSharedPreferences {
         changeSubject.eraseToAnyPublisher()
     }
 
-    /// Call after this process wrote or removed a shared key: takes the new
-    /// values into the snapshot (so they are not published again), then
-    /// writes a new change stamp so every other process re-reads.
-    public func noteLocalChange() {
-        snapshot = currentValues()
+    /// Call after this process wrote or removed the shared keys `keys`: takes
+    /// their new values into the snapshot (so they are not published again),
+    /// then writes a new change stamp so every other process re-reads.
+    ///
+    /// Only `keys` are folded. Another process's change to any other key,
+    /// made before this write and not yet reloaded, stays outside the
+    /// snapshot, so the next ``reload()`` (its own stamp's, or the one this
+    /// stamp starts) still publishes it.
+    public func noteLocalChange(keys: [String]) {
+        for key in keys where sharedKeys.contains(key) {
+            snapshot[key] = defaults.object(forKey: key)
+        }
         defaults.set(UUID().uuidString, forKey: Self.changeStampKey)
     }
 

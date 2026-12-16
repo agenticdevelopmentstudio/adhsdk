@@ -7,7 +7,7 @@ import Foundation
 ///
 /// - A **shared** key reads and writes the suite's shared preferences, so
 ///   every app of the suite reads the same value. Each write or removal is
-///   followed by `ApplicationSuiteSharedPreferences.noteLocalChange()`, which
+///   followed by `ApplicationSuiteSharedPreferences.noteLocalChange(keys:)`, which
 ///   tells the other processes; their changes come back on ``changes``.
 /// - A **per-app** key reads and writes `perApp`, the app's own preferences
 ///   file in its folder of the data area, which no other app opens.
@@ -56,14 +56,14 @@ public final class ApplicationSuiteSettingsProvider: SettingsStorageProvider {
     public func set<Value: Codable & Sendable>(_ value: Value, for key: any StorableSetting<Value>) {
         provider(for: key.name).set(value, for: key)
         if scope(of: key.name) == .shared {
-            sharedPreferences.noteLocalChange()
+            sharedPreferences.noteLocalChange(keys: [key.name])
         }
     }
 
     public func remove<Value: Codable & Sendable>(_ key: any StorableSetting<Value>) {
         provider(for: key.name).remove(key)
         if scope(of: key.name) == .shared {
-            sharedPreferences.noteLocalChange()
+            sharedPreferences.noteLocalChange(keys: [key.name])
         }
     }
 
