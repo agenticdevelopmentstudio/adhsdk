@@ -237,6 +237,11 @@ extension ApplicationSuiteDefinition {
         /// first, as comma-separated `<App>=<bundle id>` entries
         /// (`ApplicationSuiteRetiredIdentity.parse`); absent: none.
         public static let retiredIdentifiers = "ApplicationSuiteRetiredIdentifiers"
+        /// Whether the suite's apps run sandboxed: `YES`, `true` or `1` (or a
+        /// Boolean); absent or anything else: not sandboxed. A sandboxed
+        /// suite's daemon id, and so its Mach service, is
+        /// `<App Group id>.<name lower-cased>`.
+        public static let sandboxed = "ApplicationSuiteSandboxed"
     }
 
     /// The definition an Info.plist spells with ``InfoKey``, every member's
@@ -247,6 +252,14 @@ extension ApplicationSuiteDefinition {
             let value = (infoDictionary[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             return value.isEmpty ? nil : value
         }
+        func flag(_ key: String) -> Bool {
+            switch infoDictionary[key] {
+            case let value as Bool: value
+            case let value as String:
+                ["yes", "true", "1"].contains(value.trimmingCharacters(in: .whitespaces).lowercased())
+            default: false
+            }
+        }
         guard let id = text(InfoKey.identifier), let hostName = text(InfoKey.hostName),
               let appGroupID = text(InfoKey.appGroupIdentifier) else { return nil }
         let helpers = (text(InfoKey.helperNames) ?? "")
@@ -256,6 +269,7 @@ extension ApplicationSuiteDefinition {
         self = .scheme(
             id: id, hostName: hostName, helperNames: helpers, daemonName: text(InfoKey.daemonName),
             appGroupID: appGroupID,
+            isSandboxed: flag(InfoKey.sandboxed),
             daemonDefaultRunMode: ApplicationSuiteDaemonRunMode(stored: text(InfoKey.daemonRunMode)),
             retiredIdentities: ApplicationSuiteRetiredIdentity.parse(text(InfoKey.retiredIdentifiers) ?? ""))
     }

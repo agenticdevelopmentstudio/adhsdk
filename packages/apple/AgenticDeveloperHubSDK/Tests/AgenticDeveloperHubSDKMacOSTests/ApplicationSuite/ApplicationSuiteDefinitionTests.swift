@@ -171,4 +171,35 @@ final class ApplicationSuiteDefinitionTests: XCTestCase {
         XCTAssertTrue(sandboxed.isSandboxed)
         XCTAssertFalse(open.isSandboxed)
     }
+
+    /// 8.5 (phase 8 review, finding 5): an Info.plist can spell a sandboxed
+    /// suite, whose daemon's Mach service is then `<App Group id>.<name>`;
+    /// without the key the suite is not sandboxed.
+    func test_8_5_k_infoDictionarySpellsSandboxedSuite() throws {
+        let base: [String: Any] = [
+            ApplicationSuiteDefinition.InfoKey.identifier: "com.agenticdevelopmentstudio.samplesuitesandboxed",
+            ApplicationSuiteDefinition.InfoKey.hostName: "SampleSuiteSandboxed",
+            ApplicationSuiteDefinition.InfoKey.appGroupIdentifier:
+                "K2NA732JAX.com.agenticdevelopmentstudio.samplesuite",
+            ApplicationSuiteDefinition.InfoKey.daemonName: "SampleSandboxedDaemon"
+        ]
+        XCTAssertEqual(ApplicationSuiteDefinition.InfoKey.sandboxed, "ApplicationSuiteSandboxed")
+        let open = try XCTUnwrap(ApplicationSuiteDefinition(infoDictionary: base))
+        XCTAssertFalse(open.isSandboxed)
+        XCTAssertEqual(
+            open.daemonMachServiceName, "com.agenticdevelopmentstudio.samplesuitesandboxed.samplesandboxeddaemon")
+        for value: Any in ["YES", "true", "1", true] {
+            var info = base
+            info[ApplicationSuiteDefinition.InfoKey.sandboxed] = value
+            let sandboxed = try XCTUnwrap(ApplicationSuiteDefinition(infoDictionary: info))
+            XCTAssertTrue(sandboxed.isSandboxed, "\(value)")
+            XCTAssertEqual(
+                sandboxed.daemonMachServiceName,
+                "K2NA732JAX.com.agenticdevelopmentstudio.samplesuite.samplesandboxeddaemon")
+            XCTAssertNoThrow(try sandboxed.validate())
+        }
+        var notSandboxed = base
+        notSandboxed[ApplicationSuiteDefinition.InfoKey.sandboxed] = "NO"
+        XCTAssertFalse(try XCTUnwrap(ApplicationSuiteDefinition(infoDictionary: notSandboxed)).isSandboxed)
+    }
 }

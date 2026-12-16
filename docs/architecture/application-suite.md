@@ -65,6 +65,7 @@ each helper's and the daemon's) carry them under these keys, which
 | `ApplicationSuiteDaemonName` | the daemon's name; absent or empty: no daemon |
 | `ApplicationSuiteDaemonRunMode` | `at-login` or `while-apps-run`; absent: `while-apps-run` |
 | `ApplicationSuiteRetiredIdentifiers` | `<App>=<old bundle id>,…`, newest first; absent: none |
+| `ApplicationSuiteSandboxed` | `YES` (or `true`, `1`, a Boolean) for a sandboxed suite, whose daemon id and Mach service are `<App Group id>.<name lower-cased>`; absent or anything else: not sandboxed |
 
 An Info.plist without the id, the host name or the App Group reads as no
 suite. In an app, `ApplicationSuiteDefinition.mainBundle` is the running
@@ -171,7 +172,7 @@ suite's listener:
 
 ```swift
 let definition = ApplicationSuiteDefinition.mainBundle!   // the daemon's Info.plist names the suite too
-ApplicationSuiteDaemonListener(definition: definition).run()
+try ApplicationSuiteDaemonListener(definition: definition).run()
 ```
 
 `ApplicationSuiteDaemonListener` listens on the login item's one Mach service
@@ -182,7 +183,11 @@ App Group's prefix), answers status and attach calls, and exits on its own in
 on an anonymous `NSXPCListener` and hands its endpoint out by name through the
 suite listener (`publish(service:endpoint:)`); callers fetch it with
 `ApplicationSuiteDaemonClient.serviceEndpoint(named:)`, which does not count as
-an attached app. Use the designated initializer (`listener:version:runMode:codeSigningRequirement:idleExitDelay:exitProcess:`)
+an attached app. **It fails closed:** when the App Group id has no team prefix,
+`init(definition:)` throws `ApplicationSuiteDaemonListener.SetupError.noTeamIdentifier`
+rather than admit every process in the session, unless the caller passes
+`allowsAnyCaller: true` (`codeSigningRequirement(for:allowsAnyCaller:)` is the
+one place that decides). Use the designated initializer (`listener:version:runMode:codeSigningRequirement:idleExitDelay:exitProcess:`)
 when the daemon must shut down in order, passing `exitProcess: { raise(SIGTERM) }`.
 
 **Registration.** Only the host registers the daemon, at launch, as a login
