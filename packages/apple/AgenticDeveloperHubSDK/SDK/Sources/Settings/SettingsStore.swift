@@ -41,6 +41,18 @@ open class SettingsStore: SettingsStorageProvider {
             .eraseToAnyPublisher()
     }
 
+    /// Publishes once each time a provider is installed
+    /// (``installSettingsProvider(_:)``, ``installSecureSettingsProvider(_:)``):
+    /// every key may now read a different value, so whatever mirrors one
+    /// reads it again. ``changes`` names one key and cannot say "all of
+    /// them"; `UserSettings.sharedChanges` turns this into its `nil`.
+    public var reloads: AnyPublisher<Void, Never> {
+        let relay = relay
+        return relay.reloads
+            .handleEvents(receiveCancel: { withExtendedLifetime(relay) {} })
+            .eraseToAnyPublisher()
+    }
+
     /// The provider non-secure keys go to now.
     public var settingsStorageProvider: SettingsStorageProvider { settingsProvider }
 
@@ -50,12 +62,15 @@ open class SettingsStore: SettingsStorageProvider {
     /// Sends every non-secure key to `provider` from now on.
     ///
     /// The store stays the same object, so every `UserSetting` already made
-    /// keeps working: it reads through the new provider on its next change. A
+    /// keeps working: ``reloads`` publishes, and each mirror reads its value
+    /// from the new provider at once (a setting made before the suite opened
+    /// would otherwise keep the old provider's value until its key changed). A
     /// provider that wraps the old one (`RoutedSettingsStorageProvider` does)
     /// reads `settingsStorageProvider` before installing itself.
     public func installSettingsProvider(_ provider: SettingsStorageProvider) {
         settingsProvider = provider
         relay.settings = relay.forward(provider.changes)
+        relay.reloads.send()
     }
 
     /// Sends every secure key to `provider` from now on, as
@@ -63,6 +78,7 @@ open class SettingsStore: SettingsStorageProvider {
     public func installSecureSettingsProvider(_ provider: SecureSettingsStorageProvider) {
         secureSettingsProvider = provider
         relay.secure = relay.forward(provider.changes)
+        relay.reloads.send()
     }
 
     public func get<Value: Codable & Sendable>(_ key: any StorableSetting<Value>) -> Value {
@@ -102,11 +118,12 @@ extension SettingsStore {
     }
 }
 
-/// The subject `SettingsStore.changes` publishes and the subscriptions that
+/// The subjects `SettingsStore.changes` and `reloads` publish and the subscriptions that
 /// feed it from the installed providers. Held by the store and by every
 /// subscriber's chain, so it outlives whichever goes first.
 private final class ChangeRelay {
     let subject = PassthroughSubject<String, Never>()
+    let reloads = PassthroughSubject<Void, Never>()
     var settings: AnyCancellable?
     var secure: AnyCancellable?
 

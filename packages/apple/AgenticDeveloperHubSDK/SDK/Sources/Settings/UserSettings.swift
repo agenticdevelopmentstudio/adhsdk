@@ -15,8 +15,9 @@ public class UserSettings: SettingsStore {
     }
 
     /// The changes of whichever store is ``shared`` now: a key name when that
-    /// store changes a value, and `nil` when ``shared`` itself is replaced, so
-    /// every key may hold a different value.
+    /// store changes a value, and `nil` when ``shared`` itself is replaced or
+    /// installs a provider (``SettingsStore/reloads``), so every key may hold
+    /// a different value.
     ///
     /// A mirror of a setting subscribes here rather than to one store's
     /// ``SettingsStore/changes``. Subscribed to the store that happened to be
@@ -34,7 +35,8 @@ public class UserSettings: SettingsStore {
     /// shared settings, through adhd) and passes the rest to the provider it
     /// wraps: build it over `shared.settingsStorageProvider`, then install it.
     /// `shared` stays the same instance, so settings made before the install
-    /// keep working and hear its changes.
+    /// keep working, read their values from `routedProvider` at once and hear
+    /// its changes.
     public static func install(routedProvider: SettingsStorageProvider) {
         shared.installSettingsProvider(routedProvider)
     }
@@ -79,6 +81,10 @@ private final class SharedStoreRelay {
 
     private static func forward(_ store: UserSettings,
                                 to subject: PassthroughSubject<String?, Never>) -> AnyCancellable {
-        store.changes.sink { subject.send($0) }
+        Publishers.Merge(
+            store.changes.map { Optional($0) },
+            store.reloads.map { nil as String? }
+        )
+        .sink { subject.send($0) }
     }
 }

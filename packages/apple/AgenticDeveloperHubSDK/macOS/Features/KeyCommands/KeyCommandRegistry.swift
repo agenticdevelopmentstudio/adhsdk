@@ -94,11 +94,30 @@ public final class KeyCommandRegistry {
     /// changes when the user rebinds a shared command there.
     private var sharedBindingsObserver: UserSettingObserver<[String: KeyCommandBinding]>?
 
+    /// Follows ``ownStore``'s value, which changes under the registry when
+    /// the suite installs its settings provider after the registry was made
+    /// (the setting's mirror reads the suite's saved bindings then).
+    private var ownBindingsObserver: UserSettingObserver<[String: KeyCommandBinding]>?
+
     public init(hotkeys: GlobalHotkeyStore = GlobalHotkeyStores.standard()) {
         self.hotkeys = hotkeys
         sharedBindingsObserver = UserSettingObserver(sharedStore) { [weak self] _ in
             self?.sharedBindingsChanged()
         }
+        ownBindingsObserver = UserSettingObserver(ownStore) { [weak self] _ in
+            self?.ownBindingsChanged()
+        }
+    }
+
+    /// This app's own bindings changed under the registry (a settings
+    /// provider installed after it was made): every own global command gets
+    /// its chord again and every listener re-reads. For the registry's own
+    /// rebind it repeats what `setBinding` did, which only re-reads.
+    private func ownBindingsChanged() {
+        for (id, command) in descriptorsByID.sorted(by: { $0.key < $1.key }) where !isShared(id) {
+            apply(command)
+        }
+        postBindingsDidChange()
     }
 
     /// The shared bindings changed, in this app or in another app of the

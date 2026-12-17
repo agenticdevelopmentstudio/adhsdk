@@ -36,10 +36,27 @@ public final class UserSetting<Value: Codable & Sendable>: StorableSetting, Obse
         // `changes` would leave this mirror on a store no longer in use.
         self.cancellable = UserSettings.sharedChanges
             .filter { [name] in $0 == nil || $0 == name }
-            .sink { [weak self] _ in
+            .sink { [weak self] name in
                 guard let self else { return }
-                self.currentValue = UserSettings.shared.get(self)
+                let value = UserSettings.shared.get(self)
+                // `nil` asks every mirror to read again (a provider was
+                // installed, or `shared` replaced). Most values are unchanged,
+                // and `@Published` would wake every observer of every setting
+                // for nothing: assign only a value that differs.
+                if name == nil, Self.encodesEqually(value, self.currentValue) { return }
+                self.currentValue = value
             }
+    }
+}
+
+extension UserSetting {
+    /// Whether two values encode to the same bytes. `Value` is not
+    /// `Equatable`, and a value that cannot be encoded counts as different.
+    fileprivate static func encodesEqually(_ lhs: Value, _ rhs: Value) -> Bool {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let left = try? encoder.encode(lhs), let right = try? encoder.encode(rhs) else { return false }
+        return left == right
     }
 }
 
