@@ -10,9 +10,9 @@ import Foundation
 /// never takes over the release entry.
 ///
 /// In Core, not macOS, so adhd itself prints the same line (`adhd mcp
-/// command`) that a pane shows. adh-daemon's installer writes the same entry
-/// into `~/.claude.json` from Python (`tools/daemon_install/claude_json.py`),
-/// and the three agree byte for byte: keys sorted, no spaces, slashes
+/// command`) that a pane shows. adkitchen's `./install` writes the same entry
+/// into `~/.claude.json` from Python (its `Scripts/claude_mcp_entry.py`), and
+/// the three agree byte for byte: keys sorted, no spaces, slashes
 /// unescaped, and the path quoted by ``shellQuoted(_:)``'s rule.
 public enum MCPRegistration {
 

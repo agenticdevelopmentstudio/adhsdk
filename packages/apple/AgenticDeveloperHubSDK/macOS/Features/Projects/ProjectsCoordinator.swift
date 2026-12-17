@@ -586,8 +586,8 @@ public final class ProjectsCoordinator: AppFeature {
     /// row already at its path when there is one.
     ///
     /// A shared registry that has not been given this app's projects yet
-    /// (before `adhd import-kitchen`) reports none of them, so the scan
-    /// finds each as new. Inserted under a fresh id, the mirror would then
+    /// (one that has never mirrored this app's local rows) reports none of
+    /// them, so the scan finds each as new. Inserted under a fresh id, the mirror would then
     /// delete the local row at that path and its layout with it; inserted
     /// under the local id, the registry adopts the row and the layout stays.
     private func adoptingLocalIdentity(_ planned: GitRepo) -> GitRepo {
