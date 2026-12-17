@@ -41,6 +41,14 @@ struct PartnerBasePromptTests {
         #expect(!PartnerBasePrompt.systemPrompt(jobs: [general]).contains(line))
     }
 
+    /// Finding 9 of phase 9: ADCode's tools reach adhd as app `code`
+    /// (application-suite phase 5), so the prompt names `code_<tool>`, never
+    /// the retired `kitchen_<tool>`.
+    @Test func test_9_9_1_toolsArriveUnderTheCodeAppName() {
+        #expect(PartnerBasePrompt.text.contains("`partner_projects_list` arrives as `code_partner_projects_list`"))
+        #expect(!PartnerBasePrompt.text.contains("kitchen_"))
+    }
+
     @Test func baseTextForbidsGitOutput() {
         #expect(PartnerBasePrompt.text.contains("Never pass `--output` to a git command"))
     }
@@ -222,7 +230,7 @@ struct PartnerBasePromptTests {
         ## Tools
 
         adhd serves these tools under the app's name: `partner_projects_list` arrives as \
-        `kitchen_partner_projects_list`.
+        `code_partner_projects_list`.
 
         | Tool | Does |
         |---|---|

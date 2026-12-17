@@ -1,7 +1,7 @@
 import Foundation
 
-/// The `--mcp-config` file that points the partner's claude at adhd's MCP endpoint, which serves the
-/// Kitchen's tools as `kitchen_<tool>`. The server keeps the name `adkitchen`, so `mcp__adkitchen` in the
+/// The `--mcp-config` file that points the partner's claude at adhd's MCP endpoint, which serves
+/// ADCode's tools as `code_<tool>`. The server keeps the name `adkitchen`, so `mcp__adkitchen` in the
 /// partner's allowed tools still names it.
 public enum PartnerMCPConfig {
     public static let serverName = "adkitchen"

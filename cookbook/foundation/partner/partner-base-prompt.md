@@ -119,7 +119,7 @@ The base text is the following, with no leading or trailing line break. The bloc
 >
 > ## Tools
 >
-> adhd serves these tools under the app's name: `partner_projects_list` arrives as `kitchen_partner_projects_list`.
+> adhd serves these tools under the app's name: `partner_projects_list` arrives as `code_partner_projects_list`.
 >
 > | Tool | Does |
 > |---|---|

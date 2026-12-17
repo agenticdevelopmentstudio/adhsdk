@@ -41,7 +41,7 @@ public enum PartnerBasePrompt {
 
     ## Tools
 
-    adhd serves these tools under the app's name: `partner_projects_list` arrives as `kitchen_partner_projects_list`.
+    adhd serves these tools under the app's name: `partner_projects_list` arrives as `code_partner_projects_list`.
 
     | Tool | Does |
     |---|---|
