@@ -174,14 +174,14 @@ final class StenographerHTTPClientTests: XCTestCase {
     func test_9_r2_1_k_no_client_call_posts_the_provider_registry() throws {
         var sdk = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         while !FileManager.default.fileExists(atPath: sdk.appendingPathComponent("project.yml").path) {
-            XCTAssertNotEqual(sdk.path, "/", "no project.yml above \(#filePath)")
-            if sdk.path == "/" { return }
+            guard sdk.path != "/" else { return XCTFail("no project.yml above \(#filePath)") }
             sdk.deleteLastPathComponent()
         }
+        let stenographer = sdk.appendingPathComponent("Core/Stenographer")
         let client = try String(
-            contentsOf: sdk.appendingPathComponent("Core/Stenographer/StenographerHTTPClient.swift"), encoding: .utf8)
+            contentsOf: stenographer.appendingPathComponent("StenographerHTTPClient.swift"), encoding: .utf8)
         let service = try String(
-            contentsOf: sdk.appendingPathComponent("Core/Stenographer/StenographerDaemonService.swift"), encoding: .utf8)
+            contentsOf: stenographer.appendingPathComponent("StenographerDaemonService.swift"), encoding: .utf8)
         XCTAssertFalse(client.contains("\"/preferences/ai\""), "the HTTP client posts the provider registry")
         XCTAssertFalse(client.contains("setAIPreferences"))
         XCTAssertFalse(service.contains("setAIPreferences"))
