@@ -46,7 +46,7 @@ import Combine
 /// - in `dock <on|off>`, `menu-bar <on|off>` and `icon <id>` sets them,
 ///   answering with a `state` line;
 /// - in `show-settings` shows the settings window on General, quietly, and
-///   answers `shown <window number>`;
+///   answers `shown <window number>` once the window server lists it on screen;
 /// - in `chooser-pixels` renders the icon chooser's layers and answers one
 ///   `pixels <icon id> <n>` per button, `n` the accent-coloured pixels on
 ///   the button's edge, then `end chooser-pixels`;
@@ -258,10 +258,26 @@ final class SampleSuiteProbe {
             + "status-item \(presentation.statusItem != nil ? "yes" : "no")")
     }
 
+    /// Shows the settings window and answers once the window server lists
+    /// it on screen. Ordered in, the window is not yet in the server's list
+    /// for a moment (about 0.1 s on the mini), and a capture by its id then
+    /// fails ("could not create image from window").
     private func showSettings() {
         app.showSettings(nil)
         let number = app.settingsWindow?.window?.windowNumber ?? 0
-        emit("shown \(number)")
+        Task { @MainActor in
+            let deadline = Date().addingTimeInterval(5)
+            while number > 0, !Self.isOnScreen(number), Date() < deadline {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            emit("shown \(number)")
+        }
+    }
+
+    /// Whether the window server lists window `number` as on screen.
+    private static func isOnScreen(_ number: Int) -> Bool {
+        let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(number)) as? [[String: Any]]
+        return (list?.first?[kCGWindowIsOnscreen as String] as? Bool) ?? false
     }
 
     /// Counts, per chooser button, the pixels on its edge whose colour is
