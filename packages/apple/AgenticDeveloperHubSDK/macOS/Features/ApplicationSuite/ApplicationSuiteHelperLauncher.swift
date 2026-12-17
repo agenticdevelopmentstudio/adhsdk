@@ -53,15 +53,28 @@ public final class ApplicationSuiteHelperLauncher {
         self.catalog = catalog
         self.processes = processes
         self.environment = environment
-        self.arguments = arguments ?? Self.quietArguments(isOn: QuietWindowPresentation.debugSwitch.isOn)
+        self.arguments = arguments ?? Self.defaultArguments
         self.quitTimeout = quitTimeout
     }
 
     /// The environment a helper is launched with: the scratch home, when the
     /// host has one.
     var launchEnvironment: [String: String] {
+        Self.launchEnvironment(from: environment)
+    }
+
+    /// The environment a suite app opened by another is given, from the
+    /// opener's `environment`: its scratch home, when it has one, so the
+    /// opened app runs on the same data area.
+    static func launchEnvironment(from environment: [String: String]) -> [String: String] {
         guard let home = environment[AppStorageLocation.testHomeVariable], !home.isEmpty else { return [:] }
         return [AppStorageLocation.testHomeVariable: home]
+    }
+
+    /// The arguments a suite app opened by another is given when none are
+    /// named: the quiet presentation switch when this process has it on.
+    static var defaultArguments: [String] {
+        quietArguments(isOn: QuietWindowPresentation.debugSwitch.isOn)
     }
 
     /// `-QuietWindowPresentation YES` when `isOn`, else nothing.

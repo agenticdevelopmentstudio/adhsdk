@@ -21,7 +21,8 @@ public enum ApplicationSuiteDaemonControllerFactory {
     ///   - hostBundleURL: the host's bundle; nil: this bundle in the host, the
     ///     bundle three levels up (`<host>/Contents/Helpers/<App>.app`) in a helper.
     ///   - registration: nil: `SMAppService` in the host, the host's published
-    ///     status in a helper.
+    ///     status in a helper, which registers by opening the host at
+    ///     `hostBundleURL` (never when it runs already, so no reopen reaches it).
     ///   - connector: makes the XPC connection.
     ///   - alertPresenter: nil: an app-modal alert.
     ///   - registersUnderTestHome: lets a scratch home register (and so connect).
@@ -48,7 +49,7 @@ public enum ApplicationSuiteDaemonControllerFactory {
             ? SMAppServiceDaemonRegistration()
             : ApplicationSuiteHelperDaemonRegistration(
                 readPublished: { preferences.defaults.string(forKey: SharedSettingKeys.daemonLoginItemStatus) },
-                openHost: { openQuietly(hostURL) }))
+                hostBundleURL: hostURL))
         let isTestHome = settings.dataArea.isTestHome
         return ApplicationSuiteDaemonController(
             daemon: daemon,
@@ -64,11 +65,5 @@ public enum ApplicationSuiteDaemonControllerFactory {
             allowsRegistration: !isTestHome || registersUnderTestHome,
             connects: !isTestHome || connectsUnderTestHome || registersUnderTestHome,
             defaultRunMode: definition.daemonDefaultRunMode)
-    }
-
-    private static func openQuietly(_ url: URL) {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration)
     }
 }
