@@ -54,12 +54,23 @@ public final class ApplicationSuiteSharedPreferences {
     /// The defaults suite for `dataArea`: under a scratch home the suite
     /// named by `dataArea.sharedPreferencesFileURL`'s path, otherwise
     /// `realSuite()`, which is never called under a scratch home.
+    ///
+    /// Under a scratch home the file's folder (`<area>/Library/Preferences`)
+    /// is made first. Left to itself, the preferences system makes
+    /// `<area>/Library` on the first write, and when the host and a helper
+    /// start together the one that loses that race gets "File exists",
+    /// reports the path not accessible, and from then on keeps its writes
+    /// to itself and never sees another process's change stamp, so every
+    /// change the other app makes is lost in it for its whole run.
     public static func resolve(
         dataArea: ApplicationSuiteDataArea,
         realSuite: () -> UserDefaults?
     ) -> UserDefaults? {
         if dataArea.isTestHome {
-            return UserDefaults(suiteName: dataArea.sharedPreferencesFileURL.path)
+            let file = dataArea.sharedPreferencesFileURL
+            try? FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            return UserDefaults(suiteName: file.path)
         }
         return realSuite()
     }

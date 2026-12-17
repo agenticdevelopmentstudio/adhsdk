@@ -99,7 +99,10 @@ final class SampleSuiteSettingsLayoutTests: XCTestCase {
                       "Appearance/Themes"]
         for path in panels {
             XCTAssertFalse(cards(helper, path).isEmpty, "\(path) shows no card")
-            let file = scratch.appendingPathComponent(path.replacingOccurrences(of: "/", with: "_") + ".png")
+            // The probe takes the file as the line's last word, so its name
+            // holds no space (`System/AI Providers` → `System_AI_Providers.png`).
+            let name = path.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: " ", with: "_")
+            let file = scratch.appendingPathComponent(name + ".png")
             let from = helper.lineCount
             let reply = helper.ask("panel-png \(path) \(file.path)", expecting: "png ", timeout: 20)
             XCTAssertNotNil(reply, "\(path) did not render; the helper reported:\n\(helper.transcript(after: from))")
