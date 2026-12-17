@@ -42,6 +42,5 @@ public struct UnreachableStenographerService: StenographerDaemonService {
     public func oversightPreferences() async -> OversightPreferenceResponse? { nil }
     public func setSummaryPreferences(_ request: SummaryPreferenceRequest) async -> Bool { false }
     public func setOversightPreferences(_ request: OversightPreferenceRequest) async -> Bool { false }
-    public func setAIPreferences(_ sync: AIProviderConfigSync) async -> Bool { false }
     public func onReconnect(_ handler: @escaping @Sendable () -> Void) {}
 }

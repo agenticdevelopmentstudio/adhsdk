@@ -6,6 +6,6 @@
 - **Offline or disconnected state**: With no daemon, every read is nil and every write false or nil; callers keep what is on screen. There is no retry or backoff; the next user action or refresh is the retry. Reconnect detection resumes when `/health` answers again.
 - **Daemon restart mid-session**: A drop in `/health` uptime fires the reconnect handlers once so preference pushes re-send their snapshot; the first successful poll ever only records the baseline, and a failed poll leaves the last recorded uptime in place, so the first success after a gap is compared with the uptime from before it.
 - **Slow summaries**: A summary runs inline on the daemon for up to 600 seconds; the client waits up to 605 seconds, then the call throws `cannotConnectToHost`, the same error as for no reply (impl-summarize-errors).
-- **Preference encoding split**: The two other preference writes (`setSummaryPreferences` and `setOversightPreferences`) use the snake_case wire encoder and `setAIPreferences` uses camelCase; a port that unifies them breaks the daemon's decoding of the registry (encoders-not-unified).
+- **Preference encoding**: The preference writes (`setSummaryPreferences` and `setOversightPreferences`) use the snake_case wire encoder; there is no write of the provider registry (encoders-not-unified).
 - **Account of what a caller cannot tell**: A 4xx that is not 404 for a session reads as unreachable; the caller cannot distinguish "unreachable" from "daemon refused".
 

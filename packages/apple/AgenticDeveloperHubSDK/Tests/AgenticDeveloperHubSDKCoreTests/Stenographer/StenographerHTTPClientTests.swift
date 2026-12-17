@@ -168,34 +168,25 @@ final class StenographerHTTPClientTests: XCTestCase {
         XCTAssertEqual(object["selected_config_id"] as? String, "c")
     }
 
-    func testSetAIPreferencesPostsTheRegistryAsCamelCase() async throws {
-        let captured = Captured()
-        StubDaemonProtocol.handler = { request in
-            captured.set(request.url!, body: request.httpBody ?? request.httpBodyStream.map(Self.readAll) ?? Data())
-            return (200, Data("{}".utf8))
+    /// Phase 9 round 2, finding 1: the provider registry (secrets included) never
+    /// leaves the app over loopback HTTP. The client has no call that POSTs it,
+    /// the service protocol asks for none, and the SDK ships no push that sends it.
+    func test_9_r2_1_k_no_client_call_posts_the_provider_registry() throws {
+        var sdk = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: sdk.appendingPathComponent("project.yml").path) {
+            XCTAssertNotEqual(sdk.path, "/", "no project.yml above \(#filePath)")
+            if sdk.path == "/" { return }
+            sdk.deleteLastPathComponent()
         }
-        let id = UUID()
-        let sync = AIProviderConfigSync(
-            enabled: true, selectedConfigId: id,
-            configs: [ResolvedProviderConfig(
-                id: id, name: "A", pluginIdentifier: "p", templateId: "t", model: "m",
-                values: ["baseURL": "h"], secrets: ["apiKey": "k"])])
-        let succeeded = await makeClient().setAIPreferences(sync)
-        XCTAssertTrue(succeeded)
-        XCTAssertEqual(captured.url?.path, "/preferences/ai")
-        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: captured.body) as? [String: Any])
-        XCTAssertEqual(object["selectedConfigId"] as? String, id.uuidString)
-        XCTAssertEqual(try JSONDecoder().decode(AIProviderConfigSync.self, from: captured.body), sync)
-    }
-
-    func testSetAIPreferencesIsFalseOnAnErrorStatusOrNoDaemon() async {
-        let sync = AIProviderConfigSync(enabled: true, selectedConfigId: nil, configs: [])
-        StubDaemonProtocol.handler = { _ in (400, Data("{}".utf8)) }
-        let rejected = await makeClient().setAIPreferences(sync)
-        XCTAssertFalse(rejected)
-        StubDaemonProtocol.handler = nil
-        let unreachable = await makeClient().setAIPreferences(sync)
-        XCTAssertFalse(unreachable)
+        let client = try String(
+            contentsOf: sdk.appendingPathComponent("Core/Stenographer/StenographerHTTPClient.swift"), encoding: .utf8)
+        let service = try String(
+            contentsOf: sdk.appendingPathComponent("Core/Stenographer/StenographerDaemonService.swift"), encoding: .utf8)
+        XCTAssertFalse(client.contains("\"/preferences/ai\""), "the HTTP client posts the provider registry")
+        XCTAssertFalse(client.contains("setAIPreferences"))
+        XCTAssertFalse(service.contains("setAIPreferences"))
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: sdk.appendingPathComponent("macOS/Features/Stenographer/AIConfig").path))
     }
 
     func testReconnectFiresWhenUptimeDrops() async {

@@ -44,7 +44,6 @@ private final class RecordingDaemonService: StenographerDaemonService, @unchecke
     func oversightPreferences() async -> OversightPreferenceResponse? { nil }
     func setSummaryPreferences(_ request: SummaryPreferenceRequest) async -> Bool { false }
     func setOversightPreferences(_ request: OversightPreferenceRequest) async -> Bool { false }
-    func setAIPreferences(_ sync: AIProviderConfigSync) async -> Bool { false }
     func onReconnect(_ handler: @escaping @Sendable () -> Void) {}
 }
 

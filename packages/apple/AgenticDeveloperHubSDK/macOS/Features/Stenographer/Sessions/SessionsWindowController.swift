@@ -28,7 +28,7 @@ public final class SessionsWindowController: SingleWindowController {
     private let sessionsContent: SessionsContentViewController
     /// The header's gear dialog: summaries on/off, the AI-summaries provider/model
     /// selection, and the window appearance. The controls only edit prefs —
-    /// `StenographerAIConfigPush` owns pushing them to the daemon; this controller
+    /// `StenographerSummaryPrefsPush` owns pushing the summaries ones to the daemon; this controller
     /// applies the appearance prefs via its own observers below.
     private let configDialog: WindowOptionsDialog
     /// Retained because it owns the selection observer and reloads the daemon's
@@ -104,7 +104,7 @@ public final class SessionsWindowController: SingleWindowController {
         // Header row: the time filter (which sessions to show) plus the gear
         // dialog holding the window's config — summaries on/off with the same
         // provider/model picker as Settings → AI Summaries (both edit the same
-        // prefs; `StenographerAIConfigPush` pushes them), then the appearance
+        // prefs; `StenographerSummaryPrefsPush` pushes them), then the appearance
         // controls.
         let picker = AISummariesPluginControls.makePicker(service: service, pluginManager: pluginManager)
         self.aiSummariesPicker = picker

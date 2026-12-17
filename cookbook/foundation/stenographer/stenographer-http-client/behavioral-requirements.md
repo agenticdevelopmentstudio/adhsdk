@@ -25,8 +25,6 @@
 - **ai-interactions-read**: `aiInteractions(limit:)` MUST send `GET /ai/interactions` with `limit`, and `aiInteraction(id:)` MUST send `GET /ai/interactions/<id>`.
 - **preference-reads**: `aiProviderConfigs()` MUST send `GET /preferences/ai/configs`, `summaryPreferences()` MUST send `GET /preferences/summaries` and `oversightPreferences()` MUST send `GET /preferences/oversight`.
 - **set-preferences-wire**: `setSummaryPreferences(_:)` and `setOversightPreferences(_:)` MUST send `POST /preferences/summaries` and `POST /preferences/oversight` with the request encoded in wire spelling, and return true only when the reply decodes as the matching response type.
-- **set-ai-preferences-plain-encoder**: `setAIPreferences(_:)` MUST encode the `AIProviderConfigSync` with a default `JSONEncoder`, so its keys stay camelCase, because `POST /preferences/ai` decodes the registry with a default `JSONDecoder`.
-- **set-ai-preferences-status**: `setAIPreferences(_:)` MUST return true for any 2xx status regardless of the reply body, and false for a non-2xx status or no reply.
 - **url-construction**: Every request MUST be built by replacing the path of `baseURL` with the route path and setting the query items only when the list is non-empty; a URL that cannot be formed MUST read as an unreachable daemon.
 - **json-content-type**: A request that carries a body (including the empty body of the action routes) MUST set `Content-Type: application/json`, and a request without a body MUST NOT set it.
 - **timeouts**: `timeout(method:path:)` MUST return 605 seconds for a `POST` whose path ends in `/summarize`, 15 seconds for a `GET` of `/conversations`, `/ai/interactions` or a path starting `/ai/interactions/`, and 10 seconds for every other request.

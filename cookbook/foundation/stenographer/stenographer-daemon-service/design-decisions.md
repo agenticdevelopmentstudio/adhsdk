@@ -11,8 +11,8 @@
 **Rationale**: A refusal has a reason the list can show (a memory guard, a provider error), so `SummarizeDaemonFailure` is distinct from a transport error. The act operation instead answers a result value carrying the reason. Examples of a reason from the source documentation are a memory guard or a provider error.
 **Approved**: pending
 
-**Decision**: `setAIPreferences` is sent with camelCase keys while all other bodies are snake_case.
-**Rationale**: The daemon's `POST /preferences/ai` decodes the registry with a default `JSONDecoder`. The wire definition is otherwise one dialect, so this is the documented exception; the implementation's comment and a test assert it.
+**Decision**: The protocol has no write of the LLM provider registry.
+**Rationale**: The registry carries every provider's secrets, and the HTTP implementation is unauthenticated loopback; Stenographer's daemon refuses that write on HTTP and takes it over XPC only. The former `setAIPreferences` and its HTTP push were removed.
 **Approved**: pending
 
 **Decision**: Reconnect is detected by polling `/health` and watching uptime fall, not by a push.

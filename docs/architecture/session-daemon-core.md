@@ -76,10 +76,13 @@ health probe is a closure so Launch never imports DaemonKit.
 
 ### Feature-level additions
 
-`macOS/Features/Stenographer/AIConfig/StenographerAIConfigPush.swift` pushes LLM
-provider configuration to a daemon over HTTP (`POST /preferences/ai`), built on
-the existing `SettingsSnapshotPush`. Names such as `StenographerHTTPClient` and
-`StenographerDaemonService` stay as they are; renaming is a later cleanup.
+An HTTP push of the LLM provider configuration (`StenographerAIConfigPush`, over
+`POST /preferences/ai`) was added here and later removed: it sent every
+provider's secrets over unauthenticated loopback HTTP, and Stenographer's daemon
+refuses that write on HTTP. `StenographerHTTPClient` has no call that sends the
+registry; Stenographer pushes it over its own XPC connection. Names such as
+`StenographerHTTPClient` and `StenographerDaemonService` stay as they are;
+renaming is a later cleanup.
 
 ## Consumers
 
@@ -106,7 +109,6 @@ Directories now present in the toolkit (`packages/apple/AgenticDeveloperHubSDK`)
 - `Database/Daemon/Settings/` (the settings KV extension), `Database/Daemon/Oversight/` (store, registry-side services, `OversightService`, `Scripts/` with `ScriptAnalyzer.live`), `Database/Daemon/AILog/` (`AIInteractionStore`, provider settings), `Database/Daemon/Sessions/DaemonSessionSummarizer`, `Database/Daemon/Preferences/PreferencesService`, `Database/Daemon/Routes/` (`SessionFeatureRoutes`, `SessionFeatureServices`, per-feature route files).
 - `Core/Sessions/`, `Core/Routing/`, `Core/ClaudeHooks/` (installer, `HookCaptureCommand`, `HookEnvelopeBuilder`, `HookDropWriter`, `StatusLineCapture`, `DetachedProcess`, `GitContextFingerprint`), `Core/Process/ReadOnlyGit.swift`, `Core/Stenographer/ADKDIdentifiers.swift`.
 - `Launch/`: `LaunchAgentSpec`, `LaunchAgentJob`, `DaemonBootstrap`, `DaemonTarget`, `DaemonAssessment`, `DaemonVersionGate`.
-- `macOS/Features/Stenographer/AIConfig/StenographerAIConfigPush.swift`.
 
 Corrections to the plan above:
 

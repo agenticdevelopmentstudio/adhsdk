@@ -52,12 +52,11 @@ struct AIProviderConfigStoreTests {
     }
 }
 
-// The user-settings lock is what keeps this suite apart from
-// StenographerAIConfigPushTests.testAnUnreadableSecretInTheInstalledBackingStopsThePush,
-// which installs a replacement AIProviderConfigStore.backing and then awaits
-// (awaitPendingPush, Task.sleep). Without the lock, resolvesAnthropicToken can
-// run in that window and read "" for its key. AIProviderConfigBackingTests also
-// swaps the backing, but never awaits while it is swapped.
+// The user-settings lock keeps this suite apart from any test that installs a
+// replacement AIProviderConfigStore.backing and then awaits: without the lock,
+// resolvesAnthropicToken could run in that window and read "" for its key.
+// AIProviderConfigBackingTests swaps the backing, but never awaits while it is
+// swapped.
 @Suite("AIProviderResolver", .exclusiveAccess(to: .userSettings))
 @MainActor
 struct AIProviderResolverTests {

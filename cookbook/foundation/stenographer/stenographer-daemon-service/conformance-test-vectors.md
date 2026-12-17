@@ -11,8 +11,6 @@
 | daemon-service-008 | impl-act-result | The daemon answers 200 with a finding body whose status is `acted` (`testActOnFindingSuccess`) | `succeeded` true and `status` `acted` |
 | daemon-service-009 | op-delete-script | The daemon answers 204 to the delete route (`testDeleteScriptIs204`) | `deleteOversightScript(id:)` answers true |
 | daemon-service-010 | op-summary-preferences-write, impl-wire-spelling, encoders-not-unified | `setSummaryPreferences` with a request (`testSetSummaryPreferencesPostsSnakeCase`) | The posted body has snake_case keys |
-| daemon-service-011 | op-set-ai-preferences, impl-ai-prefs-camelcase, encoders-not-unified | `setAIPreferences` with a config set (`testSetAIPreferencesPostsTheRegistryAsCamelCase`) | The posted body has camelCase keys and the call answers true on a 2xx |
-| daemon-service-012 | writes-false-or-nil-when-unreachable | `setAIPreferences` against an error status and against no daemon (`testSetAIPreferencesIsFalseOnAnErrorStatusOrNoDaemon`) | Both answer false |
 | daemon-service-013 | op-on-reconnect, impl-reconnect-poll, reconnect-strictly-lower, poll-starts-once | Health polls report uptimes 500, 600, 3, 10 (`testReconnectFiresWhenUptimeDrops`) | The registered handler fires when the uptime falls from 600 to 3 |
 | daemon-service-014 | default-conversations, default-ai-interactions | Call `conversations()` and `aiInteractions()` (no test of its own) | They call the full operations with limit 200, includeWorkOutput false, before nil, sessionId nil, and limit 200 |
 | daemon-service-015 | impl-timeouts | Timeout for POST `/sessions/x/summarize`, GET `/conversations`, GET `/ai/interactions/3`, GET `/health` (no test of its own) | 605, 15, 15 and 10 seconds |

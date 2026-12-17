@@ -7,8 +7,8 @@
 **Rationale**: The source comment names it as the one exception; callers need to tell "no such session" from "daemon down".
 **Approved**: pending
 
-**Decision**: `setAIPreferences` uses a default `JSONEncoder` instead of the wire encoder.
-**Rationale**: The source comment states that `POST /preferences/ai` decodes the registry with a default `JSONDecoder`, so its keys stay camelCase.
+**Decision**: The client has no call that posts the LLM provider registry (`POST /preferences/ai`).
+**Rationale**: The registry carries every provider's secrets, and loopback HTTP is unauthenticated, so any local process holding the port would receive them; Stenographer's daemon refuses that write on HTTP and takes it only over its XPC connection. The call and the HTTP push built on it were removed.
 **Approved**: pending
 
 **Decision**: Timeouts are 605, 15 and 10 seconds by route.

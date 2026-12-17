@@ -32,7 +32,6 @@
 - **op-oversight-preferences-read**: `oversightPreferences()` MUST answer `OversightPreferenceResponse?`.
 - **op-summary-preferences-write**: `setSummaryPreferences(_:)` MUST answer a Bool for a `SummaryPreferenceRequest`.
 - **op-oversight-preferences-write**: `setOversightPreferences(_:)` MUST answer a Bool for an `OversightPreferenceRequest`.
-- **op-set-ai-preferences**: `setAIPreferences(_:)` MUST replace the daemon's LLM provider registry with the given `AIProviderConfigSync` (the whole set plus the active selection) and answer true when the daemon took it.
 - **since-hours-nonpositive-omitted**: A `sinceHours` of 0 or less MUST send no `since_hours` query item (no age filter); only a positive value is sent.
 - **op-on-reconnect**: `onReconnect(_:)` MUST register a `@Sendable` handler that fires when the daemon is seen to have restarted, so a preference push can re-send its snapshot. It is synchronous and not `async`.
 
@@ -62,11 +61,10 @@
 - **impl-unreachable-mapping**: A failed connection, a non-2xx reply or a body that does not decode MUST all read as unreachable (nil or false); the one exception is a 404 on a single session, which answers inner nil (no such session).
 - **impl-summarize-errors**: `summarize` MUST throw a URL error `cannotConnectToHost` when no reply arrives, which includes the 605-second timeout expiring (the transport's own timeout error is discarded, so a timeout reads exactly like an unreachable daemon), and `SummarizeDaemonFailure` with the daemon's `error` message, or `HTTP <status>` when the body has none, on a non-2xx reply.
 - **impl-act-result**: `actOnOversightFinding` MUST answer a succeeded result with status from the decoded finding, or `acted` when the body does not decode, on a 2xx reply, and a failed result carrying the daemon's error message or `HTTP <status>` otherwise.
-- **impl-ai-prefs-camelcase**: `setAIPreferences` MUST be sent with a plain encoder (camelCase keys), not the wire encoder, because the daemon's `POST /preferences/ai` decodes the registry with a default decoder. This is the one write that differs from the others' snake_case body.
 - **impl-timeouts**: Request timeouts MUST be 605 seconds for a POST ending in `/summarize` (a summary runs inline on the daemon for up to the user's largest give-up time of 600 seconds, plus 5), 15 seconds for GET `/conversations` and the AI interaction reads, and 10 seconds for everything else.
 - **reconnect-strictly-lower**: A reconnect MUST fire only when a `/health` poll reports an `uptime` strictly lower than the previous successful poll's; an equal or higher uptime, the first successful poll and a failed poll fire nothing.
 - **poll-starts-once**: The health polling task MUST start on the first `onReconnect` registration only; later registrations add handlers without starting another task.
-- **encoders-not-unified**: `setSummaryPreferences` and `setOversightPreferences` MUST use the snake_case wire encoder and `setAIPreferences` MUST use a plain (camelCase) encoder; an implementation MUST NOT unify them.
+- **encoders-not-unified**: `setSummaryPreferences` and `setOversightPreferences` MUST use the snake_case wire encoder. The protocol MUST NOT carry a write of the LLM provider registry: its secrets never travel over the HTTP transport.
 - **impl-reconnect-poll**: The reconnect signal MUST come from polling `/health` (every 30 seconds by default) and treating an `uptime` that went down as a restart, firing every registered handler once; the daemon has no push channel to a client that is not an XPC subscriber.
 - **impl-no-retry**: The implementation MUST NOT retry, back off, send an authentication header or offer cancellation beyond the polling task's own, and MUST send each request once.
 

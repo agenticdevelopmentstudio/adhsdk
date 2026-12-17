@@ -76,8 +76,6 @@ The daemon has no push channel to a client that is not an XPC subscriber, so the
 - **ai-interactions-read**: `aiInteractions(limit:)` MUST send `GET /ai/interactions` with `limit`, and `aiInteraction(id:)` MUST send `GET /ai/interactions/<id>`.
 - **preference-reads**: `aiProviderConfigs()` MUST send `GET /preferences/ai/configs`, `summaryPreferences()` MUST send `GET /preferences/summaries` and `oversightPreferences()` MUST send `GET /preferences/oversight`.
 - **set-preferences-wire**: `setSummaryPreferences(_:)` and `setOversightPreferences(_:)` MUST send `POST /preferences/summaries` and `POST /preferences/oversight` with the request encoded in wire spelling, and return true only when the reply decodes as the matching response type.
-- **set-ai-preferences-plain-encoder**: `setAIPreferences(_:)` MUST encode the `AIProviderConfigSync` with a default `JSONEncoder`, so its keys stay camelCase, because `POST /preferences/ai` decodes the registry with a default `JSONDecoder`.
-- **set-ai-preferences-status**: `setAIPreferences(_:)` MUST return true for any 2xx status regardless of the reply body, and false for a non-2xx status or no reply.
 - **url-construction**: Every request MUST be built by replacing the path of `baseURL` with the route path and setting the query items only when the list is non-empty; a URL that cannot be formed MUST read as an unreachable daemon.
 - **json-content-type**: A request that carries a body (including the empty body of the action routes) MUST set `Content-Type: application/json`, and a request without a body MUST NOT set it.
 - **timeouts**: `timeout(method:path:)` MUST return 605 seconds for a `POST` whose path ends in `/summarize`, 15 seconds for a `GET` of `/conversations`, `/ai/interactions` or a path starting `/ai/interactions/`, and 10 seconds for every other request.
@@ -117,8 +115,6 @@ Not applicable — this is a network client, not a visual component.
 | stenographer-http-client-006 | act-on-finding-success | Reply 200 with a finding whose `status` is `acted`; call `actOnOversightFinding(findingId: 7)`. | `succeeded` true and `status` `acted` (test: testActOnFindingSuccess). |
 | stenographer-http-client-007 | delete-oversight-script | Reply 204 with no body; call `deleteOversightScript(id: "abc")`. | The request is `POST /oversight/scripts/abc/delete`; the result is true (test: testDeleteScriptIs204). |
 | stenographer-http-client-008 | set-preferences-wire | Reply 200 with a snake_case summary preference body; call `setSummaryPreferences(SummaryPreferenceRequest(enabled: false, selectedConfigId: "c"))`. | Result true; path `/preferences/summaries`; the posted body has `enabled` false and `selected_config_id` `c` (test: testSetSummaryPreferencesPostsSnakeCase). |
-| stenographer-http-client-009 | set-ai-preferences-plain-encoder | Reply 200 with `{}`; call `setAIPreferences` with a registry whose selection is a UUID. | Result true; path `/preferences/ai`; the posted body key is `selectedConfigId` (camelCase) and decodes back to the same `AIProviderConfigSync` with a default `JSONDecoder` (test: testSetAIPreferencesPostsTheRegistryAsCamelCase). |
-| stenographer-http-client-010 | set-ai-preferences-status | Reply 400 with `{}`, then no daemon. | `setAIPreferences` returns false both times (test: testSetAIPreferencesIsFalseOnAnErrorStatusOrNoDaemon). |
 | stenographer-http-client-011 | reconnect-detection, reconnect-interval | `/health` replies with `uptime` 500, 600, 3, 10 in turn; client with a 0.05 second interval; `onReconnect` registered. | The handler fires exactly once, after the drop from 600 to 3, and does not fire on the 500 to 600 step or the 3 to 10 step (test: testReconnectFiresWhenUptimeDrops). |
 | stenographer-http-client-012 | timeouts | `timeout(method: "POST", path: "/sessions/s1/summarize")` | 605 (derived from the source; no test). |
 | stenographer-http-client-013 | timeouts | `timeout(method: "GET", path: "/conversations")`, `timeout(method: "GET", path: "/ai/interactions/5")`, `timeout(method: "POST", path: "/ai/interactions")`, `timeout(method: "GET", path: "/health")` | 15, 15, 10, 10 (derived from the source; no test). |
@@ -134,10 +130,10 @@ Not applicable — this is a network client, not a visual component.
 - **Null / empty input**: A nil `status` or `project` filter on `sessions`, a nil `before` or `sessionId` on `conversations`, and a nil `status` on `oversightFindings` each add no query item (the client MUST omit it). `sinceHours` of 0 or less adds no `since_hours` item. The empty `Data()` body on the action routes is sent with a JSON content type. A reply body that is empty on a 2xx read does not decode and reads as `nil`.
 - **Boundary values**: `limit` is sent as given with no clamp; the daemon owns any ceiling. The summarize timeout is 605 seconds because the daemon may summarize inline for up to the user's largest "Give up after" of 600 seconds, plus 5 seconds (per the source comment). The heavy reads (the conversations list and the AI interaction reads) get 15 seconds because they can be slow on a cold cache.
 - **Concurrent access**: Requests carry no shared state beyond the immutable encoder, decoder and session, so they may run in parallel (the client MAY be called from any task). The reconnect state is guarded by the lock; the race in the open question on `reconnect-start-race` is the one unordered case.
-- **Error states**: A non-2xx status, an undecodable body and a refused connection are indistinguishable to the caller of a read (they all return `nil`); the client logs nothing. `summarize` and `actOnOversightFinding` are the two calls that carry the daemon's `error` text. A 2xx reply with a body that fails to decode is `nil` for a read, `acted` for an action, and true for `deleteOversightScript` and `setAIPreferences`.
+- **Error states**: A non-2xx status, an undecodable body and a refused connection are indistinguishable to the caller of a read (they all return `nil`); the client logs nothing. `summarize` and `actOnOversightFinding` are the two calls that carry the daemon's `error` text. A 2xx reply with a body that fails to decode is `nil` for a read, `acted` for an action, and true for `deleteOversightScript`.
 - **Offline / disconnected state**: While the daemon is down every read is `nil` and every write is `false`, and each call waits up to its timeout (10, 15 or 605 seconds) before failing; a refused loopback connection normally fails sooner. When the daemon comes back with a lower `uptime`, the registered handlers fire on the next poll, so up to `healthPollInterval` seconds pass before the client notices. A restart that is not observed by a successful poll before `uptime` climbs past its old value goes undetected.
 - **Path building**: Ids are placed into the route path as given. The client does not validate them, and it relies on `URLComponents` to encode characters that are illegal in a path.
-- **Remote base URL**: The caller's `baseURL` can name any host, and the client does not check that the host is loopback or that the scheme is secure. `setAIPreferences` posts the provider registry, including its secrets, to whatever base URL is set, in clear text when the scheme is `http`. The source does not refuse a non-loopback URL.
+- **Remote base URL**: The caller's `baseURL` can name any host, and the client does not check that the host is loopback or that the scheme is secure. The source does not refuse a non-loopback URL. No call sends the LLM provider registry or any provider secret: that registry travels over Stenographer's XPC connection, never this client.
 - **Cancellation**: The calls do not check for cancellation themselves; cancelling the calling task cancels the underlying `URLSession` request. The poll loop stops when its task is cancelled or the client is released.
 
 ## Configuration
@@ -170,7 +166,7 @@ Not applicable: the source contains no analytics call.
 
 ## Privacy
 
-- **Data handled**: Session metadata, conversation entries, AI interaction records and provider settings, all read from the local daemon. `setAIPreferences` posts the provider registry, which per its test includes provider `secrets` such as an API key.
+- **Data handled**: Session metadata, conversation entries, AI interaction records and provider settings, all read from the local daemon. The client sends no provider secret: it has no call that posts the LLM provider registry, which Stenographer's daemon refuses on HTTP (test: test_9_r2_1_k_no_client_call_posts_the_provider_registry).
 - **Storage**: None; the client keeps only the reconnect handlers, the last `uptime` and the poll task in memory.
 - **Transmission**: Plain HTTP to the base URL the caller passes; nothing leaves the machine unless that URL points off it, and the client adds no authentication header.
 - **Retention**: Not applicable: no data is kept after a call returns.
@@ -206,8 +202,8 @@ Not applicable: the client calls no logging API; every failure is returned as `n
 **Rationale**: The source comment names it as the one exception; callers need to tell "no such session" from "daemon down".
 **Approved**: pending
 
-**Decision**: `setAIPreferences` uses a default `JSONEncoder` instead of the wire encoder.
-**Rationale**: The source comment states that `POST /preferences/ai` decodes the registry with a default `JSONDecoder`, so its keys stay camelCase.
+**Decision**: The client has no call that posts the LLM provider registry (`POST /preferences/ai`).
+**Rationale**: The registry carries every provider's secrets, and loopback HTTP is unauthenticated, so any local process holding the port would receive them; Stenographer's daemon refuses that write on HTTP and takes it only over its XPC connection. The call and the HTTP push built on it were removed.
 **Approved**: pending
 
 **Decision**: Timeouts are 605, 15 and 10 seconds by route.

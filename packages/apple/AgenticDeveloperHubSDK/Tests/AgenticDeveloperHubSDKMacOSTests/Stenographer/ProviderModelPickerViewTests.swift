@@ -172,14 +172,10 @@ class StubDaemonService: StenographerDaemonService, @unchecked Sendable {
     private var recordedOversightGets = 0
     private var recordedSummaryRequests: [SummaryPreferenceRequest] = []
     private var recordedOversightRequests: [OversightPreferenceRequest] = []
-    private var recordedAISyncs: [AIProviderConfigSync] = []
     var summaryGets: Int { lock.withLock { recordedSummaryGets } }
     var oversightGets: Int { lock.withLock { recordedOversightGets } }
     var summaryRequests: [SummaryPreferenceRequest] { lock.withLock { recordedSummaryRequests } }
     var oversightRequests: [OversightPreferenceRequest] { lock.withLock { recordedOversightRequests } }
-    /// Every registry the AI config push sent, and whether the daemon takes it.
-    var aiSyncs: [AIProviderConfigSync] { lock.withLock { recordedAISyncs } }
-    var aiPushResult = true
     private var reconnectHandlers: [@Sendable () -> Void] = []
 
     init(configs: [DaemonProviderConfig] = []) { self.configs = configs }
@@ -220,10 +216,6 @@ class StubDaemonService: StenographerDaemonService, @unchecked Sendable {
     func setOversightPreferences(_ request: OversightPreferenceRequest) async -> Bool {
         lock.withLock { recordedOversightRequests.append(request) }
         return true
-    }
-    func setAIPreferences(_ sync: AIProviderConfigSync) async -> Bool {
-        lock.withLock { recordedAISyncs.append(sync) }
-        return aiPushResult
     }
     func onReconnect(_ handler: @escaping @Sendable () -> Void) { reconnectHandlers.append(handler) }
     func fireReconnect() { reconnectHandlers.forEach { $0() } }
