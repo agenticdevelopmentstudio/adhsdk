@@ -1,6 +1,7 @@
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKMacOS
 import AppKit
+import Combine
 
 /// Lets a test drive a running sample app over its standard input and read
 /// what it saw on its standard output, one line each.
@@ -28,6 +29,11 @@ import AppKit
 ///   per permission of the record, read without asking
 ///   (`ApplicationSuitePermissionMeasurement`), then `end permissions`;
 /// - the daemon commands of `SampleSuiteProbe+Daemon.swift` (`daemon-…`);
+/// - out `shared-change <key>` each time the suite's shared preferences
+///   publish another process's change, and `stamp-kvo <stamp>` each time
+///   the change stamp is reported changed (diagnostics for criterion 1.4);
+/// - in `shared` answers `shared stamp <stamp> theme <id> mode <mode>`, read
+///   straight from the shared defaults suite;
 /// - in `quit` ends the app.
 ///
 /// The host also:
@@ -60,6 +66,8 @@ final class SampleSuiteProbe {
     let app: ApplicationSuiteAppDelegate
     private var themeObserver: UserSettingObserver<String>?
     private var modeObserver: UserSettingObserver<AppearanceMode>?
+    private var sharedChange: AnyCancellable?
+    private var stampWitness: StampWitness?
 
     private init(app: ApplicationSuiteAppDelegate) {
         self.app = app
@@ -80,6 +88,12 @@ final class SampleSuiteProbe {
         }
         modeObserver = UserSettingObserver(UserSettings.appearanceMode) { [weak self] mode in
             self?.emit("observed \(SharedSettingKeys.appearanceMode) \(mode.rawValue)")
+        }
+        if let preferences = app.settings?.sharedPreferences {
+            sharedChange = preferences.changes.sink { [weak self] key in self?.emit("shared-change \(key)") }
+            stampWitness = StampWitness(defaults: preferences.defaults) { [weak self] stamp in
+                Task { @MainActor in self?.emit("stamp-kvo \(stamp)") }
+            }
         }
         // A test drives the probe through a pipe and ends the app by closing
         // it. A helper the host launches through Launch Services inherits
@@ -127,6 +141,7 @@ final class SampleSuiteProbe {
         case ("general-png", 2): writeGeneralPNG(to: words[1])
         case ("sidebar", 1): emitSidebar()
         case ("permissions", 1): emitPermissions()
+        case ("shared", 1): emitShared()
         case ("quit", 1): NSApp.terminate(nil)
         default:
             if !handleDaemon(words) { emit("error unknown command: \(line)") }
@@ -148,6 +163,19 @@ final class SampleSuiteProbe {
         default:
             emit("error unknown key: \(key)")
         }
+    }
+
+    private func emitShared() {
+        guard let defaults = app.settings?.sharedPreferences.defaults else { return emit("shared none") }
+        func text(_ key: String) -> String {
+            switch defaults.object(forKey: key) {
+            case let data as Data: String(decoding: data, as: UTF8.self)
+            case let value?: "\(value)"
+            case nil: "-"
+            }
+        }
+        let stamp = text(ApplicationSuiteSharedPreferences.changeStampKey)
+        emit("shared stamp \(stamp) theme \(text(SharedSettingKeys.activeThemeID)) mode \(text(SharedSettingKeys.appearanceMode))")
     }
 
     private func value(of key: String) -> String? {
@@ -389,5 +417,39 @@ final class SampleSuiteProbe {
 
     func emit(_ line: String) {
         FileHandle.standardOutput.write(Data((line + "\n").utf8))
+    }
+}
+
+extension SampleSuiteProbe {
+
+    /// Reports each change of the shared preferences' change stamp, as the
+    /// suite's own observer sees it, for a test that wants to know whether
+    /// a lost change was never announced or announced and not published.
+    final class StampWitness: NSObject, @unchecked Sendable {
+        private let defaults: UserDefaults
+        private let onChange: @Sendable (String) -> Void
+
+        init(defaults: UserDefaults, onChange: @escaping @Sendable (String) -> Void) {
+            self.defaults = defaults
+            self.onChange = onChange
+            super.init()
+            defaults.addObserver(
+                self, forKeyPath: ApplicationSuiteSharedPreferences.changeStampKey, options: [.new], context: nil)
+        }
+
+        deinit {
+            defaults.removeObserver(self, forKeyPath: ApplicationSuiteSharedPreferences.changeStampKey)
+        }
+
+        // A defaults key is not a Swift key path.
+        // swiftlint:disable:next block_based_kvo
+        override func observeValue(
+            forKeyPath keyPath: String?,
+            of object: Any?,
+            change: [NSKeyValueChangeKey: Any]?,
+            context: UnsafeMutableRawPointer?
+        ) {
+            onChange(defaults.string(forKey: ApplicationSuiteSharedPreferences.changeStampKey) ?? "-")
+        }
     }
 }

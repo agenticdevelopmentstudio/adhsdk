@@ -1,4 +1,4 @@
-import AgenticDeveloperHubSDKMacOS
+@testable import AgenticDeveloperHubSDKMacOS
 import XCTest
 
 /// Criteria 2.1 and 2.2 over a fake process table: the host launches a
@@ -220,5 +220,32 @@ final class ApplicationSuiteHelperLauncherTests: XCTestCase {
         let web = try await launcher.launch("ADWeb")
         XCTAssertNotEqual(email, web)
         XCTAssertTrue(launcher.isAnyHelperRunning)
+    }
+
+    // MARK: - 8.22: a launch answers once the opened app can be addressed by pid
+
+    /// 8.22 (K5, K6): `openApplication` can answer before the app has checked
+    /// in, when no `NSRunningApplication` has its pid and a quit sent by pid
+    /// is lost. The real process control waits for the app to be addressable;
+    /// the wait ends as soon as the condition holds.
+    func test_8_22_k_launchWaitEndsOnceTheOpenedAppIsAddressable() async {
+        var polls = 0
+        let settled = await WorkspaceApplicationSuiteProcessControl.waitUntil(timeout: 5, interval: 0.01) {
+            polls += 1
+            return polls >= 3
+        }
+        XCTAssertTrue(settled)
+        XCTAssertEqual(polls, 3)
+    }
+
+    /// 8.22: an app that never becomes addressable ends the wait at its bound,
+    /// and the wait says so.
+    func test_8_22_k_launchWaitGivesUpAtItsBound() async {
+        let start = Date()
+        let settled = await WorkspaceApplicationSuiteProcessControl.waitUntil(timeout: 0.3, interval: 0.01) { false }
+        let elapsed = Date().timeIntervalSince(start)
+        XCTAssertFalse(settled)
+        XCTAssertGreaterThanOrEqual(elapsed, 0.3)
+        XCTAssertLessThan(elapsed, 2)
     }
 }

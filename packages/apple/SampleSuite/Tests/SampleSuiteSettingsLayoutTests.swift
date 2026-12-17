@@ -100,8 +100,9 @@ final class SampleSuiteSettingsLayoutTests: XCTestCase {
         for path in panels {
             XCTAssertFalse(cards(helper, path).isEmpty, "\(path) shows no card")
             let file = scratch.appendingPathComponent(path.replacingOccurrences(of: "/", with: "_") + ".png")
+            let from = helper.lineCount
             let reply = helper.ask("panel-png \(path) \(file.path)", expecting: "png ", timeout: 20)
-            XCTAssertNotNil(reply, "\(path) did not render")
+            XCTAssertNotNil(reply, "\(path) did not render; the helper reported:\n\(helper.transcript(after: from))")
             let image = try XCTUnwrap(NSImage(contentsOf: file), path)
             XCTAssertGreaterThan(image.size.width, 100, path)
             XCTAssertGreaterThan(image.size.height, 100, path)

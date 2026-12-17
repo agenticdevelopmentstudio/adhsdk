@@ -73,6 +73,12 @@ final class SampleSuiteProcess: @unchecked Sendable {
         }
     }
 
+    /// The lines that arrived after `index`, one per line, for a failure
+    /// message that says what the process did report.
+    func transcript(after index: Int) -> String {
+        lock.withLock { lines.dropFirst(index).joined(separator: "\n") }
+    }
+
     /// How many lines have arrived so far, to wait only for later ones.
     var lineCount: Int { lock.withLock { lines.count } }
 

@@ -69,6 +69,22 @@ final class SampleSuiteLiveTests: XCTestCase {
         return children(extras as! AXUIElement).map(identifier) // swiftlint:disable:this force_cast
     }
 
+    /// The app's menu extras once they read `wanted`, or as they read after
+    /// 5 s. The menu bar lists a status item a moment after the app made it
+    /// (the item is made before the probe reports ready; the system menu bar
+    /// shows it asynchronously), and drops one a moment after it is removed,
+    /// so one read straight after a change can still show the state before.
+    private func waitForStatusItems(_ pid: pid_t, _ wanted: [String]) -> [String] {
+        let start = Date()
+        var ids = statusItemIDs(pid: pid)
+        while ids != wanted, Date().timeIntervalSince(start) < 5 {
+            Thread.sleep(forTimeInterval: 0.1)
+            ids = statusItemIDs(pid: pid)
+        }
+        print("status items of pid \(pid) read \(ids) after \(Date().timeIntervalSince(start)) s")
+        return ids
+    }
+
     // MARK: - 2.3.12
 
     /// 2.3.12: the running host's Applications menu, read by pid through AX.
@@ -111,18 +127,18 @@ final class SampleSuiteLiveTests: XCTestCase {
         try XCTSkipUnless(AXIsProcessTrusted(), "the test runner has no accessibility grant")
         let host = try startHost()
         XCTAssertTrue(waitForPolicy(host.pid, .regular))
-        XCTAssertEqual(statusItemIDs(pid: host.pid), ["status-item"])
+        XCTAssertEqual(waitForStatusItems(host.pid, ["status-item"]), ["status-item"])
 
         _ = host.ask("dock off", expecting: "state ")
         XCTAssertTrue(waitForPolicy(host.pid, .accessory))
         XCTAssertTrue(try applicationType(host.pid).contains("type=\"UIElement\""))
-        XCTAssertEqual(statusItemIDs(pid: host.pid), ["status-item"])
+        XCTAssertEqual(waitForStatusItems(host.pid, ["status-item"]), ["status-item"])
 
         _ = host.ask("dock on", expecting: "state ")
         _ = host.ask("menu-bar off", expecting: "state ")
         XCTAssertTrue(waitForPolicy(host.pid, .regular))
         XCTAssertTrue(try applicationType(host.pid).contains("type=\"Foreground\""))
-        XCTAssertEqual(statusItemIDs(pid: host.pid), [])
+        XCTAssertEqual(waitForStatusItems(host.pid, []), [])
         XCTAssertEqual(NSRunningApplication(processIdentifier: host.pid)?.isActive, false)
         host.stop()
 
@@ -130,7 +146,7 @@ final class SampleSuiteLiveTests: XCTestCase {
         XCTAssertEqual(again.ask("state", expecting: "state "),
                        "state dock on menu-bar off icon colour policy regular status-item no")
         XCTAssertTrue(waitForPolicy(again.pid, .regular))
-        XCTAssertEqual(statusItemIDs(pid: again.pid), [])
+        XCTAssertEqual(waitForStatusItems(again.pid, []), [])
     }
 
     // MARK: - 2.7.11, 2.7.12

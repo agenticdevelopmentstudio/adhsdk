@@ -54,10 +54,31 @@ final class SampleSuiteCrossProcessTests: XCTestCase {
         _ key: String, to value: String, in writer: SampleSuiteProcess, seenBy observer: SampleSuiteProcess
     ) -> (line: String?, elapsed: TimeInterval) {
         let from = observer.lineCount
+        let writerFrom = writer.lineCount
         let start = Date()
         writer.send("set \(key) \(value)")
         let line = observer.waitForLine(startingWith: "observed \(key) \(value)", after: from, timeout: Self.deadline)
-        return (line, Date().timeIntervalSince(start))
+        let elapsed = Date().timeIntervalSince(start)
+        if line == nil {
+            // What each side holds and reported, so a lost change says
+            // whether it was never announced, announced and not published,
+            // or published and not observed.
+            let seen = observer.ask("shared", expecting: "shared ", timeout: 2) ?? "no answer"
+            let wrote = writer.ask("shared", expecting: "shared ", timeout: 2) ?? "no answer"
+            XCTContext.runActivity(named: "lost change \(key) \(value)") { activity in
+                let report = """
+                    \(observer.name) holds: \(seen)
+                    \(writer.name) holds: \(wrote)
+                    \(observer.name) reported:
+                    \(observer.transcript(after: from))
+                    \(writer.name) reported:
+                    \(writer.transcript(after: writerFrom))
+                    """
+                print(report)
+                activity.add(XCTAttachment(string: report))
+            }
+        }
+        return (line, elapsed)
     }
 
     /// 1.4.1 (a): the active theme id, host to helper, within 2 s.
