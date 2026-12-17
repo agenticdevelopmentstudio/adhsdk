@@ -5,8 +5,9 @@ import Foundation
 /// service name (never a literal: `ApplicationSuiteDefinition.daemonMachServiceName`).
 ///
 /// One client lives for the app's run. Its connection is made on the first
-/// call and made again after it is invalidated, so after the daemon restarts
-/// the next call on the same client succeeds with no relaunch. A message to
+/// call and made again after it is lost (interrupted or invalidated), so
+/// after the daemon restarts the next call on the same client succeeds with
+/// no relaunch, on a connection made to the daemon now answering. A message to
 /// a registered login item's Mach service starts the daemon on demand.
 ///
 /// Every call ends within ``callTimeout``: with the reply, or with
@@ -166,12 +167,21 @@ public final class ApplicationSuiteDaemonClient: @unchecked Sendable {
     /// replaced or ended by ``invalidate()`` is no longer the app's, and its
     /// late interruption or invalidation would undo the state the next
     /// attach set.
+    ///
+    /// A lost connection, interrupted or invalidated, is ended and dropped
+    /// before the loss is reported, so the next call (a recovery's attach
+    /// among them) makes a new one. An interrupted connection kept for reuse
+    /// reconnects to the endpoint it was made for, which for an endpoint the
+    /// connector hands out is the daemon that went away, never the one that
+    /// replaced it; its own late invalidation is then not the current
+    /// connection's and is not reported.
     private func lost(_ loss: Loss, _ which: NSXPCConnection?) {
-        let handler = lock.withLock { () -> (@Sendable (Loss) -> Void)? in
-            guard let which, connection === which else { return nil }
-            if loss == .invalidated { connection = nil }
-            return lostHandler
+        let (handler, ended) = lock.withLock { () -> ((@Sendable (Loss) -> Void)?, NSXPCConnection?) in
+            guard let which, connection === which else { return (nil, nil) }
+            connection = nil
+            return (lostHandler, loss == .interrupted ? which : nil)
         }
+        ended?.invalidate()
         handler?(loss)
     }
 }
@@ -180,7 +190,7 @@ extension ApplicationSuiteDaemonClient {
 
     /// How the connection was lost.
     public enum Loss: Sendable, Equatable {
-        /// The daemon went away; the connection may be used again.
+        /// The daemon went away; the next call makes a new connection.
         case interrupted
         /// The connection is over (the service could not be found, or it
         /// was ended); the next call makes a new one.

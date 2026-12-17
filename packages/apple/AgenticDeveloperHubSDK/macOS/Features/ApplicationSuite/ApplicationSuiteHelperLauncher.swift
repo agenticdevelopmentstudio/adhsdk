@@ -40,8 +40,9 @@ public final class ApplicationSuiteHelperLauncher {
     ///     passed to every helper launched, so a host under a scratch home
     ///     starts its helpers under the same one.
     ///   - arguments: passed to every helper launched. Nil: the quiet
-    ///     presentation switch when this process has it on (a Debug host
-    ///     driven quietly launches its helpers quietly), else none.
+    ///     presentation switch when this process presents quietly (a Debug
+    ///     host driven quietly, or a test host, launches its helpers
+    ///     quietly), else none.
     ///   - quitTimeout: how long a quit waits.
     public init(
         catalog: ApplicationSuiteHelperCatalog,
@@ -72,9 +73,11 @@ public final class ApplicationSuiteHelperLauncher {
     }
 
     /// The arguments a suite app opened by another is given when none are
-    /// named: the quiet presentation switch when this process has it on.
+    /// named: the quiet presentation switch when this process presents
+    /// quietly (`QuietWindowPresentation.isEnabled`: a Debug build launched
+    /// with the switch, or a test host), so an app it opens stays quiet too.
     static var defaultArguments: [String] {
-        quietArguments(isOn: QuietWindowPresentation.debugSwitch.isOn)
+        quietArguments(isOn: QuietWindowPresentation.isEnabled)
     }
 
     /// `-QuietWindowPresentation YES` when `isOn`, else nothing.

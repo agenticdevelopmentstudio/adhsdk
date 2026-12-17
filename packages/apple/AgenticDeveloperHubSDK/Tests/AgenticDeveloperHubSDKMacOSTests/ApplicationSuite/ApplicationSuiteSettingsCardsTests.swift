@@ -111,15 +111,16 @@ final class ApplicationSuiteSettingsCardsTests: XCTestCase {
     func test_3_2_4_toolkitCommandInSharedCard() throws {
         let keys = try cards(.keyboardShortcuts, in: helper())
         let shared = try XCTUnwrap(keys.first { $0.card == .shared })
-        XCTAssertTrue(shared.contains("Settings…"), "\(shared.texts)")
+        // A command's row label is its title and a colon (KeyCommandRowView).
+        XCTAssertTrue(shared.contains("Settings…:"), "\(shared.texts)")
     }
 
     /// 3.2.5: a command only this app registers is in the app's card only.
     func test_3_2_5_ownCommandInAppCardOnly() throws {
         let keys = try cards(.keyboardShortcuts, in: helper())
         XCTAssertEqual(titles(keys), [Card.sharedTitle, "ADEmail"])
-        XCTAssertTrue(keys[1].contains("Compose"))
-        XCTAssertFalse(keys[0].contains("Compose"))
+        XCTAssertTrue(keys[1].contains("Compose:"), "\(keys[1].texts)")
+        XCTAssertFalse(keys[0].contains("Compose:"), "\(keys[0].texts)")
     }
 
     /// 3.2.6: no own commands, no app card.

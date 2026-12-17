@@ -25,16 +25,22 @@ final class ApplicationSuiteDaemonProbeTests: XCTestCase {
         XCTAssertEqual(state, .needsApproval)
     }
 
-    /// 6.3.7: the daemon answers → running, its pid and version.
+    /// 6.3.7: the daemon answers → running, its pid and version. The daemon
+    /// is held for the whole test: a temporary one is released as soon as
+    /// the probe is made, and a released listener answers no one.
     func test_6_3_7_answeringDaemonIsRunning() async {
-        let state = await probe(published: .enabled, daemon: InProcessDaemon()).state()
+        let daemon = InProcessDaemon()
+        let state = await probe(published: .enabled, daemon: daemon).state()
         XCTAssertEqual(state, .running(pid: getpid(), version: "9.9.9"))
+        withExtendedLifetime(daemon) {}
     }
 
     /// 6.3.7: answering with nothing published is still running.
     func test_6_3_7_answeringWithNothingPublishedIsRunning() async {
-        let state = await probe(published: nil, daemon: InProcessDaemon()).state()
-        XCTAssertTrue(state.isRunning)
+        let daemon = InProcessDaemon()
+        let state = await probe(published: nil, daemon: daemon).state()
+        XCTAssertTrue(state.isRunning, "\(state)")
+        withExtendedLifetime(daemon) {}
     }
 
     /// 6.3.7: published enabled, no answer → registered, not running.

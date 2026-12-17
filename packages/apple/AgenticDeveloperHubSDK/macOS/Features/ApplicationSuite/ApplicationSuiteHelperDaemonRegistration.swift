@@ -35,7 +35,7 @@ public final class ApplicationSuiteHelperDaemonRegistration: ApplicationSuiteDae
     ///   - processes: lists the processes running from the host and opens it.
     ///   - environment: this app's environment; its `APP_TEST_HOME` is passed on.
     ///   - arguments: passed to the host. Nil: the quiet presentation switch
-    ///     when this process has it on.
+    ///     when this process presents quietly.
     public convenience init(
         readPublished: @escaping () -> String?,
         hostBundleURL: URL,

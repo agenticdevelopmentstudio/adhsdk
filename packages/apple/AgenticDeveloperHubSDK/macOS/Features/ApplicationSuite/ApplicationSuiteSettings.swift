@@ -49,7 +49,8 @@ public final class ApplicationSuiteSettings {
     ///   - perAppSecure: the app's own secure provider. Nil: in memory under a
     ///     scratch home, otherwise `UserSettings.shared`'s current one.
     ///   - entitledAccessGroup: the team-prefixed group this binary carries
-    ///     for a group name (`KeychainHelper.entitledAccessGroup`).
+    ///     for a group name (`KeychainHelper.entitledAccessGroup`); never
+    ///     asked under a scratch home.
     ///   - retiredKeychain: opens a retired location from its service and its
     ///     access group (nil: the login keychain). Nil: under a scratch home
     ///     nothing is recovered, otherwise ``systemRetiredKeychain(service:accessGroup:)``.
@@ -84,7 +85,11 @@ public final class ApplicationSuiteSettings {
         guard let perAppDefaults = UserDefaults(suiteName: perAppURL.path) else {
             throw OpenError.preferencesUnavailable(perAppURL.path)
         }
-        let group = entitledAccessGroup(definition.sharedKeychainGroup) ?? definition.sharedKeychainGroup
+        // Under a scratch home no Keychain is read, not even to ask which
+        // team-prefixed group this binary carries.
+        let group = dataArea.isTestHome
+            ? definition.sharedKeychainGroup
+            : entitledAccessGroup(definition.sharedKeychainGroup) ?? definition.sharedKeychainGroup
         let sharedLocation: any AIProviderSecretKeychain = sharedKeychain ?? (dataArea.isTestHome
             ? InMemorySuiteSecretKeychain()
             : SharedGroupAIProviderKeychain(accessGroup: group, service: definition.id))

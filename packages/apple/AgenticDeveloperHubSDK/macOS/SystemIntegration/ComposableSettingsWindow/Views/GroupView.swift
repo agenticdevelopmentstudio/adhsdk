@@ -79,6 +79,15 @@ extension ComposableSettings {
         /// shows and hides the card. Off by default.
         public var isDisclosable = false {
             didSet {
+                // The triangle is in the header row only while it is shown,
+                // so a group that cannot disclose carries no control without
+                // a purpose in its view tree.
+                if isDisclosable, disclosureButton.superview == nil {
+                    headerRow.insertArrangedSubview(disclosureButton, at: 1)
+                } else if !isDisclosable, disclosureButton.superview != nil {
+                    headerRow.removeArrangedSubview(disclosureButton)
+                    disclosureButton.removeFromSuperview()
+                }
                 disclosureButton.isHidden = !isDisclosable
                 // Only a disclosable header gives up its width: the triangle
                 // sits right after the title, not at the far edge.
@@ -97,7 +106,11 @@ extension ComposableSettings {
             }
         }
 
-        /// The triangle after the caption, shown while `isDisclosable`.
+        /// The accessibility identifier of the triangle.
+        public static let disclosureIdentifier = "settings.group.disclosure"
+
+        /// The triangle after the caption, in the header row only while
+        /// `isDisclosable`.
         public let disclosureButton = NSButton()
 
         private let header: NSView
@@ -153,13 +166,14 @@ extension ComposableSettings {
             self.disclosureButton.target = self
             self.disclosureButton.action = #selector(disclosurePressed(_:))
             self.disclosureButton.isHidden = true
+            self.disclosureButton.setAccessibilityIdentifier(Self.disclosureIdentifier)
             self.headerSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
             self.headerSpacer.isHidden = true
             self.headerRow.orientation = .horizontal
             self.headerRow.alignment = .centerY
             self.headerRow.spacing = 4
             self.headerRow.translatesAutoresizingMaskIntoConstraints = false
-            [header, self.disclosureButton, self.headerSpacer].forEach(self.headerRow.addArrangedSubview)
+            [header, self.headerSpacer].forEach(self.headerRow.addArrangedSubview)
             self.outerStack.addArrangedSubview(self.headerRow)
             self.cardView.translatesAutoresizingMaskIntoConstraints = false
             self.outerStack.addArrangedSubview(self.cardView)
