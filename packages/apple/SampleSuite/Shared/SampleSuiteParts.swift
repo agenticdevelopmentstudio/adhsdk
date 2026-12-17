@@ -11,6 +11,10 @@ extension SampleSuite {
     /// Lets the host register and unregister the daemon under a scratch
     /// home, for the one live registration check (`1`).
     static let registersDaemonVariable = "SAMPLE_SUITE_REGISTERS_DAEMON"
+    /// Lets an app connect to the daemon and attach under a scratch home,
+    /// never registering it (`1`), so a helper counts as a running app of
+    /// the suite in the live daemon checks.
+    static let connectsDaemonVariable = "SAMPLE_SUITE_CONNECTS_DAEMON"
 
     /// What the sample adds to an app built from the suite's starting type:
     /// its window, or under the test probe the probe.
@@ -25,6 +29,7 @@ extension SampleSuite {
             app.holdsActivationProhibited = environment[appliesPolicyVariable] != "1"
             app.daemonAlertPresenter = SampleSuiteRecordedDaemonAlert()
             app.registersDaemonUnderTestHome = environment[registersDaemonVariable] == "1"
+            app.connectsToDaemonUnderTestHome = environment[connectsDaemonVariable] == "1"
             app.didLaunch = { app in SampleSuiteProbe.start(for: app) }
         } else {
             app.didLaunch = { app in SampleSuiteWindowKeeper.show(title: app.appName) }

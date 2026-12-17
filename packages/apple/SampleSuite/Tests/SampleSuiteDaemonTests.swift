@@ -7,7 +7,9 @@ import XCTest
 ///
 /// These register the team-signed sample's login item on this machine (the
 /// host runs under a scratch `APP_TEST_HOME` with
-/// `SAMPLE_SUITE_REGISTERS_DAEMON=1`), and every test unregisters it from
+/// `SAMPLE_SUITE_REGISTERS_DAEMON=1`; every app is launched with
+/// `SAMPLE_SUITE_CONNECTS_DAEMON=1`, so a helper attaches to the daemon as it
+/// does outside a scratch home), and every test unregisters it from
 /// the same build before it ends (`tearDown`), then checks launchd holds no
 /// service for it. The apps are child processes driven by the probe, never
 /// activated; each is quit by pid. A sandboxed run keeps its scratch home in
@@ -31,8 +33,8 @@ final class SampleSuiteDaemonTests: XCTestCase {
         sandboxedHost.appendingPathComponent("Contents/Library/LoginItems/SampleSandboxedDaemon.app", isDirectory: true)
     }
 
-    static let declares = [SampleSuite.daemonVariable: "1"]
-    static let registers = [SampleSuite.daemonVariable: "1", "SAMPLE_SUITE_REGISTERS_DAEMON": "1"]
+    static let declares = [SampleSuite.daemonVariable: "1", "SAMPLE_SUITE_CONNECTS_DAEMON": "1"]
+    static let registers = declares.merging(["SAMPLE_SUITE_REGISTERS_DAEMON": "1"]) { _, new in new }
     static var plainSuite: ApplicationSuiteDefinition {
         SampleSuite.definition(sandboxed: false, environment: declares)
     }
@@ -88,6 +90,16 @@ final class SampleSuiteDaemonTests: XCTestCase {
             host.ask("daemon-state", expecting: "daemon-state", timeout: 5)?.contains("Running") ?? false
         }, "the daemon never ran")
         return host
+    }
+
+    /// A helper of the suite, once it reports itself attached to the
+    /// running daemon (its own state is running only while it is attached).
+    private func attachedHelper(_ app: URL = helper, home: URL? = nil) throws -> SampleSuiteProcess {
+        let helper = try launch(app, home: home)
+        XCTAssertTrue(SampleSuiteDaemonSupport.wait(20) {
+            helper.ask("daemon-state", expecting: "daemon-state", timeout: 5)?.hasPrefix("daemon-state Running") ?? false
+        }, "the helper never attached to the daemon")
+        return helper
     }
 
     private func pid(in state: String?) -> Int32? {
@@ -219,7 +231,7 @@ final class SampleSuiteDaemonTests: XCTestCase {
     func test_4_3_5_whileAppsRunFollowsTheApps() throws {
         let host = try registeredHost()
         _ = host.ask("daemon-mode while-apps-run", expecting: "daemon-mode-is")
-        let helper = try launch(Self.helper)
+        let helper = try attachedHelper()
         XCTAssertTrue(helper.ask("daemon-echo up", expecting: "daemon-")?.hasPrefix("daemon-echo") ?? false)
         let pid = try XCTUnwrap(SampleSuiteDaemonSupport.jobPID(Self.plainLabel))
         host.stop()
@@ -278,7 +290,7 @@ final class SampleSuiteDaemonTests: XCTestCase {
     /// status row, the Runs popup and Restart.
     func test_4_4_10_helperDaemonPanelCapture() throws {
         _ = try registeredHost()
-        let helper = try launch(Self.helper)
+        let helper = try attachedHelper()
         let controls = helper.collect("daemon-panel", until: "end daemon-panel")
         let running = "control settings.daemon.status|Status|Running"
         XCTAssertTrue(controls.contains { $0.hasPrefix(running) }, "\(controls)")
