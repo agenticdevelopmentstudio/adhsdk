@@ -1,12 +1,13 @@
 # adhsdk — Planning
 
 Captured from the M1 brainstorming session on 2026-05-09. The session locked
-scope, locked the high-level backend model, and paused before deciding the
-final orchestration split. No design spec has been written yet.
+scope and the high-level backend model. The orchestration split was settled
+afterwards (A1, below) and the design is written as the ingredient and recipe
+named there; the coordinator ships in TypeScript and Swift.
 
 ## What this repo is
 
-`adhsdk` (adt) is the developer-facing toolkit that lets a
+`adhsdk` is the developer-facing toolkit that lets a
 consuming app drop in a persona-driven chat UI backed by:
 
 - **`agenticregistry`** — official persona registry. Holds persona records
@@ -18,7 +19,7 @@ consuming app drop in a persona-driven chat UI backed by:
   `buckets / lists / events / kv / counters / queues / memory / keywords`.
   Chat history fits naturally into `lists` or `events`.
 
-apt replaces `agentic-persona-coordinator` (apc). apc is deprecated; do not
+adhsdk replaces `agentic-persona-coordinator` (apc). apc is deprecated; do not
 add new work there. The coordinator role plus a broader set of tools live
 here.
 
@@ -29,13 +30,15 @@ here.
 2. **Registry + storage are the chat backend.** The consuming site's own
    backend is not on the chat path. (`learntruefacts/backend/` exists, but
    it is not what the chat talks to.)
-3. **The chat package already exists** at
-   `agentic-web-toolkit/packages/features/chat/`. It has `ThreePaneChat`,
-   `MobileChat`, `InlineChat`, `PersonaChat`, a `useChatSession` hook, and a
-   `FetchBackend` that POSTs `{ message, history }` and accepts `{ reply }`
-   or a stream of `ChatStreamEvent`s. Moving it into apt is a relocation,
-   not a redesign.
-4. **The coordinator package does not exist yet.** It is what M1 builds.
+3. **The chat package** was `agentic-web-toolkit/packages/features/chat/`
+   and now lives here as `packages/web/packages/chat` (`@adh-sdk/chat`). It has
+   `ThreePaneChat`, `MobileChat`, `InlineChat`, `PersonaChat`, a
+   `useChatSession` hook, and a `FetchBackend` that POSTs `{ message, history }`
+   and accepts `{ reply }` or a stream of `ChatStreamEvent`s. Moving it into
+   adhsdk was a relocation, not a redesign, and it is done.
+4. **The coordinator package was what M1 built.** It now exists:
+   `PersonaChatBackend` (`packages/web/packages/chat/src/backends/`) and
+   `PersonaChatCoordinator` (`packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Coordinator/`).
 
 ## Settled decision — A1
 
@@ -95,8 +98,8 @@ Specified in `docs/specs/ingredients/persona-chat-coordinator.md`.
 
 | | Scope | Notes |
 |---|---|---|
-| **M1** | Relocate the web chat package; build the coordinator package; switch `learntruefacts` from vendoring `agentic-web-toolkit` to consuming apt as a real npm dependency. | The brainstorm covers this milestone only. |
-| M2 | Python scripts that configure persona chats; a Python tool for trying out a persona in the terminal. | Will exercise the same orchestration model M1 settles on. |
+| **M1** | Relocate the web chat package; build the coordinator package; switch `learntruefacts` from vendoring `agentic-web-toolkit` to consuming adhsdk as a real npm dependency. | Relocation and coordinator are done; the `learntruefacts` switch is the open part. |
+| M2 | Python scripts that configure persona chats; a Python tool for trying out a persona in the terminal. | Will exercise the same orchestration model M1 settles on. Partly there: `packages/terminal` is a Python CLI over the registry's `/v1` API (personas, services); it has no chat try-out. |
 | M3 | A Claude skill (or set of skills) for creating personas. A skill that populates persona info into the registry. | Builds on the registry contract M1 establishes. |
 | M4 | A whimsical name + bio generator. | Pure feature add. The bones of this work started life as `personacreator`. |
 | M5 | Absorb `personacreator` (Python lib + Claude skill) into this repo. | Coordinate with that project's owner; not blocking. |
@@ -105,10 +108,10 @@ Specified in `docs/specs/ingredients/persona-chat-coordinator.md`.
 ## Test bed
 
 `learntruefacts` (`~/Development/projects/learntruefacts/`) is the dogfood
-site for apt. It is a separate monorepo of its own, not a directory inside
+site for adhsdk. It is a separate monorepo of its own, not a directory inside
 some other product's repo. Today its `sites/main` uses the chat by vendoring
 `agentic-web-toolkit` at `vendor/agentic-web-toolkit/`. The success criterion
-for M1 is: that vendor copy is gone, replaced by an apt dependency, and the
+for M1 is: that vendor copy is gone, replaced by an adhsdk dependency, and the
 chat is talking to a real persona in the registry with messages persisted in
 storage.
 
@@ -122,7 +125,7 @@ storage.
 3. ~~TypeScript and Swift implementations.~~ Both ship, both proved against the
    vectors by mutation testing.
 4. Switch `learntruefacts/sites/main` off the vendored toolkit and onto a real
-   apt dependency — the remaining M1 success criterion.
+   adhsdk dependency — the remaining M1 success criterion.
 5. Windows and Android ports, per [`ports/`](ports/).
 
 ## See also
@@ -130,6 +133,7 @@ storage.
 [`llm-backend-direction.md`](llm-backend-direction.md) — what we intend to
 take from Apple's Foundation Models provider architecture into the `Backend`
 contract (usage reporting, classified failures, reasoning as its own channel,
-capabilities, a conformance catalogue). Written ahead of its milestone because
-`Backend` has no conformers yet and the changes are free until it does. It does
-not resolve A1/A2 — the event vocabulary is the same under either.
+capabilities, a conformance catalogue). Written ahead of its milestone, when `Backend` had no conformers. It now has
+three (`PersonaChatCoordinator`, `ChatSessionBackend`, `PersonaChatBackend`), so
+the changes it proposes are no longer free; none is made yet. A1/A2 is settled
+(A1); the event vocabulary was the same under either.

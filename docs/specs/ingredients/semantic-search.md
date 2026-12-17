@@ -62,7 +62,7 @@ Reference implementation (Apple):
 
 | Piece | Where |
 |---|---|
-| Embedder protocol, prefixes, token cap, stamp, bundle verification, vector maths, half-float codec, chunker, source hash, fusion | `packages/apple/AgenticDeveloperHubSDK/SemanticSearch/` (framework `AgenticDeveloperHubSDKSemanticSearch`, Foundation only) |
+| Embedder protocol, prefixes, token cap, stamp, bundle verification, vector maths, half-float codec, chunker, source hash, fusion | `packages/apple/AgenticDeveloperHubSDK/SemanticSearch/` (framework `AgenticDeveloperHubSDKSemanticSearch`, system frameworks only: Foundation, CryptoKit, Accelerate) |
 | ONNX embedder, SQLite schema, vector index, FTS5 keyword index, store | `packages/apple/AgenticDeveloperHubSDK/SemanticSearchStore/` (framework `AgenticDeveloperHubSDKSemanticSearchStore`) |
 
 Server references, in `adhbackend/src/adh/src/`:

@@ -40,13 +40,14 @@ a `pnpm-lock.yaml` will be generated — commit it.
 packages:
   - 'app'                                         # your existing Next.js app dir(s)
   - 'admin'                                       # if you have multiple apps
-  - 'external/agentic-web-toolkit/packages/**'    # toolkit packages (covers nested groups)
+  - 'external/adhsdk/packages/web/packages/*'     # toolkit packages
+  - 'external/adhsdk/packages/web/packages/features/*'  # the feature packages, one level deeper
 ```
 
-Adjust the first entries to match your repo's app layout. The `**` glob
-is necessary because some toolkit packages live one level deeper
-(`packages/web/packages/features/personas`, …). pnpm filters
-by `package.json` presence so this is safe.
+Adjust the first entries to match your repo's app layout. The last line is
+necessary because the feature packages live one level deeper
+(`packages/web/packages/features/personas`, …), as the toolkit's own
+`packages/web/pnpm-workspace.yaml` lists them.
 
 ### 3. Swap the dep in the consumer's `package.json`
 
@@ -111,7 +112,7 @@ In your consumer's Tailwind v4 CSS entry (replaces any v3 `content:` config):
 ```css
 @import 'tailwindcss';
 
-@source "../external/agentic-web-toolkit/packages/*/dist/**/*.{js,d.ts}";
+@source "../external/adhsdk/packages/web/packages/*/dist/**/*.{js,d.ts}";
 ```
 
 Adjust the relative path to wherever your CSS entry lives. Tailwind v4
@@ -134,7 +135,7 @@ directives preserved; Next.js does not need to retranspile them.
 If any `package.json` script reads like:
 
 ```json
-"build": "cd ../external/agentic-web-toolkit && npm install && cd ../../app && npm install && npm run build"
+"build": "cd ../external/adhsdk && npm install && cd ../../app && npm install && npm run build"
 ```
 
 Rewrite it as a single workspace-root command:

@@ -14,7 +14,9 @@ They require:
 - **React 19** (`react` and `react-dom` are peer dependencies).
 - **TypeScript-aware bundler that compiles the packages' `src/`** — Next.js
   (`transpilePackages`) and Vite are both supported. Next.js is **not**
-  required; nothing in these packages imports `next/*`. Router-aware blocks
+  required for the plain React libraries; `ui`, `markdown`, `themes` and `chat`
+  import no `next/*`. Only `adh`, `auth`, `crud`, `resource`, `site-template`,
+  `status-web` and `api-explorer` do. Router-aware blocks
   take a host-supplied `LinkComponent` instead.
 - **Tailwind v4**, with the consumer's CSS scanning the toolkit package
   sources (see the per-bundler setup below).
@@ -130,18 +132,11 @@ source-to-bundle step. No `pnpm build` of the toolkit is required.
 ## Future: npm-installed consumers
 
 External consumers (outside this org) won't use the submodule — they'll
-`npm install @adh-sdk/chat` once the packages are published.
-Each package's `publishConfig` rewrites `main`/`types`/`exports` to point at
-`./dist/...` at publish time, so external consumers get a prebuilt tarball
-and don't need `transpilePackages`. Until publish, `publishConfig` sits
-dormant; nothing changes for the submodule flow.
-
-To publish, from inside the toolkit repo:
-
-```bash
-cd packages/web && pnpm build         # populates dist/
-pnpm --filter @adh-sdk/chat publish
-```
+`npm install @adh-sdk/chat` once the packages are published. Publishing is not
+set up yet: no package declares a `publishConfig`, and the repo has no release
+workflow. Each package's `exports` map already points `import` at `dist/`, which
+`pnpm build` in `packages/web` populates, so a published tarball would be prebuilt
+and need no `transpilePackages`. Nothing changes for the submodule flow.
 
 ## Apple consumers
 
@@ -159,16 +154,16 @@ workspace:
 - **File → Add Files to "<YourWorkspace>"…**
 - Pick `vendor/adt/packages/apple/AgenticDeveloperHubSDK.xcworkspace` for the
   full workspace, or one of:
-  - `packages/apple/AgenticDeveloperHubSDK/AgenticDeveloperHubSDK.xcodeproj`
   - `packages/apple/AgenticDeveloperHubClient/AgenticDeveloperHubClient.xcodeproj`
   - `packages/apple/AgenticDeveloperHubSDK/AgenticDeveloperHubSDK.xcodeproj`
   - `packages/apple/AIPlugins/AIPlugins.xcodeproj`
   - `packages/apple/AgenticDeveloperHubSDKApp/AgenticDeveloperHubSDKApp.xcodeproj`
+  - `packages/apple/SampleSuite/SampleSuite.xcodeproj`
 
 Add each project once. `AgenticDeveloperHubSDK.xcodeproj` already references
-`AgenticDeveloperHubSDK` and `AgenticDeveloperHubClient` by their in-repo
-paths, and a second reference to either from another path makes Xcode fail with
-"Multiple commands produce".
+`AgenticDeveloperHubClient`, and `AgenticDeveloperHubSDKApp.xcodeproj` references
+`AgenticDeveloperHubSDK`, by their in-repo paths, and a second reference to
+either from another path makes Xcode fail with "Multiple commands produce".
 
 Then, in your app target's **Frameworks, Libraries, and Embedded Content**
 section, add the toolkit framework(s) you link against (e.g.

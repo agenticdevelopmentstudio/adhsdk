@@ -268,7 +268,7 @@ dropped both targets' Core dependency:
 ## Recipes
 
 `cookbook/foundation/claude-accounts/`: `claude-account-engine` (1.1.0),
-`claude-credential-lock` (1.0.1), `claude-accounts-command` (2.0.0),
+`claude-credential-lock` (1.1.0), `claude-accounts-command` (2.0.0),
 `claude-credential-kind` (1.0.2), `claude-o-auth-credential` (1.0.2).
 `claude-accounts-command` went to 2.0.0 because removing the default for
 `accountFingerprintsPath` breaks every host's source.

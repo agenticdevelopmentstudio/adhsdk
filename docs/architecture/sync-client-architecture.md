@@ -17,16 +17,16 @@ describes the Swift implementation that conforms to it.
 - **Server contract:** the adh backend owns the manifest of syncable
   resources, the single opaque cohort cursor, and the outcome of every pushed
   op. The authoritative server-side document is
-  `backend/src/adh/docs/architecture/sync.md` in the adh repo; its **§3 Push**
+  `src/adh/docs/architecture/sync.md` in the adhbackend repo; its **§3 Push**
   and **§4 Resync** sections are the semantics the client code cites directly
   (see `SyncEngine.performResync` and `SyncEngine.pushLoop`). The wire shapes
-  are defined in `backend/src/adh/src/sync/wire.ts`.
+  are defined in `src/adh/src/sync/wire.ts` in the adhbackend repo.
 - **Behavioral contract:** [`../cookbook/data/sync/offline-sync-client.md`](../../cookbook/data/sync/offline-sync-client.md)
   — the platform-neutral requirement list and its conformance vectors.
-- **Pinned to adh main `64825b107`** (per-ecosystem sync enrollment, merged
-  2026-07-22). The catalog (`ADHSyncCatalog`) was generated against that
-  revision; the enrollment reconciliation described below is the client half of
-  the per-ecosystem enrollment that shipped in it.
+- **Catalog source:** `ADHSyncCatalog` is generated from the adhbackend repo's
+  `SYNC_REGISTRY` (`src/adh/src/sync/registry.ts`); the enrollment
+  reconciliation described below is the client half of the backend's
+  per-ecosystem enrollment.
 
 The contract is **server-authoritative** throughout: the client mirrors what it
 is told, queues what it originates, and never invents behavior the server did
@@ -36,7 +36,7 @@ not grant. Everything below is a mechanism in service of that.
 
 | Target | Holds |
 |---|---|
-| **`AgenticDeveloperHubSDKSync`** | The platform-neutral core: `SyncEngine` (the actor), the wire types (`SyncWire.swift`, mirroring adh's `wire.ts`), the `SyncStore` / `SyncTransport` / `SyncTriggerSource` protocols (`SyncProtocols.swift`), the observability events (`SyncEvents.swift`), the three trigger sources (`Triggers/*`), `ADHSyncCatalog`, and the test doubles (`Testing/InMemorySyncStore`, `Testing/ScriptedSyncTransport`). |
+| **`AgenticDeveloperHubSDKSync`** | The platform-neutral core: `SyncEngine` (the actor), the wire types (`SyncWire.swift`, mirroring adh's `wire.ts`), the `SyncStore` / `SyncTransport` / `SyncTriggerSource` protocols (`SyncProtocols.swift`), the observability events (`SyncEvents.swift`), the four trigger sources (`Triggers/*`), `ADHSyncCatalog`, and the test doubles (`Testing/InMemorySyncStore`, `Testing/ScriptedSyncTransport`). |
 | **`AgenticDeveloperHubSDKSyncGRDB`** | `GRDBSyncStore` — the on-disk `SyncStore` on a `BoundedDatabase` WAL pool: JSON-payload per-resource mirror tables, an outbox, and a conflicts audit. |
 
 Source lives under `packages/apple/AgenticDeveloperHubSDK/Sync/*` and
@@ -128,12 +128,12 @@ public enum SyncTransportError: Error, Sendable, Equatable {
 }
 ```
 
-**Who implements it:** the concrete wire client is **`ADHSyncAPI`** in the
-sibling `adhsdk` repo
+**Who implements it:** the concrete wire client is **`ADHSyncAPI`** in this
+repo's `AgenticDeveloperHubClient` package
 (`packages/apple/AgenticDeveloperHubClient/Sources/Sync/ADHSyncAPI.swift`). It deliberately
 decodes nothing — it owns only URLs, bearer auth, and HTTP status → `Failure`
 mapping (`unauthorized` for 401, `resyncRequired` for 410, `http(code)`
-otherwise), so that package needs no toolkit dependency and moves raw `Data`.
+otherwise), so that package needs no SDK dependency and moves raw `Data`.
 Each host adapts it to `SyncTransport` in a ~20-line **`ADHSyncTransportAdapter`**
 (one per host: `ADHDaemon/ADHDCore` and `BitbagIOS`) that JSON-encodes the
 `SyncPushRequest`, decodes the response into the `SyncWire` types, and maps
@@ -148,8 +148,8 @@ public protocol SyncTriggerSource: Sendable {
 }
 ```
 
-`SyncKickReason` is `.periodic`, `.connectivityRestored`, `.manual`, or
-`.hostSpecific(String)`. Three sources ship:
+`SyncKickReason` is `.periodic`, `.connectivityRestored`, `.manual`,
+`.remoteChange`, `.localChange`, or `.hostSpecific(String)`. Four sources ship:
 
 - **`PeriodicTriggerSource(interval:)`** — ticks `.periodic` on a fixed
   interval until `stop()`.
@@ -158,6 +158,8 @@ public protocol SyncTriggerSource: Sendable {
   target that imports `Network`; still daemon-safe.
 - **`ManualTriggerSource`** — host-driven; call `fire(_:)` to kick on demand.
   Holds no OS resource, so it needs no `stop()`.
+- **`StreamTriggerSource`** — turns a server change stream (a host-supplied
+  `Connect` closure) into `.remoteChange` kicks, reconnecting with backoff.
 
 A host attaches sources with `engine.attach(_:)`; each attach spawns a task
 that forwards the source's kicks into `engine.kick(reason:)`.
@@ -304,10 +306,10 @@ when a round-trip resolves none of the ops it attempted.
 `ADHSyncCatalog` (`Sync/ADHSyncCatalog.swift`) is the adh resource catalog
 mirrored client-side — the values a host wires into config and store init:
 
-- **`ADHSyncCatalog.all`** — every catalog resource (**79** as of adh
-  `64825b107`, all `schemaVersion 1`), passed as `hostResources` and/or to
+- **`ADHSyncCatalog.all`** — every catalog resource (**104**, all
+  `schemaVersion 2`), passed as `hostResources` and/or to
   `prepare(resources:)`.
-- **`ADHSyncCatalog.pullOnly`** — the **27** `pushMode: 'route'` resources
+- **`ADHSyncCatalog.pullOnly`** — the **51** `pushMode: 'route'` resources
   (a subset of `all`), passed as `pullOnlyResources` to the **store init** (the
   sole enforcement point; the engine config carries no such field).
 
@@ -326,9 +328,6 @@ command; this doc does not restate it, because the generator's path is adh's to
 move). It re-emits `ADHSyncCatalog.swift` **and** runs a backend-CI-gated
 semantic-drift check that fails if the checked-in catalog no longer matches
 `SYNC_REGISTRY`.
-
-Keep the catalog's `Generated … against adh main <sha>` provenance line in sync
-with the checkout you regenerate from.
 
 **How hosts wire it** — the catalog is the adoption path for enrollment
 subsetting and config-level pull-only refusal:
@@ -359,7 +358,7 @@ config-level copy that the engine never read).
 > `ADHSyncCatalog`/`hostResources`/`pullOnly` wiring above is the mechanism for
 > opting into per-ecosystem enrollment subsetting (via the config) and
 > stage-time refusal (via the store init); it is exercised end-to-end by the
-> toolkit's own `SyncEngineTests`.
+> SDK's own `SyncEngineTests`.
 
 ## Host adoption guide
 
@@ -437,21 +436,21 @@ another's credentials. Handing the store to a different account is explicit:
 `discardAccountState(rebindingTo:)` drops the outbox and each projection's
 local-only sidecars (`discardLocalState(in:)`), clears the cursor and binds.
 
-### Bumping the toolkit across a `SyncEvent` case addition
+### Bumping the SDK across a `SyncEvent` case addition
 
 `SyncEvent` grows additively — the per-ecosystem enrollment work added four
 cases (`resourcesEnabled`, `resourcesDisabled`, `resourcesSchemaBumped`,
 `unregisteredManifestResources`), plus `reachedBackend`. When a host bumps the
-toolkit past such an addition:
+SDK past such an addition:
 
 - Any **exhaustive `switch` over `SyncEvent`** in the host (status-pill mapping,
   a logging switch, etc.) stops compiling until the new case is handled — that
   is deliberate. Decide how each new enrollment case surfaces (a status badge,
   a log line, a no-op) rather than papering it over with a `default:` that
-  silently swallows it. `SyncEvent.reachedBackend` inside the toolkit models the
+  silently swallows it. `SyncEvent.reachedBackend` inside the SDK models the
   same discipline: it is exhaustive on purpose so a new case forces a
-  reachability decision at that one call site (the four enrollment cases and
-  `failed` are `false`; `pulledBatch`, `idle`, and `authRequired` are `true`).
+  reachability decision at that one call site (only `pulledBatch`, `idle`, and `authRequired` are `true`; every other case,
+  including the four enrollment cases and `failed`, is `false`).
 - A host that logs events should treat only `.failed(String)` as carrying
   free-form, possibly-sensitive text (log it `.private`); the other cases are
   fixed and safe to log by name.
@@ -529,7 +528,7 @@ the user (the edits that need a fresh `stage` retry); `outboxDepth` is
 
 ### Bookkeeping tables (GRDB)
 
-`GRDBSyncStore` keeps four bookkeeping tables plus one mirror table per
+`GRDBSyncStore` keeps seven bookkeeping tables plus one mirror table per
 registered resource:
 
 | Table | Holds |
@@ -538,6 +537,9 @@ registered resource:
 | `_sync_resources` | `resource -> schema_version` registrations. |
 | `_sync_outbox` | Queued local ops: `op_id`, `resource`, `row_id`, `type`, `base_version`, `payload`, `status`, `attempts`, `created_at`. |
 | `_sync_conflicts` | Append-only conflict audit. |
+| `_change_log` | Per-row change log (`seq`, `resource`, `row_id`, `kind`, `version`, `at`). |
+| `_change_log_pruned` | The sequence the change log has been pruned through (`id = 1`). |
+| `_sync_version_floor` | `resource -> floor` (a per-resource version floor). |
 | `<resource>` (per resource, `.` → `_`) | Mirror rows: `id`, `sync_version`, `deleted_at` (soft delete), `data` (JSON blob). |
 
 The cursor is treated as opaque throughout — never fabricated, parsed, or
@@ -550,10 +552,10 @@ applied pull batch. See the recipe's conformance vectors (`cursor-is-opaque`,
 - [`../cookbook/data/sync/offline-sync-client.md`](../../cookbook/data/sync/offline-sync-client.md) —
   the platform-neutral behavioral contract (17 requirements + conformance
   vectors). The source of truth for _what_ the client must do.
-- adh `backend/src/adh/docs/architecture/sync.md` — the server-side contract
+- adhbackend `src/adh/docs/architecture/sync.md` — the server-side contract
   (registry, pull, §3 Push, §4 Resync).
-- adh `backend/src/adh/src/sync/wire.ts` — the authoritative wire shapes
+- adhbackend `src/adh/src/sync/wire.ts` — the authoritative wire shapes
   `SyncWire.swift` mirrors.
 - [`repo-pattern.md`](../project/repo-pattern.md) /
-  [`consuming-as-submodule.md`](../web/consuming-as-submodule.md) — how the toolkit is
+  [`consuming-as-submodule.md`](../web/consuming-as-submodule.md) — how the SDK is
   laid out and embedded by a first-party consumer.

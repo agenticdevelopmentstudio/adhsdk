@@ -1,9 +1,12 @@
-# Plan: fold adhsdk into adhsdk
+# Plan: fold ATK into adhsdk
 
 Status: Phases 1–2 landed on `main` 2026-10-01 (`86fb39a7..301356ca`);
-Phases 3–4 not started.
+Phases 3–4 not started. The names below are the ones of the day: ATK is the
+private repo that merged in, ADT is this repo (now `adhsdk`). The rename that
+followed (Phase 5 of the adhsdk rename, `091f91612`) made ATK's names retired
+names, so they are not spelled here.
 
-Goal: everything in `agenticdevelopmentstudio/adhsdk` (ATK) lives in
+Goal: everything in the private ATK repo lives in
 this repo (ADT) with its full history. Shared code is combined. Then every
 project that consumes ATK, ADT or both consumes only ADT.
 
@@ -13,7 +16,7 @@ project that consumes ATK, ADT or both consumes only ADT.
 Apple workspace (`packages/apple/AgenticDeveloperHubSDK.xcworkspace`), one
 web workflow running ATK's guards and lint, one tier map, one README /
 AGENTS.md / CLAUDE.md, and every doc link and cookbook citation repointed
-(`adhsdk://` → `adhsdk://`, adh-era paths →
+(ATK's URI scheme → this repo's, adh-era paths →
 `packages/web/packages/…`). Version-history rows, `archive/` and
 `docs/sessions/` keep the old names on purpose — they record what was true
 then. So does the `com.mikefullerton.agenticdeveloperhubsdk` keychain service: renaming it would
@@ -26,22 +29,22 @@ and an unrelated-histories merge needs a merge commit, so it cannot pass.
 `cc-rebase-main` (a plain `git rebase`, which flattens merges and replayed
 all 2,204 ATK commits from ATK's root), and `cc-merge-pr` always squashes.
 The landing was done by hand, on the user's instruction: disable the
-ruleset, `git push origin merge-adhsdk:main` (a fast-forward —
+ruleset, `git push origin <the merge branch>:main` (a fast-forward —
 `main` had not moved), re-enable the ruleset. The SHAs and all 12 merge
 commits survive.
 
 **Open.**
 
-- Three repo guards still fail, each waiting on a decision below:
-  `check_license_fields` (45 of 63 manifests declare no licence — D1),
-  `check_no_private_scope` (the scope-rewrite tool's own test, a tool
-  Phase 5 of the adhsdk rename deleted — D2) and `check_recipe_scope --root docs` (old `@adh-sdk/*`
-  names in `docs/web/monorepo-conversion.md` — D2).
-- Test failures carried over from ATK, not caused by the merge:
-  integrations `OAuthCallback` (2 tests, 500 vs 409), adh `hostCascade`
-  (expects 2 bitbag selectors, finds 4) and adh `productionBundleGates`
-  (2 tests; the AppearancePanel gates are gone).
 - Phase 3 (consumers) and Phase 4 (retire ATK).
+
+**Since then (checked against the repo).** The three guards that failed at the
+landing are no longer a live list. `check_license_fields`
+(`packages/web/tools/check_license_fields.py`) is in the guard run and every one
+of the 41 web package manifests declares a licence. `check_no_private_scope`
+became `tools/check_no_retired_names.py` (`091f91612`, 2026-11-04) when D2 was
+settled by keeping one scope, `@adh-sdk/*`. CI is `deployment/run-local-ci`, not a
+GitHub workflow. Whether the carried-over test failures (`OAuthCallback`,
+`hostCascade`, `productionBundleGates`) still fail was not re-run.
 
 ## What the survey found
 
@@ -53,10 +56,10 @@ commits survive.
   under `packages/web/`. Both repos already use the same per-platform layout
   (`packages/{web,apple,android,windows}`, `websites/`, `docs/`).
 - **ATK depends on ADT at exactly the commit `origin/main` points to**
-  (`86fb39a7`). ATK reaches ADT through its `external/adhsdk`
+  (`86fb39a7`). ATK reaches ADT through its `external/<ADT>`
   submodule using `link:../../../../external/…` dependencies (about 60 of
   them), `vitest.adt.ts`, `install.sh` and CI. On the Apple side,
-  `AgenticDeveloperHubSDK/project.yml` climbs out to the superproject's ADT checkout.
+  ATK's Apple `project.yml` climbs out to the superproject's ADT checkout.
   It has to: a second ADT path breaks Xcode with "Multiple commands produce".
   The merge removes the reason for all of these workarounds.
 - **This repo's local `main` is stale.** It is at `e94d5e22`, has 19 commits
@@ -64,10 +67,11 @@ commits survive.
   those 19 commits touch, every one except `.abstractr.json` is already on
   `origin/main`, usually in a newer form. This branch was cut from that stale
   `main`.
-- **ADT has a guard against exactly this content.**
+- **ADT had a guard against exactly this content.**
   `check_no_private_scope.py` (since Phase 5,
-  `tools/check_no_retired_names.py`) runs in CI and fails on
-  `@adh-sdk/`, `adhsdk`, `agenticdeveloperhub` and `[adh]`.
+  `tools/check_no_retired_names.py`, which now guards ATK's retired names
+  instead) ran in CI and failed on ATK's package scope, ATK's name,
+  `agenticdeveloperhub` and `[adh]`.
   ADT's README, licence (Apache-2.0) and guard all describe it as the
   product-neutral public toolkit, extracted *out of* ATK. ATK is the adh
   product layer: adh-billing, adh-admin, the bitbag persona and so on.
@@ -76,7 +80,7 @@ commits survive.
   `cookbook/` with `cookbook.json`, and an unmerged ATK worktree branch
   `skill-based-cookbook` is still working on it.
 - **History size.** ATK has about 2,205 commits and a 91 MB `.git`. Its
-  largest blobs are two old 6 MB `plugins/adhsdk/manifest.json`
+  largest blobs are two old 6 MB `plugins/<ATK>/manifest.json`
   revisions, which is acceptable without a rewrite.
 - **Consumers.** About 30 active repos consume ATK, ADT or both (table in
   Phase 3). Most carry both repos, with a second ADT nested inside ATK.
@@ -110,7 +114,7 @@ in-flight ATK work still land).
 
 ## Phase 1: the history merge (one commit)
 
-1. `git remote add atk git@github.com:agenticdevelopmentstudio/adhsdk.git`
+1. `git remote add atk git@github.com:agenticdevelopmentstudio/<ATK repo>.git`
    and `git fetch atk`.
 2. `git merge --allow-unrelated-histories --no-commit atk/main`.
 3. Resolve the 16 conflicts by combining both sides, never by picking one:
@@ -123,7 +127,7 @@ in-flight ATK work still land).
    - The seven `packages/web/` root files are resolved in Phase 2. For the
      merge commit, take ADT's versions and keep ATK's as `*.atk` scratch, so
      the commit is a pure history join.
-4. Remove the `external/adhsdk` submodule (`git rm`, then
+4. Remove the `external/<ADT>` submodule (`git rm`, then
    `.gitmodules` is deleted). The repo can no longer contain itself.
 5. Commit the merge and push the branch.
 
@@ -144,21 +148,20 @@ Each step below is its own commit on this branch.
      resolution.
    - Regenerate `pnpm-lock.yaml`.
 2. **Repoint every ADT dependency.** A one-off Python script rewrites every
-   `link:…/external/adhsdk/packages/web/packages/<x>` to
+   `link:…/external/<ADT>/packages/web/packages/<x>` to
    `workspace:*`. That includes bitbag's peer and dev pairs. The script also
    deletes the `//devDependencies` prose that explains the `link:`. It ran
    once, in the workspace-unification commit, and is not kept: nothing in
    the merged repo still has a `link:` for it to rewrite.
 3. **One Apple workspace.**
-   - In `AgenticDeveloperHubSDK/project.yml`, `AgenticDeveloperHubSDK` and
-     `AgenticDeveloperHubClient` point at `../AgenticDeveloperHubSDK/…` and
-     `../AgenticDeveloperHubClient/…` in the repo. The climb-out comment is
-     deleted.
-   - `AgenticDeveloperHubSDK.xcworkspace` gains the `AgenticDeveloperHubSDK`,
-     `AgenticDeveloperHubSDKApp` and `AIPlugins` projects.
-     `AgenticDeveloperHubSDK.xcworkspace` is deleted.
-   - Collisions between the ATK `Markdown` and ADT
-     `AgenticDeveloperHubSDK` modules are checked by building.
+   - In ATK's Apple `project.yml`, the ADT SDK and
+     `AgenticDeveloperHubClient` point at their directories in this repo. The
+     climb-out comment is deleted.
+   - `packages/apple/AgenticDeveloperHubSDK.xcworkspace` gains ATK's SDK, app
+     (`AgenticDeveloperHubSDKApp`) and `AIPlugins` projects. ATK's own
+     workspace is deleted.
+   - Collisions between the ATK `Markdown` and ADT SDK modules are checked by
+     building.
 4. **Repo plumbing.**
    - `install.sh` has one bootstrap that runs xcodegen for every project
      plus pnpm. The "sync submodules, then build ADT first" step goes.
@@ -175,12 +178,13 @@ Each step below is its own commit on this branch.
      tiers.
    - `abstractr check` must be clean.
 6. **The neutrality boundary** (per D1): retune or retire
-   `check_no_private_scope.py`, and ATK's `check_boundaries.py`, which bans
+   `check_no_private_scope.py` (done: it is now `check_no_retired_names.py`), and ATK's `check_boundaries.py`, which bans
    portable packages from importing the product-specific `adh*` packages.
-7. **Package scope** (per D2): keep `@adh-sdk/*`, or run ATK's own
-   `rewrite_toolkit_scope.py` to rename it everywhere.
-8. **Spec systems** (per D4): fold `cookbook/` into `recipes/` with
-   `.cookr.json`, or keep both side by side.
+7. **Package scope** (per D2): done. The scope is `@adh-sdk/*` everywhere
+   (`091f91612`); the scope-rewrite tool is gone.
+8. **Spec systems** (per D4): done the other way round. The specs live in
+   `cookbook/` (`cookbook/cookbook.json`); the legacy `recipes/` specs were
+   folded into it (AGENTS.md), and no `recipes/` directory remains.
 9. **Demo sites.** `websites/site` (ATK) and `websites/demo` (ADT) live side
    by side. Their `file:` refs are repointed. `check_site_deps.py` covers
    both.
@@ -200,11 +204,11 @@ Each step below is its own commit on this branch.
 The layout inside ATK did not move, so for every consumer the change is a
 mechanical prefix swap:
 
-- `…/external/adhsdk/<path>` becomes
-  `…/external/adhsdk/<path>`.
-- `…/external/adhsdk/external/adhsdk/<path>` also
-  becomes `…/external/adhsdk/<path>`.
-- The `adhsdk` submodule is removed, ADT is bumped to the merged
+- `…/external/<ATK>/<path>` becomes
+  `…/external/<ADT>/<path>`.
+- `…/external/<ATK>/external/<ADT>/<path>` also
+  becomes `…/external/<ADT>/<path>`.
+- The ATK submodule is removed, ADT is bumped to the merged
   `main`, and old `agenticdevelopmentstudio/…` URLs are corrected.
 
 All of this goes into one Python tool, a new `migrate_consumer.py` under
@@ -230,7 +234,7 @@ children):
    - `temporal/{temporalapp,roosterapp,whatsnowapp}`
    - `tools/{secrets,dev.local}`, `fishlampdesign/zorkapp`
    - agenticdeveloperhubapp also calls
-     `external/adhsdk/tools/apple/embed_transitive_frameworks.py`.
+     `external/<ADT>/tools/apple/embed_transitive_frameworks.py`.
 3. **Web sites:**
    - `adh/adhbackend` (its CI loops over both submodules)
    - `adh/automated-test-team`
@@ -269,8 +273,7 @@ Once no active consumer references it:
   product-free. Does the merged repo drop that (one repo, guard retired), or
   keep the boundary inside the repo (neutral packages vs the adh layer, with
   the guard scoped to the neutral side)?
-- **D2, the npm scope.** Keep `@adh-sdk/*`, or rename it to
-  `@adh-sdk/*`?
+- **D2, the npm scope.** Settled: one scope, `@adh-sdk/*` (`091f91612`).
 - **D3, ATK's fate.** Archive on GitHub after Phase 3, or something else?
-- **D4, the spec systems.** Unify ATK `cookbook/` into ADT `recipes/` now, or
-  co-locate both?
+- **D4, the spec systems.** Settled: one `cookbook/` tree (`cookbook/cookbook.json`);
+  `recipes/` is gone.

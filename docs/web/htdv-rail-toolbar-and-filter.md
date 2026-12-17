@@ -63,7 +63,7 @@ Three modes, chosen by `TopicListSearch`:
   can never choose a row that matched a query the user has typed away from.
 - **`live`**: this mode filters the rail's **own rows** on every keystroke, with no
   suggestion list. It is for a surface whose keys go on driving the list from the
-  field, such as the feature picker (`ecosystems/FeaturePickerDialog.tsx`). The
+  field, such as the feature picker (`ecosystems/src/FeaturePickerDialog.tsx`). The
   query outlives the panel until ✕ clears it.
 
 A query with no matches says **"Nothing matches"** where the suggestions would
@@ -84,7 +84,7 @@ would shrink to the few matches and then fail to grow back.
 
 ## Unsaved-changes guard
 
-`ui/src/components/unsaved-changes-guard.tsx` used to leave a confirm unsettled when
+`packages/web/packages/ui/src/components/unsaved-changes-guard.tsx` used to leave a confirm unsettled when
 a second confirm replaced it, for example when Back was pressed while the first was
 up. The caller's rollback never ran, and the admin console opened a category the user
 never reached. A replaced confirm now **settles as Stay** (`unsavedChangesGuard.test.tsx`).
@@ -95,10 +95,10 @@ until its category selection was removed on 2026-12-05.
 
 These hosts moved to the rail's own filter, or to the controlled/`live` modes:
 
-- `resource/resource-explorer.tsx` (controlled, with `pending`)
-- `features/research/ResearchPane.tsx`
-- `features/notebook/NotebookPane.tsx`
-- `features/ecosystems/FeaturePickerDialog.tsx` (`live`)
+- `resource/src/resource-explorer.tsx` (controlled, with `pending`)
+- `features/research/src/ResearchPane.tsx`
+- `features/notebook/src/NotebookPane.tsx`
+- `features/ecosystems/src/FeaturePickerDialog.tsx` (`live`)
 - `features/adh-admin`
 
 ## Provenance

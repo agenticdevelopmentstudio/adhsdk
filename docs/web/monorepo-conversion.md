@@ -36,13 +36,13 @@ This doc is the *historical* and *architectural* record.
 > [`packages/web/README.md`](../../packages/web/README.md).
 
 > **Note (August 2026):** four of the eight packages in the table below — `ui`,
-> `themes`, `model` and `controls` — left this repository for the public
-> `adhsdk` and are now `@adh-sdk/*`. Four more
+> `themes`, `model` and `controls` — were merged
+> into `adhsdk` (this repository, after the rename) and are now `@adh-sdk/*`
+> under `packages/web/packages/`. Four more
 > packages made the same move without ever appearing in this table: `landing`,
-> `markdown`, `search` and `editing`. Four of this table's other rows were
-> deleted outright rather than moved: three in July (see that note), and
-> `chat` in August 2026, once its only consumer (`websites/site`) moved onto
-> the public `@adh-sdk/chat` package instead. The table
+> `markdown`, `search` and `editing`. Three of this table's other rows were
+> deleted outright in July (see that note), and `chat` was replaced in
+> August 2026 by the `@adh-sdk/chat` package, also under `packages/web/packages/`. The table
 > and the sub-export example below deliberately keep the OLD names anyway, for
 > the same reason as the July note: they record what shipped in May 2026, when
 > `@adh-sdk` was the only scope those packages had ever had. Rewriting

@@ -9,7 +9,7 @@ A checklist to review against when writing or reviewing toolkit code. Invoke thi
 - [ ] **App-agnostic.** Toolkit code does not name, reference, or assume any specific app. No `"AgenticPluginTester"` strings, no `Bundle.main.bundleIdentifier` assumptions beyond what clients opt into.
 - [ ] **Reusable across apps.** The code solves a problem more than one app would have. If it's only ever useful for one app, it stays in the app.
 - [ ] **Decouple before moving.** Before lifting something into the toolkit, introduce a value type or protocol at the boundary so the toolkit doesn't absorb app-specific dependencies (e.g. `WindowActivationTarget` instead of a concrete `Session` struct; `ChatBackend` instead of `PluginManager`).
-- [ ] **Layering respected.** Toolkit targets must not depend on client code. Dependencies point inward only: `Core` ← `Scripting`/`AIProvider` ← `CoreUI` ← feature targets (`LoggingWindow`, `ChatWindow`, `NotesWindow`, `SettingsWindow`, `TerminalWindow`, `FileBrowser`).
+- [ ] **Layering respected.** Toolkit targets must not depend on client code. Dependencies point inward only: `AgenticDeveloperHubSDKCore` ← `AgenticDeveloperHubSDKCoreUI` ← `AgenticDeveloperHubSDKCoreMacOS` ← `AgenticDeveloperHubSDKMacOS`, whose features (`LoggingWindow`, `AIChatWindow`, `NotesWindow`, `TerminalSession`, `FileBrowserWindow`, …) live under `macOS/Features/`.
 - [ ] **Minimal, intentional public surface.** Every `public` symbol is a commitment. Start `internal` and promote deliberately.
 - [ ] **Testable in isolation.** Hard dependencies (screens, filesystem, keychain, network) are abstracted behind protocols with injectable alternatives.
 
@@ -27,14 +27,14 @@ A checklist to review against when writing or reviewing toolkit code. Invoke thi
 
 ## 3. Agentic Developer Hub SDK Code
 
-- [ ] **Lives in the right module.** `Core` for Foundation-only cross-platform utilities; `CoreUI` for cross-cutting AppKit UI (windowing, shared views); a feature target (`LoggingWindow`, `ChatWindow`, etc.) for standalone features; `Scripting`/`AIProvider` for Foundation-only services.
-- [ ] **No app-specific strings or identifiers.** Logger subsystems use toolkit-owned namespaces (`"CoreUI"`, `"TerminalWindow"`, not `"com.mikefullerton.AgenticPluginTester"`). File paths are parameterized, not hardcoded.
+- [ ] **Lives in the right module.** `Core` for Foundation-only cross-platform utilities; `CoreUI` for cross-cutting AppKit UI (windowing, shared views); a feature folder under `macOS/Features/` (`LoggingWindow`, `AIChatWindow`, etc.) for standalone features, or its own framework target (`SystemMonitor`, `Notifications`, `Scripting`, …) when daemons or other products link it alone.
+- [ ] **No app-specific strings or identifiers.** Logger subsystems use the toolkit's own (`Logger(subsystem: "AgenticDeveloperHubSDK", category: …)`, not `"com.mikefullerton.AgenticPluginTester"`). File paths are parameterized, not hardcoded.
 - [ ] **Dependency injection for I/O.** Screens, storage, clocks, loggers, network — all injectable. Defaults are convenience, not requirements.
-- [ ] **Protocols define behaviors clients implement.** If the toolkit needs data from the client, it asks via a protocol (e.g. `ScreenProvider`, `ChatBackend`, `SettingsTopic`, `AISettingsPersistence`).
+- [ ] **Protocols define behaviors clients implement.** If the toolkit needs data from the client, it asks via a protocol (e.g. `ScreenProvider`, `ChatBackend`, `SettingsStorageProvider`, `ActivityPersistence`).
 - [ ] **Value types for data crossing the boundary.** Clients pass in plain structs (`WindowActivationTarget`, `ChatBackendMessage`, `WindowSpec`) — not their domain objects.
-- [ ] **Generic over client types where appropriate.** `SettingsView<Topic>`, `SettingsWindowController<Topic>` — let clients bring their own type without casting.
+- [ ] **Generic over client types where appropriate.** `MenuPayload<Value>`, `ExtensionEventEmitter<Payload>` — let clients bring their own type without casting.
 - [ ] **Documentation comments include usage examples** for anything non-obvious (registration flow, window lifecycle, stream lifetimes).
-- [ ] **Tests exist.** Public types have at least smoke tests colocated under their feature's `Tests/` subdirectory in `packages/apple/AgenticDeveloperHubSDK/`. Pure-math and value types get unit tests; UI types get construction tests.
+- [ ] **Tests exist.** Public types have at least smoke tests in the target's test bundle under `Tests/` in `packages/apple/AgenticDeveloperHubSDK/` (for example `Tests/AgenticDeveloperHubSDKCoreTests/`). Pure-math and value types get unit tests; UI types get construction tests.
 - [ ] **Builds clean via `xcodebuild` on the `AgenticDeveloperHubSDKMacOS` scheme** (see `.claude/CLAUDE.md` for the full command). No errors, no new warnings.
 
 ## 4. Client Code

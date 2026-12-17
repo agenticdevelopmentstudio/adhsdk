@@ -1,8 +1,9 @@
 # The library cookbook — how it is organized, and why
 
 `cookbook/` holds one behavioral spec per component, window, service or model
-this repo implements (699 specs since the cookbook's format 2 upgrade, which
-moved the 256 legacy root `recipes/` specs in). Each spec is identified by its UUID
+this repo implements (1,019 entries in `cookbook/index.json`: 995 ingredients
+and 24 recipes; the cookbook's format 2 upgrade moved the 256 legacy root
+`recipes/` specs in). Each spec is identified by its UUID
 `id`; its readable rdid (`adhsdk.ingredient.<group>.<name>`) and path live in
 `cookbook/index.json`, and links are written `[<rdid>](cookbook:<uuid>)`. Each
 spec lists the code that implements it in its **Reference Implementations**
@@ -25,27 +26,36 @@ this one depends on. Change them with `cookbook-project dirs add`, `dirs skip`,
 
 ## The rules
 
-1. **Grouped by concept, general to specific.** The top-level groups run from
+1. **Grouped by concept, general to specific.** The concept groups run from
    the most general to the most product-specific:
 
    | Group | Sub-groups |
    |-------|------------|
    | `foundation` | formats, git, networking, processes |
    | `data` | services, storage, sync |
-   | `ui` | blocks, components (actions, data, display, inputs, layout, overlays), containers, controls, crud, layout, navigation, settings, theme, windows |
-   | `system` | permissions, system-windows |
+   | `ui` | blocks, components (actions, data, display, inputs, layout, overlays), containers, controls, crud, layout, navigation, panes, settings, theme, windows, and a few single-spec folders |
+   | `system` | permissions, scripting, system-windows |
    | `ai` | agent-sessions, chat, mcp, models, plugins, providers |
-   | `workspace` | documents, extensions, files, language, logs, notes, projects, terminal |
-   | `status` | dashboard, service |
+   | `workspace` | browser, documents, extensions, files, git, language, logs, notes, projects, secrets, terminal |
+   | `status` | dashboard, deploy-engine, service |
    | `adh` | hub, sites |
+
+   Specs added since then for a whole package sit in a folder named for it
+   (`landing`, `controls`, `chat`, `themes`, `markdown`, `search`, `auth`,
+   `viewport`, `agentic-developer-hub-sdk`, `avatar-animation-engine`, …) at the
+   root, beside the concept groups, with the package's own `<name>.md` beside
+   its folder for the single-spec ones; `ingredients/system/application-suite/`
+   holds the application-suite specs. `cookbook.json`'s `dirs` map each code
+   path to its group.
 
    A spec's place is decided by what it *is*, not by where its code lives.
    `ui/components` holds the web component library's specs, sub-grouped by
    component family so no group lists more than the 50-entry skill-route cap of
    the cookbook tools.
-2. **No loose specs at the root, and no platform directories.** The project is
-   platform-agnostic, so there is no `macos/` or `web/` group: the AI chat
-   window is `ai/chat/...`, whichever platform implements it.
+2. **No platform groups.** The project is platform-agnostic, so there is no
+   `macos/` or `web/` concept group: the AI chat window is `ai/chat/...`,
+   whichever platform implements it. (`agentic-developer-hub-sdk/` mirrors its
+   code's layout and does hold `macos/` and `shared/` folders.)
 3. **Normative text is platform-neutral.** Overview, Behavioral Requirements,
    Appearance, States, Accessibility, Edge Cases, Configuration and the test
    vectors describe behavior without naming a platform's types or frameworks.

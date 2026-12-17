@@ -127,8 +127,9 @@ floor.
 `packages/terminal` generates its API client with `openapi-python-client`.
 To bump the generator, first regenerate from the **same spec as the last run**,
 so the diff contains only the generator's own changes. That spec is the
-`AgenticDeveloperHubClient/openapi.json` that was current when
-`src/apt_terminal/generated/` was last generated (it is gitignored). Pulling in a newer spec at
+`src/adh/openapi.v1.json` in adhbackend (`scripts/generate.py --spec`) that
+was current when `src/apt_terminal/generated/` was last generated (it is
+gitignored). Pulling in a newer spec at
 the same time would mix the two diffs.
 
 Starting with 0.29, generated models use `from __future__ import annotations`,

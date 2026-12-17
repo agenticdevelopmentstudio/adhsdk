@@ -1,4 +1,4 @@
-# Adopting `agentic-web-toolkit`
+# Adopting `adhsdk`'s web packages
 
 This doc is for the **decision** and the **operational hazards** —
 specifically the runaway-`node`-process trap that the conversion to a
@@ -38,14 +38,14 @@ Don't adopt when:
 1. **Decide the integration pattern.**
    - **Submodule + workspace federation** (preferred): you control the
      consumer repo and can adopt pnpm. Toolkit lives at
-     `external/agentic-web-toolkit/`; pinned by SHA.
+     `external/adhsdk/`; pinned by SHA.
    - **Published packages from GitHub Packages**: external consumer or
      you can't restructure as a workspace. Requires Phase 6 to have
      shipped first; the toolkit isn't on a registry by default.
 2. **Pick the surface area.** Don't add every `@adh-sdk/*`
    package to `dependencies`. Add only what you actually import. The
    typical consumer needs `themes`, `ui`, and one or two of
-   `chat`/`controls`/`content`.
+   `chat`/`controls`/`model`.
 3. **Wire the root layout once.** `ColorModeProvider` + `ThemeStyle` go
    in `app/layout.tsx`; theme CSS is `@import`-ed in `globals.css`. See
    [`next-js-consumer.md`](next-js-consumer.md) for the exact snippets.
@@ -57,7 +57,7 @@ Don't adopt when:
    build. `pnpm install` at consumer root is enough.
 6. **Bump intentionally.** When you want a newer toolkit:
    ```bash
-   git -C external/agentic-web-toolkit checkout <ref>
+   git -C external/adhsdk checkout <ref>
    pnpm install
    ```
    Commit the SHA bump and lockfile together.
@@ -77,7 +77,7 @@ a force-restart. This section is about not re-introducing it.
 A consumer workspace had this `app/package.json` build script:
 
 ```json
-"build": "cd ../external/agentic-web-toolkit && npm install && cd ../../app && npm install && npm run build && cd ../../external/agentic-web-toolkit && npm run build"
+"build": "cd ../external/adhsdk && npm install && cd ../../app && npm install && npm run build && cd ../../external/adhsdk && npm run build"
 ```
 
 When `npm run build` was killed mid-flight (Ctrl-C, OOM, IDE crash),
@@ -186,7 +186,7 @@ something in your consumer's scripts is re-introducing chained shells
 - [`next-js-consumer.md`](next-js-consumer.md) — integration guide
   (both consumer patterns, layout wiring, Tailwind config).
 - [`migrate-consumer.md`](migrate-consumer.md) — 8-step checklist for
-  consumers moving off the old `"@agenticdevelopmentstudio/agentic-web-toolkit":
+  consumers moving off the old `"@agentic-cookbook/agentic-web-toolkit":
   "file:..."` dep.
 - [`monorepo-conversion.md`](monorepo-conversion.md) — what changed in
   the toolkit itself and why.

@@ -115,7 +115,7 @@ wrong in this port.
 Read the stream as **bytes, not lines**. The Swift port learned this the
 expensive way: a line-oriented reader collapses the blank line separating SSE
 blocks, which is the only thing marking where one event ends. Buffer bytes, split
-on `\n\n`, keep the remainder. `SseParser.swift` is the reference and is roughly
+on `\n\n`, keep the remainder. `SSEParser.swift` (`packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Coordinator/`) is the reference and is roughly
 forty lines.
 
 Do not take a dependency on an SSE client library. `ci-unknown-events`,
@@ -129,10 +129,11 @@ an unobserved exception in an `async void` turn tears down the process.
 
 ## Conformance
 
-`pcc-001` … `pcc-016` from the spec are the acceptance criterion, one test each,
-named for the requirement they hold the coordinator to. Plus the five Edge Cases
+`pcc-001` … `pcc-018` from the spec are the acceptance criterion, one test each,
+named for the requirement they hold the coordinator to. Plus the seven Edge Cases
 as their own tests — empty reply, conversation-creation failure, truncated
-stream, parallel same-name tool calls, destroy-during-creation.
+stream, parallel same-name tool calls, destroy-during-creation, a second
+`send` during a turn, reuse after destroy.
 
 - **xUnit**, with `await foreach` over `InboundEvents` behind a timeout so a
   never-arriving event fails as an assertion rather than hanging the run.

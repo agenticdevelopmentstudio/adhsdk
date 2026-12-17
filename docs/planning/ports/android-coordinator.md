@@ -47,8 +47,8 @@ and impossible to review.
 
 ### The event stream is hot, not cold
 
-The spec's Platform Notes currently say "cold `Flow`". That is wrong and the
-port must not follow it. `inboundEvents` is a **push** source: events originate
+The spec's Platform Notes once said "cold `Flow`"; that was wrong and was
+corrected in spec v1.2.0, so the spec and this plan now agree. `inboundEvents` is a **push** source: events originate
 from a turn that is already running, not from the act of collecting. A cold
 `Flow` restarts its producer per collector, which would mean a second collector
 starts a second conversation.
@@ -113,10 +113,11 @@ keep the remainder.
 
 ## Conformance
 
-`pcc-001` … `pcc-016` from the spec are the acceptance criterion, one test each,
-named for the requirement they hold the coordinator to. Plus the five Edge Cases
+`pcc-001` … `pcc-018` from the spec are the acceptance criterion, one test each,
+named for the requirement they hold the coordinator to. Plus the seven Edge Cases
 as their own tests — empty reply, conversation-creation failure, truncated
-stream, parallel same-name tool calls, destroy-during-creation.
+stream, parallel same-name tool calls, destroy-during-creation, a second
+`send` during a turn, reuse after destroy.
 
 - **JUnit 5** + `kotlinx-coroutines-test` (`runTest`, `advanceUntilIdle`).
 - **Turbine** for `Flow` assertions — `awaitItem()` / `expectNoEvents()` express

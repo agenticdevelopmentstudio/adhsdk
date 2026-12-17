@@ -209,9 +209,11 @@ A vector that has never failed has proved nothing.
   rather than nothing, so the transcript records that the turn happened.
 - **Conversation creation fails.** No conversation id exists, so the failure is
   reported against the `localID` from `send` and the coordinator stays `idle`.
-- **Stream ends without `done`.** The connection closed mid-turn. Treated as a
-  transport failure, not a completed turn — a truncated reply MUST NOT commit as
-  though complete.
+- **Stream ends without `done`.** The connection closed mid-turn. Not a
+  completed turn: the draft is cleared and a truncated reply MUST NOT commit as
+  though complete. (The TypeScript coordinator emits `draftCleared` and no
+  `transportError` for a clean close without `done`; a read that throws is a
+  `transportError`.)
 - **Parallel same-name tool calls.** adh's `tool_call_completed` carries a name,
   not an invocation id. Correlation is by name and arrival order. Two in-flight
   invocations of the same command cannot be distinguished; the coordinator
@@ -283,12 +285,16 @@ level. It MUST NOT persist message content locally.
 
 ## Platform Notes
 
-- **TypeScript / React (Web)** — `inboundEvents` is an async iterator. The
+- **TypeScript / React (Web)** — `PersonaChatBackend`
+  (`packages/web/packages/chat/src/backends/PersonaChatBackend.ts`; its tests are
+  `backends/__tests__/personaChatConformance.test.ts`). `inboundEvents` is an async iterator. The
   coordinator is stable per `(personaSlug, model)`; memoize it at the call site
   so a re-render does not reset the conversation. Cancellation uses
   `AbortController`.
 
-- **Swift (iOS / macOS)** — `inboundEvents` is an `AsyncStream<InboundEvent>`.
+- **Swift (iOS / macOS)** — `PersonaChatCoordinator`
+  (`packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Coordinator/PersonaChatCoordinator.swift`;
+  tests `PersonaChatCoordinatorConformanceTests.swift`). `inboundEvents` is an `AsyncStream<InboundEvent>`.
   The coordinator is an `actor` so concurrent `send` calls serialize.
   Cancellation uses structured concurrency: the streaming task is stored and
   cancelled by `destroy`. SSE is parsed from `URLSession.bytes`; note that
@@ -320,8 +326,8 @@ parameter.
 
 **Decision**: `draftUpdated.text` carries the accumulation, not the newest
 fragment.
-**Rationale**: Settled by the reference implementation — `DefaultOrchestrator`
-assigns `text: event.text` into the draft, replacing wholesale. A coordinator
+**Rationale**: Settled by the reference implementation — the TypeScript
+`DefaultOrchestrator` (`runtime/DefaultOrchestrator.ts`) assigns `text: event.text` into the draft, replacing wholesale. A coordinator
 that emitted fragments would render every reply with its prefixes dropped.
 **Approved**: yes
 

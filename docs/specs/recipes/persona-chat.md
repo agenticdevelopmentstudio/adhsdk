@@ -57,8 +57,9 @@ composition M1 delivers.
 | Persona Chat Coordinator | `adhsdk://ingredients/chat/persona-chat-coordinator` | Conforms to `Backend`; relays turns to adh | Yes | `personaSlug` required; `authorize` injected by the host app |
 
 The orchestrator is not an ingredient. It is contract machinery that every
-platform already has — `DefaultOrchestrator` in TypeScript, its Swift twin under
-`AgenticDeveloperHubSDK` — and this recipe consumes it rather than specifying it.
+platform already has — `DefaultOrchestrator` in TypeScript
+(`packages/web/packages/chat/src/runtime/`), `ObservableChatViewModel` in Swift
+(`packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/`) — and this recipe consumes it rather than specifying it.
 
 ## Integration Requirements
 
@@ -180,8 +181,9 @@ own conformance vectors and is not repeated here.
 
 ## Platform Notes
 
-- **SwiftUI** — The orchestrator is `@Observable`; the control observes it
-  directly. The coordinator is an `actor` held by the host view model, not the
+- **SwiftUI** — The orchestrator is `ObservableChatViewModel`, a `@MainActor`
+  `ChatViewModel` that notifies registered `ChatStateObserver`s; the control
+  observes it directly. The coordinator is an `actor` held by the host view model, not the
   view, so it survives view identity changes. `destroy` belongs in the view
   model's teardown, not `onDisappear`, which fires on ordinary navigation.
 

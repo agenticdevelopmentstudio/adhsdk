@@ -1,8 +1,8 @@
 # AgenticDeveloperHubSDKHTDV — native Hierarchical Topic Detail View
 
-`AgenticDeveloperHubSDKHTDV` is a multi-platform (macOS 14+, iOS 26+) framework that renders a tree of "levels"
+`AgenticDeveloperHubSDKHTDV` is a multi-platform (macOS 26+, iOS 26+) framework that renders a tree of "levels"
 as side-by-side rails (regular width) or a navigation stack (compact width), with a detail pane for leaf
-items. It depends on Foundation plus AppKit/UIKit only.
+items. It depends on `AgenticDeveloperHubSDKUI` (for `SemanticPalette` and the theme, so its views follow the user's theme), plus AppKit/UIKit.
 
 ## Concepts
 
@@ -74,8 +74,7 @@ by building the scheme for `generic/platform=iOS Simulator`.
 
 # AgenticDeveloperHubSDKHub
 
-Depends on `AgenticDeveloperHubSDKHTDV` only. Holds `HubModules` (app-installed injection points such as
-`markdownEditing`), `HubError`, `HubWorkspace` (+ `HubWorkspaceType`) — the shared, generated-code-free shape
-the app maps the API's `Workspace` schema into, and passes to feature modules as their context — and, as
-feature plans land, one `Features/<Name>/` folder per hub feature with `<Name>Models.swift`,
+Depends on `AgenticDeveloperHubSDKHTDV` and `AgenticDeveloperHubSDKHubAuth` (which it re-exports, including `HubError`). Holds `HubModules` (app-installed injection points such as
+`markdownEditing`), `HubError` (defined in HubAuth), `HubWorkspace` (+ `HubWorkspaceType`) — the shared, generated-code-free shape
+the app maps the API's `Workspace` schema into, and passes to feature modules as their context — and one `Features/<Name>/` folder per hub feature with `<Name>Models.swift`,
 `<Name>DataSource.swift`, and `<Name>Module.swift`.

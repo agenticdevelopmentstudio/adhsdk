@@ -21,7 +21,7 @@ granularity — Next.js does **not** need `transpilePackages` for them.
 ### 1. Add the toolkit as a submodule
 
 ```bash
-git submodule add https://github.com/mikefullerton/agentic-web-toolkit external/agentic-web-toolkit
+git submodule add git@github.com:agenticdevelopmentstudio/adhsdk.git external/adhsdk
 ```
 
 The submodule's pinned SHA is your version lock.
@@ -33,12 +33,12 @@ The submodule's pinned SHA is your version lock.
 ```yaml
 packages:
   - 'app'                                        # your Next.js app
-  - 'external/agentic-web-toolkit/packages/**'   # toolkit packages (covers nested groups)
+  - 'external/adhsdk/packages/web/packages/*'    # toolkit packages
+  - 'external/adhsdk/packages/web/packages/features/*'  # feature packages, one level deeper
 ```
 
-The `**` glob is necessary because some toolkit packages live one
-level deeper (`packages/web/packages/features/personas`,
-…). pnpm filters by `package.json` presence so this is safe.
+The second glob is necessary because the feature packages live one
+level deeper (`packages/web/packages/features/personas`, …).
 
 ### 3. Declare per-package deps in the app
 
@@ -80,7 +80,7 @@ pnpm -r --parallel --if-present run dev
 pnpm --filter <your-app> dev
 ```
 
-Edit a `.tsx` inside `external/agentic-web-toolkit/packages/<pkg>/src/` →
+Edit a `.tsx` inside `external/adhsdk/packages/web/packages/<pkg>/src/` →
 tsup rebuilds its `dist/` → Next.js hot-reloads. Same feedback latency as the
 old source-direct pattern, but with real `dist/` outputs and no
 per-consumer retranspilation.
@@ -88,7 +88,7 @@ per-consumer retranspilation.
 ### 6. Upgrading the toolkit
 
 ```bash
-git -C external/agentic-web-toolkit checkout <ref>
+git -C external/adhsdk checkout <ref>
 pnpm install
 ```
 
@@ -155,7 +155,7 @@ mismatch.
 @import '@adh-sdk/themes/styles/agenticdevelopmentstudioweb.css';
 
 /* Pattern A (submodule) — scan toolkit's built dist for utility classes */
-@source "../../external/agentic-web-toolkit/packages/*/dist/**/*.{js,d.ts}";
+@source "../../external/adhsdk/packages/web/packages/*/dist/**/*.{js,d.ts}";
 
 /* Pattern B (published) — scan node_modules instead */
 /* @source "../node_modules/@adh-sdk/*/dist/**/*.{js,d.ts}"; */

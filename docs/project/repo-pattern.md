@@ -16,10 +16,11 @@ Shipping reusable packages from a single repo to two audiences:
   them from source.
 - **External consumers** — future third-party users who `npm install @org/pkg`
   (or pick up a tagged Swift release) once the packages are published. Same
-  code; a dormant publish config flips on at publish time.
+  code; each package's `exports` already names a prebuilt `dist/` for them.
+  Publishing itself is not set up yet.
 
-No build step is needed for the first-party path. No code changes are needed
-to flip on the external path.
+No toolkit build step is needed for the first-party path. No code changes are
+needed to flip on the external path.
 
 ## Repo layout
 
@@ -60,16 +61,17 @@ ad-hoc paths outside their workspace.
 XcodeGen-backed Xcode project, and `AgenticDeveloperHubSDK.xcworkspace`
 wires the ones a developer builds together:
 
-- `AgenticDeveloperHubSDK/` — the multi-platform core and UI frameworks
-  (`AgenticDeveloperHubSDK`, `AgenticDeveloperHubSDKUI`).
+- `AgenticDeveloperHubSDK/` — one project holding the multi-platform core and
+  UI frameworks (`AgenticDeveloperHubSDK`, `AgenticDeveloperHubSDKUI`) and the
+  macOS-first product frameworks (`AgenticDeveloperHubSDKCore`,
+  `AgenticDeveloperHubSDKMacOS`, `AIPluginKit`, the Hub, HTDV, Markdown, Sync
+  and Database frameworks, and the rest) with their test bundles. It references
+  `AgenticDeveloperHubClient` by its in-repo path.
 - `AgenticDeveloperHubClient/` — the hub client framework.
-- `AgenticDeveloperHubSDK/` — the macOS-first product frameworks
-  (`AgenticDeveloperHubSDKCore`, `AgenticDeveloperHubSDKMacOS`, `AIPluginKit`, the Hub, HTDV,
-  Markdown, Sync and Database frameworks, and the rest) with their test
-  bundles. It references the two projects above by their in-repo paths.
 - `AgenticDeveloperHubSDKApp/` — host app that embeds the toolkit frameworks.
-- `AIPlugins/` — `.aiplugin` bundles that link (without embedding) the toolkit
-  frameworks, so they share the host's loaded image at `dlopen` time.
+- `AIPlugins/` — `.aiplugin` bundles that link (without embedding)
+  `AIPluginKit`, so they share the host's loaded image at `dlopen` time.
+- `SampleSuite/` — a sample application suite (host app, helpers and a daemon).
 - `AvatarAnimationEngine/` and `SampleApp/` — standalone projects outside the
   workspace.
 
@@ -79,38 +81,38 @@ commands produce".
 
 **`project.yml` is the source of truth.** Edits to a generated
 `project.pbxproj` are lost on the next regeneration. The repo-root
-`install.sh` regenerates every project in one shot.
+`install.sh` regenerates every project but `SampleSuite` in one shot.
 
 ## The source-by-default manifest (the key trick)
 
-Each library's `package.json` points its `main` / `types` / `exports` at
-`./src/...`, with `publishConfig` mirroring the same shape against
-`./dist/...`. pnpm and npm honor `publishConfig` only at publish time:
+Each library's `package.json` points `main` / `types` at `./dist/...` and gives
+every `exports` entry a `development` condition that resolves to `./src/...`,
+ahead of the prebuilt `dist/` that `import` names:
 
 ```json
 {
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./src/index.ts", "import": "./src/index.ts" }
-  },
-  "publishConfig": {
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js"
     }
   }
 }
 ```
 
-In-repo and submodule consumers resolve `./src/index.ts` directly. The
-consuming app's bundler (Next.js's `transpilePackages`, Vite's
-`optimizeDeps`, etc.) compiles the TypeScript on demand — no toolkit build
-step needed.
+In-repo and submodule consumers resolve the `development` condition, so they get
+`./src/index.ts` directly. The consuming app's bundler (Next.js's
+`transpilePackages`, Vite with `development` in `resolve.conditions`, etc.)
+compiles the TypeScript on demand — no toolkit build step needed. A production
+build skips `development` and takes `dist/`, which `pnpm build` in
+`packages/web` populates; `websites/demo/scripts/build.py` does that before
+`next build`.
 
-At publish time, `publishConfig` flips the manifest to point at `./dist/...`.
-Published consumers get a prebuilt tarball with no source-or-bundler coupling.
+External consumers get a prebuilt package with no source-or-bundler coupling.
+No package declares a `publishConfig` yet.
 
 ## Consumer wiring — first-party submodule path
 
@@ -136,14 +138,14 @@ An Apple consumer adds `packages/apple/AgenticDeveloperHubSDK.xcworkspace`
 ## Consumer wiring — future npm path
 
 Once the packages are published, external consumers just
-`npm install @org/pkg`. `publishConfig` makes their tarball point at `dist/`,
-so they don't need `transpilePackages` or any submodule setup. The first-party
+`npm install @org/pkg`. The `import` conditions already point at `dist/`, so
+they don't need `transpilePackages` or any submodule setup. The first-party
 submodule flow continues to work in parallel — same source, different shipping.
 
 ## The install script at the repo root
 
 `install.sh` bootstraps the workspace for toolkit developers: it regenerates
-every Apple Xcode project from its `project.yml`, runs
+the Apple Xcode projects (all but `SampleSuite`) from their `project.yml`, runs
 `pnpm install && pnpm build` in `packages/web`, and prints pointers to test /
 build commands. Web consumers don't run it — they run their own project's
 install command (`npm install` / `pnpm install` / `yarn`) from the consumer app
@@ -162,24 +164,26 @@ Enable submodule checkout in your deploy platform:
 - **Xcode Cloud:** check "Include submodules" in the workflow source settings.
 
 The build container runs the consumer's normal install + build. The consuming
-framework (Next.js, etc.) handles source-to-bundle for the toolkit packages.
-No toolkit build step required in CI.
+framework (Next.js, etc.) handles source-to-bundle for the toolkit packages,
+provided it resolves the `development` condition (see
+[`consuming-as-submodule.md`](../web/consuming-as-submodule.md)). No toolkit
+build step required in CI.
 
 ## Adapting for other ecosystems
 
 The pattern translates to any ecosystem with file-based local deps plus a
-publish-time manifest override:
+way to serve a prebuilt artifact:
 
 | Ecosystem | Source-by-default mechanism | Publish-time mechanism |
 |---|---|---|
-| TypeScript / npm | `main`/`types`/`exports` → `src/`, plus `transpilePackages` in the consumer | `publishConfig` flips to `dist/` |
+| TypeScript / npm | an `exports` `development` condition → `src/`, plus `transpilePackages` in the consumer | the `import` condition → `dist/` (or a `publishConfig` override) |
 | Python | `pyproject.toml` with editable installs (`pip install -e ./packages/foo`) | Standard `pip install` from a published wheel |
 | Go | `replace github.com/org/pkg => ./packages/pkg` in the consumer's `go.mod` | Tagged release; consumer drops the `replace` |
 | Rust | `path = "../../packages/pkg"` in the consumer's `Cargo.toml` | Tagged crate publish; consumer switches to `version = "..."` |
 | Swift | XcodeGen workspace + in-tree project references | Tagged release with `from:` (SPM) or framework distribution |
 
-**The principle is the same in every ecosystem:** package metadata points at
-source by default; a publish-time mechanism flips it to a prebuilt artifact
+**The principle is the same in every ecosystem:** package metadata lets a
+first-party consumer reach source; a prebuilt artifact serves everyone else
 with no code changes. Demos and first-party apps live in the same repo and
 consume the packages exactly the way external consumers will.
 
@@ -190,7 +194,8 @@ consume the packages exactly the way external consumers will.
       No language manifest at the root.
 - [ ] `packages/<platform>/` for each platform you ship; each is a workspace
       root in its native package manager.
-- [ ] Library manifests point at source by default with a publish-time override.
+- [ ] Library manifests name a prebuilt `dist/` and add a `development` export
+      condition that resolves to source.
 - [ ] In-repo demo / QA app under `websites/demo/` consumes the libraries
       via the same submodule pattern external consumers will use. Run
       locally with `websites/run.sh`.

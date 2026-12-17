@@ -1,10 +1,10 @@
 # LLM Backend Design Direction
 
 What we intend to take from Apple's Foundation Models provider architecture into
-apt's `Backend` contract, and what we intend to leave behind.
+adhsdk's `Backend` contract, and what we intend to leave behind.
 
-**This is a direction, not a spec.** It does not resolve the paused A1/A2
-orchestration decision in [`planning.md`](planning.md), it is
+**This is a direction, not a spec.** It was written before A1 was chosen over A2
+in [`planning.md`](planning.md) (A1 is now settled; nothing here depended on it), it is
 not M1 scope, and it does not redesign the chat package's fixed HTTP contract
 (POST `{ message, history }` → `{ reply }` or a stream of `ChatStreamEvent`).
 It records what we decided while the reasoning is fresh, so the work is cheap
@@ -16,19 +16,20 @@ Every change proposed here is close to free today and expensive later:
 
 | | Today |
 |---|---|
-| `Backend` conformers | **zero** — `grep ": Backend"` across `packages/apple` returns nothing |
-| `InboundEvent` producers | **zero** |
-| `AgenticDeveloperHubSDK` tests | **zero** — no `Tests/` directory exists |
-| Planned ports of the same contract | **three** (M6: Apple, Windows, Android) |
+| `Backend` conformers | **zero** when written. Now: Swift `PersonaChatCoordinator` and `ChatSessionBackend` (plus test fakes), TypeScript `PersonaChatBackend` |
+| `InboundEvent` producers | **zero** when written. Now: those conformers |
+| `AgenticDeveloperHubSDK` tests | **zero** when written. Now: `SDK/Tests/`, `Tests/` and `SDK/TestsUI/`, including `ScriptedBackendTests` and the coordinator conformance tests |
+| Planned ports of the same contract | **two** still planned (Windows, Android; `ports/`); Apple has shipped |
 
 A protocol with no implementations can absorb a new case for the cost of typing
 it. The same case added after four implementations exist across three languages
-is a coordinated migration. `small-reversible-decisions` says spend the decision
-now, while it is still small.
+is a coordinated migration. `small-reversible-decisions` said spend the decision
+while it was small; conformers now exist in two languages, so the window is
+closing and none of Directions 1 to 3 has been taken.
 
 The forcing detail is M6. `contract/index.ts` opens with "TypeScript expression
 of the Swift protocols under `apple/AgenticDeveloperHubSDK/SDK/Sources/`. Keep both in
-lockstep" — and lockstep is currently enforced by nothing but discipline across
+lockstep" (`packages/web/packages/chat/src/contract/index.ts`) — and lockstep is currently enforced by nothing but discipline across
 two languages, with two more coming.
 
 ## Where the ideas come from
@@ -45,7 +46,7 @@ wrong in a way no error reports.
 
 ## Direction 1 — extend `InboundEvent` before it has producers
 
-`InboundEvent` is twelve well-chosen cases. The draft mechanism in particular
+`InboundEvent` is fifteen cases in Swift (fourteen in TypeScript, which has no `statusChanged`). The draft mechanism in particular
 (`draftUpdated` / `draftCleared` → `messageReceived`, keeping `Message`
 immutable) is the same answer Apple reached with transcript entries, arrived at
 independently. Keep it.
@@ -141,22 +142,22 @@ call for the spec; that it must be distinguishable is the direction.
 
 ### 1e. Two things to confirm rather than change
 
-- **`draftUpdated.text` — fragment or accumulation?** The doc comment says the
-  participant "has appended to their in-progress draft," but the field is
-  `text` and `ActiveDraft.text` is plainly the whole accumulated draft. Both
-  readings are defensible and mixing them silently doubles every message. Pin
-  it down with a test, not a comment.
+- **`draftUpdated.text` — fragment or accumulation?** Settled in the doc
+  comment: `text` is the whole draft so far and each event replaces the
+  previous one (`InboundEvent.ts`, and the ingredient spec's Design Decisions).
+  The doc's remaining ask, a test that pins it, is the conformance catalogue's
+  job (Direction 3).
 - **`CommandInvocation.id` must be per-invocation, not derived from
-  `commandName`.** apt already made the right call by carrying whole
+  `commandName`.** adhsdk already made the right call by carrying whole
   `argumentsJSON` rather than streamed fragments, which sidesteps a whole class
   of accumulation bug. The remaining risk is two parallel invocations of the
-  same command colliding if the id is name-derived. (An identical bug appears
-  live in adh's Gemini provider, which sets `id = part.functionCall.name`.)
+  same command colliding if the id is name-derived. (An identical bug appeared
+  in adh's Gemini provider, which set `id = part.functionCall.name`; that is in
+  another repo and was not re-checked.)
 
-Also worth noting: `CommandInvocation` and `CommandResult` exist as types, but
-no `InboundEvent` case carries either, and `ChatViewModel` exposes no pending
-invocations. Tool calls can be *described* but not *observed*. That gap needs
-closing whenever tool support becomes real.
+Tool calls are now observable: `commandInvoked` and `commandCompleted` carry
+`CommandInvocation` and `CommandResult` (added in `3b62ea356`, 2026-08-20, with
+the first conformer). This gap is closed.
 
 ## Direction 2 — declare capabilities, and check before dispatch
 
@@ -178,7 +179,7 @@ promise the conformance catalogue below then holds you to.
 
 ## Direction 3 — a conformance catalogue, written before the first conformer
 
-This is the highest-value item, and apt is a better fit for it than the project
+This is the highest-value item, and adhsdk is a better fit for it than the project
 it came from. We are committing to one contract with four implementations
 (TypeScript now; Swift, Kotlin, and Windows at M6) and a lockstep requirement
 currently enforced by a comment.
@@ -202,8 +203,9 @@ Two rules that make the difference between a catalogue and decoration:
   quietly stops declaring a capability must not turn its scenarios green by
   deleting them.
 
-`AgenticDeveloperHubSDK` having zero tests today makes this the natural first thing to
-put under it.
+The SDK has tests now (it had none when this was written); the catalogue is still
+unwritten, and `personaChatConformance.test.ts` and the Swift
+`PersonaChatCoordinatorConformanceTests` cover the coordinator's vectors only.
 
 ## Direction 4 — Apple (M6): Foundation Models behind `Backend`, not the reverse
 
@@ -212,14 +214,17 @@ implementation behind it, availability-gated, giving on-device inference through
 the same contract as the remote persona path.
 
 This is the opposite of the recommendation that fits a single-platform Apple
-toolkit, and the reasons are specific to apt:
+toolkit, and the reasons are specific to adhsdk:
 
-- **The floor.** `AgenticDeveloperHubSDK` targets iOS 17 / macOS 14 on Swift 5.10.
-  Foundation Models needs 26+, and its executor protocols 27+. Adopting Apple's
-  `LanguageModel` as *the* seam would raise apt's floor by nine major versions
-  on every platform, to serve one.
-- **Android and Windows are real milestones here**, with folders and a place in
-  M6 — not placeholders. A cross-platform contract is load-bearing.
+- **The floor.** When this was written the SDK targeted iOS 17 / macOS 14 on
+  Swift 5.10. It now targets macOS 26 / iOS 26 on Swift 6.4
+  (`packages/apple/AgenticDeveloperHubSDK/project.yml`), which meets Foundation
+  Models' 26+, so this reason no longer holds for the Apple floor; its executor
+  protocols (27+) were not re-checked. Android and Windows still have no such
+  floor, so adopting Apple's `LanguageModel` as *the* seam would still serve one
+  platform.
+- **Android and Windows are real milestones here**, with port plans in `ports/`
+  and a place in M6 — not placeholders. A cross-platform contract is load-bearing.
 - **`Backend` is rich enough to be worth conforming to.** The usual argument
   against wrapping Apple's framework is that the wrapper is a bare string
   stream and throws away tools, structured output, and transcript management.
@@ -238,7 +243,7 @@ personas. Nothing here needs deciding at M1.
   inspectable union that tests can assert on directly. Copying the seam would
   buy a layer to solve a problem we do not have. It is the most elaborate thing
   in that package and the clearest thing to skip.
-- **Porting the wire layer.** apt does not talk to model APIs and should not
+- **Porting the wire layer.** adhsdk does not talk to model APIs and should not
   start. The knowledge worth sharing is the wire facts, and those are written
   down where they are used.
 - **A `Transcript` abstraction.** `Message` (immutable) plus `ActiveDraft`
@@ -246,22 +251,22 @@ personas. Nothing here needs deciding at M1.
 
 ## What this depends on
 
-apt can only carry what its backend produces. Usage counts, classified
+adhsdk can only carry what its backend produces. Usage counts, classified
 failures, capability declarations, and reasoning all have to *originate* wherever
 the provider call is made — `agenticregistry`'s
 `web/backend/src/lib/providers/` for the persona path. If the registry cannot
 report cached input tokens, `usageReported` carries zeros, and that is a
 registry gap rather than a contract gap.
 
-Which side does the classifying depends on the paused A1/A2 split: under A1 the
+Which side does the classifying depends on the A1/A2 split, settled as A1: under A1 the
 registry classifies and the coordinator relays; under A2 the coordinator
 classifies what the registry's `complete` returns. **The event vocabulary is the
-same either way**, which is why this document can be written before that
-decision and does not pre-empt it.
+same either way**, which is why this document could be written before that
+decision and did not pre-empt it.
 
 ## See also
 
-- [`planning.md`](planning.md) — milestones and the paused
+- [`planning.md`](planning.md) — milestones and the settled
   A1/A2 decision.
 - `~/Development/projects/applellmprovider/docs/conformance.md` — the sixteen
   scenarios and, more usefully, the section on what a harness deliberately does

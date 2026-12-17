@@ -18,10 +18,11 @@ override it, so the design removes the place a version could be written.
   the only list of versions. `setup/install` puts each package in
   `~/Library/Developer/SharedPackages/<folder>` at the listed revision.
   `externalpackages.py pin|check|import` edits and verifies the list.
-- Every XcodeGen `project.yml` in adhsdk (`AIPlugins`, `AgenticDeveloperHubClient`,
-  `AgenticDeveloperHubSDK`, the app) names each package with `path:` through
-  `$(HOME)/Library/Developer/SharedPackages/...`, never `url:`.
-- Each `project.yml` runs
+- Every XcodeGen `project.yml` in adhsdk that declares packages
+  (`AgenticDeveloperHubClient`, `AgenticDeveloperHubSDK`, `SampleSuite`; `AIPlugins`
+  and `AgenticDeveloperHubSDKApp` declare none) names each package with `path:`
+  through `${HOME}/Library/Developer/SharedPackages/...`, never `url:`.
+- Each of those `project.yml` files runs
   `python3 "${HOME}/Library/Developer/SharedPackages/.tools/externalpackages.py" portable <Name>.xcodeproj`
   as its `postGenCommand`, which rewrites the generated project so it is portable.
 - No `Package.resolved` is committed: with only local packages there is nothing

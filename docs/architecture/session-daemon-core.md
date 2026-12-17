@@ -1,8 +1,7 @@
 # Session-Daemon Core
 
-Status: written and committed on the `stenographer/move-features-to-kitchen`
-branch, not built or tested (one build and test pass is planned for the end of
-the move). This is the toolkit's side of extracting the session-capture parts of
+Status: merged and in the code (`Database/Daemon/` has its own tests under
+`Tests/AgenticDeveloperHubSDKDatabaseTests/Daemon/`, including `DaemonGuardTests`). This is the toolkit's side of extracting the session-capture parts of
 Stenographer's `stenographerd` so a second daemon (the Kitchen's `adkd`) can
 link them. Placement and rationale for the whole effort: Stenographer's
 `designs/2026-10-16-shared-session-daemon-core.md` under its `docs/` (its "As built" section
@@ -32,7 +31,7 @@ It is macOS-only, twice over, so iOS consumers of the framework are unaffected:
 `AgenticDeveloperHubSDKDatabase` gains dependencies on `AgenticDeveloperHubSDKCore` and
 `AIPluginKit`, both with `destinationFilters: [macOS]`. In `.abstractr.json`,
 `apple-database.depends_on` becomes `["apple-core", "apple-pluginkit"]`.
-`AgenticDeveloperHubSDKDatabaseTests` embeds Core, AIPluginKit and ADT (or the test
+`AgenticDeveloperHubSDKDatabaseTests` embeds Core, AIPluginKit and the SDK (or the test
 bundle crashes at load) and joins the `AgenticDeveloperHubSDKMacOS` scheme's tests.
 
 ### The invariant: dependencies point down only
@@ -56,13 +55,12 @@ DaemonKit never depends on the toolkit; the daemons bridge the two.
 - `Core/ClaudeHooks/` : `ClaudeHookInstaller` (was `HookInstaller`, now taking a
   `ClaudeHookConfiguration`), `ClaudeStatusLine`, `HookEnvelopeBuilder`,
   `HookEnvCache`, `HookDropWriter`, `HookCaptureCommand`, `StatusLineCapture`
-- `Core/Process/` : `ProcessLiveness`, `ProcessEnv`
+- `Core/Process/` : `ProcessLiveness` (`ProcessEnv` lives in `SDK/Sources/Process/`)
 - `Core/FileSystem/`, `Core/Concurrency/`, `Core/Text/`, `Core/Time/` :
   `AtomicFile`, `SerialAsyncGate`, `ShellQuote`/`ShortText`/`DigestHex`,
   `UTCDay`, all made public
 - `Core/Stenographer/` (the existing DTO directory) also receives
-  `IngestionErrorDTO`/`RetryProgressDTO`, `TrackingPreferenceResponse` and
-  `ADKDIdentifiers.swift` (`ADKDIdentifiers`, `ADKDPaths`) beside
+  `IngestionErrorDTO`/`RetryProgressDTO`, `TrackingPreferenceResponse` beside
   `StenographerIdentifiers`
 
 Hook installation takes the shared `~/.claude/.settings.lock` first, then the
@@ -91,12 +89,11 @@ for macOS 14 (ADHDaemon, adhubapp's ADHDPipeline) is a bug in that consumer.
 
 ## Verification
 
-Planned: the `AgenticDeveloperHubSDKMacOS` scheme tests (with `-skipPackagePluginValidation
--skipMacroValidation`) and a generic iOS build of `AgenticDeveloperHubSDKDatabase` after
-the dependency change. The early moves (Core utilities, `DaemonDatabase`,
-`SessionSchema`, ingestion up to the first transcript pass) were tested as they
-landed; everything after that is committed untested. The iOS build has not been
-run at all.
+The `AgenticDeveloperHubSDKMacOS` scheme tests (with `-skipPackagePluginValidation
+-skipMacroValidation`) cover the daemon tier (`AgenticDeveloperHubSDKDatabaseTests/Daemon/`),
+and `DaemonGuardTests` fails a `Database/Daemon` file that lacks the
+`#if canImport(AgenticDeveloperHubSDKCore)` wrapper, which is what keeps iOS builds of
+`AgenticDeveloperHubSDKDatabase` unaffected.
 
 ## As built
 
@@ -117,6 +114,6 @@ Corrections to the plan above:
 - **No `KeyValueSettings` protocol.** The daemon stores read provider configuration through the existing `ProviderSettingsReader` closure type; `Database/Daemon/AILog/DaemonDatabase+AIProviderSettings.swift` supplies it from `DaemonDatabase`. `AIFeature` and `DaemonPluginConfig` are in `AIPluginKit` as planned; `DaemonAIChat+Settings` was skipped, and `DaemonSessionSummarizer` is in `Database/Daemon/Sessions/`. `AIProviderConfigSync` moved from `AIPluginKit` to `Core/Stenographer/`, leaving public typealiases in `AIPluginKit`.
 - **Type shapes** follow the code, not the plan's sketches: `DaemonDatabase` keeps the old `params: [any Sendable]` and `deadline: Duration?` signatures; `SessionEventSink` has two requirements; `IngestionPipeline` takes a `Paths` value; `ClaudeHookConfiguration` has `name`, `statusLineArguments`, `statusLineTapOnly` and `legacy`; `SessionDaemonConfiguration` has no oversight default.
 - **Injected seams.** Core cannot import Database or DaemonKit, so the hook and status-line capture code takes the account lookups and the daemon POST as closures. The session upsert has an in-transaction post-upsert hook and `DaemonDatabase.init` takes a `statusLineIngest` closure, so billing and Usage stay out of the toolkit.
-- **Migrations** 001 to 045 are `SessionSchema`; Stenographer appends 046 to 048. Never renumber. A new shared migration is numbered from 1001 upward, a daemon's own are 046 to 1000, and `DaemonDatabase` runs every version not yet recorded, in ascending order.
-- **Parked review notes** from the Core utility move: `String.shortened(to:)` returns `limit - 2` characters and traps for a limit under 3 (behaviour kept, comment now says so); `ProcessEnv`'s header no longer claims to be file-listed in two targets. Not done: Stenographer-specific wording remains in a few generic Core files, and some `...ForTesting` members are public.
+- **Migrations** 001 to 045 are `SessionSchema`, then 1001 to 1007 (1002 to 1007 were Stenographer's own 046 to 051, made shared and idempotent when its features moved in). Never renumber. A new shared migration is numbered from 1001 upward, a daemon's own are 046 to 1000, and `DaemonDatabase` runs every version not yet recorded, in ascending order.
+- **Parked review notes** from the Core utility move: `String.shortened(to:)` returns `limit - 2` characters and traps for a limit under 3 (behaviour kept, comment now says so); `ProcessEnv`'s header no longer claims to be file-listed in two targets (it now lives in `SDK/Sources/Process/`). Not done: Stenographer-specific wording remains in a few generic Core files, and some `...ForTesting` members are public.
 - **Fix after the first draft:** `JSONLImportPass` applied the first-import window forward in time; it reaches back from now.

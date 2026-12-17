@@ -126,7 +126,7 @@ public protocol AnimatedBackdrop: AnyObject {
 
 Olylo's is 40 lines: it subclasses `WhatsNowEffects.MatrixRainView`,
 reads four colours off the palette, and dims itself so the transcript
-reads over it. The effect itself knows nothing about ADT, themes or
+reads over it. The effect itself knows nothing about adhsdk, themes or
 olylo — which is the shape to copy. A backdrop over a *translucent*
 window should also fade by erasing rather than by painting, or a
 per-frame wash of an opaque colour will quietly turn the window opaque

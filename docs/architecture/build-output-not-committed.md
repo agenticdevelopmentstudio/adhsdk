@@ -8,6 +8,11 @@ Derived from `b95e5fe87` ("chore: stop tracking build output and generated
 code", PR #55). That commit removed 4,453 files from git (about 1.29M lines).
 The files stayed on disk in every checkout that already had them.
 
+Generated *content* later went back into git (`e9d11974a`): adh's help text
+and adh-registry's `routes.<site>.generated.ts` files, whose inputs live in
+other repos. Only generated *code* stays out. AGENTS.md, "Generated files",
+holds the full rule.
+
 ## Why
 
 adhsdk is embedded as a submodule in about 25 website repos and several apps.
@@ -22,15 +27,15 @@ was hand-written code. The rest was the cookbook, generated clients, adh's
 | Path | Produced by |
 |---|---|
 | `packages/web/packages/adh/dist/` | adh's build (ignored like every other package's `dist/`) |
-| `packages/terminal/src/apt_terminal/generated/` | openapi-python-client, from adhbackend's spec |
+| `packages/terminal/src/apt_terminal/generated/` | openapi-python-client (`packages/terminal/scripts/generate.py`), from the tracked `adh-api-types/openapi.v1.json` |
 | `packages/apple/AgenticDeveloperHubClient/{Sources,AuthSources}/Generated/` | `scripts/generate.py` (swift-openapi-generator) |
-| `packages/web/packages/adh-api-types/src/schema.ts` | openapi-typescript, from the spec |
-| `packages/web/packages/crud/src/generated/`, `api-explorer/src/generated/` | the TS client generators |
-| `packages/web/packages/adh/src/help/content.generated.ts` | `adh/tools/gen-help-content.py`, from adhbackend's catalog |
-| `packages/web/packages/adh-registry/src/sites/routes.<site>.generated.ts` | each website repo's own route generation |
+| `packages/web/packages/adh-api-types/src/schema.ts` | openapi-typescript (`gen_schema.py`), from the tracked spec |
+| `packages/web/packages/crud/src/generated/`, `api-explorer/src/generated/` | the TS client generators, run by each package's `generate` script at the start of build, dev, lint and test |
 
 Some files have "generated" or "schema" in their names but are hand-written
-inputs, so they stay tracked: `adh-registry/src/sites/routes.generated.ts`,
+inputs or generated content, so they stay tracked:
+`adh-registry/src/sites/routes.generated.ts` and the
+`routes.<site>.generated.ts` files, `adh/src/help/content.generated.ts`,
 `status-server/src/libsql/schema.ts`, `api-explorer/src/lib/schema.ts`, and
 the `openapi*.json` specs.
 
@@ -41,16 +46,15 @@ dist, there is nothing to drift. `run_local_ci_lib.py` now holds only
 ## Known breakages (accepted)
 
 The change was made knowing these break, to be fixed one at a time as they
-come up:
+come up (the generated-file breakage was fixed in `e9d11974a`):
 
 - Websites that import `@adh/...` without the `development` export condition
   get `dist/`, which a fresh clone no longer has. The fix is to build adh
   first, or to transpile from `src` (Next `transpilePackages` plus the
   `development` condition).
-- The TS clients and help content need adhbackend's spec and catalog to be
-  generated.
-- `routes.<site>.generated.ts` files come from the website repos, not from
-  adhsdk.
+- The TS clients are generated at build time from adhsdk's tracked copy of the
+  /v1 spec (`e9d11974a`), so a site build no longer fails on a missing
+  generated file.
 - The Swift client must run `scripts/generate.py` before it builds. It stays
   an explicit step because the client's README says swift-openapi-generator's
   build plugin is unreliable in an XcodeGen project.

@@ -5,12 +5,13 @@
 A set of reusable per-platform packages — the shared web libraries (`ui`,
 `chat`, `editing`, `markdown`, `search`, `themes`, and more, listed below)
 plus the adh app platform and its feature packages, a workspace of Xcode
-projects for Apple, and a Python package for Terminal. Android and Windows are
+projects for Apple, and a Python package (the `apt` CLI) for Terminal. Android and Windows are
 port plans in `docs/planning/ports/`, with no code yet.
 
-The repo also absorbed `adhsdk`, history and all: its Apple
-frameworks, AI plugins and host app, its web app platform, and its cookbook
-now live here, so shared code has one home.
+The repo also absorbed a second, private SDK repo, history and all
+(`docs/planning/merge-adhsdk.md`): its Apple frameworks, AI plugins and host
+app, its web app platform, and its cookbook now live here, so shared code has
+one home.
 
 Persona-chat wiring is one capability among them, not the toolkit's
 identity: the `chat` package's `PersonaChatBackend` splices the
@@ -39,10 +40,11 @@ platform.
 | Reference site | `websites/site/` | `package.json` | active |
 
 The Apple platform is a workspace of XcodeGen-backed Xcode projects:
-`AgenticDeveloperHubSDK` (the multi-platform core and UI frameworks),
-`AgenticDeveloperHubClient`, `AgenticDeveloperHubSDK` (the macOS-first product
-frameworks), `AgenticDeveloperHubSDKApp` (host app), and `AIPlugins`
-(`AIPluginsShared.framework` plus the `.aiplugin` bundles).
+`AgenticDeveloperHubSDK` (one project holding the multi-platform
+`AgenticDeveloperHubSDK` and `AgenticDeveloperHubSDKUI` frameworks and the
+macOS-first product frameworks), `AgenticDeveloperHubClient` (the generated hub
+client), `AgenticDeveloperHubSDKApp` (host app), `AIPlugins` (the `.aiplugin`
+bundles) and `SampleSuite` (a sample application suite).
 `AvatarAnimationEngine` and `SampleApp` stand outside the workspace.
 
 The web platform is a pnpm monorepo with libraries under
@@ -101,13 +103,19 @@ Beside them sits the adh app platform, still under its original
 - `@adh-sdk/messaging` — DMs, notifications, presence.
 - `@adh-sdk/persona` — the crossing consumers use to reach the
   persona vocabulary (`chat`, `themes`, `viewport`) without pulling a persona in.
+- the site and deploy plumbing — `adh-registry`, `adh-site-config`,
+  `adh-next-config`, `next-env`, `next-headers`, `next-preflight`,
+  `site-renderer`, `site-template`, `deploy-platform`, `releases`,
+  `status-server` and `status-web` — and the API packages `adh-api-types` and
+  `adh-admin-api`.
 - the packages under `packages/web/packages/features/` — one per product area
   (projects, teams, research, notebook, ecosystems, …), plus `bitbag`, the
   persona himself.
 
 ## Build
 
-One-shot bootstrap (installs the web workspace and runs theme codegen):
+One-shot bootstrap (regenerates the Apple Xcode projects with XcodeGen, then
+installs and builds the web workspace; theme codegen runs in the web install):
 
 ```bash
 ./install.sh
@@ -127,7 +135,7 @@ cd packages/terminal && pip install -e . && pytest
 open packages/apple/AgenticDeveloperHubSDK.xcworkspace
 # Full xcodebuild commands in .claude/CLAUDE.md
 
-# Demo site (local dev)
+# Demo site (local dev, http://localhost:6006/chat)
 cd websites && ./run.sh
 
 # Reference site

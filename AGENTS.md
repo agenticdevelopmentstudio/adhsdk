@@ -8,9 +8,10 @@ A set of reusable per-platform packages: the shared web libraries under
 `packages/web/packages/` (`ui`, `chat`, `editing`, `markdown`, `search`,
 `themes`, and more, listed below) beside the adh app platform and its feature
 packages, a workspace of Xcode projects for Apple, and a Python package for
-Terminal. Android and Windows are port plans in `docs/planning/ports/`, with
-no code yet. The former `adhsdk` repo was merged in with its history,
-so its Apple, web and cookbook content lives here too.
+Terminal (the `apt` CLI). Android and Windows are port plans in
+`docs/planning/ports/`, with no code yet. A second, private SDK repo was merged
+in with its history (`docs/planning/merge-adhsdk.md`), so its Apple, web and
+cookbook content lives here too.
 
 Persona-chat wiring is one capability among them, not the toolkit's
 identity: the `chat` package's `PersonaChatBackend` wires apps to the
@@ -37,17 +38,20 @@ system** — its conventional manifest file lives there.
 XcodeGen-backed Xcode projects wired together by
 `packages/apple/AgenticDeveloperHubSDK.xcworkspace`:
 
-- `packages/apple/AgenticDeveloperHubSDK/` — the multi-platform core and UI
-  frameworks (`AgenticDeveloperHubSDK`, `AgenticDeveloperHubSDKUI`).
+- `packages/apple/AgenticDeveloperHubSDK/` — one project holding both the
+  multi-platform core and UI frameworks (`AgenticDeveloperHubSDK`, built for
+  macOS, iOS, watchOS, tvOS and visionOS; `AgenticDeveloperHubSDKUI`, for macOS
+  and iOS) and the macOS-first product frameworks (`AgenticDeveloperHubSDKCore`,
+  `AgenticDeveloperHubSDKMacOS`, `AIPluginKit`, the Hub, HTDV, Markdown, Sync
+  and Database frameworks, …) with their test bundles. It references
+  `AgenticDeveloperHubClient` by its in-repo path.
 - `packages/apple/AgenticDeveloperHubClient/` — the hub client framework.
-- `packages/apple/AgenticDeveloperHubSDK/` — the macOS-first product frameworks
-  (`AgenticDeveloperHubSDKCore`, `AgenticDeveloperHubSDKMacOS`, `AIPluginKit`, the Hub, HTDV,
-  Markdown, Sync and Database frameworks, …) and their test bundles. It
-  references the two projects above by their in-repo paths.
 - `packages/apple/AgenticDeveloperHubSDKApp/` — host app (`AgenticDeveloperHubSDKApp.app`).
-- `packages/apple/AIPlugins/` — `AIPluginsShared.framework` plus the
-  `.aiplugin` bundles (`ClaudeAPI`, `ClaudeLocal`, `Google`, `OpenAI`,
-  `OpenAICompatible`).
+- `packages/apple/AIPlugins/` — the `.aiplugin` bundles (`ClaudeAPI`,
+  `ClaudeLocal`, `Google`, `OpenAI`, `OpenAICompatible`), which link
+  `AIPluginKit` without embedding it.
+- `packages/apple/SampleSuite/` — a sample application suite: a host app, two
+  helper apps and a daemon, built twice (plain and sandboxed).
 
 `AvatarAnimationEngine/` and `SampleApp/` are standalone projects outside the
 workspace.
@@ -105,12 +109,13 @@ use.
 ## Build entry points
 
 - One-shot bootstrap (Apple xcodegen + web install and build): `./install.sh`
+  (it does not regenerate `SampleSuite`; run `xcodegen generate` there)
 - Web build / test: `cd packages/web && pnpm build` / `pnpm test`
 - Terminal: `cd packages/terminal && pip install -e .` then `pytest`
 - Apple: `open packages/apple/AgenticDeveloperHubSDK.xcworkspace`
   (`xcodebuild` commands in `.claude/CLAUDE.md`)
 - Demo site: `cd websites/demo && python3 scripts/build.py` (or
-  `websites/run.sh` for local dev)
+  `websites/run.sh` for local dev, on http://localhost:6006/chat)
 - Reference site: `cd websites/site && npm run dev`
 
 ## Generated files

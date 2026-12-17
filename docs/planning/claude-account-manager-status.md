@@ -16,6 +16,12 @@ lock and the `claude` account command, and both Stenographer and adtoolkit's
   helpers moved to the SDK tier, both frameworks dropped Core, `accountFingerprintsPath`
   became required, `owner(ofToken:)` added, strict concurrency and lint restored.
 
+- After the two PRs: fixes to the once-per-launch move of saved logins from the
+  file keychain into the data-protection keychain (`97856d90d`, `5be3bd551`: the
+  move no longer deletes a login already in the data-protection keychain, a locked
+  keychain is retried on the next call, and the move runs under a lock), and the
+  `claude-credential-lock` recipe brought to 1.1.0 (`dfc5af84f`).
+
 The code is described in `../architecture/claude-accounts.md`; the decisions and
 rejected alternatives are in `2026-12-07-claude-account-manager-decisions.md`. The
 earlier `2026-12-06-claude-account-manager-phase-1-{design,plan}.md` are the
