@@ -179,7 +179,7 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     fileprivate func attach(_ session: Session, runMode: String) {
         queue.async {
             self.attached.insert(ObjectIdentifier(session))
-            self.mode = ApplicationSuiteDaemonRunMode(stored: runMode)
+            self.mode = self.requestedMode(runMode)
             self.evaluate()
         }
     }
@@ -198,9 +198,20 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
 
     fileprivate func setRunMode(_ runMode: String) {
         queue.async {
-            self.mode = ApplicationSuiteDaemonRunMode(stored: runMode)
+            self.mode = self.requestedMode(runMode)
             self.evaluate()
         }
+    }
+
+    /// The mode a caller asked for, or, for a value that names no mode, the
+    /// mode the daemon is in: the one it started with (the suite's default
+    /// when none is stored) or the last valid one asked for. An unrecognised
+    /// value never switches an at-login daemon to while-apps-run. On `queue`.
+    private func requestedMode(_ raw: String) -> ApplicationSuiteDaemonRunMode {
+        if let requested = ApplicationSuiteDaemonRunMode(rawValue: raw) { return requested }
+        Self.logger.warning(
+            "ignored unknown run mode \(raw, privacy: .public); staying \(self.mode.rawValue, privacy: .public)")
+        return mode
     }
 
     fileprivate func terminateSoon() {

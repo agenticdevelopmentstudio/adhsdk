@@ -36,6 +36,10 @@ public final class ApplicationSuiteDaemonSettingsPanel: ComposableSettings.Setti
     /// What the panel shows and drives; nil shows the daemon as not registered.
     public let controller: (any ApplicationSuiteDaemonControlling)?
 
+    /// The run mode Runs shows with no controller: the suite definition's
+    /// default (`ApplicationSuiteDefinition.daemonDefaultRunMode`).
+    public let defaultRunMode: ApplicationSuiteDaemonRunMode
+
     /// The daemon's group, once the view has loaded.
     public private(set) var daemonGroup: ComposableSettings.GroupView?
 
@@ -47,9 +51,19 @@ public final class ApplicationSuiteDaemonSettingsPanel: ComposableSettings.Setti
     public private(set) var openLoginItemsButton: NSButton?
     private var openLoginItemsRow: HidingRow?
 
-    public init(daemon: ApplicationSuiteMember, controller: (any ApplicationSuiteDaemonControlling)? = nil) {
+    /// - Parameters:
+    ///   - daemon: the suite's daemon.
+    ///   - controller: what the panel shows and drives; nil: not registered.
+    ///   - defaultRunMode: the suite's default run mode, shown with no
+    ///     controller.
+    public init(
+        daemon: ApplicationSuiteMember,
+        controller: (any ApplicationSuiteDaemonControlling)? = nil,
+        defaultRunMode: ApplicationSuiteDaemonRunMode = .defaultMode
+    ) {
         self.daemon = daemon
         self.controller = controller
+        self.defaultRunMode = defaultRunMode
         super.init(with: ComposableSettings.SettingsPanelDescriptor(
             title: Self.title,
             icon: NSImage(systemSymbolName: "server.rack", accessibilityDescription: nil)))
@@ -140,7 +154,7 @@ public final class ApplicationSuiteDaemonSettingsPanel: ComposableSettings.Setti
         actionButton?.title = state.actionTitle
         actionButton?.setAccessibilityLabel(state.actionTitle)
         actionButton?.isEnabled = controller != nil && state.allowsAction
-        let mode = controller?.runMode ?? .defaultMode
+        let mode = controller?.runMode ?? defaultRunMode
         runModePopup?.selectItem(at: ApplicationSuiteDaemonRunMode.allCases.firstIndex(of: mode) ?? 0)
     }
 

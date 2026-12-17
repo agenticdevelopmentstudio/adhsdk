@@ -11,10 +11,12 @@ import Foundation
 /// daemon for its status over XPC without attaching:
 ///
 /// - no daemon declared: not found in the bundle;
-/// - published `requiresApproval`: needs approval;
-/// - the daemon answers: running, with its pid and version;
-/// - otherwise published `enabled`: registered, not running; anything
-///   else: not registered.
+/// - the daemon answers: running, with its pid and version, whatever was
+///   published (only a running host refreshes the published status, so after
+///   the user approves the login item with the host quit it still reads
+///   `requiresApproval` while the daemon runs);
+/// - otherwise published `requiresApproval`: needs approval; published
+///   `enabled`: registered, not running; anything else: not registered.
 ///
 /// ``forSuite(_:environment:realHome:)`` reads the same shared preferences an
 /// app of the suite opens (`ApplicationSuiteSharedPreferences.resolve`): the
@@ -86,11 +88,13 @@ public struct ApplicationSuiteDaemonProbe: Sendable {
     /// The daemon's state now.
     public func state() async -> ApplicationSuiteDaemonState {
         guard daemonName != nil, let client else { return .notFoundInBundle }
-        let published = readPublishedStatus().flatMap(ApplicationSuiteLoginItemStatus.init(rawValue:))
-        if published == .requiresApproval { return .needsApproval }
         if let answer = try? await client.status() {
             return .running(pid: answer.pid, version: answer.version)
         }
-        return published == .enabled ? .registeredNotRunning : .notRegistered
+        switch readPublishedStatus().flatMap(ApplicationSuiteLoginItemStatus.init(rawValue:)) {
+        case .requiresApproval: return .needsApproval
+        case .enabled: return .registeredNotRunning
+        default: return .notRegistered
+        }
     }
 }

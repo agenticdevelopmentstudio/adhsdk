@@ -26,7 +26,7 @@
 **Run modes**
 
 - **run-mode-shared**: The run mode MUST be a shared setting of the suite, `application_suite.daemon_run_mode`, `at-login` or `while-apps-run`; changing it in one app reaches the daemon and the other apps with no relaunch.
-- **suite-default-run-mode**: With no run mode stored, the controller, the panel and the daemon's listener MUST use the suite definition's default run mode (`daemonDefaultRunMode`), itself `while-apps-run` unless the suite names another.
+- **suite-default-run-mode**: With no run mode stored, the controller, the panel (with or without a controller) and the daemon's listener MUST use the suite definition's default run mode (`daemonDefaultRunMode`), itself `while-apps-run` unless the suite names another. A run mode an app sends the listener that names no mode MUST leave the daemon's mode as it is.
 - **at-login**: At login, the daemon MUST be registered and MUST keep running when every app has quit.
 - **while-apps-run**: While apps run, launching an app MUST start the daemon, and the daemon MUST exit within 30 seconds of the last attached app's connection going while no app is attached.
 
@@ -39,5 +39,5 @@
 
 **Command-line tools**
 
-- **cli-probe**: A command-line tool MUST be able to read the daemon's state without an app or the main actor (`ApplicationSuiteDaemonProbe`): not found when the suite declares no daemon; needs approval when the host published `requiresApproval`; running, with pid and version, when the daemon answers its status call; otherwise registered and not running when the host published `enabled`, else not registered. It reads the status the host publishes in the suite's shared preferences (the App Group's defaults suite, or under `APP_TEST_HOME` the scratch data area's preferences file) and never registers or writes anything.
+- **cli-probe**: A command-line tool MUST be able to read the daemon's state without an app or the main actor (`ApplicationSuiteDaemonProbe`): not found when the suite declares no daemon; running, with pid and version, when the daemon answers its status call, whatever the host published (only a running host refreshes that status, so it can still say `requiresApproval` after the user approved the login item with the host quit); otherwise needs approval when the host published `requiresApproval`, registered and not running when it published `enabled`, else not registered. It reads the status the host publishes in the suite's shared preferences (the App Group's defaults suite, or under `APP_TEST_HOME` the scratch data area's preferences file) and never registers or writes anything.
 - **cli-enclosing-suite**: A command-line tool inside an app (`<App>.app/Contents/Helpers/<cli>`) MUST be able to read its suite's definition from the nearest enclosing app's Info.plist.

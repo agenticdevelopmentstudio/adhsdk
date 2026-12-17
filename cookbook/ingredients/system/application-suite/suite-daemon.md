@@ -65,7 +65,7 @@ A suite that declares no daemon has none of this: no panel, no registration, no 
 **Run modes**
 
 - **run-mode-shared**: The run mode MUST be a shared setting of the suite, `application_suite.daemon_run_mode`, `at-login` or `while-apps-run`; changing it in one app reaches the daemon and the other apps with no relaunch.
-- **suite-default-run-mode**: With no run mode stored, the controller, the panel and the daemon's listener MUST use the suite definition's default run mode (`daemonDefaultRunMode`), itself `while-apps-run` unless the suite names another.
+- **suite-default-run-mode**: With no run mode stored, the controller, the panel (with or without a controller) and the daemon's listener MUST use the suite definition's default run mode (`daemonDefaultRunMode`), itself `while-apps-run` unless the suite names another. A run mode an app sends the listener that names no mode MUST leave the daemon's mode as it is.
 - **at-login**: At login, the daemon MUST be registered and MUST keep running when every app has quit.
 - **while-apps-run**: While apps run, launching an app MUST start the daemon, and the daemon MUST exit within 30 seconds of the last attached app's connection going while no app is attached.
 
@@ -78,7 +78,7 @@ A suite that declares no daemon has none of this: no panel, no registration, no 
 
 **Command-line tools**
 
-- **cli-probe**: A command-line tool MUST be able to read the daemon's state without an app or the main actor (`ApplicationSuiteDaemonProbe`): not found when the suite declares no daemon; needs approval when the host published `requiresApproval`; running, with pid and version, when the daemon answers its status call; otherwise registered and not running when the host published `enabled`, else not registered. It reads the status the host publishes in the suite's shared preferences (the App Group's defaults suite, or under `APP_TEST_HOME` the scratch data area's preferences file) and never registers or writes anything.
+- **cli-probe**: A command-line tool MUST be able to read the daemon's state without an app or the main actor (`ApplicationSuiteDaemonProbe`): not found when the suite declares no daemon; running, with pid and version, when the daemon answers its status call, whatever the host published (only a running host refreshes that status, so it can still say `requiresApproval` after the user approved the login item with the host quit); otherwise needs approval when the host published `requiresApproval`, registered and not running when it published `enabled`, else not registered. It reads the status the host publishes in the suite's shared preferences (the App Group's defaults suite, or under `APP_TEST_HOME` the scratch data area's preferences file) and never registers or writes anything.
 - **cli-enclosing-suite**: A command-line tool inside an app (`<App>.app/Contents/Helpers/<cli>`) MUST be able to read its suite's definition from the nearest enclosing app's Info.plist.
 ## Appearance
 System › Daemon holds one Shared card with one group titled with the daemon's name:
@@ -113,7 +113,7 @@ Every control has an accessibility identifier and a label: `settings.daemon.stat
 | sd-011 | missing-no-loop | bundle lacks the daemon, connection lost repeatedly | one report, zero start attempts |
 | sd-012 | no-daemon-nothing | definition without daemon | no panel, no status/register call, no connection |
 | sd-013 | service-endpoints | listener publishes `adhd`; client asks for `adhd`, then `nope` | the endpoint; `serviceUnavailable`; attached count 0 |
-| sd-014 | cli-probe | published `requiresApproval` / daemon answers / published `enabled` with no answer / nothing published / no daemon declared | needs approval / running / registered not running / not registered / not found; no register call |
+| sd-014 | cli-probe | published `requiresApproval` with no answer / daemon answers (whatever was published, `requiresApproval` included) / published `enabled` with no answer / nothing published / no daemon declared | needs approval / running / registered not running / not registered / not found; no register call |
 | sd-015 | test-home-no-connection | `APP_TEST_HOME`, opt-in off | no register, no connection made |
 | sd-016 | test-home-no-connection | `APP_TEST_HOME`, opt-in on, nothing answers | connection attempted, no register, state not running |
 | sd-017 | suite-default-run-mode | nothing stored, definition default `at-login` | controller reports `at-login` |

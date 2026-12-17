@@ -100,6 +100,53 @@ final class ApplicationSuiteDaemonSuiteDefaultsTests: XCTestCase {
         XCTAssertEqual(panel.statusLabel?.stringValue, "Running — pid 4242, version 1.2.3")
     }
 
+    /// Finding 24 of phase 9: with no controller the Daemon panel's Runs
+    /// shows the suite definition's default run mode, not the toolkit's,
+    /// whether it is made directly or listed for the suite.
+    func test_9_24_1_panelWithoutControllerShowsSuiteDefaultRunMode() throws {
+        let member = ApplicationSuiteMember(
+            name: "adhd", bundleIdentifier: "com.agenticdevelopmentstudio.adkitchen.adhd")
+        let direct = ApplicationSuiteDaemonSettingsPanel(daemon: member, defaultRunMode: .atLogin)
+        _ = direct.view
+        XCTAssertEqual(direct.runModePopup?.titleOfSelectedItem, "At Login")
+
+        let suite = ApplicationSuiteDefinition.scheme(
+            id: ApplicationSuiteFixture.suiteID, hostName: ApplicationSuiteFixture.hostName,
+            helperNames: ["ADEmail"], daemonName: "adhd", appGroupID: ApplicationSuiteFixture.groupID,
+            daemonDefaultRunMode: .atLogin)
+        let listed = ApplicationSuiteListedPanels(
+            definition: suite, appName: "ADEmail", pluginManager: AIPluginManager(appName: "ADEmail"),
+            keyCommandRegistry: KeyCommandRegistry(hotkeys: InertHotkeyStore()))
+        let panel = try XCTUnwrap(listed.make(.daemon) as? ApplicationSuiteDaemonSettingsPanel)
+        XCTAssertNil(panel.controller)
+        XCTAssertEqual(panel.defaultRunMode, .atLogin)
+        _ = panel.view
+        XCTAssertEqual(panel.runModePopup?.titleOfSelectedItem, "At Login")
+    }
+
+    /// Finding 25 of phase 9: a run mode an app sends the listener that
+    /// names no mode, through attach or set run mode, leaves an at-login
+    /// daemon at login, so no idle exit starts.
+    func test_9_25_1_unknownRunModeFromCallerKeepsDaemonsMode() async throws {
+        let daemon = InProcessDaemon(runMode: .atLogin, idleExitDelay: 0.2)
+        let client = ApplicationSuiteDaemonClient(
+            daemonName: "adhd", machServiceName: "unused",
+            connector: RecordingDaemonConnector(endpoint: daemon.endpoint))
+        let pid: Int32 = try await client.call { proxy, reply in
+            proxy.attach(appName: "ADEmail", runMode: "sometimes") { pid in reply(pid) }
+        }
+        XCTAssertEqual(pid, getpid())
+        XCTAssertEqual(daemon.listener.runMode, .atLogin)
+        let _: Void = try await client.call { proxy, reply in proxy.setRunMode("") { reply(()) } }
+        XCTAssertEqual(daemon.listener.runMode, .atLogin)
+        client.invalidate()
+        try await Task.sleep(nanoseconds: 800_000_000)
+        XCTAssertEqual(daemon.exitCount, 0)
+
+        try await client.setRunMode(.whileAppsRun)
+        XCTAssertEqual(daemon.listener.runMode, .whileAppsRun, "a valid mode still switches it")
+    }
+
     /// 6.6.5: while apps run, the daemon exits after the last attached
     /// session detaches (short injected idle delay, recorded exit).
     func test_6_6_5_whileAppsRunExitsAfterLastDetach() async {

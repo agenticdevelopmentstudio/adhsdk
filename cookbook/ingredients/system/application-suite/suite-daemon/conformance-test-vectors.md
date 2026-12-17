@@ -13,7 +13,7 @@
 | sd-011 | missing-no-loop | bundle lacks the daemon, connection lost repeatedly | one report, zero start attempts |
 | sd-012 | no-daemon-nothing | definition without daemon | no panel, no status/register call, no connection |
 | sd-013 | service-endpoints | listener publishes `adhd`; client asks for `adhd`, then `nope` | the endpoint; `serviceUnavailable`; attached count 0 |
-| sd-014 | cli-probe | published `requiresApproval` / daemon answers / published `enabled` with no answer / nothing published / no daemon declared | needs approval / running / registered not running / not registered / not found; no register call |
+| sd-014 | cli-probe | published `requiresApproval` with no answer / daemon answers (whatever was published, `requiresApproval` included) / published `enabled` with no answer / nothing published / no daemon declared | needs approval / running / registered not running / not registered / not found; no register call |
 | sd-015 | test-home-no-connection | `APP_TEST_HOME`, opt-in off | no register, no connection made |
 | sd-016 | test-home-no-connection | `APP_TEST_HOME`, opt-in on, nothing answers | connection attempted, no register, state not running |
 | sd-017 | suite-default-run-mode | nothing stored, definition default `at-login` | controller reports `at-login` |

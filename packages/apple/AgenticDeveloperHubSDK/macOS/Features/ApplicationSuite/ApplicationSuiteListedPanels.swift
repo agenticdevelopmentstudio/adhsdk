@@ -86,7 +86,8 @@ public struct ApplicationSuiteListedPanels {
                 card: .shared, content: AIPanelViewController(pluginManager: pluginManager))
         case .daemon:
             return definition.daemon.map {
-                ApplicationSuiteDaemonSettingsPanel(daemon: $0, controller: daemonController)
+                ApplicationSuiteDaemonSettingsPanel(
+                    daemon: $0, controller: daemonController, defaultRunMode: definition.daemonDefaultRunMode)
             }
         case .keyboardShortcuts:
             return KeyCommandsSettingsPanelViewController(

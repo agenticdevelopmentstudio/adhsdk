@@ -19,10 +19,21 @@ final class ApplicationSuiteDaemonProbeTests: XCTestCase {
                 connector: RecordingDaemonConnector(endpoint: daemon?.endpoint), callTimeout: 1))
     }
 
-    /// 6.3.7: published requires approval → needs approval, even with a daemon answering.
+    /// 6.3.7: published requires approval, no daemon answering → needs approval.
     func test_6_3_7_requiresApprovalIsNeedsApproval() async {
-        let state = await probe(published: .requiresApproval, daemon: InProcessDaemon()).state()
+        let state = await probe(published: .requiresApproval, daemon: nil).state()
         XCTAssertEqual(state, .needsApproval)
+    }
+
+    /// Finding 23 of phase 9: only a running host refreshes the published
+    /// status, so after the user approves the login item with the host quit
+    /// it still says requires approval. A daemon that answers is running,
+    /// whatever was published.
+    func test_9_23_1_answeringDaemonWinsOverStalePublishedApproval() async {
+        let daemon = InProcessDaemon()
+        let state = await probe(published: .requiresApproval, daemon: daemon).state()
+        XCTAssertEqual(state, .running(pid: getpid(), version: "9.9.9"))
+        withExtendedLifetime(daemon) {}
     }
 
     /// 6.3.7: the daemon answers → running, its pid and version. The daemon
