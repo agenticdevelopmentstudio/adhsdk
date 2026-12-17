@@ -181,20 +181,29 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     }
 
     /// Reads the state afresh: the bundle, the registration and whether the
-    /// daemon answers.
+    /// daemon answers. A daemon that answers while this app is not attached
+    /// to it (a helper told of the host's new registration, a daemon started
+    /// by another app) is attached to, so its later loss is noticed and
+    /// recovered from; running is shown only for a daemon this app is
+    /// attached to.
     public func refresh() async {
         await refresh(notPID: nil)
     }
 
     /// ``refresh()``, a daemon answering with `notPID` (one on its way out)
-    /// counting as no answer.
+    /// counting as no answer. When the daemon answers and the app is not
+    /// attached, it attaches once; when that fails the state is the login
+    /// item's alone. While a recovery is attaching, the recovery settles
+    /// the state and this leaves it as it is.
     private func refresh(notPID: Int32?) async {
         guard daemonInBundle else { return setState(.notFoundInBundle) }
         let status = registration.status(identifier: daemon.bundleIdentifier)
         publish(status)
         if status == .requiresApproval { return setState(.needsApproval) }
         if connects, let answer = try? await client.status(), answer.pid != notPID {
-            return setState(.running(pid: answer.pid, version: answer.version))
+            if isAttached { return setState(.running(pid: answer.pid, version: answer.version)) }
+            if isRecovering { return }
+            if await attach(until: Date(), notPID: notPID) { return }
         }
         setState(Self.stateWithoutAnswer(status))
     }
@@ -325,15 +334,10 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     /// After an attach that failed: reads the state again, so a state left
     /// over from before (a restarted daemon's old pid) is never shown, a
     /// daemon answering with `notPID` counting as none. A daemon that does
-    /// answer is attached once more, so its loss is recovered from; when
-    /// that fails too, the state is the login item's alone.
+    /// answer is attached once more by the refresh, so its loss is recovered
+    /// from; when that fails too, the state is the login item's alone.
     private func settleAfterFailedAttach(notPID: Int32?) async {
         await refresh(notPID: notPID)
-        guard state.isRunning, !isAttached else { return }
-        if await !attach(until: Date(), notPID: notPID) {
-            let status = registration.status(identifier: daemon.bundleIdentifier)
-            setState(Self.stateWithoutAnswer(status))
-        }
     }
 
     private func registerIfAllowed() {
