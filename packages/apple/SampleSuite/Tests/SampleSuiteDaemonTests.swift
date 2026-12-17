@@ -168,14 +168,34 @@ final class SampleSuiteDaemonTests: XCTestCase {
 
     /// 4.2.5 (b): a caller not signed by the team (this test process, the
     /// Apple-signed xctest) is refused: an error, no reply.
-    func test_4_2_5_callerOutsideTeamRefused() async throws {
+    ///
+    /// Synchronous, like every other test here, so the host is launched and
+    /// stopped on the main thread. Launched from an async test's executor
+    /// thread, the host's exit went unseen by `Process`: a sample of the
+    /// hung xctest showed `tearDown`'s `stop()` in `waitUntilExit()` on the
+    /// main thread with the host already gone and reaped. The call itself
+    /// runs in a task.
+    func test_4_2_5_callerOutsideTeamRefused() throws {
         _ = try registeredHost()
         let client = ApplicationSuiteDaemonClient(daemonName: "SampleDaemon", machServiceName: Self.plainLabel)
-        do {
-            let answer = try await client.echo("intruder")
+        let outcome = CallOutcome()
+        let answered = expectation(description: "the daemon's answer to a caller outside the team")
+        Task.detached {
+            do {
+                outcome.set(.success(try await client.echo("intruder")))
+            } catch {
+                outcome.set(.failure(error))
+            }
+            answered.fulfill()
+        }
+        wait(for: [answered], timeout: client.callTimeout * 2 + 1)
+        switch outcome.result {
+        case let .success(answer)?:
             XCTFail("a caller outside the team got a reply: \(answer)")
-        } catch {
+        case let .failure(error)?:
             XCTAssertTrue(error is ApplicationSuiteDaemonError, "\(error)")
+        case nil:
+            XCTFail("the call neither answered nor failed")
         }
     }
 
@@ -401,6 +421,21 @@ final class SampleSuiteDaemonTests: XCTestCase {
         for bundle in [Self.host, Self.helper, Self.daemon] {
             XCTAssertNil(SampleSuiteDaemonSupport.entitlements(bundle)["com.apple.security.app-sandbox"],
                          bundle.lastPathComponent)
+        }
+    }
+}
+
+extension SampleSuiteDaemonTests {
+
+    /// One daemon call's result, handed from its task to the test.
+    final class CallOutcome: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: Result<ApplicationSuiteDaemonClient.Echo, any Error>?
+
+        var result: Result<ApplicationSuiteDaemonClient.Echo, any Error>? { lock.withLock { stored } }
+
+        func set(_ result: Result<ApplicationSuiteDaemonClient.Echo, any Error>) {
+            lock.withLock { stored = result }
         }
     }
 }
