@@ -49,7 +49,7 @@ public final class WorkspaceApplicationSuiteProcessControl: ApplicationSuiteProc
 
     /// A bundle URL with symlinks resolved and no trailing slash, so two
     /// spellings of one bundle compare equal.
-    static func canonical(_ url: URL) -> String {
+    nonisolated static func canonical(_ url: URL) -> String {
         url.standardizedFileURL.resolvingSymlinksInPath().path
     }
 }

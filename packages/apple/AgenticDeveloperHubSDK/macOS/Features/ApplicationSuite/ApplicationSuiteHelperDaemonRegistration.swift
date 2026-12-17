@@ -70,6 +70,10 @@ extension ApplicationSuiteHelperDaemonRegistration {
 
     /// Opens the host at most once at a time, and not at all while a copy
     /// runs from its URL (matched by bundle URL, never by name or bundle id).
+    /// The check is this process's alone: two helpers opening the host at
+    /// once, or one opening it while it is still launching, can each start
+    /// a copy, and the host's instance claim (``ApplicationSuiteHostInstanceLock``)
+    /// has every copy but the first stand down at launch.
     @MainActor
     final class HostOpener {
         private let url: URL

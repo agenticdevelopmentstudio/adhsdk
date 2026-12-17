@@ -33,6 +33,18 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
     /// Where the presentation keeps its switches; nil: the host's settings.
     private let presentationStore: (any ApplicationSuiteHostPresentationStore)?
 
+    /// The host's bundle, whose path names its instance claim.
+    private let hostBundleURL: URL
+
+    /// This host's claim on its bundle in its data area
+    /// (``ApplicationSuiteHostInstanceLock``), taken at launch and held for
+    /// the run; nil before launch, and when the claim could not be taken.
+    public private(set) var instanceLock: ApplicationSuiteHostInstanceLock?
+
+    /// What a launch that finds the claim held does: exits quietly, before
+    /// anything is made and without activating anything. Tests replace it.
+    public var standsDown: () -> Void = { exit(0) }
+
     /// - Parameters:
     ///   - definition: the suite; the app is its host.
     ///   - globalMenu: the global menu, or nil for none.
@@ -54,6 +66,7 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
         self.globalMenu = globalMenu
         self.statusItemHost = statusItemHost
         self.presentationStore = presentationStore
+        self.hostBundleURL = hostBundleURL
         let launcher = ApplicationSuiteHelperLauncher(
             catalog: ApplicationSuiteHelperCatalog(definition: definition, hostBundleURL: hostBundleURL),
             processes: processes, environment: environment)
@@ -61,6 +74,52 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
         self.applicationsMenu = ApplicationSuiteApplicationsMenu(launcher: launcher)
         super.init(definition: definition, appName: definition.host.name, environment: environment)
         daemonHostBundleURL = hostBundleURL
+    }
+
+    /// Launches the host only when it holds the claim on its bundle
+    /// (``claimHostInstance(realHome:)``): a second copy of the host started
+    /// from the same bundle into the same data area (two helpers opening the
+    /// host at once, or one opening it while it is still launching) stands
+    /// down (``standsDown``) before its status item, its daemon registration
+    /// or anything else is made.
+    open override func applicationDidFinishLaunching(_ notification: Notification) {
+        guard claimHostInstance() else {
+            standsDown()
+            return
+        }
+        super.applicationDidFinishLaunching(notification)
+    }
+
+    /// Takes this host's claim on its bundle in its data area: true when
+    /// this copy holds it (now or already), false when another copy of the
+    /// host from the same bundle, on the same home, holds it. A claim that
+    /// cannot be taken for another reason (no data area, a file error) is
+    /// logged and lets the launch go on: a host that never starts is worse
+    /// than a duplicate one.
+    /// - Parameter realHome: the home without a scratch home; tests pass a
+    ///   scratch root. Nil: the system's container for the suite's group.
+    @discardableResult
+    public func claimHostInstance(realHome: URL? = nil) -> Bool {
+        guard instanceLock == nil else { return true }
+        let bundlePath = hostBundleURL.path
+        do {
+            let area = try ApplicationSuiteDataArea.resolve(
+                definition: definition, environment: environment, realHome: realHome)
+            guard let lock = try ApplicationSuiteHostInstanceLock.claim(
+                hostFolder: area.folder(forApp: definition.host.name), hostBundleURL: hostBundleURL)
+            else {
+                Self.logger.info(
+                    "another copy of the host runs from \(bundlePath, privacy: .public): standing down")
+                return false
+            }
+            instanceLock = lock
+            return true
+        } catch {
+            let reason = error.localizedDescription
+            Self.logger.error(
+                "could not claim the host at \(bundlePath, privacy: .public): \(reason, privacy: .public)")
+            return true
+        }
     }
 
     /// Has `updater` quit every running helper before it installs an
