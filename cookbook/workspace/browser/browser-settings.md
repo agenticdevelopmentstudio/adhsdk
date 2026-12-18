@@ -2,7 +2,7 @@
 id: 5a246e6c-2125-4427-a8ab-2f43f2fecba5
 title: "Web Browser Settings Topics"
 type: ingredient
-version: 0.5.0
+version: 0.6.0
 status: draft
 language: en
 created: 2026-11-15
@@ -91,16 +91,20 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   shown only while Custom is chosen) and a Media group with "Allow AirPlay",
   and nothing else. "Allow Web Inspector" MUST NOT appear in any topic: it is
   Developer Mode in the Developer topic, over the same key.
-- **user-agent-choice**: The user agent picker MUST offer the app's own
-  string, Safari's and Custom, and a Safari pane MUST always send the chosen
-  string. The app's own is `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
+- **user-agent-choice**: The user agent picker MUST offer Safari's string
+  (first, and the default), the app's own and Custom, and a Safari pane MUST
+  always send the chosen string, so by default a pane sends exactly what the
+  installed Safari sends. The app's own is `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
   AppleWebKit/605.1.15 (KHTML, like Gecko) <App>/<version> Version/<Safari
   version> Safari/605.1.15`, `<App>/<version>` the running bundle's
   `CFBundleName` and `CFBundleShortVersionString`, and `<Safari version>` read
-  from `/Applications/Safari.app/Contents/Info.plist`, never spelled in code
-  (left out with its `Version/` when that plist cannot be read). Safari's is
-  the same without `<App>/<version>`. Custom sends its text as typed, or the
-  app's own while the text is empty or only whitespace. A choice stored in
+  from `/Applications/Safari.app/Contents/Info.plist`, or when that cannot be
+  read from the App cryptex's
+  `/System/Cryptexes/App/System/Applications/Safari.app/Contents/Info.plist`,
+  never spelled in code (left out with its `Version/` when neither can be
+  read). Safari's is
+  the same without `<App>/<version>`. Custom sends its text as typed, or
+  Safari's while the text is empty or only whitespace. A choice stored in
   any layer of a pane's store (its own or the global one) decides; with no
   choice stored in any layer, non-empty custom text in the global store
   (set before the picker existed) reads as Custom, and a pane's own custom
@@ -110,7 +114,7 @@ The privacy toolbar is three groups, General (Third-Party, Cookies, Hide Images)
   is made, so it keeps sending that text after the Settings window stores a
   choice; a marker outside the `browser.` keys records that this ran, so a
   choice the person later reverts in the pane's sheet is never put back,
-  and the pane then follows the global choice (the app's when the global
+  and the pane then follows the global choice (Safari's when the global
   store holds neither a choice nor custom text); its custom-text override
   is a separate pane setting with its own "Use Global Setting", so while the
   global choice is Custom the pane sends its own text until that is reverted
@@ -661,6 +665,7 @@ Notes: no compliance checks have been run against the code yet.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 0.6.0 | 2026-12-18 | Mike Fullerton | Safari's user agent is the default and listed first; blank custom text sends Safari's; Safari's version falls back to the App cryptex's Info.plist |
 | 0.5.0 | 2026-12-14 | Mike Fullerton | Developer Mode and Allow JavaScript from Smart Search field are global only, in the Developer topic, and a pane drops a saved override of either; a typed javascript: entry always takes the script path (refused with JavaScript off, an empty script runs nothing); a pane's pre-picker custom user agent becomes its own Custom choice once |
 | 0.4.0 | 2026-12-14 | Mike Fullerton | Developer topic: Developer Mode over the Web Inspector key, Safari's Developer groups (quick items working, the rest disabled), javascript: from the address bar, Add Temporary Extension…; top-level topics for a browser app |
 | 0.3.0 | 2026-12-14 | Mike Fullerton | User agent picker: the app's string, Safari's or Custom, with the string in use shown; new key browser.user_agent_choice |

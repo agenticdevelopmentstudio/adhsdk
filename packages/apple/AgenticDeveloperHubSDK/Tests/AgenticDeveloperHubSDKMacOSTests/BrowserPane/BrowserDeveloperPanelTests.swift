@@ -112,8 +112,9 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         XCTAssertEqual(picker.titleOfSelectedItem, "Custom")
         settings.set("", for: UserSettings.browserCustomUserAgent)
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
-        XCTAssertEqual(BrowserUserAgent.choice(in: settings), .app)
+        XCTAssertEqual(BrowserUserAgent.choice(in: settings), .safari)
         XCTAssertEqual(picker.indexOfSelectedItem, 0)
+        XCTAssertEqual(picker.titleOfSelectedItem, "Safari")
     }
 
     /// 3.2.11: no Allow Web Inspector anywhere, in either form.

@@ -2,7 +2,7 @@
 id: 204910ca-0770-44c8-8778-c138d429782c
 title: "Browser Developer Menu"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-12-14
@@ -141,8 +141,8 @@ reader (`BrowserPageSource`).
   closed. Otherwise its items MUST be rebuilt only when whether the front
   tab shows a page changes; with no page in front the submenu MUST be
   empty.
-- **user-agent**: User Agent's submenu MUST list the app's name (from the
-  app's user agent token), "Safari" and "Custom…", always enabled, with a
+- **user-agent**: User Agent's submenu MUST list "Safari" (the default), the
+  app's name (from the app's user agent token) and "Custom…", always enabled, with a
   checkmark on the choice in use in the tab in front: the front pane's
   settings when there is one (a pane can hold its own), else the global
   settings (with no choice stored in any layer, non-empty custom text in the
@@ -256,7 +256,7 @@ reader (`BrowserPageSource`).
 | browser-developer-menu-009 | open-page-with | Apps that open the URL: Safari, this app, Safari again (`test_4_3_openPageWith_listsBrowsersLeavingThisAppOut_onePerBundle`) | Only Safari.app, once |
 | browser-developer-menu-010 | open-page-with | Only this app can open the URL (`test_4_3_openPageWith_noOtherBrowser_listsNone`) | Empty list |
 | browser-developer-menu-011 | open-page-with, web-inspector-items, show-page-source | No front tab; refresh (`test_4_3_openPageWith_disabledWithNoFrontTab`, `test_4_3_inspectorItemsDisabled_withNoFrontTab`) | Open Page With, Connect Web Inspector, Show JavaScript Console and Show Page Source disabled |
-| browser-developer-menu-012 | user-agent | Fresh store; refresh; choose Safari, then the app (`test_4_3_userAgent_checkmarksTheChoiceInUse_andChangesTheSetting`) | Checkmarks app; then `browser.user_agent_choice` is safari, checkmark on Safari; then app again; the settings window is not opened |
+| browser-developer-menu-012 | user-agent | Fresh store; refresh; choose the app, then Safari (`test_4_3_userAgent_checkmarksTheChoiceInUse_andChangesTheSetting`) | Checkmarks Safari; then `browser.user_agent_choice` is app, checkmark on the app; then Safari again; the settings window is not opened |
 | browser-developer-menu-013 | user-agent | Store with custom text "Custom/1.0" and no stored choice (`test_4_3_userAgent_existingCustomTextShowsAsCustom`) | Checkmark on Custom… |
 | browser-developer-menu-014 | user-agent, host-opens-settings | Choose Custom… (`test_4_3_userAgent_customOpensTheSettingsAtThePicker`) | Choice is custom; the host is asked for the user agent destination once |
 | browser-developer-menu-015 | developer-settings | Refresh; choose Developer Settings… (`test_4_3_developerSettingsOpensTheDeveloperPanel`) | Enabled; the host is asked for the Developer destination |
@@ -335,7 +335,7 @@ reader (`BrowserPageSource`).
 | `applications` | `() -> [URL]` | `BrowserDeveloperMenu.webBrowsers()`: the apps `NSWorkspace` says open `https://example.com/` and also open `.html`, whose `CFBundleURLTypes` claim `https` with an `LSHandlerRank` that is not `Alternate` or `None` | The installed web browsers, asked when the menu is put in the menu bar and each time it opens; never given the front tab's URL. |
 | `openWithApplication` | `(URL, URL) -> Void` | `BrowserDeveloperMenu.open(_:withApplicationAt:)` | Opens a URL with an app. |
 | `browser.web_inspector_enabled` | Bool setting | `false` | Developer Mode: the menu is shown exactly while it is true. |
-| `browser.user_agent_choice` | `BrowserUserAgentChoice` setting (`app`, `safari`, `custom`) | `app` | Written by User Agent's items. |
+| `browser.user_agent_choice` | `BrowserUserAgentChoice` setting (`safari`, `app`, `custom`) | `safari` | Written by User Agent's items. |
 | `ADH_DEVELOPER_INSPECTOR_SELECTOR` | environment, Debug only | unset | Replaces `_inspector` so a check can see the inspector items disabled. |
 
 ## Deep Linking
@@ -349,7 +349,7 @@ the page's own address to another app.
 |-----------|-------------|---------|
 | — | Developer | The menu's title |
 | — | Open Page With, User Agent, Inspect Apps and Devices, Service Workers, Web Extension Background Content, Enter Responsive Design Mode, Connect Web Inspector, Show JavaScript Console, Show Page Source, Show Page Resources, Start Timeline Recording, Start Element Selection, Empty Caches, Developer Settings…, Feature Flags… | Item titles |
-| — | Safari, Custom… | User Agent's items (the first is the app's own name) |
+| — | Safari, Custom… | User Agent's items (the second is the app's own name) |
 | — | This Mac | The third item's title when the computer has no name |
 
 The titles are English literals in source with no string keys; Safari's own
@@ -524,5 +524,6 @@ public values. Every title is an English literal.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-18 | Mike Fullerton | User Agent lists Safari first, the default, then the app's name and Custom… |
 | 1.1.0 | 2026-12-14 | Mike Fullerton | Open Page With finds web browsers from an https probe address by handler rank, not the front page's address, and asks the system only when the menu is put in the menu bar and each time it opens; Show Page Source refuses a main resource that is not text; Developer Mode off turns the web view's developer extras off again |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | First version: the Developer menu before Window while Developer Mode is on, Safari's items, order and shortcuts, the easy items working and the rest disabled |
