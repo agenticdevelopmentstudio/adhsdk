@@ -94,6 +94,25 @@ final class ApplicationSuiteDaemonUpdateTests: XCTestCase {
         XCTAssertEqual(daemon.exitCount, 0)
     }
 
+    /// Round 4, finding 2: the host's update preparation marks the install
+    /// in the shared preferences, naming the bundled daemon's version, before
+    /// the daemon could launch a helper the host has quit; the mark goes
+    /// when the install ends without replacing the bundle.
+    func test_10_r4_2_k_theHostsUpdatePreparationMarksTheInstallUntilItEnds() async throws {
+        let (host, _, _, bundle) = try await runningHost()
+        defer { bundle.remove() }
+        let defaults = try XCTUnwrap(host.settings?.sharedPreferences.defaults)
+        XCTAssertNil(ApplicationSuiteUpdateInstallMark.read(from: defaults))
+
+        await host.prepareForUpdateInstall()
+        let mark = try XCTUnwrap(ApplicationSuiteUpdateInstallMark.read(from: defaults))
+        XCTAssertEqual(mark.replacing.shortVersion, "9.9.9")
+        XCTAssertTrue(mark.holds(forRunning: mark.replacing, at: Date()))
+
+        host.updateInstallDidEnd()
+        XCTAssertNil(ApplicationSuiteUpdateInstallMark.read(from: defaults))
+    }
+
     /// A host with a bundled adhd of version 9.9.9 (the in-process daemon's),
     /// attached to it.
     private func runningHost() async throws -> (

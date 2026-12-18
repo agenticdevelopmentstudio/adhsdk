@@ -346,6 +346,26 @@ public struct KeychainReadError: Error, LocalizedError, Equatable {
 
     public init(status: OSStatus) { self.status = status }
 
+    /// The statuses of a failure that passes: the keychain is locked or the
+    /// read may not ask the user now (`errSecInteractionNotAllowed`), or the
+    /// Keychain cannot be reached (`errSecNotAvailable`). Asked again later,
+    /// the same read may succeed.
+    public static let transientStatuses: Set<OSStatus> = [errSecInteractionNotAllowed, errSecNotAvailable]
+
+    /// Whether this failure passes (``transientStatuses``). Every other
+    /// status is an answer: a refused prompt (`errSecAuthFailed`,
+    /// `errSecUserCanceled`), a missing entitlement, an item this app may
+    /// not read; asked again, the same read is refused again.
+    public var isTransient: Bool { Self.transientStatuses.contains(status) }
+
+    /// Whether `error`, thrown by a Keychain read, passes: a
+    /// `KeychainReadError` by its status; any other error, whose cause
+    /// cannot be told, is taken to pass, so a secret is never given up on
+    /// an error nothing classified.
+    public static func isTransient(_ error: any Error) -> Bool {
+        (error as? KeychainReadError)?.isTransient ?? true
+    }
+
     public var errorDescription: String? {
         let message = SecCopyErrorMessageString(status, nil) as String?
         return message ?? "Keychain error \(status)"

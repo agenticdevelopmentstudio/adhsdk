@@ -14,13 +14,17 @@ import os
 ///   item, copied into `current`. A second read is answered by `current`.
 ///   Once an account's retired locations have been searched in this process,
 ///   they are not searched again: a secret absent everywhere costs one sweep,
-///   not one per read. A retired location whose read fails (a locked
-///   keychain, a refused prompt, a missing entitlement) ends that read's
+///   not one per read. A retired location whose read fails ends that read's
 ///   search: the older locations are not consulted, so a stale older value
-///   never masks a newer one. It is not a search either: the account is left
-///   unmarked and searched again once ``retryDelay`` has passed, so a secret
-///   is not lost to a passing failure, and a location that always fails
-///   does not prompt on every read.
+///   never masks a newer one. A refusal (a denied prompt, `errSecAuthFailed`
+///   or `errSecUserCanceled`, a missing entitlement: every status but the
+///   transient ones, ``KeychainReadError/isTransient(_:)``) is an answer:
+///   the account's search ends for good in this process, so a denied prompt
+///   is never asked again. A transient failure (a locked keychain,
+///   `errSecInteractionNotAllowed`, `errSecNotAvailable`) is not a search:
+///   the account is left unmarked and searched again once ``retryDelay`` has
+///   passed, so a secret is not lost to a passing failure, and a location
+///   that keeps failing does not prompt on every read.
 /// - **Accounts that go together** (`accountGroups`, such as the hub
 ///   session's token, its kind and its refresh token) are recovered together,
 ///   all from the same retired location, and never while `current` already
@@ -46,8 +50,8 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
     /// process remembers a delete.
     public let clearedAccounts: (any KeychainRecoveryLedger)?
 
-    /// How long after a failed retired read the account is not searched
-    /// again.
+    /// How long after a transiently failed retired read the account is not
+    /// searched again.
     public let retryDelay: TimeInterval
 
     private let now: @Sendable () -> Date
@@ -145,27 +149,34 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
     /// it, stores what it holds in `current`, and returns `account`'s value.
     /// A location where any of the group's reads fails ends the search with
     /// nothing (never half a group from it, and never an older location's
-    /// value in place of the one it may hold), leaving the account unmarked
-    /// and held from another search for ``retryDelay``.
+    /// value in place of the one it may hold): for good when a read was
+    /// refused, else leaving the account unmarked and held from another
+    /// search for ``retryDelay``.
     private func recover(_ account: String) -> String? {
         let accounts = group(of: account)
         guard mayRecover(account) else { return nil }
         for location in retired {
             var found: [(String, String)] = []
-            var locationFailed = false
+            var failure: (any Error)?
             for name in accounts {
                 do {
                     if let value = try location.read(forAccount: name) { found.append((name, value)) }
                 } catch {
-                    locationFailed = true
+                    // A refusal of any of the group's reads outweighs a passing failure.
+                    if failure.map(KeychainReadError.isTransient) ?? true { failure = error }
                     Self.logger.error("""
                         Could not read '\(name, privacy: .public)' in a retired Keychain location: \
                         \(error.localizedDescription, privacy: .public)
                         """)
                 }
             }
-            if locationFailed {
-                markFailed(accounts)
+            if let failure {
+                if KeychainReadError.isTransient(failure) {
+                    markFailed(accounts)
+                } else {
+                    markSearched(accounts)
+                    Self.logger.info("A retired Keychain location refused '\(account, privacy: .public)'; not searched again")
+                }
                 return nil
             }
             guard !found.isEmpty else { continue }

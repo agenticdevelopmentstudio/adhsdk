@@ -110,9 +110,87 @@ final class ApplicationSuiteDaemonBundleWatcherTests: XCTestCase {
         let restarted = await waitUntil(timeout: 5) { world.restarts == ["com.example.suite.adhd"] }
         XCTAssertTrue(restarted, "the listener did not start its bundle watcher")
     }
+
+    // MARK: - Round 4, finding 2
+
+    /// The daemon refuses to launch an app the moment its bundle reports
+    /// another version (or none, mid-swap), read at the time of asking with
+    /// no poll run; the version it runs lets launches through.
+    func test_10_r4_2_k_aChangedBundleRefusesLaunchesAtOnceWithNoPoll() {
+        let world = WatcherWorld(onDisk: running)
+        let watcher = world.watcher(running: running, bundleURL: bundleURL)
+        XCTAssertFalse(watcher.bundleChanged)
+        XCTAssertNil(watcher.launchRefusal())
+
+        world.onDisk = .init(shortVersion: "0.4.586", build: "586")
+        XCTAssertTrue(watcher.bundleChanged)
+        let refusal = watcher.launchRefusal()
+        XCTAssertTrue(refusal?.contains("an update is installing") == true, refusal ?? "nil")
+        XCTAssertTrue(refusal?.contains("0.4.586 (586)") == true, refusal ?? "nil")
+
+        world.onDisk = nil
+        XCTAssertNotNil(watcher.launchRefusal(), "a bundle mid-swap let a launch through")
+
+        world.onDisk = running
+        XCTAssertNil(watcher.launchRefusal())
+        XCTAssertEqual(world.restarts, [], "asking restarted the daemon")
+    }
+
+    /// Before the swap (the bundle still the running version), the host's
+    /// update mark refuses launches, but only for the version it names and
+    /// only within its lifetime.
+    func test_10_r4_2_k_theHostsUpdateMarkRefusesLaunchesForItsVersionOnly() {
+        let world = WatcherWorld(onDisk: running)
+        let mark = MarkBox()
+        let watcher = ApplicationSuiteDaemonBundleWatcher(
+            bundleURL: bundleURL, running: running, jobLabel: "com.example.suite.adhd",
+            now: world.now, readVersion: world.read, restartJob: world.restart, readUpdateMark: mark.read)
+        XCTAssertNil(watcher.launchRefusal())
+
+        mark.value = ApplicationSuiteUpdateInstallMark(replacing: running, since: world.now())
+        let refusal = watcher.launchRefusal()
+        XCTAssertTrue(refusal?.contains("an update is installing") == true, refusal ?? "nil")
+
+        world.advance(by: ApplicationSuiteUpdateInstallMark.lifetime + 1)
+        XCTAssertNil(watcher.launchRefusal(), "a lapsed mark still refused launches")
+
+        mark.value = ApplicationSuiteUpdateInstallMark(
+            replacing: .init(shortVersion: "0.4.584", build: "584"), since: world.now())
+        XCTAssertNil(watcher.launchRefusal(), "a mark for another version refused this daemon's launches")
+    }
+
+    /// The mark is written to, read from and removed from the suite's
+    /// shared preferences (a scratch file here).
+    func test_10_r4_2_k_theUpdateMarkRoundTripsThroughTheSharedPreferences() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("UpdateMark-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("Shared.plist").path))
+        XCTAssertNil(ApplicationSuiteUpdateInstallMark.read(from: defaults))
+        let since = Date(timeIntervalSince1970: 1_800_000_000)
+        ApplicationSuiteUpdateInstallMark(replacing: running, since: since).write(to: defaults)
+        XCTAssertEqual(ApplicationSuiteUpdateInstallMark.read(from: defaults),
+                       ApplicationSuiteUpdateInstallMark(replacing: running, since: since))
+        ApplicationSuiteUpdateInstallMark.clear(in: defaults)
+        XCTAssertNil(ApplicationSuiteUpdateInstallMark.read(from: defaults))
+    }
 }
 
 extension ApplicationSuiteDaemonBundleWatcherTests {
+
+    /// A settable update mark.
+    final class MarkBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var mark: ApplicationSuiteUpdateInstallMark?
+
+        var value: ApplicationSuiteUpdateInstallMark? {
+            get { lock.withLock { mark } }
+            set { lock.withLock { mark = newValue } }
+        }
+
+        var read: @Sendable () -> ApplicationSuiteUpdateInstallMark? { { [self] in value } }
+    }
 
     /// The watcher's fakes: a settable clock, the bundle's version on disk
     /// and a recording restarter.

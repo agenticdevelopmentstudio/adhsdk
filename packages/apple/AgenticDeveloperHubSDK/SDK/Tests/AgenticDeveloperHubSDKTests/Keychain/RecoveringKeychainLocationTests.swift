@@ -180,6 +180,90 @@ final class RecoveringKeychainLocationTests: XCTestCase {
         XCTAssertEqual(failing.readCount, 2, "the failed location was not tried again after the back-off")
     }
 
+    // MARK: - Phase 10 round 4
+
+    /// Round 4, finding 1: a refused read (a denied prompt, a cancelled
+    /// one, a missing entitlement) is an answer: the search ends for good,
+    /// so the location is never read (never prompts) again, however long
+    /// the process runs, and no older location is consulted in its place.
+    func test_10_r4_1_k_aRefusedRetiredReadEndsTheSearchForGood() throws {
+        for status in [errSecAuthFailed, errSecUserCanceled, errSecMissingEntitlement] {
+            let current = InMemoryKeychainLocation()
+            let refusing = InMemoryKeychainLocation(["key": "secret"])
+            refusing.failureStatus = status
+            let older = InMemoryKeychainLocation(["key": "stale"])
+            let clock = RecoveryClock()
+            let location = RecoveringKeychainLocation(
+                current: current, retired: [refusing, older], retryDelay: 60, now: clock.read)
+            XCTAssertNil(try location.read(forAccount: "key"), "status \(status)")
+            XCTAssertEqual(refusing.readCount, 1, "status \(status)")
+
+            clock.advance(by: 3600)
+            XCTAssertNil(location.value(forAccount: "key"), "status \(status)")
+            XCTAssertNil(try location.read(forAccount: "key"), "status \(status)")
+            XCTAssertFalse(location.exists(forAccount: "key"), "status \(status)")
+            XCTAssertEqual(refusing.readCount, 1, "a refused location was asked again (status \(status))")
+            XCTAssertEqual(older.readCount, 0, "an older location was consulted after a refusal (status \(status))")
+            XCTAssertNil(current.value(forAccount: "key"), "status \(status)")
+        }
+    }
+
+    /// Round 4, finding 1: a refusal of one account of a group ends the
+    /// whole group's search for good, even when another of its reads only
+    /// failed in passing.
+    func test_10_r4_1_k_aRefusalInAGroupEndsTheGroupsSearch() {
+        let refusing = InMemoryKeychainLocation(["adh.api.token": "t", "adh.api.refresh": "r"])
+        refusing.failRead(ofAccount: "adh.api.token", status: errSecInteractionNotAllowed)
+        refusing.failRead(ofAccount: "adh.api.refresh", status: errSecUserCanceled)
+        let clock = RecoveryClock()
+        let location = RecoveringKeychainLocation(
+            current: InMemoryKeychainLocation(), retired: [refusing], accountGroups: [hubGroup],
+            retryDelay: 60, now: clock.read)
+        XCTAssertNil(location.value(forAccount: "adh.api.token"))
+        let reads = refusing.readCount
+        clock.advance(by: 120)
+        XCTAssertNil(location.value(forAccount: "adh.api.token"))
+        XCTAssertNil(location.value(forAccount: "adh.api.refresh"))
+        XCTAssertEqual(refusing.readCount, reads, "a group with a refused read was searched again")
+    }
+
+    /// Round 4, finding 1: a passing failure (a locked keychain, the
+    /// Keychain unavailable) keeps the 60 s back-off and is searched again
+    /// after it, recovering the secret.
+    func test_10_r4_1_k_aTransientFailureKeepsTheBackOff() {
+        for status in [errSecInteractionNotAllowed, errSecNotAvailable] {
+            let current = InMemoryKeychainLocation()
+            let retired = InMemoryKeychainLocation(["key": "secret"])
+            retired.failureStatus = status
+            let clock = RecoveryClock()
+            let location = RecoveringKeychainLocation(
+                current: current, retired: [retired], retryDelay: 60, now: clock.read)
+            XCTAssertNil(location.value(forAccount: "key"), "status \(status)")
+            clock.advance(by: 30)
+            XCTAssertNil(location.value(forAccount: "key"), "status \(status)")
+            XCTAssertEqual(retired.readCount, 1, "status \(status)")
+
+            retired.failureStatus = nil
+            clock.advance(by: 31)
+            XCTAssertEqual(location.value(forAccount: "key"), "secret", "status \(status)")
+            XCTAssertEqual(current.value(forAccount: "key"), "secret", "status \(status)")
+        }
+    }
+
+    /// Round 4, finding 1: the one classification. Only a locked keychain
+    /// (`errSecInteractionNotAllowed`) and an unreachable Keychain
+    /// (`errSecNotAvailable`) pass; every other status is an answer; an
+    /// error with no status is taken to pass.
+    func test_10_r4_1_k_onlyLockedAndUnavailableStatusesPass() {
+        XCTAssertTrue(KeychainReadError(status: errSecInteractionNotAllowed).isTransient)
+        XCTAssertTrue(KeychainReadError(status: errSecNotAvailable).isTransient)
+        for status in [errSecAuthFailed, errSecUserCanceled, errSecMissingEntitlement, errSecDecode, errSecParam] {
+            XCTAssertFalse(KeychainReadError(status: status).isTransient, "status \(status)")
+            XCTAssertFalse(KeychainReadError.isTransient(KeychainReadError(status: status)), "status \(status)")
+        }
+        XCTAssertTrue(KeychainReadError.isTransient(CocoaError(.fileReadUnknown)))
+    }
+
     /// 10.6: a read-only retired location (one other apps still use) keeps
     /// its item when the secret is deleted, and the ledger keeps a later
     /// location, a later process's included, from recovering it again.

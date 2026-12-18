@@ -91,6 +91,9 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
             return
         }
         super.applicationDidFinishLaunching(notification)
+        // A mark left by a host that died mid-install: this host runs, so no
+        // install is under way.
+        clearUpdateInstallMark()
     }
 
     /// Takes this host's claim on its bundle in its data area: true when
@@ -204,9 +207,14 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
     /// it runs on through the swap, so Claude Code's `/mcp` stays up and an
     /// at-login daemon keeps running, and it restarts itself from the new
     /// bundle once it sees its bundle's version change
-    /// (`ApplicationSuiteDaemonBundleWatcher`).
+    /// (`ApplicationSuiteDaemonBundleWatcher`). So that it does not launch a
+    /// helper for an app tool meanwhile, first of all the host writes its
+    /// ``ApplicationSuiteUpdateInstallMark`` to the shared preferences,
+    /// naming the bundled daemon's version, which the daemon reads before
+    /// every launch; it is removed with `updateInstallDidEnd()`.
     @discardableResult
     public func prepareForUpdateInstall() async -> [ApplicationSuiteQuitResult] {
+        writeUpdateInstallMark()
         let results = await launcher.refuseLaunchesForUpdateInstall()
         for result in results where !result.didQuit {
             Self.logger.error("""
@@ -225,6 +233,27 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
     /// aborted it): helpers may be launched again.
     public func updateInstallDidEnd() {
         launcher.allowLaunches()
+        clearUpdateInstallMark()
+    }
+
+    /// Tells the suite's daemon an update of its bundled version is being
+    /// installed (``ApplicationSuiteUpdateInstallMark``); nothing when the
+    /// suite has no daemon, its version cannot be read or the suite is not
+    /// open.
+    private func writeUpdateInstallMark() {
+        guard let daemon = definition.daemon, let defaults = settings?.sharedPreferences.defaults else { return }
+        let bundle = ApplicationSuiteDaemonLocation.bundleURL(daemonName: daemon.name, hostBundleURL: hostBundleURL)
+        guard let version = ApplicationSuiteDaemonBundleWatcher.Version.read(bundleAt: bundle) else {
+            Self.logger.error("could not read the bundled daemon's version: no update mark written")
+            return
+        }
+        ApplicationSuiteUpdateInstallMark(replacing: version, since: Date()).write(to: defaults)
+    }
+
+    /// Removes the update mark: no install is under way.
+    private func clearUpdateInstallMark() {
+        guard let defaults = settings?.sharedPreferences.defaults else { return }
+        ApplicationSuiteUpdateInstallMark.clear(in: defaults)
     }
 
     /// A reopen (the app opened again from the Finder, Spotlight or the

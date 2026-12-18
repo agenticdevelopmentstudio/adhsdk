@@ -16,6 +16,14 @@ import OSLog
 /// new bundle's executable, which reads the stored run mode again. An attempt
 /// is not repeated within ``retryDelay``.
 ///
+/// It also answers whether the daemon may launch an app now
+/// (``launchRefusal()``), read at the moment of asking: not while its
+/// bundle on disk reports another version than the one it runs (an update
+/// has replaced it, and the restart has not happened yet), and not while the
+/// host's ``ApplicationSuiteUpdateInstallMark`` says an update of this
+/// version is being installed (the host has quit the helpers and the swap is
+/// under way).
+///
 /// ``ApplicationSuiteDaemonListener`` starts one when it resumes, so every
 /// suite daemon has it; ``forThisDaemon(bundle:environment:)`` makes none
 /// under a test home or outside the daemon's own launchd job.
@@ -37,6 +45,7 @@ public final class ApplicationSuiteDaemonBundleWatcher: @unchecked Sendable {
     private let now: @Sendable () -> Date
     private let readVersion: @Sendable (URL) -> Version?
     private let restartJob: @Sendable (String) throws -> Void
+    private let readUpdateMark: @Sendable () -> ApplicationSuiteUpdateInstallMark?
     private let queue = DispatchQueue(label: "ApplicationSuiteDaemonBundleWatcher")
     private var timer: DispatchSourceTimer?
     private var pending: (version: Version, since: Date)?
@@ -53,6 +62,8 @@ public final class ApplicationSuiteDaemonBundleWatcher: @unchecked Sendable {
     ///   - readVersion: reads a bundle's version from disk.
     ///   - restartJob: restarts the job with this label
     ///     (``kickstart(jobLabel:)``).
+    ///   - readUpdateMark: reads the host's mark of an update being
+    ///     installed from the suite's shared preferences; none by default.
     public init(
         bundleURL: URL,
         running: Version,
@@ -62,7 +73,8 @@ public final class ApplicationSuiteDaemonBundleWatcher: @unchecked Sendable {
         retryDelay: TimeInterval = 60,
         now: @escaping @Sendable () -> Date = { Date() },
         readVersion: @escaping @Sendable (URL) -> Version? = { Version.read(bundleAt: $0) },
-        restartJob: @escaping @Sendable (String) throws -> Void = { try kickstart(jobLabel: $0) }
+        restartJob: @escaping @Sendable (String) throws -> Void = { try kickstart(jobLabel: $0) },
+        readUpdateMark: @escaping @Sendable () -> ApplicationSuiteUpdateInstallMark? = { nil }
     ) {
         self.bundleURL = bundleURL
         self.running = running
@@ -73,13 +85,16 @@ public final class ApplicationSuiteDaemonBundleWatcher: @unchecked Sendable {
         self.now = now
         self.readVersion = readVersion
         self.restartJob = restartJob
+        self.readUpdateMark = readUpdateMark
     }
 
     /// The watcher for the daemon running in `bundle`, or nil: under a test
     /// home (`APP_TEST_HOME`), when the process is not its own launchd job
     /// (no `XPC_SERVICE_NAME`, or one that is not the bundle's identifier,
     /// as a process started from a shell or an app has), or when the running
-    /// version cannot be read.
+    /// version cannot be read. The host's update mark is read from the
+    /// shared preferences of the suite the bundle's Info.plist names (its
+    /// App Group's defaults); a bundle that names none reads no mark.
     public static func forThisDaemon(
         bundle: Bundle = .main,
         environment: [String: String] = ProcessInfo.processInfo.environment
@@ -87,7 +102,13 @@ public final class ApplicationSuiteDaemonBundleWatcher: @unchecked Sendable {
         guard let label = jobLabel(environment: environment, bundleIdentifier: bundle.bundleIdentifier),
               let running = Version(info: bundle.infoDictionary ?? [:])
         else { return nil }
-        return ApplicationSuiteDaemonBundleWatcher(bundleURL: bundle.bundleURL, running: running, jobLabel: label)
+        let group = ApplicationSuiteDefinition(infoDictionary: bundle.infoDictionary ?? [:])?.appGroupID
+        return ApplicationSuiteDaemonBundleWatcher(
+            bundleURL: bundle.bundleURL, running: running, jobLabel: label,
+            readUpdateMark: {
+                guard let group, let defaults = UserDefaults(suiteName: group) else { return nil }
+                return ApplicationSuiteUpdateInstallMark.read(from: defaults)
+            })
     }
 
     /// The launchd job label this process runs under, or nil: under a test
@@ -130,6 +151,35 @@ public final class ApplicationSuiteDaemonBundleWatcher: @unchecked Sendable {
     /// it is due.
     public func check() {
         queue.sync { evaluate() }
+    }
+
+    /// Whether the bundle on disk reports, now, another version than the
+    /// one running (or none it can read: a bundle mid-swap). Read at the
+    /// moment of asking, never from the last poll; thread-safe.
+    public var bundleChanged: Bool {
+        readVersion(bundleURL) != running
+    }
+
+    /// Why the daemon may not launch an app now, or nil when it may: its
+    /// bundle has changed under it (``bundleChanged``: the app would be the
+    /// new build, served by this outdated daemon, which restarts shortly),
+    /// or the host's update mark holds for this version (the host has quit
+    /// the helpers to install an update: the app would be the build being
+    /// replaced). Both are read at the moment of asking; thread-safe.
+    public func launchRefusal() -> String? {
+        if bundleChanged {
+            let onDisk = readVersion(bundleURL)?.description ?? "no readable version"
+            return """
+                an update is installing: this daemon runs \(running.description) and its bundle now holds \
+                \(onDisk); apps are launched again once the daemon has restarted from the new bundle
+                """
+        }
+        if let mark = readUpdateMark(), mark.holds(forRunning: running, at: now()) {
+            return """
+                an update is installing over \(running.description); apps are launched again once it is done
+                """
+        }
+        return nil
     }
 
     /// One tick; on `queue`.

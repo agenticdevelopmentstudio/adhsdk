@@ -10,7 +10,8 @@ final class InMemoryKeychainLocation: SecretKeychainLocation, @unchecked Sendabl
     private var items: [String: String]
     private var writeCount = 0
     private var reads = 0
-    private var readsFail = false
+    private var readFailure: OSStatus?
+    private var accountFailures: [String: OSStatus] = [:]
 
     init(_ items: [String: String] = [:]) {
         self.items = items
@@ -22,10 +23,22 @@ final class InMemoryKeychainLocation: SecretKeychainLocation, @unchecked Sendabl
     /// How many times `read` (or `value`) was called.
     var readCount: Int { lock.withLock { reads } }
 
-    /// When true, `read` throws (a locked keychain) and `value` reads nil.
+    /// When true, `read` throws (a locked keychain,
+    /// `errSecInteractionNotAllowed`) and `value` reads nil.
     var failsReads: Bool {
-        get { lock.withLock { readsFail } }
-        set { lock.withLock { readsFail = newValue } }
+        get { failureStatus == errSecInteractionNotAllowed }
+        set { failureStatus = newValue ? errSecInteractionNotAllowed : nil }
+    }
+
+    /// The status `read` throws, as a `KeychainReadError`; nil: reads answer.
+    var failureStatus: OSStatus? {
+        get { lock.withLock { readFailure } }
+        set { lock.withLock { readFailure = newValue } }
+    }
+
+    /// The status `read` throws for one account, before ``failureStatus``.
+    func failRead(ofAccount account: String, status: OSStatus) {
+        lock.withLock { accountFailures[account] = status }
     }
 
     func value(forAccount account: String) -> String? {
@@ -35,7 +48,7 @@ final class InMemoryKeychainLocation: SecretKeychainLocation, @unchecked Sendabl
     func read(forAccount account: String) throws -> String? {
         try lock.withLock {
             reads += 1
-            if readsFail { throw KeychainReadError(status: errSecInteractionNotAllowed) }
+            if let status = accountFailures[account] ?? readFailure { throw KeychainReadError(status: status) }
             return items[account]
         }
     }
