@@ -101,33 +101,83 @@ final class RecoveringKeychainLocationTests: XCTestCase {
 
     // MARK: - Phase 10
 
-    /// 10.5: a retired read that fails (a locked keychain) is not a search:
-    /// the account is searched again on the next read, which recovers it.
+    /// 10.5 (round 3: once the back-off has passed): a retired read that
+    /// fails (a locked keychain) is not a search: the account is searched
+    /// again on a later read, which recovers it.
     func test_10_5_k_aFailedRetiredReadLeavesTheAccountToSearchAgain() throws {
         let current = InMemoryKeychainLocation()
         let retired = InMemoryKeychainLocation(["key": "secret"])
         retired.failsReads = true
-        let location = RecoveringKeychainLocation(current: current, retired: [retired])
+        let clock = RecoveryClock()
+        let location = RecoveringKeychainLocation(
+            current: current, retired: [retired], retryDelay: 60, now: clock.read)
         XCTAssertNil(location.value(forAccount: "key"))
         XCTAssertNil(try location.read(forAccount: "key"))
         XCTAssertFalse(location.exists(forAccount: "nothing-anywhere"))
 
         retired.failsReads = false
+        clock.advance(by: 61)
         XCTAssertEqual(location.value(forAccount: "key"), "secret")
         XCTAssertEqual(current.value(forAccount: "key"), "secret")
     }
 
-    /// 10.5: a group is never taken from a location where one of its reads
-    /// failed; an older location that reads whole is used, as before.
+    /// 10.5 (round 3: the older location is no longer used): a group is
+    /// never taken from a location where one of its reads failed, and the
+    /// failure ends the search, so an older location's session never stands
+    /// in for the newer one; once the newer reads, its group is recovered.
     func test_10_5_k_aLocationWithAFailedReadIsPassedOverWhole() {
         let current = InMemoryKeychainLocation()
         let failing = InMemoryKeychainLocation(["adh.api.token": "t-new", "adh.api.refresh": "r-new"])
         failing.failsReads = true
         let older = InMemoryKeychainLocation(["adh.api.token": "t-old", "adh.api.refresh": "r-old"])
+        let clock = RecoveryClock()
         let location = RecoveringKeychainLocation(
-            current: current, retired: [failing, older], accountGroups: [hubGroup])
-        XCTAssertEqual(location.value(forAccount: "adh.api.token"), "t-old")
-        XCTAssertEqual(current.value(forAccount: "adh.api.refresh"), "r-old")
+            current: current, retired: [failing, older], accountGroups: [hubGroup], now: clock.read)
+        XCTAssertNil(location.value(forAccount: "adh.api.token"))
+        XCTAssertNil(current.value(forAccount: "adh.api.refresh"))
+
+        failing.failsReads = false
+        clock.advance(by: 61)
+        XCTAssertEqual(location.value(forAccount: "adh.api.token"), "t-new")
+        XCTAssertEqual(current.value(forAccount: "adh.api.refresh"), "r-new")
+    }
+
+    // MARK: - Phase 10 round 3
+
+    /// Round 3, finding 4: a newer retired location whose read fails ends
+    /// the search; the older location's stale value is neither returned nor
+    /// copied into `current`, where it would mask the newer one for good.
+    func test_10_r3_4_k_aFailedNewerLocationNeverLetsAnOlderStaleValueThrough() throws {
+        let current = InMemoryKeychainLocation()
+        let newer = InMemoryKeychainLocation(["key": "new"])
+        newer.failsReads = true
+        let older = InMemoryKeychainLocation(["key": "stale"])
+        let location = RecoveringKeychainLocation(current: current, retired: [newer, older])
+        XCTAssertNil(try location.read(forAccount: "key"))
+        XCTAssertNil(location.value(forAccount: "key"))
+        XCTAssertNil(current.value(forAccount: "key"), "the stale value was stored in current")
+        XCTAssertEqual(older.readCount, 0, "an older location was consulted after a failure")
+    }
+
+    /// Round 3, finding 4: a location that fails every time is read at most
+    /// once per back-off period, not on every read (each read could prompt).
+    func test_10_r3_4_k_aLocationThatAlwaysFailsIsReadOncePerBackOff() {
+        let failing = InMemoryKeychainLocation(["key": "secret"])
+        failing.failsReads = true
+        let clock = RecoveryClock()
+        let location = RecoveringKeychainLocation(
+            current: InMemoryKeychainLocation(), retired: [failing], retryDelay: 60, now: clock.read)
+        for _ in 0..<5 { XCTAssertNil(location.value(forAccount: "key")) }
+        XCTAssertEqual(failing.readCount, 1)
+        XCTAssertFalse(location.exists(forAccount: "key"), "exists swept the failing location in the back-off")
+
+        clock.advance(by: 59)
+        XCTAssertNil(location.value(forAccount: "key"))
+        XCTAssertEqual(failing.readCount, 1)
+
+        clock.advance(by: 2)
+        XCTAssertNil(location.value(forAccount: "key"))
+        XCTAssertEqual(failing.readCount, 2, "the failed location was not tried again after the back-off")
     }
 
     /// 10.6: a read-only retired location (one other apps still use) keeps
@@ -158,4 +208,16 @@ private final class InMemoryRecoveryLedger: KeychainRecoveryLedger, @unchecked S
 
     func isCleared(_ account: String) -> Bool { lock.withLock { cleared.contains(account) } }
     func markCleared(_ account: String) { _ = lock.withLock { cleared.insert(account) } }
+}
+
+/// A settable clock for the recovery's back-off.
+private final class RecoveryClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var time = Date(timeIntervalSinceReferenceDate: 0)
+
+    var read: @Sendable () -> Date { { [self] in lock.withLock { time } } }
+
+    func advance(by seconds: TimeInterval) {
+        lock.withLock { time.addTimeInterval(seconds) }
+    }
 }

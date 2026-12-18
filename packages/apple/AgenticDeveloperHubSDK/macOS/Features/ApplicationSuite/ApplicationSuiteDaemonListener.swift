@@ -24,6 +24,11 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     /// in-process test listener only).
     public let codeSigningRequirement: String?
 
+    /// Restarts the daemon's launchd job once an update has replaced its
+    /// bundle; started by ``resume()``. Nil under a test home, outside the
+    /// daemon's own job, and for a test's in-process listener.
+    public let bundleWatcher: ApplicationSuiteDaemonBundleWatcher?
+
     private let listener: NSXPCListener
     private let exitProcess: @Sendable () -> Void
     private let queue = DispatchQueue(label: "ApplicationSuiteDaemonListener")
@@ -42,13 +47,18 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     ///     (``teamRequirement(teamIdentifier:)``).
     ///   - idleExitDelay: the wait before exiting with no app attached.
     ///   - exitProcess: ends the process; `exit(0)` in the daemon.
+    ///   - bundleWatcher: restarts the daemon from its bundle after an
+    ///     update; by default the one for the running daemon
+    ///     (``ApplicationSuiteDaemonBundleWatcher/forThisDaemon(bundle:environment:)``),
+    ///     which is nil outside the daemon's own launchd job.
     public init(
         listener: NSXPCListener,
         version: String,
         runMode: ApplicationSuiteDaemonRunMode,
         codeSigningRequirement: String?,
         idleExitDelay: TimeInterval = 10,
-        exitProcess: @escaping @Sendable () -> Void = { exit(0) }
+        exitProcess: @escaping @Sendable () -> Void = { exit(0) },
+        bundleWatcher: ApplicationSuiteDaemonBundleWatcher? = .forThisDaemon()
     ) {
         self.listener = listener
         self.version = version
@@ -56,6 +66,7 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
         self.codeSigningRequirement = codeSigningRequirement
         self.idleExitDelay = idleExitDelay
         self.exitProcess = exitProcess
+        self.bundleWatcher = bundleWatcher
         super.init()
     }
 
@@ -85,7 +96,8 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
             version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
             runMode: Self.storedRunMode(appGroupID: definition.appGroupID, default: definition.daemonDefaultRunMode),
             codeSigningRequirement: requirement,
-            exitProcess: exitProcess)
+            exitProcess: exitProcess,
+            bundleWatcher: .forThisDaemon(bundle: bundle))
     }
 
     /// The requirement a suite's daemon admits callers by: its team's
@@ -126,7 +138,8 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
         mode == .whileAppsRun && attachedApps == 0
     }
 
-    /// Starts listening and, with no app attached yet, the idle wait.
+    /// Starts listening, the idle wait (with no app attached yet) and the
+    /// ``bundleWatcher``.
     public func resume() {
         if let codeSigningRequirement {
             listener.setConnectionCodeSigningRequirement(codeSigningRequirement)
@@ -134,6 +147,7 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
         listener.delegate = self
         listener.resume()
         queue.async { self.evaluate() }
+        bundleWatcher?.start()
         Self.logger.info("daemon listening, version \(self.version, privacy: .public)")
     }
 

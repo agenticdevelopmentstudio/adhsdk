@@ -35,17 +35,34 @@ final class SharedGroupAIProviderKeychainReadTests: XCTestCase {
     func test_10_r2_3_k_aFailedOldSharedGroupReadLeavesTheAccountToSearchAgain() {
         let current = FakeAIProviderSecretKeychain()
         let oldShared = FakeItemCopier(status: errSecInteractionNotAllowed, value: "sk-shared")
+        let later = Date(timeIntervalSinceReferenceDate: 61)
+        let clockAdvanced = LockedFlag()
         let location = RecoveringKeychainLocation(
             current: current,
             retired: [ReadOnlyKeychainLocation(SharedGroupAIProviderKeychain(
-                accessGroup: Self.group, copyMatching: oldShared.copier))])
+                accessGroup: Self.group, copyMatching: oldShared.copier))],
+            retryDelay: 60,
+            now: { clockAdvanced.isSet ? later : Date(timeIntervalSinceReferenceDate: 0) })
 
         XCTAssertNil(location.value(forAccount: "aiplugin.config.key"))
         XCTAssertNil(current.item("aiplugin.config.key"))
 
         oldShared.status = errSecSuccess
+        // Round 3: a failed location is tried again only after the back-off.
+        XCTAssertNil(location.value(forAccount: "aiplugin.config.key"))
+        clockAdvanced.set()
         XCTAssertEqual(location.value(forAccount: "aiplugin.config.key"), "sk-shared",
                        "a failed read is not a search: the next read recovers the secret")
         XCTAssertEqual(current.item("aiplugin.config.key"), "sk-shared")
     }
+}
+
+/// A flag set once, read from the recovery's clock.
+private final class LockedFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+
+    var isSet: Bool { lock.withLock { value } }
+
+    func set() { lock.withLock { value = true } }
 }

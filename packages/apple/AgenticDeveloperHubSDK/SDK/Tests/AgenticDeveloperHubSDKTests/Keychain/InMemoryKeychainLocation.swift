@@ -9,6 +9,7 @@ final class InMemoryKeychainLocation: SecretKeychainLocation, @unchecked Sendabl
     private let lock = NSLock()
     private var items: [String: String]
     private var writeCount = 0
+    private var reads = 0
     private var readsFail = false
 
     init(_ items: [String: String] = [:]) {
@@ -17,6 +18,9 @@ final class InMemoryKeychainLocation: SecretKeychainLocation, @unchecked Sendabl
 
     /// How many times `set` was called.
     var writes: Int { lock.withLock { writeCount } }
+
+    /// How many times `read` (or `value`) was called.
+    var readCount: Int { lock.withLock { reads } }
 
     /// When true, `read` throws (a locked keychain) and `value` reads nil.
     var failsReads: Bool {
@@ -30,6 +34,7 @@ final class InMemoryKeychainLocation: SecretKeychainLocation, @unchecked Sendabl
 
     func read(forAccount account: String) throws -> String? {
         try lock.withLock {
+            reads += 1
             if readsFail { throw KeychainReadError(status: errSecInteractionNotAllowed) }
             return items[account]
         }

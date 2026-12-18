@@ -116,7 +116,8 @@ final class InProcessDaemon: @unchecked Sendable {
         let box = ExitBox()
         listener = ApplicationSuiteDaemonListener(
             listener: NSXPCListener.anonymous(), version: version, runMode: runMode,
-            codeSigningRequirement: nil, idleExitDelay: idleExitDelay, exitProcess: { box.fire() })
+            codeSigningRequirement: nil, idleExitDelay: idleExitDelay, exitProcess: { box.fire() },
+            bundleWatcher: nil)
         box.onFire = { [weak self] in self?.lock.withLock { self?.exits += 1 } }
         listener.resume()
     }

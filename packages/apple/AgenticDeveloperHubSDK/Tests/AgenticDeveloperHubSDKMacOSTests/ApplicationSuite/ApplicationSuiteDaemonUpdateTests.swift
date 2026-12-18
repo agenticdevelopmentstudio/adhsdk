@@ -3,17 +3,20 @@ import AgenticDeveloperHubSDKCore
 import AppKit
 import XCTest
 
-/// Phase 10 round 2, finding 1: the suite's daemon never keeps running old
-/// code from a bundle an update replaced. The host's update preparation
-/// stops the daemon and holds it stopped until the update ends, and a host
-/// that starts beside a daemon of another version than its bundle's
-/// restarts it. Every daemon is in process (`InProcessDaemon`, whose exit is
-/// recorded), the registration and the connector are fakes, and the home is
-/// a scratch folder.
+/// Phase 10 round 2, finding 1, as round 3 changed it: the suite's daemon
+/// runs on through an update (the host's preparation quits only the
+/// helpers), restarts itself from the new bundle
+/// (`ApplicationSuiteDaemonBundleWatcherTests`), and a host that starts
+/// beside a daemon of another version than its bundle's restarts it.
+/// Every daemon is in process (`InProcessDaemon`, whose exit is recorded),
+/// the registration and the connector are fakes, and the home is a scratch
+/// folder.
 @MainActor
 final class ApplicationSuiteDaemonUpdateTests: XCTestCase {
 
     private var scratch: ApplicationSuiteScratch!
+    /// The connector of ``runningHost()``'s host.
+    private var connector: RecordingDaemonConnector!
 
     override func setUp() async throws {
         try await super.setUp()
@@ -54,51 +57,61 @@ final class ApplicationSuiteDaemonUpdateTests: XCTestCase {
         XCTAssertTrue(rig.controller.state.isRunning)
     }
 
-    func test_10_r2_1_k_stoppingForAnUpdateStopsTheDaemonAndConnectsToNothingUntilItEnds() async {
-        let daemon = InProcessDaemon(idleExitDelay: 5)
-        let rig = DaemonControllerRig(scratch: scratch, status: .enabled, endpoint: daemon.endpoint)
-        await rig.controller.start()
-        XCTAssertTrue(rig.controller.state.isRunning)
+    /// Round 3, findings 1 and 2: the host's update preparation no longer
+    /// stops the daemon (a running helper or a CLI would only start it again
+    /// from the bundle being replaced): it runs on through the swap, so
+    /// Claude Code's `/mcp` stays up and an at-login daemon is never left
+    /// down, and it restarts itself from the new bundle
+    /// (`ApplicationSuiteDaemonBundleWatcher`).
+    func test_10_r3_1_k_theHostsUpdatePreparationLeavesTheDaemonRunning() async throws {
+        let (host, controller, daemon, bundle) = try await runningHost()
+        defer { bundle.remove() }
 
-        await rig.controller.stopForUpdateInstall()
-        let exited = await waitUntil(timeout: 5) { daemon.exitCount == 1 }
-        XCTAssertTrue(exited, "the daemon was not told to exit")
-        XCTAssertEqual(rig.controller.state, .registeredNotRunning)
-        XCTAssertEqual(rig.registration.unregisterCalls, 0, "the login item stays registered")
-        let connections = rig.connector.connectionsMade
-        await rig.controller.refresh()
-        await rig.controller.performAction()
-        await rig.controller.connectionLost(.invalidated)
-        XCTAssertEqual(rig.connector.connectionsMade, connections, "a connection was made during the install")
+        await host.prepareForUpdateInstall()
+        try? await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(daemon.exitCount, 0, "the daemon was stopped for the update")
+        XCTAssertTrue(controller.state.isRunning)
 
-        await rig.controller.resumeAfterUpdateInstall()
-        XCTAssertTrue(rig.controller.state.isRunning, "an at-login daemon did not come back")
+        host.updateInstallDidEnd()
+        XCTAssertEqual(daemon.exitCount, 0)
+        XCTAssertTrue(controller.state.isRunning)
     }
 
-    func test_10_r2_1_k_theHostsUpdatePreparationStopsTheDaemonUntilTheUpdateEnds() async throws {
-        let bundle = try FakeHostBundle(helpers: ["ADEmail"])
+    /// Round 3, finding 3: with no hold, nothing is half-held during an
+    /// update: a connection lost during the preparation is recovered as at
+    /// any other time, and the daemon it reaches is the one still running.
+    func test_10_r3_3_k_aConnectionLostDuringAnUpdatePreparationRecoversAsAlways() async throws {
+        let (host, controller, daemon, bundle) = try await runningHost()
         defer { bundle.remove() }
+
+        await host.prepareForUpdateInstall()
+        let before = connector.connectionsMade
+        daemon.listener.dropConnections()
+        let recovered = await waitUntil(timeout: 5) {
+            self.connector.connectionsMade > before && controller.state.isRunning
+        }
+        XCTAssertTrue(recovered, "a connection lost during the update was not recovered")
+        XCTAssertEqual(daemon.exitCount, 0)
+    }
+
+    /// A host with a bundled adhd of version 9.9.9 (the in-process daemon's),
+    /// attached to it.
+    private func runningHost() async throws -> (
+        ApplicationSuiteHostAppDelegate, ApplicationSuiteDaemonController, InProcessDaemon, FakeHostBundle
+    ) {
+        let bundle = try FakeHostBundle(helpers: ["ADEmail"])
         try FakeHostBundle.makeApp(
             at: bundle.url.appendingPathComponent("Contents/Library/LoginItems/adhd.app"),
             name: "adhd", displayName: nil, version: "9.9.9")
         let daemon = InProcessDaemon(idleExitDelay: 5)
-        let registration = FakeDaemonRegistration(status: .enabled)
+        connector = RecordingDaemonConnector(endpoint: daemon.endpoint)
         let host = try DaemonAppRig.host(
             ApplicationSuiteFixture.definition(daemon: "adhd"), bundle: bundle.url, scratch: scratch,
-            registration: registration, connector: RecordingDaemonConnector(endpoint: daemon.endpoint),
-            registers: true)
+            registration: FakeDaemonRegistration(status: .enabled), connector: connector, registers: true)
         let controller = try XCTUnwrap(host.daemonController)
         XCTAssertEqual(controller.bundledDaemonVersion, "9.9.9")
         let running = await waitUntil(timeout: 5) { controller.state.isRunning }
         XCTAssertTrue(running)
-
-        await host.prepareForUpdateInstall()
-        let exited = await waitUntil(timeout: 5) { daemon.exitCount == 1 }
-        XCTAssertTrue(exited, "the daemon ran on through the update")
-        XCTAssertFalse(controller.state.isRunning)
-
-        host.updateInstallDidEnd()
-        let back = await waitUntil(timeout: 5) { controller.state.isRunning }
-        XCTAssertTrue(back, "the daemon did not come back after an aborted update")
+        return (host, controller, daemon, bundle)
     }
 }

@@ -70,14 +70,6 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     private var promptedForApproval = false
     private var reportedMissing = false
     private var approvalPoll: Task<Void, Never>?
-    /// Set while an update is being installed (``stopForUpdateInstall()``):
-    /// no connection is made, so nothing starts the daemon from the bundle
-    /// while it is replaced.
-    private var isHeldForUpdate = false
-
-    /// Whether a connection may be made now: ``connects``, and no update
-    /// being installed.
-    private var mayConnect: Bool { connects && !isHeldForUpdate }
 
     /// - Parameters:
     ///   - daemon: the suite's daemon.
@@ -189,7 +181,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
             status = registration.status(identifier: daemon.bundleIdentifier)
         }
         publish(status)
-        guard mayConnect else { return setState(Self.stateWithoutAnswer(status)) }
+        guard connects else { return setState(Self.stateWithoutAnswer(status)) }
         if status == .requiresApproval { return enterNeedsApproval() }
         let deadline = Date().addingTimeInterval(status == .enabled ? recoveryLimit : 0)
         if await !attach(until: deadline) {
@@ -235,7 +227,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         let status = registration.status(identifier: daemon.bundleIdentifier)
         publish(status)
         if status == .requiresApproval { return setState(.needsApproval) }
-        if mayConnect, let answer = try? await client.status(), answer.pid != notPID {
+        if connects, let answer = try? await client.status(), answer.pid != notPID {
             if isAttached { return setState(.running(pid: answer.pid, version: answer.version)) }
             if isRecovering { return }
             if await attach(until: Date(), notPID: notPID) { return }
@@ -258,7 +250,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     // MARK: - Panel actions
 
     public func performAction() async {
-        guard mayConnect else { return await refresh() }
+        guard connects else { return await refresh() }
         switch state {
         case let .running(oldPID, _):
             await restart(oldPID: oldPID)
@@ -301,37 +293,6 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
 
     public func openLoginItemsSettings() {
         registration.openLoginItemsSettings()
-    }
-
-    // MARK: - Updates
-
-    /// Before an update replaces the host's bundle (the host, when it
-    /// registers the daemon): the running daemon is told to exit, as Restart
-    /// does, and no connection is made until ``resumeAfterUpdateInstall()``,
-    /// so no daemon runs, serves or launches a helper from the bundle while
-    /// it is replaced. The login item stays registered: after the update an
-    /// at-login daemon is started again by the next app or CLI that attaches
-    /// (the relaunched host first) or at the next login.
-    public func stopForUpdateInstall() async {
-        guard isHost, allowsRegistration, daemonInBundle, !isHeldForUpdate else { return }
-        let wasConnecting = mayConnect
-        isHeldForUpdate = true
-        guard wasConnecting else { return }
-        isAttached = false
-        try? await client.terminate()
-        client.invalidate()
-        setState(Self.stateWithoutAnswer(registration.status(identifier: daemon.bundleIdentifier)))
-        let name = daemon.name
-        Self.logger.info("\(name, privacy: .public) stopped for an update install")
-    }
-
-    /// The update ended without replacing the bundle (Sparkle aborted it):
-    /// connections are allowed again and the launch path runs, which starts
-    /// the daemon again.
-    public func resumeAfterUpdateInstall() async {
-        guard isHeldForUpdate else { return }
-        isHeldForUpdate = false
-        await start()
     }
 
     public func addObserver(_ observer: @escaping @MainActor () -> Void) {
@@ -381,7 +342,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     /// `notPID`, a daemon answering with that pid (one on its way out) does
     /// not count.
     private func attach(until deadline: Date, notPID: Int32? = nil) async -> Bool {
-        guard mayConnect else { return false }
+        guard connects else { return false }
         repeat {
             do {
                 let pid = try await client.attach(appName: appName, runMode: runMode)

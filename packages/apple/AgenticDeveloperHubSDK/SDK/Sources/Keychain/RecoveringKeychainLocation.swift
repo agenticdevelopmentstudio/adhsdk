@@ -15,8 +15,12 @@ import os
 ///   Once an account's retired locations have been searched in this process,
 ///   they are not searched again: a secret absent everywhere costs one sweep,
 ///   not one per read. A retired location whose read fails (a locked
-///   keychain, a refused prompt) is not a search: the account is searched
-///   again on the next read, so a secret is not lost to a passing failure.
+///   keychain, a refused prompt, a missing entitlement) ends that read's
+///   search: the older locations are not consulted, so a stale older value
+///   never masks a newer one. It is not a search either: the account is left
+///   unmarked and searched again once ``retryDelay`` has passed, so a secret
+///   is not lost to a passing failure, and a location that always fails
+///   does not prompt on every read.
 /// - **Accounts that go together** (`accountGroups`, such as the hub
 ///   session's token, its kind and its refresh token) are recovered together,
 ///   all from the same retired location, and never while `current` already
@@ -42,20 +46,35 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
     /// process remembers a delete.
     public let clearedAccounts: (any KeychainRecoveryLedger)?
 
+    /// How long after a failed retired read the account is not searched
+    /// again.
+    public let retryDelay: TimeInterval
+
+    private let now: @Sendable () -> Date
     private let lock = NSLock()
     /// Accounts whose retired locations have been searched.
     private var searched: Set<String> = []
+    /// Accounts whose last search failed, with when it may be tried again.
+    private var failedUntil: [String: Date] = [:]
 
+    /// - Parameters:
+    ///   - retryDelay: the wait after a failed retired read before the
+    ///     account is searched again (60 s).
+    ///   - now: the clock.
     public init(
         current: any SecretKeychainLocation,
         retired: [any SecretKeychainLocation],
         accountGroups: [[String]] = [],
-        clearedAccounts: (any KeychainRecoveryLedger)? = nil
+        clearedAccounts: (any KeychainRecoveryLedger)? = nil,
+        retryDelay: TimeInterval = 60,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.current = current
         self.retired = retired
         self.accountGroups = accountGroups
         self.clearedAccounts = clearedAccounts
+        self.retryDelay = retryDelay
+        self.now = now
     }
 
     public func value(forAccount account: String) -> String? {
@@ -98,10 +117,14 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
     }
 
     /// Whether a retired location may still answer for `account`: not yet
-    /// searched, never cleared, and no account of its group already in
-    /// `current`.
+    /// searched, not within the wait after a failed search, never cleared,
+    /// and no account of its group already in `current`.
     private func mayRecover(_ account: String) -> Bool {
-        guard !lock.withLock({ searched.contains(account) }) else { return false }
+        let time = now()
+        let blocked = lock.withLock {
+            searched.contains(account) || failedUntil[account].map { time < $0 } == true
+        }
+        guard !blocked else { return false }
         guard clearedAccounts?.isCleared(account) != true else { return false }
         return !group(of: account).contains { $0 != account && current.exists(forAccount: $0) }
     }
@@ -110,15 +133,23 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
         lock.withLock { searched.formUnion(accounts) }
     }
 
+    /// Holds `accounts` from another search until ``retryDelay`` has passed.
+    private func markFailed(_ accounts: [String]) {
+        let until = now().addingTimeInterval(retryDelay)
+        lock.withLock {
+            for account in accounts { failedUntil[account] = until }
+        }
+    }
+
     /// Finds `account`'s group in the newest retired location holding any of
     /// it, stores what it holds in `current`, and returns `account`'s value.
-    /// A location where any of the group's reads fails is passed over whole
-    /// (never half a group from it), and a search that then finds nothing
-    /// leaves the account unmarked, so the next read searches again.
+    /// A location where any of the group's reads fails ends the search with
+    /// nothing (never half a group from it, and never an older location's
+    /// value in place of the one it may hold), leaving the account unmarked
+    /// and held from another search for ``retryDelay``.
     private func recover(_ account: String) -> String? {
         let accounts = group(of: account)
         guard mayRecover(account) else { return nil }
-        var readFailed = false
         for location in retired {
             var found: [(String, String)] = []
             var locationFailed = false
@@ -134,8 +165,8 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
                 }
             }
             if locationFailed {
-                readFailed = true
-                continue
+                markFailed(accounts)
+                return nil
             }
             guard !found.isEmpty else { continue }
             var stored = true
@@ -151,9 +182,7 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
             }
             return found.first { $0.0 == account }?.1
         }
-        if !readFailed {
-            markSearched(accounts)
-        }
+        markSearched(accounts)
         return nil
     }
 }

@@ -17,11 +17,7 @@ public enum ApplicationSuiteDaemonLocation {
     /// from its `Contents/Info.plist` each time (never a cached `Bundle`),
     /// or nil when it cannot be read.
     public static func version(ofDaemonAt url: URL) -> String? {
-        let plist = url.appendingPathComponent("Contents/Info.plist")
-        guard let data = try? Data(contentsOf: plist),
-              let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
-        else { return nil }
-        return info["CFBundleShortVersionString"] as? String
+        ApplicationSuiteDaemonBundleWatcher.Version.read(bundleAt: url)?.shortVersion
     }
 
     /// The host holding a helper at `<host>/Contents/Helpers/<Helper>.app`.
