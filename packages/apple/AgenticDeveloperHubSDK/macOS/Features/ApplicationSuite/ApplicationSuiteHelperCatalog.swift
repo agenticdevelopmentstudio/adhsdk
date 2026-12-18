@@ -1,3 +1,4 @@
+import AgenticDeveloperHubSDKCore
 import Foundation
 
 /// Where a suite's helpers sit in the host's bundle, and which of them are
@@ -11,7 +12,7 @@ public struct ApplicationSuiteHelperCatalog: Sendable {
     /// The host's bundle, whose `Contents/Helpers/` holds the helpers.
     public let hostBundleURL: URL
 
-    public init(definition: ApplicationSuiteDefinition, hostBundleURL: URL = Bundle.main.bundleURL) {
+    public init(definition: ApplicationSuiteDefinition, hostBundleURL: URL = RunningAppBundle.current.bundleURL) {
         self.definition = definition
         self.hostBundleURL = hostBundleURL
     }

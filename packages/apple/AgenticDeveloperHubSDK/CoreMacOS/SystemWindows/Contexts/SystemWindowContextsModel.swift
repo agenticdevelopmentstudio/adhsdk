@@ -408,7 +408,7 @@ public final class SystemWindowContextsModel: ObservableObject {
         // before attempting to use the notification center, as calling .current()
         // will crash in SPM test runners and other non-app contexts.
         guard Bundle.main.bundleIdentifier != nil,
-              Bundle.main.bundleIdentifier != "com.apple.dt.xctest.tool" else {
+              !XCTestRunnerProcess.isCurrent else {
             return
         }
 

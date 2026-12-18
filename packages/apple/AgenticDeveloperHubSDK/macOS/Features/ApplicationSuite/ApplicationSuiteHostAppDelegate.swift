@@ -1,3 +1,4 @@
+import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKUI
 import AppKit
 
@@ -60,7 +61,7 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
     public init(
         definition: ApplicationSuiteDefinition,
         globalMenu: ApplicationSuiteGlobalMenu? = nil,
-        hostBundleURL: URL = Bundle.main.bundleURL,
+        hostBundleURL: URL = RunningAppBundle.current.bundleURL,
         environment: [String: String] = ProcessInfo.processInfo.environment,
         processes: any ApplicationSuiteProcessControl = WorkspaceApplicationSuiteProcessControl(),
         statusItemHost: any ApplicationSuiteStatusItemHost = SystemApplicationSuiteStatusItemHost(),

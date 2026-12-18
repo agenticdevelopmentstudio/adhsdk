@@ -1,17 +1,30 @@
 import Foundation
 
-/// The bundle whose Info.plist says which app this process is: its name
-/// (`AppStorageLocation.displayName`), its suite App Group
-/// (`ApplicationSuiteDataRule.mainBundleAppGroup`) and its suite
-/// (`ApplicationSuiteDefinition.mainBundle`).
+/// The bundle that says which app this process is, and where that app is.
 ///
 /// `Bundle.main`, always, in an app. The one exception is a test process that
 /// runs an app's tests outside the app: a bare `xctest` loading
 /// `<App>.app/Contents/PlugIns/<Tests>.xctest` (`dev.py test unit`), whose
 /// `Bundle.main` is xctest's. Its tests hand the app bundle that hosts them to
-/// ``use(_:)``, so every reader of the app's identity reads that app's
-/// Info.plist, as they would inside it, and ``use(_:)`` with nil puts
+/// ``use(_:)``, which refuses in any other process, and ``reset()`` puts
 /// `Bundle.main` back.
+///
+/// The readers that follow it, and no others:
+/// - `AppStorageLocation.displayName` (the app's `CFBundleName`, so its
+///   folder of the data area),
+/// - `ApplicationSuiteDataRule.mainBundleAppGroup` (the suite's App Group),
+/// - `ApplicationSuiteDefinition.mainBundle` (the suite),
+/// - the default host location of `ApplicationSuiteHelperCatalog`,
+///   `ApplicationSuiteHostAppDelegate` and
+///   `ApplicationSuiteDaemonControllerFactory.make` (the app's
+///   `bundleURL`, from which the suite's helpers and daemon are found), so
+///   the suite and its location come from one bundle.
+///
+/// Readers that stay on `Bundle.main`, on purpose: `KeychainHelper.service`
+/// and `HubKeychainHelper.service` live in frameworks below this one (and a
+/// test never reaches the Keychain); `Permission`'s Notifications pane URL
+/// names the process macOS asks about, which is the executable's own; and
+/// every logger's subsystem.
 public enum RunningAppBundle {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var replacement: Bundle?
@@ -22,9 +35,43 @@ public enum RunningAppBundle {
         lock.withLock { replacement } ?? .main
     }
 
-    /// Reads the running app's identity from `bundle` until the next call;
-    /// nil goes back to `Bundle.main`. For a test process only.
-    public static func use(_ bundle: Bundle?) {
+    /// Reads the running app's identity from `bundle` until ``reset()``.
+    ///
+    /// - Throws: ``Refusal/notATestRunner(_:)`` unless this process is
+    ///   `xctest` (``XCTestRunnerProcess``): a shipping app can never move
+    ///   its own identity.
+    public static func use(_ bundle: Bundle) throws {
+        try use(bundle, processBundleIdentifier: Bundle.main.bundleIdentifier)
+    }
+
+    /// ``use(_:)`` for a process whose main bundle has
+    /// `processBundleIdentifier`; the seam its tests use.
+    static func use(_ bundle: Bundle, processBundleIdentifier: String?) throws {
+        guard XCTestRunnerProcess.isRunner(bundleIdentifier: processBundleIdentifier) else {
+            throw Refusal.notATestRunner(processBundleIdentifier)
+        }
         lock.withLock { replacement = bundle }
+    }
+
+    /// Reads the running app's identity from `Bundle.main` again.
+    public static func reset() {
+        lock.withLock { replacement = nil }
+    }
+}
+
+extension RunningAppBundle {
+
+    /// Why ``use(_:)`` refused.
+    public enum Refusal: Error, Equatable, CustomStringConvertible {
+        /// The process is not `xctest`; its main bundle's identifier.
+        case notATestRunner(String?)
+
+        public var description: String {
+            switch self {
+            case .notATestRunner(let identifier):
+                "RunningAppBundle.use refused: this process (\(identifier ?? "no bundle identifier")) "
+                    + "is not the xctest runner"
+            }
+        }
     }
 }

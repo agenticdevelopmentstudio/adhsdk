@@ -18,8 +18,9 @@ public enum ApplicationSuiteDaemonControllerFactory {
     ///   - settings: this app's opened suite settings (the data area, the
     ///     shared preferences).
     ///   - isHost: whether this app is the host, the only one that registers.
-    ///   - hostBundleURL: the host's bundle; nil: this bundle in the host, the
-    ///     bundle three levels up (`<host>/Contents/Helpers/<App>.app`) in a helper.
+    ///   - hostBundleURL: the host's bundle; nil: this app's bundle
+    ///     (`RunningAppBundle.current`) in the host, the bundle three levels
+    ///     up (`<host>/Contents/Helpers/<App>.app`) in a helper.
     ///   - registration: nil: `SMAppService` in the host, the host's published
     ///     status in a helper, which registers by opening the host at
     ///     `hostBundleURL` (never when it runs already, so no reopen reaches it).
@@ -40,9 +41,10 @@ public enum ApplicationSuiteDaemonControllerFactory {
         connectsUnderTestHome: Bool = false
     ) -> ApplicationSuiteDaemonController? {
         guard let daemon = definition.daemon, let machService = definition.daemonMachServiceName else { return nil }
+        let appURL = RunningAppBundle.current.bundleURL
         let hostURL = hostBundleURL ?? (isHost
-            ? Bundle.main.bundleURL
-            : ApplicationSuiteDaemonLocation.hostBundleURL(ofHelperAt: Bundle.main.bundleURL))
+            ? appURL
+            : ApplicationSuiteDaemonLocation.hostBundleURL(ofHelperAt: appURL))
         let daemonURL = ApplicationSuiteDaemonLocation.bundleURL(daemonName: daemon.name, hostBundleURL: hostURL)
         let preferences = settings.sharedPreferences
         let registration = registration ?? (isHost
