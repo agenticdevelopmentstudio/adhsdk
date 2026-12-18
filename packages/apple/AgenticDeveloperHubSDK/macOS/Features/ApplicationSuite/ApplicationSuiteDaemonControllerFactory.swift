@@ -64,6 +64,7 @@ public enum ApplicationSuiteDaemonControllerFactory {
             alertPresenter: alertPresenter ?? ApplicationSuiteLoginItemAlert(),
             allowsRegistration: !isTestHome || registersUnderTestHome,
             connects: !isTestHome || connectsUnderTestHome || registersUnderTestHome,
-            defaultRunMode: definition.daemonDefaultRunMode)
+            defaultRunMode: definition.daemonDefaultRunMode,
+            bundledDaemonVersion: ApplicationSuiteDaemonLocation.version(ofDaemonAt: daemonURL))
     }
 }

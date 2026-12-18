@@ -50,6 +50,11 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     public let approvalPollInterval: TimeInterval
     /// The XPC client, one for the app's run.
     public let client: ApplicationSuiteDaemonClient
+    /// The version of the daemon in the host's bundle
+    /// (`CFBundleShortVersionString`), or nil when it cannot be read. The
+    /// host restarts a running daemon that reports another version, one
+    /// left running from a bundle an update replaced.
+    public let bundledDaemonVersion: String?
 
     public private(set) var state: ApplicationSuiteDaemonState
     public var daemonName: String { daemon.name }
@@ -65,6 +70,14 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     private var promptedForApproval = false
     private var reportedMissing = false
     private var approvalPoll: Task<Void, Never>?
+    /// Set while an update is being installed (``stopForUpdateInstall()``):
+    /// no connection is made, so nothing starts the daemon from the bundle
+    /// while it is replaced.
+    private var isHeldForUpdate = false
+
+    /// Whether a connection may be made now: ``connects``, and no update
+    /// being installed.
+    private var mayConnect: Bool { connects && !isHeldForUpdate }
 
     /// - Parameters:
     ///   - daemon: the suite's daemon.
@@ -83,6 +96,8 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     ///   - defaultRunMode: the suite's run mode while none is stored.
     ///   - recoveryLimit: how long a recovery tries (10 s, 4.5 a).
     ///   - retryInterval: the wait between attempts.
+    ///   - bundledDaemonVersion: the bundled daemon's version; nil: unknown,
+    ///     and no running daemon is restarted for its version.
     public init(
         daemon: ApplicationSuiteMember,
         appName: String,
@@ -98,7 +113,8 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         defaultRunMode: ApplicationSuiteDaemonRunMode = .defaultMode,
         recoveryLimit: TimeInterval = 9,
         retryInterval: TimeInterval = 0.5,
-        approvalPollInterval: TimeInterval = 3
+        approvalPollInterval: TimeInterval = 3,
+        bundledDaemonVersion: String? = nil
     ) {
         self.daemon = daemon
         self.appName = appName
@@ -115,6 +131,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         self.recoveryLimit = recoveryLimit
         self.retryInterval = retryInterval
         self.approvalPollInterval = approvalPollInterval
+        self.bundledDaemonVersion = bundledDaemonVersion
         self.state = daemonInBundle ? .notRegistered : .notFoundInBundle
         client.onConnectionLost { [weak self] loss in
             Task { @MainActor in await self?.connectionLost(loss) }
@@ -172,12 +189,30 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
             status = registration.status(identifier: daemon.bundleIdentifier)
         }
         publish(status)
-        guard connects else { return setState(Self.stateWithoutAnswer(status)) }
+        guard mayConnect else { return setState(Self.stateWithoutAnswer(status)) }
         if status == .requiresApproval { return enterNeedsApproval() }
         let deadline = Date().addingTimeInterval(status == .enabled ? recoveryLimit : 0)
         if await !attach(until: deadline) {
-            await settleAfterFailedAttach(notPID: nil)
+            return await settleAfterFailedAttach(notPID: nil)
         }
+        await restartIfOutdated()
+    }
+
+    /// The host, once attached at launch: a running daemon whose version is
+    /// not the bundled one's (left running from a bundle an update replaced)
+    /// is restarted once, as Restart does, so the bundle's daemon runs.
+    /// Only the host that registers the daemon does it: a helper, or a
+    /// scratch home's copy that only connects, never stops a daemon.
+    private func restartIfOutdated() async {
+        guard isHost, allowsRegistration, let bundled = bundledDaemonVersion,
+              case let .running(pid, version) = state, version != "unknown", version != bundled
+        else { return }
+        let name = daemon.name
+        Self.logger.info("""
+            \(name, privacy: .public) \(version, privacy: .public) runs, the bundle holds \
+            \(bundled, privacy: .public): restarting it
+            """)
+        await restart(oldPID: pid)
     }
 
     /// Reads the state afresh: the bundle, the registration and whether the
@@ -200,7 +235,7 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         let status = registration.status(identifier: daemon.bundleIdentifier)
         publish(status)
         if status == .requiresApproval { return setState(.needsApproval) }
-        if connects, let answer = try? await client.status(), answer.pid != notPID {
+        if mayConnect, let answer = try? await client.status(), answer.pid != notPID {
             if isAttached { return setState(.running(pid: answer.pid, version: answer.version)) }
             if isRecovering { return }
             if await attach(until: Date(), notPID: notPID) { return }
@@ -223,17 +258,10 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
     // MARK: - Panel actions
 
     public func performAction() async {
-        guard connects else { return await refresh() }
+        guard mayConnect else { return await refresh() }
         switch state {
         case let .running(oldPID, _):
-            // The old daemon replies, then exits; attaching before it has
-            // gone would only reach it again, so wait for another pid.
-            isAttached = false
-            try? await client.terminate()
-            client.invalidate()
-            if await !attach(until: Date().addingTimeInterval(recoveryLimit), notPID: oldPID) {
-                await settleAfterFailedAttach(notPID: oldPID)
-            }
+            await restart(oldPID: oldPID)
         case .registeredNotRunning:
             if await !attach(until: Date().addingTimeInterval(recoveryLimit)) {
                 await settleAfterFailedAttach(notPID: nil)
@@ -275,6 +303,37 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
         registration.openLoginItemsSettings()
     }
 
+    // MARK: - Updates
+
+    /// Before an update replaces the host's bundle (the host, when it
+    /// registers the daemon): the running daemon is told to exit, as Restart
+    /// does, and no connection is made until ``resumeAfterUpdateInstall()``,
+    /// so no daemon runs, serves or launches a helper from the bundle while
+    /// it is replaced. The login item stays registered: after the update an
+    /// at-login daemon is started again by the next app or CLI that attaches
+    /// (the relaunched host first) or at the next login.
+    public func stopForUpdateInstall() async {
+        guard isHost, allowsRegistration, daemonInBundle, !isHeldForUpdate else { return }
+        let wasConnecting = mayConnect
+        isHeldForUpdate = true
+        guard wasConnecting else { return }
+        isAttached = false
+        try? await client.terminate()
+        client.invalidate()
+        setState(Self.stateWithoutAnswer(registration.status(identifier: daemon.bundleIdentifier)))
+        let name = daemon.name
+        Self.logger.info("\(name, privacy: .public) stopped for an update install")
+    }
+
+    /// The update ended without replacing the bundle (Sparkle aborted it):
+    /// connections are allowed again and the launch path runs, which starts
+    /// the daemon again.
+    public func resumeAfterUpdateInstall() async {
+        guard isHeldForUpdate else { return }
+        isHeldForUpdate = false
+        await start()
+    }
+
     public func addObserver(_ observer: @escaping @MainActor () -> Void) {
         observers.append(observer)
     }
@@ -307,11 +366,22 @@ public final class ApplicationSuiteDaemonController: ApplicationSuiteDaemonContr
 
     // MARK: - Steps
 
+    /// Restart: the old daemon replies, then exits; attaching before it has
+    /// gone would only reach it again, so wait for another pid.
+    private func restart(oldPID: Int32) async {
+        isAttached = false
+        try? await client.terminate()
+        client.invalidate()
+        if await !attach(until: Date().addingTimeInterval(recoveryLimit), notPID: oldPID) {
+            await settleAfterFailedAttach(notPID: oldPID)
+        }
+    }
+
     /// Attaches, trying until `deadline` (once when it has passed). With
     /// `notPID`, a daemon answering with that pid (one on its way out) does
     /// not count.
     private func attach(until deadline: Date, notPID: Int32? = nil) async -> Bool {
-        guard connects else { return false }
+        guard mayConnect else { return false }
         repeat {
             do {
                 let pid = try await client.attach(appName: appName, runMode: runMode)

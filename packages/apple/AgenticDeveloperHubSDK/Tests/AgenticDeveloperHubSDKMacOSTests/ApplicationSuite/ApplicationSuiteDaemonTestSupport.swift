@@ -111,10 +111,11 @@ final class InProcessDaemon: @unchecked Sendable {
     private let lock = NSLock()
     private var exits = 0
 
-    init(runMode: ApplicationSuiteDaemonRunMode = .atLogin, idleExitDelay: TimeInterval = 0.5) {
+    init(runMode: ApplicationSuiteDaemonRunMode = .atLogin, idleExitDelay: TimeInterval = 0.5,
+         version: String = "9.9.9") {
         let box = ExitBox()
         listener = ApplicationSuiteDaemonListener(
-            listener: NSXPCListener.anonymous(), version: "9.9.9", runMode: runMode,
+            listener: NSXPCListener.anonymous(), version: version, runMode: runMode,
             codeSigningRequirement: nil, idleExitDelay: idleExitDelay, exitProcess: { box.fire() })
         box.onFire = { [weak self] in self?.lock.withLock { self?.exits += 1 } }
         listener.resume()
@@ -152,7 +153,8 @@ struct DaemonControllerRig {
         preferencesFile: String = "Shared.plist",
         recoveryLimit: TimeInterval = 9,
         connects: Bool = true,
-        defaultRunMode: ApplicationSuiteDaemonRunMode = .defaultMode
+        defaultRunMode: ApplicationSuiteDaemonRunMode = .defaultMode,
+        bundledDaemonVersion: String? = nil
     ) {
         registration = FakeDaemonRegistration(status: status)
         connector = RecordingDaemonConnector(endpoint: endpoint)
@@ -167,7 +169,7 @@ struct DaemonControllerRig {
                 daemonName: Self.daemon.name, machServiceName: Self.daemon.bundleIdentifier, connector: connector),
             sharedPreferences: preferences, alertPresenter: alert,
             allowsRegistration: allowsRegistration, connects: connects, defaultRunMode: defaultRunMode,
-            recoveryLimit: recoveryLimit, retryInterval: 0.1)
+            recoveryLimit: recoveryLimit, retryInterval: 0.1, bundledDaemonVersion: bundledDaemonVersion)
     }
 }
 

@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import Security
 import AgenticDeveloperHubSDKCore
 
 /// One Keychain location for AI provider secrets: get, set and delete by
@@ -18,16 +19,34 @@ public struct SharedGroupAIProviderKeychain: AIProviderSecretKeychain {
 
     public let accessGroup: String
     public let service: String
+    private let copyMatching: KeychainHelper.ItemCopier
 
-    /// - Parameter accessGroup: the entitled group, team prefix included
-    ///   (`KeychainHelper.entitledAccessGroup(groupName)`).
-    public init(accessGroup: String, service: String = Self.service) {
+    /// - Parameters:
+    ///   - accessGroup: the entitled group, team prefix included
+    ///     (`KeychainHelper.entitledAccessGroup(groupName)`).
+    ///   - copyMatching: the Keychain read, `SecItemCopyMatching` unless a
+    ///     test hands in a fake.
+    public init(
+        accessGroup: String,
+        service: String = Self.service,
+        copyMatching: @escaping KeychainHelper.ItemCopier = { SecItemCopyMatching($0, $1) }
+    ) {
         self.accessGroup = accessGroup
         self.service = service
+        self.copyMatching = copyMatching
     }
 
+    /// The item, or nil when it is absent or cannot be read.
     public func value(forAccount account: String) -> String? {
-        KeychainHelper.value(forKey: account, service: service, accessGroup: accessGroup)
+        (try? read(forAccount: account)) ?? nil
+    }
+
+    /// The item, or nil when it is absent; a Keychain failure other than
+    /// "not found" throws, so a `RecoveringKeychainLocation` never takes a
+    /// locked or refused read for an absent secret.
+    public func read(forAccount account: String) throws -> String? {
+        try KeychainHelper.read(
+            forKey: account, service: service, accessGroup: accessGroup, copyMatching: copyMatching)
     }
 
     public func set(_ value: String, forAccount account: String) -> Bool {

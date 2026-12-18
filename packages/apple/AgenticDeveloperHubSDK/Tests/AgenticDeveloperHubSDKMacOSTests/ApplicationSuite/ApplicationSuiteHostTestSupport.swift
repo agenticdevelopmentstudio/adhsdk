@@ -22,11 +22,12 @@ struct FakeHostBundle {
         }
     }
 
-    static func makeApp(at url: URL, name: String, displayName: String?) throws {
+    static func makeApp(at url: URL, name: String, displayName: String?, version: String? = nil) throws {
         let contents = url.appendingPathComponent("Contents", isDirectory: true)
         try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
         var info: [String: Any] = ["CFBundleName": name, "CFBundleIdentifier": "test.\(name.lowercased())"]
         if let displayName { info["CFBundleDisplayName"] = displayName }
+        if let version { info["CFBundleShortVersionString"] = version }
         let data = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
         try data.write(to: contents.appendingPathComponent("Info.plist"))
     }

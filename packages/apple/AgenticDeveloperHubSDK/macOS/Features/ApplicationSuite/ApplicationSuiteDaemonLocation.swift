@@ -13,6 +13,17 @@ public enum ApplicationSuiteDaemonLocation {
             .appendingPathComponent(daemonName + ".app", isDirectory: true)
     }
 
+    /// The `CFBundleShortVersionString` of the daemon bundle at `url`, read
+    /// from its `Contents/Info.plist` each time (never a cached `Bundle`),
+    /// or nil when it cannot be read.
+    public static func version(ofDaemonAt url: URL) -> String? {
+        let plist = url.appendingPathComponent("Contents/Info.plist")
+        guard let data = try? Data(contentsOf: plist),
+              let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return nil }
+        return info["CFBundleShortVersionString"] as? String
+    }
+
     /// The host holding a helper at `<host>/Contents/Helpers/<Helper>.app`.
     public static func hostBundleURL(ofHelperAt helperBundleURL: URL) -> URL {
         helperBundleURL.standardizedFileURL

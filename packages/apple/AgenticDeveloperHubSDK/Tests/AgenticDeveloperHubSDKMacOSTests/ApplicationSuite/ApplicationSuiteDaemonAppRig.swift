@@ -14,10 +14,11 @@ enum DaemonAppRig {
     static func host(
         _ suite: ApplicationSuiteDefinition, bundle: URL, scratch: ApplicationSuiteScratch,
         registration: FakeDaemonRegistration, connector: RecordingDaemonConnector,
-        alert: RecordingDaemonAlert = RecordingDaemonAlert(), connects: Bool = true
+        alert: RecordingDaemonAlert = RecordingDaemonAlert(), connects: Bool = true, registers: Bool = false
     ) throws -> ApplicationSuiteHostAppDelegate {
         let host = ApplicationSuiteHostAppDelegate(
             definition: suite, globalMenu: nil, hostBundleURL: bundle, environment: scratch.testHomeEnvironment)
+        host.registersDaemonUnderTestHome = registers
         try prepare(
             host, scratch: scratch, registration: registration, connector: connector, alert: alert,
             connects: connects)

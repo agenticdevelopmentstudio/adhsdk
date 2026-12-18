@@ -237,6 +237,36 @@ public enum KeychainHelper {
         copyValue(forKey: key, accessGroup: accessGroup, service: service)
     }
 
+    /// `SecItemCopyMatching`'s shape, so a caller can hand ``read(forKey:service:accessGroup:copyMatching:)``
+    /// a fake Keychain in a test.
+    public typealias ItemCopier = @Sendable (CFDictionary, UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus
+
+    /// Like ``value(forKey:service:accessGroup:)``, but a Keychain failure
+    /// other than "not found" (a locked keychain, a refused prompt, a missing
+    /// entitlement) throws `KeychainReadError` instead of reading as an absent
+    /// secret. The same one item in `accessGroup`, with no recovery.
+    public static func read(
+        forKey key: String,
+        service: String,
+        accessGroup: String,
+        copyMatching: ItemCopier = { SecItemCopyMatching($0, $1) }
+    ) throws -> String? {
+        var query = makeQuery(account: key, accessGroup: accessGroup, service: service)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = copyMatching(query as CFDictionary, &result)
+        switch status {
+        case errSecSuccess:
+            return (result as? Data).flatMap { String(data: $0, encoding: .utf8) }
+        case errSecItemNotFound:
+            return nil
+        default:
+            logger.error("Keychain read failed for '\(key, privacy: .public)' in a shared group: \(status)")
+            throw KeychainReadError(status: status)
+        }
+    }
+
     /// Stores `value` for `key` under `service` in `accessGroup`, replacing
     /// any value there, readable after first unlock and never synced off
     /// this device.

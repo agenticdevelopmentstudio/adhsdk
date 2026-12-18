@@ -192,17 +192,22 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
         return .terminateLater
     }
 
-    /// What runs before an update is installed: new helper launches are
+    /// What runs before an update is installed: first the suite's daemon is
+    /// stopped and held from starting again
+    /// (`ApplicationSuiteDaemonController.stopForUpdateInstall()`), so no
+    /// daemon serves or launches a helper from the bundle while it is
+    /// replaced; then new helper launches are
     /// refused, the launches in flight are waited for, and each helper
     /// running from this host's bundle is asked to quit, by pid
     /// (`ApplicationSuiteProcessControl.terminate`), and waited for up to
     /// the launcher's `quitTimeout`; a helper that is not running is not
     /// asked. A helper still running when the wait ends is logged and named
     /// in its result's `stillRunning`; the install goes on. Launches stay
-    /// refused until `updateInstallDidEnd()`, or at once when this
-    /// preparation's task is cancelled.
+    /// refused (and the daemon held) until `updateInstallDidEnd()`, or at
+    /// once when this preparation's task is cancelled.
     @discardableResult
     public func prepareForUpdateInstall() async -> [ApplicationSuiteQuitResult] {
+        await daemonController?.stopForUpdateInstall()
         let results = await launcher.refuseLaunchesForUpdateInstall()
         for result in results where !result.didQuit {
             Self.logger.error("""
@@ -212,15 +217,18 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
         }
         if Task.isCancelled {
             Self.logger.info("update preparation cancelled: helpers may be launched again")
-            launcher.allowLaunches()
+            updateInstallDidEnd()
         }
         return results
     }
 
     /// The update install ended without replacing the bundle (Sparkle
-    /// aborted it): helpers may be launched again.
+    /// aborted it): helpers may be launched again, and the daemon is let go
+    /// and started again by the launch path.
     public func updateInstallDidEnd() {
         launcher.allowLaunches()
+        guard let controller = daemonController else { return }
+        Task { await controller.resumeAfterUpdateInstall() }
     }
 
     /// A reopen (the app opened again from the Finder, Spotlight or the
