@@ -8,8 +8,12 @@ the list. This module reads it.
 - `toolkit_features(sdk_dir)`: every `AppFeature` subclass, direct or
   transitive, declared in the Swift sources under `<sdk_dir>/macOS` (test
   folders skipped), as `{name: path}`.
-- `app_features(app_source_dirs, features)`: the features whose constructor
-  (`Name(`) appears in an app's composition sources, sorted.
+- `toolkit_factories(sdk_dir, features)`: the toolkit functions that make a
+  feature and hand it back (`func settingsCoordinator(...) -> AppCoordinator`),
+  as `{function name: {feature}}`.
+- `app_features(app_source_dirs, features, factories)`: the features whose
+  constructor (`Name(`), or a toolkit factory of which (`.name(`), appears in
+  an app's composition sources, sorted.
 - `fragments(sdk_dir)`: every `*.sdef-fragment` under `<sdk_dir>/macOS`, split
   into base fragments (no `feature` attribute on the root `<fragment>`) and one
   fragment per feature. Two fragments for one feature, or a fragment naming a
@@ -36,7 +40,7 @@ FRAGMENT_SUFFIX = ".sdef-fragment"
 # Kitchen's `Scripts/suite_apps.py` names the apps but not their folders, so the
 # folders are kept here and its keys are checked against them.
 APP_COMPOSITION_DIRS: dict[str, tuple[str, ...]] = {
-    "kitchen": ("App/Sources/App",),
+    "code": ("App/Sources/App",),
     "notes": ("ADNotes",),
     "terminal": ("ADTerminal",),
     "git": ("AD" "Git",),
@@ -172,13 +176,56 @@ def toolkit_features(sdk_dir: Path) -> dict[str, str]:
     return {name: str(declared[name][1]) for name in sorted(features)}
 
 
-def app_features(app_source_dirs, features) -> list[str]:
+_FUNC_DECL = re.compile(r"\bfunc\s+(?P<name>[A-Za-z_]\w*)\s*(?:<[^(){}]*>)?\s*\(")
+_RETURN = re.compile(r"\s*(?:async\s+)?(?:(?:re)?throws(?:\s*\([^)]*\))?\s+)?->\s*(?P<type>[A-Za-z_][\w.]*)(?P<optional>\s*[?!])?")
+
+
+def _function_returns(text: str):
+    """`(name, return type's last component or None)` for every `func` in
+    one comment- and string-stripped Swift source. The parameter list is
+    skipped by matching its parentheses, so a closure parameter's `->` is
+    never taken for the function's; an optional return counts as none (a
+    lookup, not a factory)."""
+    for match in _FUNC_DECL.finditer(text):
+        depth, i = 1, match.end()
+        while i < len(text) and depth:
+            depth += {"(": 1, ")": -1}.get(text[i], 0)
+            i += 1
+        returned = _RETURN.match(text, i)
+        if returned is None or returned.group("optional"):
+            yield match.group("name"), None
+        else:
+            yield match.group("name"), returned.group("type").split(".")[-1]
+
+
+def toolkit_factories(sdk_dir: Path, features) -> dict[str, set[str]]:
+    """`{function name: {feature}}` for every toolkit function under
+    `<sdk_dir>/macOS` (tests skipped) that returns a feature, not optional
+    (`ApplicationSuiteMembership.settingsCoordinator(...) ->
+    ComposableSettings.AppCoordinator`): an app calling it composes that
+    feature as surely as one calling the constructor. A name declared
+    anywhere else returning something else (or nothing) is ambiguous and
+    left out, so an unrelated call of the same name composes nothing."""
+    macos = Path(sdk_dir) / "macOS"
+    if not features or not macos.is_dir():
+        return {}
+    returns: dict[str, set[str | None]] = {}
+    for path in _swift_files(macos, skip_tests=True):
+        text = strip_swift_comments_and_strings(path.read_text(encoding="utf-8", errors="replace"))
+        for name, returned in _function_returns(text):
+            returns.setdefault(name, set()).add(returned if returned in features else None)
+    return {name: set(found) for name, found in sorted(returns.items()) if None not in found}
+
+
+def app_features(app_source_dirs, features, factories=None) -> list[str]:
     """The features (names from `features`) whose constructor call `Name(`
     appears in any `.swift` file under `app_source_dirs`, sorted. A qualified
     call (`ComposableSettings.AppCoordinator(`) and `Name.init(` count too,
     and so does a call to an app class that subclasses a feature, directly
     or through other app classes: it composes the toolkit feature it
-    descends from."""
+    descends from. So does a method call `.name(` of a toolkit factory in
+    `factories` (`toolkit_factories`): `suite.settingsCoordinator(` composes
+    `AppCoordinator`."""
     if not features:
         return []
     texts: list[str] = []
@@ -210,6 +257,11 @@ def app_features(app_source_dirs, features) -> list[str]:
     for text in texts:
         for name in pattern.findall(text):
             used |= composes[name]
+    if factories:
+        factory_call = re.compile(r"\.\s*(" + "|".join(map(re.escape, sorted(factories))) + r")\s*\(")
+        for text in texts:
+            for name in factory_call.findall(text):
+                used |= factories[name]
     return sorted(used)
 
 
@@ -300,6 +352,7 @@ def app_source_dirs(kitchen_root: Path, key: str) -> list[Path]:
 
 def report(sdk_dir: Path, kitchen_root: Path | None, only_app: str | None) -> dict:
     features = toolkit_features(sdk_dir)
+    factories = toolkit_factories(sdk_dir, features)
     frags = fragments(sdk_dir, features)
     result: dict = {
         "toolkit": str(sdk_dir),
@@ -312,7 +365,7 @@ def report(sdk_dir: Path, kitchen_root: Path | None, only_app: str | None) -> di
             apps = {only_app: app_source_dirs(kitchen_root, only_app)}
         result["apps"] = {}
         for key, dirs in apps.items():
-            used = app_features(dirs, features)
+            used = app_features(dirs, features, factories)
             result["apps"][key] = {
                 "sources": [str(d) for d in dirs],
                 "features": used,

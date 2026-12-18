@@ -113,6 +113,47 @@ class AppFeaturesTests(Fixture):
         with self.assertRaises(sf.ScriptingFeaturesError):
             sf.app_features([self.root / "nowhere"], ["NotesCoordinator"])
 
+    def test_11_1_a_toolkit_factory_call_composes_its_feature(self):
+        # Application suite phase 5 moved the settings coordinator's
+        # construction into `ApplicationSuiteMembership.settingsCoordinator`,
+        # and every app's dictionary lost `settings visible` and the
+        # settings window's commands with it.
+        write(self.sdk / "macOS/Settings/Settings.swift",
+              "public enum ComposableSettings {\n    open class AppCoordinator: AppFeature {\n    }\n}\n")
+        write(self.sdk / "macOS/Features/Suite/Membership.swift",
+              "public final class Membership {\n"
+              "    public func settingsCoordinator(\n"
+              "        panels: [Panel] = [],\n"
+              "        arrangement: @escaping ([Panel]) -> [Panel]\n"
+              "    ) -> ComposableSettings.AppCoordinator {\n"
+              "        ComposableSettings.AppCoordinator()\n    }\n"
+              "    public func coordinator(for id: String) -> ComposableSettings.AppCoordinator? { nil }\n"
+              "    public func arrange(_ p: [Panel], by: (Panel) -> AppCoordinator) -> [Panel] { p }\n"
+              "}\n")
+        features = sf.toolkit_features(self.sdk)
+        factories = sf.toolkit_factories(self.sdk, features)
+        self.assertEqual(factories, {"settingsCoordinator": {"AppCoordinator"}})
+        app = self.root / "App"
+        write(app / "Features.swift", "self.settingsCoordinator = suite.settingsCoordinator(\n    panels: [])\n")
+        self.assertEqual(sf.app_features([app], features, factories), ["AppCoordinator"])
+        self.assertEqual(sf.app_features([app], features), [])
+
+    def test_11_1_a_factory_name_declared_elsewhere_for_something_else_composes_nothing(self):
+        write(self.sdk / "macOS/Settings/Settings.swift", "open class AppCoordinator: AppFeature {\n}\n")
+        write(self.sdk / "macOS/A.swift", "func make() -> AppCoordinator { AppCoordinator() }\n")
+        write(self.sdk / "macOS/B.swift", "func make() -> Int { 1 }\n")
+        self.assertEqual(sf.toolkit_factories(self.sdk, sf.toolkit_features(self.sdk)), {})
+
+    def test_11_1_every_suite_app_composes_the_settings_coordinator(self):
+        kitchen = sf.default_kitchen_root()
+        if kitchen is None:
+            self.skipTest("this toolkit is not inside a Kitchen checkout")
+        features = sf.toolkit_features(REAL_SDK)
+        factories = sf.toolkit_factories(REAL_SDK, features)
+        for key, dirs in sf.suite_apps(kitchen).items():
+            with self.subTest(app=key):
+                self.assertIn("AppCoordinator", sf.app_features(dirs, features, factories))
+
 
 class FragmentsTests(Fixture):
     def setUp(self):
@@ -184,7 +225,7 @@ class FragmentsTests(Fixture):
 
 class SuiteAppsTests(unittest.TestCase):
     PINNED = {
-        "kitchen": ["App/Sources/App"],
+        "code": ["App/Sources/App"],
         "notes": ["ADNotes"],
         "terminal": ["ADTerminal"],
         "git": ["AD" "Git"],
@@ -201,14 +242,14 @@ class SuiteAppsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             write(Path(temp) / "Scripts/suite_apps.py",
                   "APPS = (\n" + "".join(f'    SuiteApp("{k}", "S", "P", "id", "cli"),\n'
-                                        for k in ("notes", "kitchen", "terminal", "git", "browser")) + ")\n")
-            self.assertEqual(list(sf.suite_apps(Path(temp))), ["notes", "kitchen", "terminal", "git", "browser"])
+                                        for k in ("notes", "code", "terminal", "git", "browser")) + ")\n")
+            self.assertEqual(list(sf.suite_apps(Path(temp))), ["notes", "code", "terminal", "git", "browser"])
             write(Path(temp) / "Scripts/suite_apps.py",
                   "APPS = (\n" + "".join(f'    SuiteApp("{k}", "S", "P", "id", "cli"),\n'
-                                        for k in ("kitchen", "notes", "terminal", "git", "browser"))
+                                        for k in ("code", "notes", "terminal", "git", "browser"))
                   + '    SuiteApp("email", "S", "P", "id", "cli",\n             composes_scripting=False),\n)\n')
-            self.assertEqual(list(sf.suite_apps(Path(temp))), ["kitchen", "notes", "terminal", "git", "browser"])
-            write(Path(temp) / "Scripts/suite_apps.py", 'APPS = (SuiteApp("kitchen", "S", "P", "id", "cli"),\n'
+            self.assertEqual(list(sf.suite_apps(Path(temp))), ["code", "notes", "terminal", "git", "browser"])
+            write(Path(temp) / "Scripts/suite_apps.py", 'APPS = (SuiteApp("code", "S", "P", "id", "cli"),\n'
                                                        '        SuiteApp("mail", "S", "P", "id", "cli"))\n')
             with self.assertRaises(sf.ScriptingFeaturesError):
                 sf.suite_apps(Path(temp))
@@ -226,7 +267,7 @@ class SuiteAppsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(sf.ScriptingFeaturesError) as caught:
                 sf.app_source_dirs(Path(temp), "mail")
-            self.assertIn("kitchen", str(caught.exception))
+            self.assertIn("code", str(caught.exception))
 
 
 class CLITests(Fixture):

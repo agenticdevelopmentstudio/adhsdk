@@ -45,7 +45,7 @@ GAP_NO_REGISTRATION = "no_registration"
 # Each app's whole source tree, relative to the Kitchen checkout, where it is
 # wider than its composition folders (`scripting_features.APP_COMPOSITION_DIRS`).
 APP_SOURCE_TREES: dict[str, tuple[str, ...]] = {
-    "kitchen": ("App/Sources",),
+    "code": ("App/Sources",),
 }
 
 _REGISTER_OVERRIDE = re.compile(r"\boverride\b[^\n{]*\bfunc\s+registerScripting\s*\(\s*with\b")
@@ -215,6 +215,7 @@ def coverage(sdk_dir: Path, plan: dict[str, dict]) -> dict:
     try:
         features = sf.toolkit_features(sdk_dir)
         frags = sf.fragments(sdk_dir, features)
+        factories = sf.toolkit_factories(sdk_dir, features)
     except sf.ScriptingFeaturesError as error:
         raise CoverageError(str(error)) from None
     registering = registering_features(sdk_dir, features)
@@ -222,7 +223,7 @@ def coverage(sdk_dir: Path, plan: dict[str, dict]) -> dict:
     summary: dict[str, dict] = {}
     for key, info in plan.items():
         try:
-            used = sf.app_features(info["composition"], features)
+            used = sf.app_features(info["composition"], features, factories)
         except sf.ScriptingFeaturesError as error:
             raise CoverageError(str(error)) from None
         missing = []

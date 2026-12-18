@@ -28,7 +28,7 @@ class SuiteApp:
         pass
 
 APPS = (
-    SuiteApp("kitchen", "App", "ADKitchen", "id.kitchen", "adkitchen"),
+    SuiteApp("code", "App", "ADKitchen", "id.kitchen", "adkitchen"),
     SuiteApp("notes", "ADNotes", "ADNotes", "id.notes", "adnotes"),
     SuiteApp("terminal", "ADTerminal", "ADTerminal", "id.terminal", "adterminal"),
     SuiteApp("git", "ADGit", "ADGit", "id.git", "adgit"),
@@ -121,8 +121,8 @@ class ScriptingCoverageTests(Fixture):
 
     def test_lists_features_per_app(self):
         _, result = self.result()
-        self.assertEqual(list(result["apps"]), ["kitchen", "notes", "terminal", "git", "browser"])
-        self.assertEqual(result["apps"]["kitchen"]["features"], ["FullFeature", "KeysFeature", "NoFragmentFeature"])
+        self.assertEqual(list(result["apps"]), ["code", "notes", "terminal", "git", "browser"])
+        self.assertEqual(result["apps"]["code"]["features"], ["FullFeature", "KeysFeature", "NoFragmentFeature"])
         self.assertEqual(result["apps"]["notes"]["features"], ["FullFeature"])
         self.assertEqual(result["apps"]["terminal"]["features"], ["BareFeature"])
         self.assertEqual(result["apps"]["git"]["features"], ["KeysFeature", "NoRegistrationFeature"])
@@ -137,7 +137,7 @@ class ScriptingCoverageTests(Fixture):
         code, result = self.result()
         self.assertEqual(code, 1)
         self.assertFalse(result["ok"])
-        self.assertEqual(self.missing(result, "kitchen"), {"NoFragmentFeature": ["no_fragment"]})
+        self.assertEqual(self.missing(result, "code"), {"NoFragmentFeature": ["no_fragment"]})
         self.assertEqual(self.missing(result, "notes"), {})
         self.assertEqual(self.missing(result, "browser"), {})
 
@@ -191,7 +191,7 @@ class ScriptingCoverageTests(Fixture):
               "// class Commented: NSScriptCommand {}\nfinal class OpenCommand: NSScriptCommand {}\n")
         code, result = self.result()
         self.assertEqual(code, 1)
-        kitchen = result["apps"]["kitchen"]["app_scripting_code"]
+        kitchen = result["apps"]["code"]["app_scripting_code"]
         found = {(c["file"], c["line"]) for c in kitchen}
         self.assertIn(("App/Sources/Scripting/Bridge.swift", 3), found)
         self.assertIn(("App/Sources/Scripting/Bridge.swift", 4), found)
@@ -229,7 +229,7 @@ class ScriptingCoverageTests(Fixture):
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertIn("'nope'", err)
-        for key in ("kitchen", "notes", "terminal", "git", "browser"):
+        for key in ("code", "notes", "terminal", "git", "browser"):
             self.assertIn(key, err)
 
     def test_missing_never_grows(self):

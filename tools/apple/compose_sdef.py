@@ -365,7 +365,8 @@ def fragments_for_app(sdk_dir, app_source_dirs) -> list[str]:
     try:
         features = scripting_features.toolkit_features(Path(sdk_dir))
         frags = scripting_features.fragments(Path(sdk_dir), features)
-        used = scripting_features.app_features([Path(d) for d in app_source_dirs], features)
+        factories = scripting_features.toolkit_factories(Path(sdk_dir), features)
+        used = scripting_features.app_features([Path(d) for d in app_source_dirs], features, factories)
     except scripting_features.ScriptingFeaturesError as error:
         raise CompositionError(str(error)) from None
     return frags["base"] + [frags["by_feature"][f] for f in used if f in frags["by_feature"]]
