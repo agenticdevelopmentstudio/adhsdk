@@ -1686,6 +1686,7 @@
 		4EE7B5337F84AD2752B9935B /* AgenticDeveloperHubSDK-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 74A8C8CA2D090E5DA642E5A4 /* AgenticDeveloperHubSDK-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		4EE965FBE31A5B9C4C721D88 /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 99F4099640B37560001A52FA /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; };
 		4EFB905B672D4E21DD1F4AEB /* ClaudeAccountRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200F73C005A70735DEFC2BEB /* ClaudeAccountRecord.swift */; };
+		4F152DFE5A2A45D65259829E /* PrivacyTestingWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2180020051108A0D6488AAA2 /* PrivacyTestingWordsTests.swift */; };
 		4F19E49BD27A4E9C1EDDDA2E /* SecretsLockPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6A3A87E0CAD58D60E08F6F /* SecretsLockPolicyTests.swift */; };
 		4F2EE1F65DF244BF6BF56D91 /* SyntaxRoleOverridesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53008D74569C94052F995E3E /* SyntaxRoleOverridesTests.swift */; };
 		4F35C4F190940E3B2E21A2D2 /* GitPerson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AC6000CB496EBF805A764B1 /* GitPerson.swift */; };
@@ -8792,6 +8793,7 @@
 		215954AAA63F007A053EBC1C /* ScriptableGitWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptableGitWindow.swift; sourceTree = "<group>"; };
 		2161DBF9870B8E827BCDD6BE /* HoverCardPopoverController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverCardPopoverController.swift; sourceTree = "<group>"; };
 		217D2CB3313095D5730A3C21 /* UniversalControlLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UniversalControlLogTests.swift; sourceTree = "<group>"; };
+		2180020051108A0D6488AAA2 /* PrivacyTestingWordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyTestingWordsTests.swift; sourceTree = "<group>"; };
 		21825C61CCA7A8D88B1EE1C7 /* InMemoryBillingPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryBillingPersistence.swift; sourceTree = "<group>"; };
 		21B857EDE46DA28E1FE2CE46 /* SafariExtensionAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariExtensionAdapters.swift; sourceTree = "<group>"; };
 		21DF0222E828034ED193F3B6 /* ClosureMenuItemTargetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosureMenuItemTargetTests.swift; sourceTree = "<group>"; };
@@ -19899,6 +19901,7 @@
 			isa = PBXGroup;
 			children = (
 				12DF979BB20DDA77846ECCDC /* PrivacyTerminalPatternTests.swift */,
+				2180020051108A0D6488AAA2 /* PrivacyTestingWordsTests.swift */,
 				40F4E2B7FEA019CA853E9B3E /* PrivacyWordStorageTests.swift */,
 				AD6C3D8D3C9116B53F5E261D /* PrivacyWordStoreConformanceTests.swift */,
 				5851A1A2F1FC327C634EA3FF /* PrivacyWordsVaultConformanceTests.swift */,
@@ -27354,6 +27357,7 @@
 				4EE4EFE31AFFA3E796E22F7A /* PeriodicRefresherTests.swift in Sources */,
 				6C43E6DA5B69B13190C9821E /* PrivacySitePatternTests.swift in Sources */,
 				E74BB2C6CA63942A5A291C97 /* PrivacyTerminalPatternTests.swift in Sources */,
+				4F152DFE5A2A45D65259829E /* PrivacyTestingWordsTests.swift in Sources */,
 				BB6732B60E453C33B08D344E /* PrivacyWordStorageTests.swift in Sources */,
 				16ECCAD4CC3BDE1104C3AA16 /* PrivacyWordStoreConformanceTests.swift in Sources */,
 				FA5FB1E9587BE0268A807BEC /* PrivacyWordsVaultConformanceTests.swift in Sources */,

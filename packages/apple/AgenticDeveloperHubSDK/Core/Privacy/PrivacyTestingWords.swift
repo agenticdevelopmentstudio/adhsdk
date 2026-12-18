@@ -86,6 +86,15 @@ public final class PrivacyTestingWords {
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.apply() } }
     }
 
+    /// Stops following the settings and clears ``isAvailable``, leaving the
+    /// vault on whatever store it is on now. An app never calls it: a test
+    /// that composed testing words calls it when it ends, so the next test
+    /// does not see them.
+    public func stop() {
+        cancellable = nil
+        Self.isAvailable = false
+    }
+
     /// Moves the vault onto what the settings say, if it is not there already.
     public func apply() {
         let target: any PrivacyWordStorage
