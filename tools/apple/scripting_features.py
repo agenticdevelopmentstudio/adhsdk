@@ -204,8 +204,9 @@ def toolkit_factories(sdk_dir: Path, features) -> dict[str, set[str]]:
     (`ApplicationSuiteMembership.settingsCoordinator(...) ->
     ComposableSettings.AppCoordinator`): an app calling it composes that
     feature as surely as one calling the constructor. A name declared
-    anywhere else returning something else (or nothing) is ambiguous and
-    left out, so an unrelated call of the same name composes nothing."""
+    anywhere else returning something else (or nothing), or another feature,
+    is ambiguous and left out, so an unrelated call of the same name
+    composes nothing: one call composes one feature, as on the app's side."""
     macos = Path(sdk_dir) / "macOS"
     if not features or not macos.is_dir():
         return {}
@@ -214,7 +215,8 @@ def toolkit_factories(sdk_dir: Path, features) -> dict[str, set[str]]:
         text = strip_swift_comments_and_strings(path.read_text(encoding="utf-8", errors="replace"))
         for name, returned in _function_returns(text):
             returns.setdefault(name, set()).add(returned if returned in features else None)
-    return {name: set(found) for name, found in sorted(returns.items()) if None not in found}
+    return {name: set(found) for name, found in sorted(returns.items())
+            if None not in found and len(found) == 1}
 
 
 def app_features(app_source_dirs, features, factories=None) -> list[str]:

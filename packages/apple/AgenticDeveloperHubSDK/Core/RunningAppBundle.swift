@@ -9,7 +9,9 @@ import Foundation
 /// ``use(_:)``, which refuses in any other process, and ``reset()`` puts
 /// `Bundle.main` back.
 ///
-/// The readers that follow it, and no others:
+/// The toolkit readers that follow it, and no others (an app may route its
+/// own identity through it too, as ADCode's `AppIdentity.bundleIdentifier`
+/// does):
 /// - `AppStorageLocation.displayName` (the app's `CFBundleName`, so its
 ///   folder of the data area),
 /// - `ApplicationSuiteDataRule.mainBundleAppGroup` (the suite's App Group),
@@ -20,11 +22,14 @@ import Foundation
 ///   `bundleURL`, from which the suite's helpers and daemon are found), so
 ///   the suite and its location come from one bundle.
 ///
-/// Readers that stay on `Bundle.main`, on purpose: `KeychainHelper.service`
-/// and `HubKeychainHelper.service` live in frameworks below this one (and a
-/// test never reaches the Keychain); `Permission`'s Notifications pane URL
-/// names the process macOS asks about, which is the executable's own; and
-/// every logger's subsystem.
+/// Every other reader of the process's own bundle stays on `Bundle.main`:
+/// what it asks about is the executable that is running, not the app a test
+/// stands in for (a window, a notification, a Safari extension host, a
+/// pasteboard or Finder action are the process's own). Among them, on
+/// purpose: `KeychainHelper.service` and `HubKeychainHelper.service` live in
+/// frameworks below this one (and a test never reaches the Keychain);
+/// `Permission`'s Notifications pane URL names the process macOS asks about;
+/// and every logger's subsystem.
 public enum RunningAppBundle {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var replacement: Bundle?

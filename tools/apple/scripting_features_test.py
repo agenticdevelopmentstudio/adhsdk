@@ -144,6 +144,15 @@ class AppFeaturesTests(Fixture):
         write(self.sdk / "macOS/B.swift", "func make() -> Int { 1 }\n")
         self.assertEqual(sf.toolkit_factories(self.sdk, sf.toolkit_features(self.sdk)), {})
 
+    def test_11_r2_b_k_a_factory_name_returning_two_features_composes_neither(self):
+        # Review round 2 finding B: one call composes one feature, so a name
+        # the toolkit declares returning two different features is ambiguous.
+        write(self.sdk / "macOS/Settings/Settings.swift",
+              "open class AppCoordinator: AppFeature {\n}\nopen class OtherFeature: AppFeature {\n}\n")
+        write(self.sdk / "macOS/A.swift", "func make() -> AppCoordinator { AppCoordinator() }\n")
+        write(self.sdk / "macOS/B.swift", "func make() -> OtherFeature { OtherFeature() }\n")
+        self.assertEqual(sf.toolkit_factories(self.sdk, sf.toolkit_features(self.sdk)), {})
+
     def test_11_1_every_suite_app_composes_the_settings_coordinator(self):
         kitchen = sf.default_kitchen_root()
         if kitchen is None:
