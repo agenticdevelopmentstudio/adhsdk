@@ -14,14 +14,19 @@ import os
 ///   item, copied into `current`. A second read is answered by `current`.
 ///   Once an account's retired locations have been searched in this process,
 ///   they are not searched again: a secret absent everywhere costs one sweep,
-///   not one per read.
+///   not one per read. A retired location whose read fails (a locked
+///   keychain, a refused prompt) is not a search: the account is searched
+///   again on the next read, so a secret is not lost to a passing failure.
 /// - **Accounts that go together** (`accountGroups`, such as the hub
 ///   session's token, its kind and its refresh token) are recovered together,
 ///   all from the same retired location, and never while `current` already
 ///   holds one of them, so a session is never pieced together from two.
 /// - **Write:** `current` only.
-/// - **Delete:** `current` and every retired location, so a secret the user
-///   cleared is not recovered again on the next read.
+/// - **Delete:** `current` and every retired location (a location other
+///   apps still use, wrapped in ``ReadOnlyKeychainLocation``, keeps its
+///   item), and the account is marked cleared in `clearedAccounts`, so a
+///   secret the user cleared is not recovered again, in this process or,
+///   with a persistent ledger, in a later one.
 public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecked Sendable {
 
     /// Where secrets are kept now.
@@ -33,6 +38,10 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
     /// Accounts recovered together.
     public let accountGroups: [[String]]
 
+    /// Accounts the user cleared, never recovered again; nil: only this
+    /// process remembers a delete.
+    public let clearedAccounts: (any KeychainRecoveryLedger)?
+
     private let lock = NSLock()
     /// Accounts whose retired locations have been searched.
     private var searched: Set<String> = []
@@ -40,11 +49,13 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
     public init(
         current: any SecretKeychainLocation,
         retired: [any SecretKeychainLocation],
-        accountGroups: [[String]] = []
+        accountGroups: [[String]] = [],
+        clearedAccounts: (any KeychainRecoveryLedger)? = nil
     ) {
         self.current = current
         self.retired = retired
         self.accountGroups = accountGroups
+        self.clearedAccounts = clearedAccounts
     }
 
     public func value(forAccount account: String) -> String? {
@@ -69,6 +80,7 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
             deleted = location.delete(forAccount: account) && deleted
         }
         markSearched([account])
+        clearedAccounts?.markCleared(account)
         return deleted
     }
 
@@ -86,9 +98,11 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
     }
 
     /// Whether a retired location may still answer for `account`: not yet
-    /// searched, and no account of its group already in `current`.
+    /// searched, never cleared, and no account of its group already in
+    /// `current`.
     private func mayRecover(_ account: String) -> Bool {
         guard !lock.withLock({ searched.contains(account) }) else { return false }
+        guard clearedAccounts?.isCleared(account) != true else { return false }
         return !group(of: account).contains { $0 != account && current.exists(forAccount: $0) }
     }
 
@@ -98,11 +112,31 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
 
     /// Finds `account`'s group in the newest retired location holding any of
     /// it, stores what it holds in `current`, and returns `account`'s value.
+    /// A location where any of the group's reads fails is passed over whole
+    /// (never half a group from it), and a search that then finds nothing
+    /// leaves the account unmarked, so the next read searches again.
     private func recover(_ account: String) -> String? {
         let accounts = group(of: account)
         guard mayRecover(account) else { return nil }
+        var readFailed = false
         for location in retired {
-            let found = accounts.compactMap { name in location.value(forAccount: name).map { (name, $0) } }
+            var found: [(String, String)] = []
+            var locationFailed = false
+            for name in accounts {
+                do {
+                    if let value = try location.read(forAccount: name) { found.append((name, value)) }
+                } catch {
+                    locationFailed = true
+                    Self.logger.error("""
+                        Could not read '\(name, privacy: .public)' in a retired Keychain location: \
+                        \(error.localizedDescription, privacy: .public)
+                        """)
+                }
+            }
+            if locationFailed {
+                readFailed = true
+                continue
+            }
             guard !found.isEmpty else { continue }
             var stored = true
             for (name, value) in found {
@@ -117,7 +151,9 @@ public final class RecoveringKeychainLocation: SecretKeychainLocation, @unchecke
             }
             return found.first { $0.0 == account }?.1
         }
-        markSearched(accounts)
+        if !readFailed {
+            markSearched(accounts)
+        }
         return nil
     }
 }

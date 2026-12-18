@@ -1,4 +1,5 @@
 import Foundation
+import Security
 @testable import AgenticDeveloperHubSDK
 
 /// A Keychain location in memory, counting its writes, so a test of the
@@ -8,6 +9,7 @@ final class InMemoryKeychainLocation: SecretKeychainLocation, @unchecked Sendabl
     private let lock = NSLock()
     private var items: [String: String]
     private var writeCount = 0
+    private var readsFail = false
 
     init(_ items: [String: String] = [:]) {
         self.items = items
@@ -16,8 +18,21 @@ final class InMemoryKeychainLocation: SecretKeychainLocation, @unchecked Sendabl
     /// How many times `set` was called.
     var writes: Int { lock.withLock { writeCount } }
 
+    /// When true, `read` throws (a locked keychain) and `value` reads nil.
+    var failsReads: Bool {
+        get { lock.withLock { readsFail } }
+        set { lock.withLock { readsFail = newValue } }
+    }
+
     func value(forAccount account: String) -> String? {
-        lock.withLock { items[account] }
+        try? read(forAccount: account)
+    }
+
+    func read(forAccount account: String) throws -> String? {
+        try lock.withLock {
+            if readsFail { throw KeychainReadError(status: errSecInteractionNotAllowed) }
+            return items[account]
+        }
     }
 
     @discardableResult

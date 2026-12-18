@@ -10,7 +10,10 @@ import AppKit
 /// ApplicationSuiteHostAppDelegate(definition: MySuite.definition, globalMenu: MySuite.globalMenu).run()
 /// ```
 ///
-/// Quitting the host quits no helper: Quit All Applications does that.
+/// Quitting the host quits no helper: Quit All Applications does that. The
+/// one exception is an update Sparkle installs as the host quits: the host
+/// then holds its exit until the helpers are quit
+/// (`applicationShouldTerminate(_:)`).
 @MainActor
 open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
 
@@ -127,14 +130,66 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
     /// so a helper left running, or launched while the install is under
     /// way, would go on as the old build (`prepareForUpdateInstall()`).
     /// Launches are allowed again when the update cycle aborts
-    /// (`updateInstallDidEnd()`).
+    /// (`updateInstallDidEnd()`). An update installed as the host quits
+    /// holds the quit until the helpers are quit, up to
+    /// ``installOnQuitTimeout`` (`applicationShouldTerminate(_:)`).
     public func quitsHelpersBeforeInstalling(with updater: AppUpdater) {
-        updater.beforeInstall = { [weak self] in
+        quitsHelpersBeforeInstalling(with: updater.policy)
+    }
+
+    /// `quitsHelpersBeforeInstalling(with:)` over Sparkle's delegate itself,
+    /// which a test drives with Sparkle's own calls.
+    func quitsHelpersBeforeInstalling(with policy: AppUpdaterPolicy) {
+        policy.beforeInstall = { [weak self] in
             _ = await self?.prepareForUpdateInstall()
         }
-        updater.updateDidAbort = { [weak self] in
+        policy.updateDidAbort = { [weak self] in
             self?.updateInstallDidEnd()
         }
+        installOnQuitPreparation = { [weak policy] in policy?.preparationForInstallOnQuit() }
+    }
+
+    /// The preparation an install on quit waits for; nil until
+    /// `quitsHelpersBeforeInstalling(with:)`.
+    private var installOnQuitPreparation: (@MainActor () -> Task<Void, Never>?)?
+
+    /// The longest the host holds its quit for the helpers before an update
+    /// installed on quit: the launcher's wait for the helpers to exit, and
+    /// as long again for the launches in flight. Past it the host quits and
+    /// Sparkle installs.
+    public var installOnQuitTimeout: TimeInterval {
+        launcher.quitTimeout * 2
+    }
+
+    /// With an update waiting for the host to quit, the quit is held
+    /// (`terminateLater`) until every helper is quit, up to
+    /// ``installOnQuitTimeout``, so Sparkle never replaces the bundle under
+    /// a running helper; otherwise the host quits at once. A subclass that
+    /// overrides this calls super.
+    open func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        terminationReply { sender.reply(toApplicationShouldTerminate: true) }
+    }
+
+    /// `applicationShouldTerminate(_:)`'s answer, with `reply` the call that
+    /// lets a held quit go on.
+    func terminationReply(_ reply: @escaping @MainActor () -> Void) -> NSApplication.TerminateReply {
+        guard let preparation = installOnQuitPreparation?() else { return .terminateNow }
+        Self.logger.info("an update installs as the host quits: quitting the helpers first")
+        let timeout = installOnQuitTimeout
+        let gate = TerminationGate(reply: reply)
+        let timer = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(timeout))
+            guard !Task.isCancelled else { return }
+            if gate.open() {
+                Self.logger.error("the helpers did not quit within \(timeout)s: quitting the host anyway")
+            }
+        }
+        Task { @MainActor in
+            await preparation.value
+            timer.cancel()
+            gate.open()
+        }
+        return .terminateLater
     }
 
     /// What runs before an update is installed: new helper launches are
@@ -241,5 +296,28 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
             hostItems: globalMenu?.hostItems() ?? [],
             settingsTarget: self,
             settingsAction: #selector(showSettings(_:)))
+    }
+}
+
+extension ApplicationSuiteHostAppDelegate {
+
+    /// Lets a held quit go on once: by the first of the helpers' preparation
+    /// and the timeout to finish.
+    @MainActor
+    final class TerminationGate {
+        private var reply: (@MainActor () -> Void)?
+
+        init(reply: @escaping @MainActor () -> Void) {
+            self.reply = reply
+        }
+
+        /// Replies, the first time only; true when this call replied.
+        @discardableResult
+        func open() -> Bool {
+            guard let reply else { return false }
+            self.reply = nil
+            reply()
+            return true
+        }
     }
 }

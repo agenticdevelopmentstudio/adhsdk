@@ -237,6 +237,90 @@ final class ApplicationSuiteUpdateInstallTests: XCTestCase {
         XCTAssertFalse(host.launcher.isRefusingLaunches)
     }
 
+    // MARK: - 10.1 an update installed as the host quits
+
+    /// The host wired to `policy` as `quitsHelpersBeforeInstalling(with:)`
+    /// wires its updater, with Sparkle's install-on-quit announced.
+    private func hostInstallingOnQuit() -> (ApplicationSuiteHostAppDelegate, AppUpdaterPolicy) {
+        let host = host()
+        let policy = AppUpdaterPolicy(checksInBackground: true)
+        host.quitsHelpersBeforeInstalling(with: policy)
+        let handled = policy.updater(
+            updater, willInstallUpdateOnQuit: SUAppcastItem.empty(), immediateInstallationBlock: {})
+        XCTAssertFalse(handled, "Sparkle keeps the install on quit")
+        return (host, policy)
+    }
+
+    /// The host's answer to a quit, and when the held quit was let go.
+    private func quit(_ host: ApplicationSuiteHostAppDelegate) async -> NSApplication.TerminateReply {
+        var reply = NSApplication.TerminateReply.terminateCancel
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            reply = host.terminationReply { continuation.resume() }
+            if reply != .terminateLater { continuation.resume() }
+        }
+        return reply
+    }
+
+    /// 10.1: with an update to install as the host quits, the quit is held
+    /// until every running helper has been quit, by pid.
+    func test_10_1_k_anInstallOnQuitHoldsTheQuitUntilTheHelpersAreQuit() async {
+        let (host, policy) = hostInstallingOnQuit()
+        let code = processes.addRunning(at: bundle.helperURL("ADCode"))
+        let web = processes.addRunning(at: bundle.helperURL("ADWeb"))
+        XCTAssertTrue(policy.installsUpdateOnQuit)
+
+        let reply = await quit(host)
+
+        XCTAssertEqual(reply, .terminateLater)
+        XCTAssertEqual(Set(processes.terminated), [code, web])
+        XCTAssertFalse(processes.isRunning(code))
+        XCTAssertFalse(processes.isRunning(web))
+        XCTAssertTrue(host.launcher.isRefusingLaunches, "no helper starts while the host goes")
+    }
+
+    /// 10.1: with no update waiting for the quit, the host quits at once and
+    /// leaves its helpers running.
+    func test_10_1_k_aQuitWithNoUpdateWaitingQuitsAtOnceAndLeavesTheHelpers() async {
+        let host = host()
+        host.quitsHelpersBeforeInstalling(with: AppUpdaterPolicy(checksInBackground: true))
+        let code = processes.addRunning(at: bundle.helperURL("ADCode"))
+
+        let reply = await quit(host)
+
+        XCTAssertEqual(reply, .terminateNow)
+        XCTAssertEqual(processes.terminated, [])
+        XCTAssertTrue(processes.isRunning(code))
+    }
+
+    /// 10.1: once Sparkle aborts the cycle, the install no longer waits for
+    /// the quit, and the quit is not held.
+    func test_10_1_k_anAbortedUpdateNoLongerHoldsTheQuit() async {
+        let (host, policy) = hostInstallingOnQuit()
+        policy.updater(updater, didAbortWithError: NSError(domain: "SUSparkleErrorDomain", code: 4007))
+        XCTAssertFalse(policy.installsUpdateOnQuit)
+        let reply = await quit(host)
+        XCTAssertEqual(reply, .terminateNow)
+    }
+
+    /// 10.1: the hold is bounded: a launch that never finishes opening does
+    /// not keep the host from quitting past `installOnQuitTimeout`.
+    func test_10_1_k_theHoldEndsAtTheTimeoutWhenAHelperNeverFinishesLaunching() async {
+        let (host, policy) = hostInstallingOnQuit()
+        processes.openDelay = .seconds(60)
+        let launch = Task { try await host.launcher.launch("ADWeb") }
+        while processes.opened.isEmpty { await Task.yield() }
+        let started = Date()
+
+        let reply = await quit(host)
+
+        let held = Date().timeIntervalSince(started)
+        XCTAssertEqual(reply, .terminateLater)
+        XCTAssertGreaterThanOrEqual(held, host.installOnQuitTimeout - 0.1)
+        XCTAssertLessThan(held, host.installOnQuitTimeout + 5)
+        XCTAssertTrue(policy.installsUpdateOnQuit, "the policy, held as `AppUpdater` holds it")
+        launch.cancel()
+    }
+
     /// Asserts that `expression` throws.
     private func XCTAssertThrowsErrorAsync<T>(
         _ expression: @autoclosure () async throws -> T, file: StaticString = #filePath, line: UInt = #line

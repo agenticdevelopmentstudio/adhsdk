@@ -102,7 +102,8 @@ public final class ApplicationSuiteSettings {
         let keychain: any AIProviderSecretKeychain
         if let opener {
             keychain = ApplicationSuiteSettings.recovering(
-                sharedLocation, definition: definition, sharedGroup: group, opener: opener)
+                sharedLocation, definition: definition, sharedGroup: group, opener: opener,
+                clearedAccounts: DefaultsKeychainRecoveryLedger(defaults: shared))
         } else {
             keychain = sharedLocation
         }
@@ -131,18 +132,26 @@ public final class ApplicationSuiteSettings {
     /// each of the definition's other retired bundle ids in the login
     /// keychain, newest first. With no retired location it is `shared`
     /// itself.
+    ///
+    /// The old shared AI provider service is read only
+    /// (``ReadOnlyKeychainLocation``): the studio's apps outside the suite
+    /// still keep their keys there, so a secret cleared in the suite is
+    /// never deleted from it. `clearedAccounts` records the clear instead,
+    /// so the secret is not recovered from there again.
     public static func recovering(
         _ shared: any AIProviderSecretKeychain,
         definition: ApplicationSuiteDefinition,
         sharedGroup: String,
-        opener: RetiredKeychainOpener
+        opener: RetiredKeychainOpener,
+        clearedAccounts: (any KeychainRecoveryLedger)? = nil
     ) -> any AIProviderSecretKeychain {
         let loginServices = [definition.id]
             + definition.retiredBundleIdentifiers.filter { $0 != definition.id }
-        let retired = [opener(SharedGroupAIProviderKeychain.service, sharedGroup)]
+        let retired = [ReadOnlyKeychainLocation(opener(SharedGroupAIProviderKeychain.service, sharedGroup))]
             + loginServices.map { opener($0, nil) }
         return RecoveringKeychainLocation(
-            current: shared, retired: retired, accountGroups: [SharedSettingKeys.hubSession])
+            current: shared, retired: retired, accountGroups: [SharedSettingKeys.hubSession],
+            clearedAccounts: clearedAccounts)
     }
 
     /// The real Keychain at a retired location: the group's service, or the

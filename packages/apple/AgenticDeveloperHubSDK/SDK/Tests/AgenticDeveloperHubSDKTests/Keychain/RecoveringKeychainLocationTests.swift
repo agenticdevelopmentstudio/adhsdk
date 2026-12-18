@@ -98,4 +98,64 @@ final class RecoveringKeychainLocationTests: XCTestCase {
         XCTAssertFalse(other.exists(forAccount: "adh.api.refresh"))
         XCTAssertEqual(signedIn.writes, 0)
     }
+
+    // MARK: - Phase 10
+
+    /// 10.5: a retired read that fails (a locked keychain) is not a search:
+    /// the account is searched again on the next read, which recovers it.
+    func test_10_5_k_aFailedRetiredReadLeavesTheAccountToSearchAgain() throws {
+        let current = InMemoryKeychainLocation()
+        let retired = InMemoryKeychainLocation(["key": "secret"])
+        retired.failsReads = true
+        let location = RecoveringKeychainLocation(current: current, retired: [retired])
+        XCTAssertNil(location.value(forAccount: "key"))
+        XCTAssertNil(try location.read(forAccount: "key"))
+        XCTAssertFalse(location.exists(forAccount: "nothing-anywhere"))
+
+        retired.failsReads = false
+        XCTAssertEqual(location.value(forAccount: "key"), "secret")
+        XCTAssertEqual(current.value(forAccount: "key"), "secret")
+    }
+
+    /// 10.5: a group is never taken from a location where one of its reads
+    /// failed; an older location that reads whole is used, as before.
+    func test_10_5_k_aLocationWithAFailedReadIsPassedOverWhole() {
+        let current = InMemoryKeychainLocation()
+        let failing = InMemoryKeychainLocation(["adh.api.token": "t-new", "adh.api.refresh": "r-new"])
+        failing.failsReads = true
+        let older = InMemoryKeychainLocation(["adh.api.token": "t-old", "adh.api.refresh": "r-old"])
+        let location = RecoveringKeychainLocation(
+            current: current, retired: [failing, older], accountGroups: [hubGroup])
+        XCTAssertEqual(location.value(forAccount: "adh.api.token"), "t-old")
+        XCTAssertEqual(current.value(forAccount: "adh.api.refresh"), "r-old")
+    }
+
+    /// 10.6: a read-only retired location (one other apps still use) keeps
+    /// its item when the secret is deleted, and the ledger keeps a later
+    /// location, a later process's included, from recovering it again.
+    func test_10_6_k_aReadOnlyLocationKeepsItsItemAndTheLedgerStopsRecovery() {
+        let live = InMemoryKeychainLocation(["key": "shared"])
+        let ledger = InMemoryRecoveryLedger()
+        let location = RecoveringKeychainLocation(
+            current: InMemoryKeychainLocation(), retired: [ReadOnlyKeychainLocation(live)], clearedAccounts: ledger)
+        XCTAssertEqual(location.value(forAccount: "key"), "shared")
+        XCTAssertTrue(location.delete(forAccount: "key"))
+        XCTAssertEqual(live.value(forAccount: "key"), "shared", "the live location is never deleted from")
+        XCTAssertTrue(ledger.isCleared("key"))
+
+        let nextLaunch = RecoveringKeychainLocation(
+            current: InMemoryKeychainLocation(), retired: [ReadOnlyKeychainLocation(live)], clearedAccounts: ledger)
+        XCTAssertNil(nextLaunch.value(forAccount: "key"))
+        XCTAssertFalse(nextLaunch.exists(forAccount: "key"))
+        XCTAssertEqual(live.writes, 0, "nothing is written to the live location")
+    }
+}
+
+/// A ledger in memory.
+private final class InMemoryRecoveryLedger: KeychainRecoveryLedger, @unchecked Sendable {
+    private let lock = NSLock()
+    private var cleared: Set<String> = []
+
+    func isCleared(_ account: String) -> Bool { lock.withLock { cleared.contains(account) } }
+    func markCleared(_ account: String) { _ = lock.withLock { cleared.insert(account) } }
 }

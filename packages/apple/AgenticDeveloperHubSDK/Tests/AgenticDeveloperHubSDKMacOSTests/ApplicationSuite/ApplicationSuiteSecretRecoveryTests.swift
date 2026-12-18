@@ -261,6 +261,24 @@ final class ApplicationSuiteSecretRecoveryTests: XCTestCase {
         XCTAssertEqual(try open("ADCode").secureProvider.get(apiKey), "")
     }
 
+    /// 10.6: the old shared AI provider service is live for the studio's
+    /// apps outside the suite: removing a key in the suite leaves it there,
+    /// and the key is not recovered from it again, by this app or another
+    /// app of the suite opened later.
+    func test_10_6_k_removingASecretLeavesTheOldSharedGroupsCopyAndIsNotRecoveredAgain() throws {
+        let oldShared = world.location(service: SharedGroupAIProviderKeychain.service, accessGroup: Self.teamGroup)
+        oldShared.set("sk-studio", forAccount: apiKey.name)
+        let settings = try open("ADCode")
+        XCTAssertEqual(settings.secureProvider.get(apiKey), "sk-studio")
+
+        settings.secureProvider.remove(apiKey)
+
+        XCTAssertEqual(oldShared.value(forAccount: apiKey.name), "sk-studio", "never deleted for the other apps")
+        XCTAssertEqual(try open("ADCode").secureProvider.get(apiKey), "")
+        XCTAssertEqual(try open("ADNotes").secureProvider.get(apiKey), "")
+        XCTAssertNil(shared.value(forAccount: apiKey.name))
+    }
+
     // MARK: - Where the retired ids come from
 
     /// The definition reads the retired ids from the bundle's Info.plist,
