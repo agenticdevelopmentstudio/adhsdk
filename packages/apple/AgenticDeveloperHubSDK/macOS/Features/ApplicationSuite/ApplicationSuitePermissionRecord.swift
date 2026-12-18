@@ -26,29 +26,29 @@ public enum ApplicationSuitePermissionRecord {
     /// The document that reflects the record, relative to the adhsdk root.
     public static let documentPath = "docs/architecture/application-suite-permission-sharing.md"
 
-    /// When and where the readings behind the record were taken.
-    public static let measuredOn = "2026-12-14"
+    /// When and where the readings behind the record were taken: the grants
+    /// and the readings after them (the no-grant baseline was 2026-12-14).
+    public static let measuredOn = "2026-12-18"
     public static let measuredOnMacOS = "macOS 27.2.1 (26B131)"
 
     /// Every permission the suite's Permissions panel shows, in its order.
     public static let entries: [Entry] = [
         Entry(
             permission: .accessibility, name: "Accessibility", scope: .perApp,
-            evidence: "AXIsProcessTrustedWithOptions with the prompt off, read by SampleSuite, SampleHelper and "
-                + "SampleHelperTwo each in its own process (open -g -n): trusted=false in all three. TCC "
-                + "files the grant under the client's code identity; the grant to SampleSuite alone, which "
-                + "only a person can make in System Settings, is the owner's step in the document."),
+            evidence: "Granted to SampleSuite alone by the owner, then AXIsProcessTrustedWithOptions with the "
+                + "prompt off, read by SampleSuite, SampleHelper and SampleHelperTwo each in its own process "
+                + "(open -g -n): trusted=true in the host, trusted=false in both helpers."),
         Entry(
             permission: .notifications, name: "Notifications", scope: .perApp,
-            evidence: "UNUserNotificationCenter.notificationSettings(), read by each sample app in its own "
-                + "process: notDetermined in all three. Notification Center authorizes each bundle id on its "
-                + "own; a grant is a person's answer to the app's prompt."),
+            evidence: "Allowed for SampleSuite alone by the owner, then UNUserNotificationCenter."
+                + "notificationSettings(), read by each sample app in its own process: authorized in the "
+                + "host, notDetermined in both helpers."),
         Entry(
             permission: .automation(targetBundleID: "com.googlecode.iterm2"), name: "Automation (iTerm2)",
-            scope: .perApp,
-            evidence: "AEDeterminePermissionToAutomateTarget with askUserIfNeeded false, read by each sample "
-                + "app in its own process: -1744 (consent not yet asked) in all three. Apple Events consent "
-                + "is filed per client and target; a grant is a person's answer to the consent prompt.")
+            scope: .shared,
+            evidence: "Allowed for SampleSuite alone by the owner (only SampleSuite is listed in the Automation "
+                + "pane), then AEDeterminePermissionToAutomateTarget with askUserIfNeeded false, read by each "
+                + "sample app in its own process: 0 (granted) in all three, where all three read -1744 before.")
     ]
 
     /// The permissions the record marks shared.

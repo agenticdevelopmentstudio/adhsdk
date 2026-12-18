@@ -63,6 +63,10 @@ targetTemplates:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: $(PRODUCT_NAME)
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        # Without a usage string macOS refuses an Apple Event to another app
+        # silently: no prompt, and no row in Privacy & Security > Automation,
+        # so the Permissions panel's Automation row could never be granted.
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: "The sample suite asks to control iTerm to show how the suite's Automation permission is granted."
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
         ENABLE_HARDENED_RUNTIME: YES
