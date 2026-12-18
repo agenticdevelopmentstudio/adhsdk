@@ -181,6 +181,20 @@ import Testing
         withExtendedLifetime(subject) {}
     }
 
+    /// Application-suite phase 11 review, finding 4: a test that composed
+    /// testing words calls `stop()` when it ends, so the process-wide
+    /// `isAvailable` does not leak into the next test. Synchronous on the
+    /// main actor, so no other test's `start()` runs between the two checks.
+    @Test("11.4: start then stop leaves testing words unavailable")
+    func test_11_4_k_startThenStopLeavesTestingWordsUnavailable() {
+        let vault = PrivacyWordsVault(store: real, authenticator: ScriptedOwnerAuthenticator())
+        let subject = PrivacyTestingWords(vault: vault, settings: settings())
+        subject.start()
+        #expect(PrivacyTestingWords.isAvailable)
+        subject.stop()
+        #expect(!PrivacyTestingWords.isAvailable)
+    }
+
     @Test("T5: authenticating on testing words never prompts, and saving writes the file")
     func testT5_noPromptAndSave() async throws {
         let store = settings()
