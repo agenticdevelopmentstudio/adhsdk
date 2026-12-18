@@ -225,7 +225,10 @@ def app_features(app_source_dirs, features, factories=None) -> list[str]:
     or through other app classes: it composes the toolkit feature it
     descends from. So does a method call `.name(` of a toolkit factory in
     `factories` (`toolkit_factories`): `suite.settingsCoordinator(` composes
-    `AppCoordinator`."""
+    `AppCoordinator`, unless the app declares a function of that name of its
+    own that returns anything else (or nothing), the rule `toolkit_factories`
+    applies to the toolkit's: such a call may be the app's own, so the name
+    is ambiguous and composes nothing."""
     if not features:
         return []
     texts: list[str] = []
@@ -257,6 +260,15 @@ def app_features(app_source_dirs, features, factories=None) -> list[str]:
     for text in texts:
         for name in pattern.findall(text):
             used |= composes[name]
+    if factories:
+        app_returns: dict[str, set[str | None]] = {}
+        for text in texts:
+            for name, returned in _function_returns(text):
+                app_returns.setdefault(name, set()).add(returned)
+        factories = {
+            name: found for name, found in factories.items()
+            if not (app_returns.get(name, set()) - found)
+        }
     if factories:
         factory_call = re.compile(r"\.\s*(" + "|".join(map(re.escape, sorted(factories))) + r")\s*\(")
         for text in texts:

@@ -154,6 +154,26 @@ class AppFeaturesTests(Fixture):
             with self.subTest(app=key):
                 self.assertIn("AppCoordinator", sf.app_features(dirs, features, factories))
 
+    def test_11_r1_6_k_app_function_of_a_factory_name_returning_something_else_composes_nothing(self):
+        # Review finding 6: the app declares its own `settingsCoordinator`
+        # returning something else, so `.settingsCoordinator(` may be its
+        # own call and must not compose AppCoordinator.
+        factories = {"settingsCoordinator": {"AppCoordinator"}}
+        features = ["AppCoordinator"]
+        app = self.root / "App"
+        write(app / "Own.swift",
+              "final class Router {\n"
+              "    func settingsCoordinator(for id: String) -> RouterSettings { RouterSettings() }\n"
+              "}\n")
+        write(app / "Features.swift", "let s = router.settingsCoordinator(for: \"x\")\n")
+        self.assertEqual(sf.app_features([app], features, factories), [])
+        # An app function of the name that returns the same feature leaves
+        # the factory counted, and an unrelated app function changes nothing.
+        write(app / "Own.swift",
+              "func settingsCoordinator() -> ComposableSettings.AppCoordinator { suite.settingsCoordinator() }\n"
+              "func other() -> Int { 1 }\n")
+        self.assertEqual(sf.app_features([app], features, factories), ["AppCoordinator"])
+
 
 class FragmentsTests(Fixture):
     def setUp(self):
