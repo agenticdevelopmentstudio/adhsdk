@@ -274,7 +274,7 @@ public enum ApplicationSuiteDataRule {
 
     /// The running bundle's suite App Group, or nil for a standalone app.
     public static var mainBundleAppGroup: String? {
-        appGroup(infoDictionary: Bundle.main.infoDictionary ?? [:])
+        appGroup(infoDictionary: RunningAppBundle.current.infoDictionary ?? [:])
     }
 
     // MARK: - The home the data hangs off

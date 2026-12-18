@@ -276,7 +276,7 @@ extension ApplicationSuiteDefinition {
 
     /// The running bundle's suite (``init(infoDictionary:)``), or nil.
     public static var mainBundle: ApplicationSuiteDefinition? {
-        ApplicationSuiteDefinition(infoDictionary: Bundle.main.infoDictionary ?? [:])
+        ApplicationSuiteDefinition(infoDictionary: RunningAppBundle.current.infoDictionary ?? [:])
     }
 
     /// The suite of the nearest app bundle enclosing `executableURL`, read

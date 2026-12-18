@@ -37,7 +37,7 @@ public enum AppStorageLocation {
     /// Neither failure announces itself, so the emptiness is resolved once,
     /// here, rather than at each call site that would have to remember.
     public static var displayName: String {
-        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ""
+        let name = RunningAppBundle.current.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ""
         return name.isEmpty ? fallbackToken : name
     }
 
