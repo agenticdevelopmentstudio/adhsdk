@@ -27,14 +27,14 @@
     "approved-by": "",
     "approved-date": "",
     "id": "e84cf32c-edb1-47da-9b49-658900e67f7a",
-    "version": "1.1.0",
+    "version": "2.0.0",
     "status": "review",
     "created": "2026-12-14",
-    "modified": "2026-12-15",
+    "modified": "2026-12-19",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton"
   },
-  "synced": "54496f6cf16dcc15",
+  "synced": "dcd566c7df90f4f6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

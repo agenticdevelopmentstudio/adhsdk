@@ -22,3 +22,4 @@
 
 - **test-home-preferences**: Under `APP_TEST_HOME` the shared preferences MUST be the scratch data area's preferences file, never the real group suite: a value written under a scratch home is absent from the real suite, and a value in the real suite is not read.
 - **test-home-secure**: Under `APP_TEST_HOME` secure shared settings MUST NOT reach the real Keychain group; they are kept in memory for the process.
+- **test-home-side-stores**: Under `APP_TEST_HOME`, installing the suite's settings MUST also move the flags kept outside them (the permission records, among them the keychain grants and the walkthrough flag, and the custom file-type list) to memory, so a scratch home's run writes nothing to the user's `UserDefaults.standard`.

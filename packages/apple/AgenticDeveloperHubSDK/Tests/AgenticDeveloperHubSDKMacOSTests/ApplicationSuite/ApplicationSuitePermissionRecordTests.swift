@@ -194,4 +194,47 @@ final class ApplicationSuitePermissionRecordTests: XCTestCase {
         let appCard = built.cardPermissions.first { $0.card == .app("SampleHelper") }?.permissions ?? []
         XCTAssertTrue(appCard.contains(unlisted))
     }
+
+    /// 13.2 (a): Automation of any target reads as shared, on the iTerm2
+    /// measurement, and the record's evidence and the document say why.
+    func test_13_2_a_automationOfAnyTargetIsShared() throws {
+        for target in ["com.googlecode.iterm2", "com.apple.Terminal", "com.example.unmeasured"] {
+            let permission: Permission = .automation(targetBundleID: target)
+            XCTAssertEqual(Record.scope(of: permission), .shared, target)
+            XCTAssertTrue(Record.isShared(permission), target)
+            XCTAssertEqual(Record.entry(for: permission)?.name, "Automation (iTerm2)", target)
+        }
+        XCTAssertEqual(Record.scope(of: .accessibility), .perApp)
+        XCTAssertEqual(Record.scope(of: .notifications), .perApp)
+        let reason = "files an Apple Events grant by the asking app, not the target"
+        let automation = try XCTUnwrap(Record.entry(for: .automation(targetBundleID: "com.apple.Terminal")))
+        XCTAssertTrue(automation.evidence.contains(reason), automation.evidence)
+        XCTAssertTrue(automation.evidence.contains("any target"), automation.evidence)
+        let text = try prose()
+        XCTAssertTrue(text.contains(reason), "the document does not say why Automation of any target is shared")
+        XCTAssertTrue(text.contains("Automation of any target is shared"), "the document does not say so")
+    }
+
+    /// 13.2 (c): `unlisted(in:)` reports no Automation permission, for none,
+    /// one and several targets, and still reports an unlisted other kind.
+    func test_13_2_c_unlistedReportsNoAutomation() {
+        let terminal: Permission = .automation(targetBundleID: "com.apple.Terminal")
+        let other: Permission = .automation(targetBundleID: "com.example.unmeasured")
+        XCTAssertEqual(Record.unlisted(in: [.accessibility, .notifications]), [])
+        XCTAssertEqual(Record.unlisted(in: [terminal]), [])
+        XCTAssertEqual(Record.unlisted(in: Record.permissions + [terminal, other]), [])
+        XCTAssertEqual(Record.unlisted(in: [terminal, .screenCapture]), [.screenCapture])
+    }
+
+    /// 13.2 (a): a panel built with the record's predicate puts every
+    /// Automation in the Shared card and nothing in both cards.
+    func test_13_2_a_panelFilesEveryAutomationShared() {
+        let terminal: Permission = .automation(targetBundleID: "com.apple.Terminal")
+        let shown = Record.permissions + [terminal]
+        let built = Panel(permissions: shown, cards: .init(appCardTitle: "SampleHelper", isShared: Record.isShared))
+        let sharedCard = built.cardPermissions.first { $0.card == .shared }?.permissions ?? []
+        let appCard = built.cardPermissions.first { $0.card == .app("SampleHelper") }?.permissions ?? []
+        XCTAssertEqual(Set(sharedCard), [terminal, .automation(targetBundleID: "com.googlecode.iterm2")])
+        XCTAssertEqual(Set(appCard), [.accessibility, .notifications])
+    }
 }

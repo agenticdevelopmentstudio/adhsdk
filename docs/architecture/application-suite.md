@@ -94,7 +94,10 @@ group's defaults suite (`ApplicationSuiteSharedPreferences`), for the keys in
 `SharedSettingKeys.applicationSuite`; every other setting is per app, in
 `<App>/Preferences.plist`. Under `APP_TEST_HOME=H` all of it moves under
 `H/Library/Group Containers/<group id>/`, secure settings are kept in memory,
-and nothing real is touched.
+and nothing real is touched: installing the suite's settings
+(`ApplicationSuiteSettings.install(into:)`) also moves the flags kept outside
+them, the permission records and the custom file-type list, to memory, so
+nothing goes to the owner's `UserDefaults.standard`.
 
 ## 2. The host
 
@@ -127,6 +130,20 @@ chooser with one button per declared icon. Pass `nil` and it has none of that.
 **Updates.** A suite updates as one bundle. A host with a Sparkle updater calls
 `quitsHelpersBeforeInstalling(with: <AppUpdater>)` so every helper running from
 its bundle is quit, by pid, before the update replaces it.
+
+**AppleScript.** The host answers the update terms of the toolkit's
+`AppUpdatesFeature.sdef-fragment` (`installs updates automatically`, `can
+check for updates`, `check for updates`) from `hostScripting.updates`
+(`ApplicationSuiteHostScripting`): set it to the host's `AppUpdatesFeature`,
+and compose the host's `Scripting.sdef` from `StandardSuite.sdef-fragment`
+and that fragment, with `NSAppleScriptEnabled` and `OSAScriptingDefinition` in
+its Info.plist. With no feature the properties read false and the command
+returns an error.
+
+**The environment a helper gets.** The launcher opens a helper with
+`/usr/bin/open -g -n` and an empty environment, so the helper has the user
+session's standard environment and the host's `APP_TEST_HOME` alone, never
+the rest of the host's.
 
 **The bundle layout.** The host's build copies each built helper, whole, to
 `<Host>.app/Contents/Helpers/<Helper>.app` and the daemon to
@@ -208,10 +225,28 @@ through `ApplicationSuiteDaemonProbe` and never registers anything.
 
 **Run modes** (`ApplicationSuiteDaemonRunMode`), a shared setting
 (`application_suite.daemon_run_mode`) shown in every app's System › Daemon
-panel: **At Login** (`at-login`) keeps the daemon up with every app quit;
-**While Apps Are Running** (`while-apps-run`) has it exit 10 seconds after the
-last attached app goes, and the next app's call starts it again. Both keep the
-login item registered, because its Mach service exists only while it is.
+panel. How each starts the daemon:
+
+- **At Login** (`at-login`): the host registers the login item (at its first
+  launch, and whenever it finds it not registered), launchd starts the daemon
+  at every login, and the daemon stays up with every app quit.
+- **While Apps Are Running** (`while-apps-run`): the first app to start
+  attaches over XPC, which starts the daemon on demand through its Mach
+  service and tells it the mode; it exits 10 seconds after the last attached
+  app goes, and the next app's call starts it again. Started at login with
+  no app, it exits at once (below).
+- **A change of mode** reaches the running daemon and every open app at once,
+  in both directions, with nothing reinstalled or unregistered.
+
+Both keep the login item registered, because its Mach service exists only
+while it is; so launchd still starts the daemon at login in either mode. In
+While Apps Are Running the listener tells that login start from an app's
+start on demand: an app's queued XPC message arrives as soon as the listener
+resumes, a login start brings none. With no connection within
+`startAttachWindow` (2 seconds) of `resume()`, the daemon exits then, not
+`idleExitDelay` later; a connection in the window leaves the idle exit in
+charge. Exit with status 0, which launchd's keep-alive for a login item does
+not restart (`ApplicationSuiteDaemonModeStartTests`).
 With nothing stored, the definition's `daemonDefaultRunMode` applies.
 
 **Under a scratch home** nothing registers or connects, unless an app opts in

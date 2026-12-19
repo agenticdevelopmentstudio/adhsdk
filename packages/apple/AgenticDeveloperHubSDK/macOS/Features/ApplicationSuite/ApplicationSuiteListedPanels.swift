@@ -95,7 +95,7 @@ public struct ApplicationSuiteListedPanels {
         case .permissions:
             return PermissionsSettingsPanelViewController(
                 permissions: permissions,
-                cards: .init(appCardTitle: appName, shared: ApplicationSuitePermissionRecord.shared))
+                cards: .init(appCardTitle: appName, isShared: ApplicationSuitePermissionRecord.isShared))
         case .secrets:
             return SecretsSettingsPanel(
                 appCardTitle: appName, vault: privacyVault, showSecretsWindow: showSecretsWindow)

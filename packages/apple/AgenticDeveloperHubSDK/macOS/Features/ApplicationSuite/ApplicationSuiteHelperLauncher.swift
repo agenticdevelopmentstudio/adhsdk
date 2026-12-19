@@ -14,6 +14,15 @@ import OSLog
 /// launches of one helper made back to back start one process. Quitting a
 /// helper ends its processes and no other; nothing here quits the host, and
 /// quitting the host quits no helper.
+///
+/// **The environment a helper gets.** A helper's environment is the user
+/// session's standard environment (what launchd gives any app opened from
+/// the Finder: `HOME`, `USER`, `LOGNAME`, `SHELL`, `PATH`, `TMPDIR`,
+/// `SSH_AUTH_SOCK` and the like) and the host's `APP_TEST_HOME`, when it has
+/// one (``launchEnvironment(from:)``). Nothing else of the host's environment
+/// is passed: Launch Services would merge the opener's whole environment
+/// over the session's, so the real process control opens a helper with an
+/// `open` that holds none (`WorkspaceApplicationSuiteProcessControl`).
 @MainActor
 public final class ApplicationSuiteHelperLauncher {
 
@@ -38,7 +47,7 @@ public final class ApplicationSuiteHelperLauncher {
     ///   - processes: opens, lists and terminates processes.
     ///   - environment: the host's environment; its `APP_TEST_HOME` is
     ///     passed to every helper launched, so a host under a scratch home
-    ///     starts its helpers under the same one.
+    ///     starts its helpers under the same one, and nothing else of it is.
     ///   - arguments: passed to every helper launched. Nil: the quiet
     ///     presentation switch when this process presents quietly (a Debug
     ///     host driven quietly, or a test host, launches its helpers
@@ -64,9 +73,10 @@ public final class ApplicationSuiteHelperLauncher {
         Self.launchEnvironment(from: environment)
     }
 
-    /// The environment a suite app opened by another is given, from the
-    /// opener's `environment`: its scratch home, when it has one, so the
-    /// opened app runs on the same data area.
+    /// The environment a suite app opened by another is given on top of
+    /// the session's, from the opener's `environment`: its scratch home,
+    /// when it has one, so the opened app runs on the same data area, and
+    /// nothing else.
     static func launchEnvironment(from environment: [String: String]) -> [String: String] {
         guard let home = environment[AppStorageLocation.testHomeVariable], !home.isEmpty else { return [:] }
         return [AppStorageLocation.testHomeVariable: home]

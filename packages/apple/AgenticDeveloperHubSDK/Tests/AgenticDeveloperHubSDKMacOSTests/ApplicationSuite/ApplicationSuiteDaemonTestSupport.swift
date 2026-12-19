@@ -111,12 +111,16 @@ final class InProcessDaemon: @unchecked Sendable {
     private let lock = NSLock()
     private var exits = 0
 
+    /// `startAttachWindow` is long by default, so a test that connects
+    /// whenever it likes sees no login-start exit; the 13.7 (a) tests pass a
+    /// short one.
     init(runMode: ApplicationSuiteDaemonRunMode = .atLogin, idleExitDelay: TimeInterval = 0.5,
-         version: String = "9.9.9") {
+         startAttachWindow: TimeInterval = 600, version: String = "9.9.9") {
         let box = ExitBox()
         listener = ApplicationSuiteDaemonListener(
             listener: NSXPCListener.anonymous(), version: version, runMode: runMode,
-            codeSigningRequirement: nil, idleExitDelay: idleExitDelay, exitProcess: { box.fire() },
+            codeSigningRequirement: nil, idleExitDelay: idleExitDelay, startAttachWindow: startAttachWindow,
+            exitProcess: { box.fire() },
             bundleWatcher: nil)
         box.onFire = { [weak self] in self?.lock.withLock { self?.exits += 1 } }
         listener.resume()

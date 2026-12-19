@@ -1,0 +1,60 @@
+{
+  "format": 2,
+  "meta": {
+    "title": "Suite Daemon",
+    "type": "ingredient",
+    "language": "en",
+    "license": "MIT",
+    "summary": "A suite's optional daemon: a login item inside the host's bundle, registered with SMAppService.loginItem(identifier:), reached by every app over XPC by its Mach service name, run at login or while the suite's apps run, shown in a Daemon settings panel in a Shared card, and recovered or prompted for when it stops.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "application-suite",
+      "daemon",
+      "xpc",
+      "login-item",
+      "settings"
+    ],
+    "depends-on": [
+      "0c16ff3d-70a9-4de0-a42c-1b06ce77e6c3",
+      "d6e64a69-a937-4442-9c07-727bfdc083ca",
+      "5f805ebc-14f2-4123-b78c-e74cca6b1445"
+    ],
+    "related": [],
+    "references": [],
+    "approved-by": "",
+    "approved-date": "",
+    "id": "e84cf32c-edb1-47da-9b49-658900e67f7a",
+    "version": "1.1.0",
+    "status": "review",
+    "created": "2026-12-14",
+    "modified": "2026-12-15",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton"
+  },
+  "synced": "54496f6cf16dcc15",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

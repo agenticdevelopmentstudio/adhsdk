@@ -1,0 +1,2 @@
+
+- **AppKit / UIKit**: `macOS/Features/ApplicationSuite/` in AgenticDeveloperHubSDKMacOS: `ApplicationSuiteSettingScope`, `ApplicationSuiteSharedPreferences` (the stamp and the KVO), `ApplicationSuiteSettingsProvider`, `ApplicationSuiteSecureSettingsProvider`, `InMemorySuiteSecretKeychain` and `ApplicationSuiteSettings` (the assembly an app installs into `UserSettings.shared`). The shared key set is `SharedSettingKeys.applicationSuite` in AgenticDeveloperHubSDKCore. The shared Keychain group is reached through `SharedGroupAIProviderKeychain` (AgenticDeveloperHubSDKAgents).

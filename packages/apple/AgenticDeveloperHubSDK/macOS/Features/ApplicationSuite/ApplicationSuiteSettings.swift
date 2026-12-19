@@ -164,9 +164,16 @@ public final class ApplicationSuiteSettings {
     /// Sends `store`'s non-secure keys to ``provider`` and its secure keys to
     /// ``secureProvider``. The store stays the same object, so every
     /// `UserSetting` already made reads through the suite from now on.
+    ///
+    /// Under a scratch home it also points the flags kept outside the store
+    /// at memory (`TestHomeSettings.installSideStores()`), so nothing the
+    /// app records goes to the owner's `UserDefaults.standard`.
     public func install(into store: SettingsStore = UserSettings.shared) {
         store.installSettingsProvider(provider)
         store.installSecureSettingsProvider(secureProvider)
+        if dataArea.isTestHome {
+            TestHomeSettings.installSideStores()
+        }
     }
 }
 

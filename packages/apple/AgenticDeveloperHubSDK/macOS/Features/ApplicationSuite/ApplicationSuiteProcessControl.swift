@@ -12,7 +12,9 @@ public protocol ApplicationSuiteProcessControl: AnyObject {
     func runningProcesses(at url: URL) -> [pid_t]
 
     /// Opens a new instance of the app at `url`, without activating it, with
-    /// `environment` added to its environment and `arguments` passed to it.
+    /// `arguments` passed to it. Its environment is the user session's
+    /// standard one (what launchd gives any app opened from the Finder) plus
+    /// exactly `environment`: nothing of the opener's own environment.
     /// Returns its pid.
     func openApplication(at url: URL, environment: [String: String], arguments: [String]) async throws -> pid_t
 

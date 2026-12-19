@@ -2,15 +2,16 @@ import AgenticDeveloperHubSDKCore
 import AppKit
 import OSLog
 
-/// The real process control: `NSWorkspace` opens a helper by its URL, and
-/// `NSRunningApplication` lists and terminates the processes running from it.
+/// The real process control: `/usr/bin/open` opens a helper by its URL with
+/// only the environment it is handed (``openApplication(at:environment:arguments:)``),
+/// and `NSRunningApplication` lists and terminates the processes running from it.
 @MainActor
 public final class WorkspaceApplicationSuiteProcessControl: ApplicationSuiteProcessControl {
 
     private let workspace: NSWorkspace
 
     /// How long ``openApplication(at:environment:arguments:)`` waits for the
-    /// opened app to finish launching before it hands back the pid anyway.
+    /// opened app to appear and finish launching.
     public let launchSettleTimeout: TimeInterval
 
     public init(workspace: NSWorkspace = .shared, launchSettleTimeout: TimeInterval = 10) {
@@ -25,37 +26,104 @@ public final class WorkspaceApplicationSuiteProcessControl: ApplicationSuiteProc
             .map(\.processIdentifier)
     }
 
+    /// Opens the app at `url` with `/usr/bin/open`, run with an empty
+    /// environment: Launch Services gives an app it opens the environment of
+    /// whoever asked, merged over the user session's, so an app opened
+    /// through `NSWorkspace` here would inherit every variable of this
+    /// process. Asked by an `open` that holds none, the app gets the
+    /// session's standard environment and exactly `environment`, passed as
+    /// `--env` (``openInvocation(url:environment:arguments:)``).
+    ///
+    /// `open -g -n`: never activated, and always a new instance, so a copy
+    /// with the same bundle id running elsewhere is never handed back in
+    /// place of the one at `url` (the launcher has already found none
+    /// running from it). The pid is the new process running from `url`,
+    /// handed back once it has finished launching and can be asked to quit
+    /// by it, so every later call by pid (`terminate`, `isRunning`, the
+    /// launcher's quit) reaches it.
     public func openApplication(
         at url: URL, environment: [String: String], arguments: [String]
     ) async throws -> pid_t {
-        let configuration = NSWorkspace.OpenConfiguration()
-        // The suite's helper is never brought forward by being launched: a
-        // menu choice that launches it is followed by the user's own switch.
-        configuration.activates = false
-        configuration.addsToRecentItems = false
-        // A copy with the same bundle id running elsewhere must not be
-        // handed back in place of the one inside the host; the launcher has
-        // already found none running from `url`.
-        configuration.createsNewApplicationInstance = true
-        configuration.environment = environment
-        configuration.arguments = arguments
-        let application = try await workspace.openApplication(at: url, configuration: configuration)
-        let pid = application.processIdentifier
-        // `openApplication` can answer before the app has checked in: for a
-        // moment `NSRunningApplication(processIdentifier:)` finds no app
-        // with the pid, and a quit sent then never arrives. The pid is handed
-        // back once the app can be found and asked to quit by it, or has
-        // ended (a second host standing down), so every later call by pid
-        // (`terminate`, `isRunning`, the launcher's quit) reaches it.
-        let settled = await Self.waitUntil(timeout: launchSettleTimeout) {
-            application.isTerminated
-                || (application.isFinishedLaunching && NSRunningApplication(processIdentifier: pid) != nil)
+        let before = Set(runningProcesses(at: url))
+        let invocation = Self.openInvocation(url: url, environment: environment, arguments: arguments)
+        try await Self.run(invocation)
+        var opened: pid_t?
+        let settled = await Self.waitUntil(timeout: launchSettleTimeout) { [self] in
+            guard let pid = runningProcesses(at: url).first(where: { !before.contains($0) }) else { return false }
+            opened = pid
+            guard let application = NSRunningApplication(processIdentifier: pid) else { return false }
+            return application.isFinishedLaunching || application.isTerminated
+        }
+        guard let pid = opened else {
+            throw OpenError.noProcess(path: url.path)
         }
         if !settled {
             let path = url.path
             Self.logger.error("\(path, privacy: .public) pid \(pid) did not finish launching in time")
         }
         return pid
+    }
+
+    /// The `open` command that opens `url`: its executable, its arguments
+    /// and the environment it runs with, which is empty, so the opened app
+    /// gets only the session's environment and `environment`.
+    public nonisolated static func openInvocation(
+        url: URL, environment: [String: String], arguments: [String]
+    ) -> (executable: URL, arguments: [String], environment: [String: String]) {
+        var words = ["-g", "-n"]
+        for name in environment.keys.sorted() {
+            words += ["--env", "\(name)=\(environment[name] ?? "")"]
+        }
+        words.append(url.path)
+        if !arguments.isEmpty {
+            words += ["--args"] + arguments
+        }
+        return (URL(fileURLWithPath: "/usr/bin/open"), words, [:])
+    }
+
+    /// Runs `invocation` and waits for it to exit; throws when it fails.
+    static func run(
+        _ invocation: (executable: URL, arguments: [String], environment: [String: String])
+    ) async throws {
+        let process = Process()
+        process.executableURL = invocation.executable
+        process.arguments = invocation.arguments
+        process.environment = invocation.environment
+        let errors = Pipe()
+        process.standardError = errors
+        process.standardOutput = FileHandle.nullDevice
+        let status: Int32 = try await withCheckedThrowingContinuation { continuation in
+            process.terminationHandler = { finished in continuation.resume(returning: finished.terminationStatus) }
+            do {
+                try process.run()
+            } catch {
+                process.terminationHandler = nil
+                continuation.resume(throwing: error)
+            }
+        }
+        guard status == 0 else {
+            let data = errors.fileHandleForReading.readDataToEndOfFile()
+            let message = (String(bytes: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            throw OpenError.openFailed(status: status, message: message)
+        }
+    }
+
+    /// Why an app could not be opened.
+    public enum OpenError: Error, Equatable, LocalizedError {
+        /// `open` exited with `status`, saying `message`.
+        case openFailed(status: Int32, message: String)
+        /// `open` succeeded, but no new process from the bundle at `path`
+        /// appeared in time (it ended at once, or never started).
+        case noProcess(path: String)
+
+        public var errorDescription: String? {
+            switch self {
+            case .openFailed(let status, let message):
+                "open exited with status \(status): \(message)"
+            case .noProcess(let path):
+                "no new process started from \(path)"
+            }
+        }
     }
 
     /// Polls `condition` on the main actor every `interval` until it holds
