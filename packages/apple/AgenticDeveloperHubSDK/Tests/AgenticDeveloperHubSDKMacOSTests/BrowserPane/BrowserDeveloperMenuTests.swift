@@ -193,7 +193,7 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         XCTAssertEqual(Set(ids).count, ids.count)
         let userAgent = menu.menu.items.first { $0.title == "User Agent" }?.submenu?.items ?? []
         XCTAssertEqual(userAgent.map { $0.accessibilityIdentifier() },
-                       ["menu.developer.user-agent.app", "menu.developer.user-agent.safari",
+                       ["menu.developer.user-agent.safari", "menu.developer.user-agent.app",
                         "menu.developer.user-agent.custom"])
     }
 
@@ -311,10 +311,10 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         let items = try XCTUnwrap(try item("user-agent", in: menu).submenu?.items)
         XCTAssertEqual(items.map(\.state), [.on, .off, .off])
         menu.chooseUserAgent(items[1])
-        XCTAssertEqual(settings.get(UserSettings.browserUserAgentChoice), .safari)
+        XCTAssertEqual(settings.get(UserSettings.browserUserAgentChoice), .app)
         XCTAssertEqual(items.map(\.state), [.off, .on, .off])
         menu.chooseUserAgent(items[0])
-        XCTAssertEqual(settings.get(UserSettings.browserUserAgentChoice), .app)
+        XCTAssertEqual(settings.get(UserSettings.browserUserAgentChoice), .safari)
         XCTAssertEqual(items.map(\.state), [.on, .off, .off])
         XCTAssertTrue(shownDestinations.isEmpty)
     }
@@ -322,7 +322,7 @@ final class BrowserDeveloperMenuTests: XCTestCase {
     func test_4_3_userAgent_followsTheSettingsWindow() throws {
         let settings = makeSettings()
         let menu = makeMenu(settings: settings)
-        settings.set(BrowserUserAgentChoice.safari, for: UserSettings.browserUserAgentChoice)
+        settings.set(BrowserUserAgentChoice.app, for: UserSettings.browserUserAgentChoice)
         menu.refresh()
         let items = try XCTUnwrap(try item("user-agent", in: menu).submenu?.items)
         XCTAssertEqual(items.map(\.state), [.off, .on, .off])
@@ -341,7 +341,8 @@ final class BrowserDeveloperMenuTests: XCTestCase {
         let settings = makeSettings()
         let menu = makeMenu(settings: settings)
         let items = try XCTUnwrap(try item("user-agent", in: menu).submenu?.items)
-        XCTAssertEqual(items.map(\.title).dropFirst(), ["Safari", "Custom…"])
+        XCTAssertEqual(items.first?.title, "Safari")
+        XCTAssertEqual(items.map(\.title).last, "Custom…")
         menu.chooseUserAgent(items[2])
         XCTAssertEqual(settings.get(UserSettings.browserUserAgentChoice), .custom)
         XCTAssertEqual(shownDestinations, [.userAgent])

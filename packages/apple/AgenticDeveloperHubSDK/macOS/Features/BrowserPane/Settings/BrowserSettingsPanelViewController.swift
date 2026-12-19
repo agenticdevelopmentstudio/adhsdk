@@ -773,7 +773,7 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
     /// Keeps the shown string and the custom field in step with the store.
     private var userAgentObservation: AnyCancellable?
 
-    /// The user agent picker: the app's string, Safari's or a custom one,
+    /// The user agent picker: Safari's string (the default), the app's or a custom one,
     /// with the string in use shown under it and the custom text field shown
     /// only for Custom. The choice is read through
     /// `BrowserUserAgent.choice(in:)`, so a custom string set before the
@@ -791,8 +791,8 @@ private final class BrowserGeneralPanel: BrowserTopicPanel {
         _ = field.textField.accessibilityID("settings.browser.user-agent.custom")
         let customRow = UserAgentCustomRow(field: field)
         let choices: [ComposableSettings.ChoiceViewModel<BrowserUserAgentChoice>.Choice] = [
-            .init(label: appName, value: .app),
             .init(label: "Safari", value: .safari),
+            .init(label: appName, value: .app),
             .init(label: "Custom", value: .custom)
         ]
         let choice = ComposableSettings.ChoiceViewModel(

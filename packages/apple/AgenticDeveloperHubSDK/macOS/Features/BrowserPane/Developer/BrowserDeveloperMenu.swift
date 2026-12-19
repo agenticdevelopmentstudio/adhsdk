@@ -286,8 +286,8 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
         userAgentMenu.autoenablesItems = false
         let appName = BrowserUserAgent.appToken().split(separator: "/").first.map(String.init) ?? "App"
         let entries: [(String, BrowserUserAgentChoice, String)] = [
-            (appName, .app, ItemID.userAgentApp),
             ("Safari", .safari, ItemID.userAgentSafari),
+            (appName, .app, ItemID.userAgentApp),
             ("Custom…", .custom, ItemID.userAgentCustom)
         ]
         for (title, choice, slug) in entries {

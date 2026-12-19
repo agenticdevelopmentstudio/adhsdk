@@ -2,8 +2,9 @@ import Combine
 import Foundation
 import AgenticDeveloperHubSDKCore
 
-/// Which user agent a Safari pane sends: the app's own (Safari's string with
-/// the app's token before `Version/`), Safari's exactly, or the custom text.
+/// Which user agent a Safari pane sends: Safari's exactly (the default), the
+/// app's own (Safari's string with the app's token before `Version/`), or the
+/// custom text.
 public enum BrowserUserAgentChoice: String, Codable, Sendable, CaseIterable {
     case app
     case safari
@@ -11,24 +12,26 @@ public enum BrowserUserAgentChoice: String, Codable, Sendable, CaseIterable {
 }
 
 extension UserSettings {
-    /// Which user agent a Safari pane sends. When no layer holds it, the
-    /// global store's custom text decides: non-empty text reads as `.custom`
+    /// Which user agent a Safari pane sends, Safari's own by default, so a
+    /// pane is sent the pages the installed Safari is. When no layer holds it,
+    /// the global store's custom text decides: non-empty text reads as `.custom`
     /// (`BrowserUserAgent.choice(in:)`), so a custom string set before the
     /// picker existed keeps being sent; a pane's own pre-picker text is
     /// adopted as that pane's Custom choice instead.
     public static let browserUserAgentChoice = UserSetting<BrowserUserAgentChoice>(
-        "browser.user_agent_choice", default: .app
+        "browser.user_agent_choice", default: .safari
     )
 }
 
 /// The user agent a Safari pane sends, decided in one place for the engine
 /// and the settings picker alike (`dry`).
 ///
-/// The app's string is Safari's with `<App>/<version>` before `Version/`:
-/// sites that sniff for Safari (Google's homepage serves its legacy page to
-/// WebKit's bare default, which has no `Version/` token) see Safari, and the
-/// app is still named. Safari's version is read from the installed Safari's
-/// Info.plist, never spelled here, so the string follows Safari's updates.
+/// The default is Safari's string exactly, so sites see the installed
+/// Safari (Google's homepage serves its legacy page to WebKit's bare default,
+/// which has no `Version/` token). The app's string is Safari's with
+/// `<App>/<version>` before `Version/`, for naming the app to sites.
+/// Safari's version is read from the installed Safari's Info.plist, never
+/// spelled here, so the string follows Safari's updates.
 public enum BrowserUserAgent {
 
     /// The part every Safari on macOS sends, frozen by WebKit: the platform
@@ -36,12 +39,23 @@ public enum BrowserUserAgent {
     static let prefix = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
     static let suffix = "Safari/605.1.15"
 
-    /// Where the installed Safari says its version.
-    public static let safariInfoPlist = URL(fileURLWithPath: "/Applications/Safari.app/Contents/Info.plist")
+    /// Where the installed Safari says its version, tried in order. Since
+    /// macOS 13 Safari itself is in the App cryptex and `/Applications` holds
+    /// a link to it; the cryptex path is read when the link cannot be, since
+    /// without a version the `Version/` token, which sites sniff, is dropped.
+    public static let safariInfoPlists = [
+        URL(fileURLWithPath: "/Applications/Safari.app/Contents/Info.plist"),
+        URL(fileURLWithPath: "/System/Cryptexes/App/System/Applications/Safari.app/Contents/Info.plist"),
+    ]
 
-    /// The installed Safari's `CFBundleShortVersionString`, or nil when the
+    /// The first version `infoPlists` gives, or nil when none can be read.
+    public static func safariVersion(infoPlists: [URL] = safariInfoPlists) -> String? {
+        infoPlists.lazy.compactMap { safariVersion(infoPlist: $0) }.first
+    }
+
+    /// The `CFBundleShortVersionString` in `infoPlist`, or nil when the
     /// plist cannot be read.
-    public static func safariVersion(infoPlist: URL = safariInfoPlist) -> String? {
+    public static func safariVersion(infoPlist: URL) -> String? {
         guard let data = try? Data(contentsOf: infoPlist),
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               let version = plist["CFBundleShortVersionString"] as? String,
@@ -73,7 +87,7 @@ public enum BrowserUserAgent {
     }
 
     /// The string a choice sends. Custom with empty (or whitespace-only)
-    /// text sends the app's.
+    /// text sends Safari's, as a fresh store does.
     public static func string(
         for choice: BrowserUserAgentChoice,
         custom: String,
@@ -84,7 +98,7 @@ public enum BrowserUserAgent {
         case .app: string(token: appToken, safariVersion: safariVersion)
         case .safari: string(token: nil, safariVersion: safariVersion)
         case .custom:
-            isBlank(custom) ? string(token: appToken, safariVersion: safariVersion) : custom
+            isBlank(custom) ? string(token: nil, safariVersion: safariVersion) : custom
         }
     }
 
@@ -103,7 +117,7 @@ public enum BrowserUserAgent {
         let stored = store.get(UserSettings.browserUserAgentChoice)
         _ = store.get(UserSettings.browserCustomUserAgent)
         if holds(store, UserSettings.browserUserAgentChoice) { return stored }
-        return isBlank(globalStore(of: store).get(UserSettings.browserCustomUserAgent)) ? .app : .custom
+        return isBlank(globalStore(of: store).get(UserSettings.browserCustomUserAgent)) ? .safari : .custom
     }
 
     /// The changes an engine follows to keep the user agent it sends in step:

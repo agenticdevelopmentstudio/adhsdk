@@ -44,12 +44,12 @@ final class BrowserUserAgentTests: XCTestCase {
     }
 
     // 1.2.11, 1.2.12
-    func testEmptyOrBlankCustomTextSendsTheAppString() {
-        let app = BrowserUserAgent.string(for: .app, custom: "", appToken: "ADWeb/1", safariVersion: "26.1")
+    func testEmptyOrBlankCustomTextSendsSafarisString() {
+        let safari = BrowserUserAgent.string(for: .safari, custom: "", appToken: "ADWeb/1", safariVersion: "26.1")
         for text in ["", "   ", "\n"] {
             XCTAssertEqual(
                 BrowserUserAgent.string(for: .custom, custom: text, appToken: "ADWeb/1", safariVersion: "26.1"),
-                app
+                safari
             )
         }
     }
@@ -74,6 +74,21 @@ final class BrowserUserAgentTests: XCTestCase {
         XCTAssertNil(BrowserUserAgent.safariVersion(infoPlist: url.appendingPathExtension("missing")))
     }
 
+    // The cryptex fallback: a path that cannot be read gives way to the next.
+    func testSafariVersionFallsBackToTheNextInfoPlist() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).plist")
+        let data = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleShortVersionString": "26.2"], format: .xml, options: 0
+        )
+        try data.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let missing = url.appendingPathExtension("missing")
+        XCTAssertEqual(BrowserUserAgent.safariVersion(infoPlists: [missing, url]), "26.2")
+        XCTAssertNil(BrowserUserAgent.safariVersion(infoPlists: [missing]))
+        XCTAssertEqual(BrowserUserAgent.safariInfoPlists.last?.path,
+                       "/System/Cryptexes/App/System/Applications/Safari.app/Contents/Info.plist")
+    }
+
     // 1.1.2
     func testTheAppTokenIsTheBundlesNameAndVersion() {
         let token = BrowserUserAgent.appToken()
@@ -82,8 +97,8 @@ final class BrowserUserAgentTests: XCTestCase {
     }
 
     // 1.2.2, 1.2.18
-    func testAFreshStoreChoosesTheApp() {
-        XCTAssertEqual(BrowserUserAgent.choice(in: makeStore()), .app)
+    func testAFreshStoreChoosesSafari() {
+        XCTAssertEqual(BrowserUserAgent.choice(in: makeStore()), .safari)
     }
 
     // 1.2.17
@@ -133,7 +148,7 @@ final class BrowserUserAgentTests: XCTestCase {
 
         (pane as? LayeredSettingsStore)?.removeOverride(UserSettings.browserUserAgentChoice)
         let reopened = ComposableTabsViewRegistry.paneSettings(over: state, fallback: global)
-        XCTAssertEqual(BrowserUserAgent.choice(in: reopened), .app)
+        XCTAssertEqual(BrowserUserAgent.choice(in: reopened), .app)  // the global choice
     }
 
     // Text a pane overrides while the global choice is Custom follows a later
@@ -158,7 +173,7 @@ final class BrowserUserAgentTests: XCTestCase {
         let pane = ComposableTabsViewRegistry.paneSettings(over: state, fallback: global)
         XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
         (pane as? LayeredSettingsStore)?.removeOverride(UserSettings.browserUserAgentChoice)
-        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .app)
+        XCTAssertEqual(BrowserUserAgent.choice(in: pane), .safari)
         global.set("Global/1", for: UserSettings.browserCustomUserAgent)
         XCTAssertEqual(BrowserUserAgent.choice(in: pane), .custom)
     }
