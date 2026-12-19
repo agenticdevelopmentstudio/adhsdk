@@ -233,14 +233,20 @@ panel. How each starts the daemon:
 - **While Apps Are Running** (`while-apps-run`): the first app to start
   attaches over XPC, which starts the daemon on demand through its Mach
   service and tells it the mode; it exits 10 seconds after the last attached
-  app goes, and the next app's call starts it again.
+  app goes, and the next app's call starts it again. Started at login with
+  no app, it exits at once (below).
 - **A change of mode** reaches the running daemon and every open app at once,
   in both directions, with nothing reinstalled or unregistered.
 
 Both keep the login item registered, because its Mach service exists only
-while it is; so in While Apps Are Running launchd still starts the daemon at
-login, and it exits 10 seconds later with no app attached
-(`ApplicationSuiteDaemonModeStartTests` pins the rest).
+while it is; so launchd still starts the daemon at login in either mode. In
+While Apps Are Running the listener tells that login start from an app's
+start on demand: an app's queued XPC message arrives as soon as the listener
+resumes, a login start brings none. With no connection within
+`startAttachWindow` (2 seconds) of `resume()`, the daemon exits then, not
+`idleExitDelay` later; a connection in the window leaves the idle exit in
+charge. Exit with status 0, which launchd's keep-alive for a login item does
+not restart (`ApplicationSuiteDaemonModeStartTests`).
 With nothing stored, the definition's `daemonDefaultRunMode` applies.
 
 **Under a scratch home** nothing registers or connects, unless an app opts in

@@ -2,10 +2,11 @@ import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKMacOS
 import XCTest
 
-/// Criterion 13.7 (b) to (e): how each run mode starts the daemon, over
+/// Criterion 13.7: how each run mode starts the daemon, over
 /// `ApplicationSuiteDaemonController` with a fake registration and the
-/// toolkit's listener in process. 13.7 (a) is parked with the owner: a
-/// registered login item is started by launchd at login in either mode.
+/// toolkit's listener in process. (a): launchd starts a registered login
+/// item at login in either mode; in While Apps Are Running a start no app
+/// connects to within the listener's start window exits at once.
 @MainActor
 final class ApplicationSuiteDaemonModeStartTests: XCTestCase {
 
@@ -19,6 +20,69 @@ final class ApplicationSuiteDaemonModeStartTests: XCTestCase {
     override func tearDown() async throws {
         scratch.remove()
         try await super.tearDown()
+    }
+
+    /// 13.7 (a): While Apps Are Running, a daemon launchd starts at login
+    /// with no app of the suite (no connection within the start window)
+    /// exits at once, never waiting its idle delay, and exits once.
+    func test_13_7_a_aLoginStartWithNoAppExitsAtOnce() async throws {
+        let started = Date()
+        let daemon = InProcessDaemon(runMode: .whileAppsRun, idleExitDelay: 30, startAttachWindow: 0.3)
+        let exited = await waitUntil(timeout: 5) { daemon.exitCount == 1 }
+        XCTAssertTrue(exited, "a login start with no app stayed up")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 3, "it waited for the idle delay")
+        try await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertEqual(daemon.exitCount, 1)
+    }
+
+    /// 13.7 (a): the first app's own start of the daemon is not taken for a
+    /// login start: its connection arrives inside the window, so the daemon
+    /// stays while the app is attached and exits its idle delay after it goes.
+    func test_13_7_a_anAppsStartIsNotTakenForALoginStart() async throws {
+        let daemon = InProcessDaemon(runMode: .whileAppsRun, idleExitDelay: 0.8, startAttachWindow: 0.4)
+        let rig = DaemonControllerRig(scratch: scratch, endpoint: daemon.endpoint, isHost: false)
+        rig.controller.setRunMode(.whileAppsRun)
+        await rig.controller.start()
+        try await Task.sleep(nanoseconds: 1_200_000_000)
+        XCTAssertEqual(daemon.exitCount, 0, "an app's start was taken for a login start")
+        XCTAssertEqual(daemon.listener.attachedCount, 1)
+        let goneAt = Date()
+        rig.controller.client.invalidate()
+        let exited = await waitUntil(timeout: 5) { daemon.exitCount == 1 }
+        XCTAssertTrue(exited)
+        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(goneAt), 0.6, "it did not wait its idle delay")
+    }
+
+    /// 13.7 (a): a connection in the window that never attaches (a tool
+    /// fetching an endpoint, or an app before its attach) is not a login
+    /// start: the ordinary idle exit applies.
+    func test_13_7_a_aConnectionInTheWindowLeavesTheIdleExit() async throws {
+        let daemon = InProcessDaemon(runMode: .whileAppsRun, idleExitDelay: 1.5, startAttachWindow: 0.3)
+        let client = ApplicationSuiteDaemonClient(
+            daemonName: "adhd", machServiceName: "unused",
+            connector: RecordingDaemonConnector(endpoint: daemon.endpoint))
+        _ = try? await client.serviceEndpoint(named: "nothing")
+        try await Task.sleep(nanoseconds: 800_000_000)
+        XCTAssertEqual(daemon.exitCount, 0, "a tool's connection was taken for a login start")
+        let exited = await waitUntil(timeout: 5) { daemon.exitCount == 1 }
+        XCTAssertTrue(exited, "the idle exit no longer applies")
+    }
+
+    /// 13.7 (a), (c): At Login, a login start with no app stays up.
+    func test_13_7_a_atLoginALoginStartStays() async throws {
+        let daemon = InProcessDaemon(runMode: .atLogin, idleExitDelay: 0.3, startAttachWindow: 0.2)
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(daemon.exitCount, 0)
+    }
+
+    /// 13.7 (a): the real default window is a moment, far under the idle
+    /// delay, and well over the milliseconds an app's queued message takes.
+    func test_13_7_a_theStandardStartWindowIsAMoment() {
+        let standard = ApplicationSuiteDaemonListener(
+            listener: .anonymous(), version: "1", runMode: .whileAppsRun, codeSigningRequirement: nil,
+            exitProcess: {}, bundleWatcher: nil)
+        XCTAssertEqual(standard.startAttachWindow, 2)
+        XCTAssertLessThan(standard.startAttachWindow, standard.idleExitDelay)
     }
 
     /// 13.7 (b): While Apps Are Running, the first app to start attaches

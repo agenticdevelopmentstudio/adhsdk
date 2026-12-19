@@ -6,6 +6,15 @@ import OSLog
 /// callers signed by the suite's team, counts the apps attached, and in the
 /// while-apps-run mode exits ``idleExitDelay`` after the last one goes.
 ///
+/// **A start with no app** (launchd starts every registered login item at
+/// login, whatever the mode) is told apart from an app's start on demand by
+/// whether a connection arrives within ``startAttachWindow`` of ``resume()``:
+/// an app's start is that app's own XPC message, queued on the Mach service
+/// before the process exists and delivered as soon as the listener resumes,
+/// so it arrives within milliseconds. In the while-apps-run mode, with no
+/// connection by the end of the window, the daemon exits then, not
+/// ``idleExitDelay`` later. At login it starts for that moment only.
+///
 /// A daemon's `main.swift` makes one and calls ``run()``. launchd started it
 /// as a login item, so its Mach service is its bundle id
 /// (`ApplicationSuiteDefinition.daemonMachServiceName`). It exits with status
@@ -19,6 +28,12 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     /// How long the daemon waits, in the while-apps-run mode with no app
     /// attached, before it exits (under the 30 seconds of 4.3 b).
     public let idleExitDelay: TimeInterval
+
+    /// How long after ``resume()`` the daemon waits for its first connection
+    /// before it takes the start for one with no app (a login start) and, in
+    /// the while-apps-run mode, exits: 2 seconds, well over the milliseconds
+    /// an app's queued message takes to arrive, and far under the idle delay.
+    public let startAttachWindow: TimeInterval
 
     /// The code-signing requirement callers must meet, or nil for none (an
     /// in-process test listener only).
@@ -37,6 +52,7 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     private var mode: ApplicationSuiteDaemonRunMode
     private var idleExit: DispatchWorkItem?
     private var services: [String: NSXPCListenerEndpoint] = [:]
+    private var sawConnection = false
 
     /// - Parameters:
     ///   - listener: `NSXPCListener(machServiceName:)` in the daemon; an
@@ -46,6 +62,8 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     ///   - codeSigningRequirement: what a caller must be signed by
     ///     (``teamRequirement(teamIdentifier:)``).
     ///   - idleExitDelay: the wait before exiting with no app attached.
+    ///   - startAttachWindow: the wait for a first connection after
+    ///     ``resume()`` before a while-apps-run daemon exits at once.
     ///   - exitProcess: ends the process; `exit(0)` in the daemon.
     ///   - bundleWatcher: restarts the daemon from its bundle after an
     ///     update; by default the one for the running daemon
@@ -57,6 +75,7 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
         runMode: ApplicationSuiteDaemonRunMode,
         codeSigningRequirement: String?,
         idleExitDelay: TimeInterval = 10,
+        startAttachWindow: TimeInterval = 2,
         exitProcess: @escaping @Sendable () -> Void = { exit(0) },
         bundleWatcher: ApplicationSuiteDaemonBundleWatcher? = .forThisDaemon()
     ) {
@@ -65,6 +84,7 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
         self.mode = runMode
         self.codeSigningRequirement = codeSigningRequirement
         self.idleExitDelay = idleExitDelay
+        self.startAttachWindow = startAttachWindow
         self.exitProcess = exitProcess
         self.bundleWatcher = bundleWatcher
         super.init()
@@ -138,8 +158,9 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
         mode == .whileAppsRun && attachedApps == 0
     }
 
-    /// Starts listening, the idle wait (with no app attached yet) and the
-    /// ``bundleWatcher``.
+    /// Starts listening, the start window (a while-apps-run daemon that no
+    /// app connects to within ``startAttachWindow`` exits then), the idle
+    /// wait and the ``bundleWatcher``.
     public func resume() {
         if let codeSigningRequirement {
             listener.setConnectionCodeSigningRequirement(codeSigningRequirement)
@@ -147,6 +168,9 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
         listener.delegate = self
         listener.resume()
         queue.async { self.evaluate() }
+        queue.asyncAfter(deadline: .now() + startAttachWindow) { [weak self] in
+            self?.endStartWindow()
+        }
         bundleWatcher?.start()
         Self.logger.info("daemon listening, version \(self.version, privacy: .public)")
     }
@@ -199,7 +223,23 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     }
 
     fileprivate func accepted(_ connection: NSXPCConnection, for session: Session) {
-        queue.async { self.connections[ObjectIdentifier(session)] = connection }
+        queue.async {
+            self.sawConnection = true
+            self.connections[ObjectIdentifier(session)] = connection
+        }
+    }
+
+    /// The end of the start window, on `queue`: a while-apps-run daemon that
+    /// no app has connected to was started with no app (at login), so it
+    /// exits now rather than ``idleExitDelay`` later. A connection in the
+    /// window (an app's start on demand, or a tool fetching an endpoint)
+    /// leaves the ordinary idle exit in charge.
+    private func endStartWindow() {
+        guard !sawConnection, Self.shouldExit(mode: mode, attachedApps: attached.count) else { return }
+        Self.logger.info("started with no app of the suite (a login start) while apps run: exiting at once")
+        idleExit?.cancel()
+        idleExit = nil
+        exitProcess()
     }
 
     fileprivate func detach(_ session: Session) {
