@@ -19,10 +19,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: a1209a26-1502-41da-b5ef-0f5e30681b05
-version: 1.1.0
+version: 2.0.0
 status: review
 created: 2026-12-14
-modified: 2026-12-16
+modified: 2026-12-19
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -43,12 +43,12 @@ Running instances are matched by bundle URL (the process's `bundleURL` equal to 
 
 **Launching**
 
-- **launch-by-url**: Launching MUST open the helper's URL (`NSWorkspace.openApplication(at:configuration:)`), never look an app up by bundle id or name.
+- **launch-by-url**: Launching MUST open the helper's URL (`/usr/bin/open -g -n <URL>`, through Launch Services), never look an app up by bundle id or name.
 - **launch-missing-fails**: Launching a helper whose bundle is absent MUST fail with an error naming the missing path and start nothing.
 - **launch-no-second-copy**: Launching a helper that already runs from its URL (started by the host or directly) MUST start no second process and MUST answer the running pid.
 - **launch-coalesce**: Two launch requests for the same helper made before the first finishes MUST start one process.
 - **launch-quiet**: Launching MUST NOT activate the helper (`activates = false`); the helper comes forward only when the user brings it.
-- **launch-environment**: Launching MUST pass the host's `APP_TEST_HOME` (when set) to the helper.
+- **launch-environment**: Launching MUST give the helper the user session's standard environment plus the host's `APP_TEST_HOME` (when set) and nothing else of the host's environment (`open` run with an empty environment, `--env APP_TEST_HOME=<home>`).
 
 **Quitting**
 
@@ -73,7 +73,7 @@ Not applicable: no visual surface.
 |----|-------------|-------|----------|
 | hl-001 | helper-url | host `/A/Host.app`, helper `Tool` | `/A/Host.app/Contents/Helpers/Tool.app` |
 | hl-002 | installed-helpers | definition [A, B], bundle holds B only | [B] |
-| hl-003 | launch-by-url | launch A | `openApplication(at: <host>/Contents/Helpers/A.app)` |
+| hl-003 | launch-by-url | launch A | `/usr/bin/open -g -n <host>/Contents/Helpers/A.app` |
 | hl-004 | launch-missing-fails | launch B, bundle lacks it | error naming `<host>/Contents/Helpers/B.app`, nothing opened |
 | hl-005 | launch-no-second-copy | A already runs from its URL | no open; the running pid |
 | hl-006 | launch-coalesce | two launches of A before the first finishes | one open |
@@ -128,13 +128,13 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteHelperLauncher`
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperLauncher.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperCatalog.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteInstalledHelper.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteProcessControl.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/WorkspaceApplicationSuiteProcessControl.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLaunchError.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteQuitResult.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperLauncher.swift` | confirmed (2.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperCatalog.swift` | confirmed (2.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteInstalledHelper.swift` | confirmed (2.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteProcessControl.swift` | confirmed (2.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/WorkspaceApplicationSuiteProcessControl.swift` | confirmed (2.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLaunchError.swift` | confirmed (2.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteQuitResult.swift` | confirmed (2.0.0) |
 
 ## Design Decisions
 
@@ -149,5 +149,6 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteHelperLauncher`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-19 | Mike Fullerton | Helpers open through /usr/bin/open with an empty environment: the session's environment plus APP_TEST_HOME only (application-suite 13.4) |
 | 1.1.0 | 2026-12-16 | Mike Fullerton | Quitting all helpers asks every one first, then waits for all together (quit-all-asks-first). |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

@@ -23,10 +23,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 71e615fe-5ca0-4e30-acae-e574366acb83
-version: 1.4.0
+version: 1.5.0
 status: review
 created: 2026-12-14
-modified: 2026-12-16
+modified: 2026-12-19
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -57,6 +57,7 @@ A suite's app is built from one starting type, given the suite definition and th
 - **host-applications-menu**: The host MUST add the Applications menu (suite-applications-menu) to its main menu.
 - **host-global-menu**: The host MUST take an optional global menu declaration and, declared, add the status item and the General group (suite-global-menu).
 - **host-launcher**: The host MUST hand the app its helper launcher.
+- **host-scripting-updates**: The host MUST answer the update scripting terms (`installs updates automatically`, `can check for updates`, `check for updates`) from the `AppUpdatesFeature` the app gives it; with none, the two properties MUST read false and the command MUST return a script error at once.
 - **host-quits-helpers-before-update**: A host wired to an updater MUST quit every helper running from its bundle (by pid, through the launcher's quit of all helpers) before the updater installs an update, and a relaunching install MUST wait for that quit; a helper that is not running MUST NOT be asked, and a helper still running when the wait ends MUST be reported, the install then going on.
 - **listed-panels-recipe**: The app types MUST build their listed panels other than General through the suite's one listed-panel recipe (`ApplicationSuiteListedPanels`), the same one an app joining through a membership uses.
 ## Appearance
@@ -124,9 +125,10 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteAppDelegate`
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift` | confirmed (1.4.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift` | confirmed (1.4.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift` | confirmed (1.4.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift` | confirmed (1.5.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift` | confirmed (1.5.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift` | confirmed (1.5.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostScripting.swift` | confirmed (1.5.0) |
 
 ## Design Decisions
 
@@ -141,6 +143,7 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteAppDelegate`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-19 | Mike Fullerton | The host answers the update scripting terms (application-suite 13.10) |
 | 1.4.0 | 2026-12-16 | Mike Fullerton | The host quits its running helpers before an update installs (host-quits-helpers-before-update). |
 | 1.3.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.2.0 | 2026-12-14 | Mike Fullerton | Application suite phase 4: the daemon's injected registration, connector and prompt |

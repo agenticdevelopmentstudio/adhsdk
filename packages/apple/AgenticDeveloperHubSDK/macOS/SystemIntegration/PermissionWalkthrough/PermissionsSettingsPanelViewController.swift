@@ -30,11 +30,20 @@ public final class PermissionsSettingsPanelViewController: ComposableSettings.Se
         public let appCardTitle: String
         /// The permissions whose grant is one for every app of the suite;
         /// every other permission the panel shows is the app's own.
-        public let shared: Set<AgenticDeveloperHubSDKPermissions.Permission>
+        public let isShared: @Sendable (AgenticDeveloperHubSDKPermissions.Permission) -> Bool
 
+        /// Cards whose Shared card holds exactly the permissions in `shared`.
         public init(appCardTitle: String, shared: Set<AgenticDeveloperHubSDKPermissions.Permission>) {
+            self.init(appCardTitle: appCardTitle, isShared: { shared.contains($0) })
+        }
+
+        /// Cards whose Shared card holds the permissions `isShared` answers
+        /// true for (a suite's record reads Automation of any target as one).
+        public init(
+            appCardTitle: String, isShared: @escaping @Sendable (AgenticDeveloperHubSDKPermissions.Permission) -> Bool
+        ) {
             self.appCardTitle = appCardTitle
-            self.shared = shared
+            self.isShared = isShared
         }
     }
 
@@ -114,8 +123,8 @@ public final class PermissionsSettingsPanelViewController: ComposableSettings.Se
     public var cardPermissions:
         [(card: ComposableSettings.ScopeCard?, permissions: [AgenticDeveloperHubSDKPermissions.Permission])] {
         guard let cards else { return [(nil, permissions)] }
-        let shared = permissions.filter { cards.shared.contains($0) }
-        let own = permissions.filter { !cards.shared.contains($0) }
+        let shared = permissions.filter { cards.isShared($0) }
+        let own = permissions.filter { !cards.isShared($0) }
         return [(ComposableSettings.ScopeCard.shared, shared), (.app(cards.appCardTitle), own)]
             .filter { !$0.1.isEmpty }
     }

@@ -7,8 +7,12 @@ import Foundation
 /// permissions marked shared, the app's card the rest).
 ///
 /// The record the document `docs/architecture/application-suite-permission-sharing.md`
-/// reflects, row for row: the document says how each was measured. A
-/// permission the record does not list is per-app (``scope(of:)``).
+/// reflects, row for row: the document says how each was measured. A row
+/// stands for its permission's kind: the Automation row was measured with
+/// iTerm2 as the target, and it holds for Automation of every target,
+/// because macOS files an Apple Events grant by the asking app, not the
+/// target. A permission of a kind the record does not list is per-app
+/// (``scope(of:)``).
 public enum ApplicationSuitePermissionRecord {
 
     /// One permission's row.
@@ -48,10 +52,14 @@ public enum ApplicationSuitePermissionRecord {
             scope: .shared,
             evidence: "Allowed for SampleSuite alone by the owner (only SampleSuite is listed in the Automation "
                 + "pane), then AEDeterminePermissionToAutomateTarget with askUserIfNeeded false, read by each "
-                + "sample app in its own process: 0 (granted) in all three, where all three read -1744 before.")
+                + "sample app in its own process: 0 (granted) in all three, where all three read -1744 before. "
+                + "It holds for Automation of any target, not iTerm2 alone: macOS files an Apple Events grant by "
+                + "the asking app, not the target, and the helpers ask as the host whose bundle holds them.")
     ]
 
-    /// The permissions the record marks shared.
+    /// The permissions the record's rows mark shared, as measured (Automation
+    /// with its measured target). Whether any one permission is shared is
+    /// ``isShared(_:)``, which reads every Automation target as its row.
     public static var shared: Set<AgenticDeveloperHubSDKPermissions.Permission> {
         Set(entries.filter { $0.scope == .shared }.map(\.permission))
     }
@@ -61,19 +69,44 @@ public enum ApplicationSuitePermissionRecord {
         entries.map(\.permission)
     }
 
-    /// The scope the record gives `permission`; a permission it does not
-    /// list is per-app.
+    /// The row that stands for `permission`: the row of the same kind, so
+    /// Automation of any target is the Automation row; nil for a kind the
+    /// record does not list.
+    public static func entry(
+        for permission: AgenticDeveloperHubSDKPermissions.Permission
+    ) -> Entry? {
+        entries.first { sameKind($0.permission, permission) }
+    }
+
+    /// The scope the record gives `permission`; a permission of a kind it
+    /// does not list is per-app.
     public static func scope(
         of permission: AgenticDeveloperHubSDKPermissions.Permission
     ) -> ApplicationSuiteSettingScope {
-        entries.first { $0.permission == permission }?.scope ?? .perApp
+        entry(for: permission)?.scope ?? .perApp
+    }
+
+    /// Whether `permission` goes in the Shared card: ``scope(of:)`` is shared.
+    public static func isShared(_ permission: AgenticDeveloperHubSDKPermissions.Permission) -> Bool {
+        scope(of: permission) == .shared
     }
 
     /// The permissions of `shown` the record does not list: each is shown
-    /// per-app, and a test notices it.
+    /// per-app, and a test notices it. Automation of any target is listed.
     public static func unlisted(
         in shown: [AgenticDeveloperHubSDKPermissions.Permission]
     ) -> [AgenticDeveloperHubSDKPermissions.Permission] {
-        shown.filter { permission in !entries.contains { $0.permission == permission } }
+        shown.filter { entry(for: $0) == nil }
+    }
+
+    /// Whether two permissions are the same kind: equal, or both Automation
+    /// whatever their targets.
+    private static func sameKind(
+        _ lhs: AgenticDeveloperHubSDKPermissions.Permission, _ rhs: AgenticDeveloperHubSDKPermissions.Permission
+    ) -> Bool {
+        switch (lhs, rhs) {
+        case (.automation, .automation): return true
+        default: return lhs == rhs
+        }
     }
 }

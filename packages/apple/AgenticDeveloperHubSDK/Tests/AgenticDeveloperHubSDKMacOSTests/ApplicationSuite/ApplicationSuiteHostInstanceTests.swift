@@ -152,11 +152,9 @@ final class ApplicationSuiteHostInstanceTests: XCTestCase {
         let claim = try XCTUnwrap(source.range(of: "guard claimHostInstance() else"))
         let launch = try XCTUnwrap(source.range(of: "super.applicationDidFinishLaunching(notification)"))
         XCTAssertLessThan(claim.lowerBound, launch.lowerBound)
-        let control = try String(
-            contentsOf: ApplicationSuiteDaemonRegistrationTests.featureFile(
-                "WorkspaceApplicationSuiteProcessControl.swift"),
-            encoding: .utf8)
-        XCTAssertTrue(control.contains("configuration.createsNewApplicationInstance = true"))
-        XCTAssertTrue(control.contains("configuration.activates = false"))
+        // `open -g -n`: never activated, always a new instance.
+        let open = WorkspaceApplicationSuiteProcessControl.openInvocation(
+            url: URL(fileURLWithPath: "/Applications/Host.app"), environment: [:], arguments: [])
+        XCTAssertEqual(Array(open.arguments.prefix(2)), ["-g", "-n"])
     }
 }

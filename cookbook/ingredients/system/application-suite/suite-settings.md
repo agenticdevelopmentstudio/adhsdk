@@ -22,10 +22,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 5f805ebc-14f2-4123-b78c-e74cca6b1445
-version: 1.1.0
+version: 1.2.0
 status: review
 created: 2026-12-14
-modified: 2026-12-14
+modified: 2026-12-19
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -68,6 +68,7 @@ Another process's change to a shared setting reaches a running app with no relau
 
 - **test-home-preferences**: Under `APP_TEST_HOME` the shared preferences MUST be the scratch data area's preferences file, never the real group suite: a value written under a scratch home is absent from the real suite, and a value in the real suite is not read.
 - **test-home-secure**: Under `APP_TEST_HOME` secure shared settings MUST NOT reach the real Keychain group; they are kept in memory for the process.
+- **test-home-side-stores**: Under `APP_TEST_HOME`, installing the suite's settings MUST also move the flags kept outside them (the permission records, among them the keychain grants and the walkthrough flag, and the custom file-type list) to memory, so a scratch home's run writes nothing to the user's `UserDefaults.standard`.
 ## Appearance
 
 Not applicable: this is a model and storage layer with no visual surface.
@@ -138,14 +139,14 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteSettings`
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingScope.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSharedPreferences.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingsProvider.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSecureSettingsProvider.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/InMemorySuiteSecretKeychain.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettings.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHubSession.swift` | confirmed (1.1.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/HubAuth/Session/KeyValueSessionStore.swift` | confirmed (1.1.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingScope.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSharedPreferences.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingsProvider.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSecureSettingsProvider.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/InMemorySuiteSecretKeychain.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettings.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHubSession.swift` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/HubAuth/Session/KeyValueSessionStore.swift` | confirmed (1.2.0) |
 
 ## Design Decisions
 
@@ -164,5 +165,6 @@ Subsystem: the app's bundle id | Category: `ApplicationSuiteSettings`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-19 | Mike Fullerton | A scratch home keeps the permission records and file-type list in memory, off the standard domain (application-suite 13.5) |
 | 1.1.0 | 2026-12-14 | Mike Fullerton | The suite's key set covers every setting a Shared card shows |
 | 1.0.0 | 2026-12-14 | Mike Fullerton | Initial creation |

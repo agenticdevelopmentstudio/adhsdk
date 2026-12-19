@@ -1,3 +1,4 @@
+import AIPluginKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKPermissions
 import AppKit
@@ -272,5 +273,24 @@ final class ApplicationSuiteSettingsCardsTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// 13.2 (a, c): the listed Permissions panel of an app that adds
+    /// Automation (Terminal) files it, with Automation (iTerm2), in the
+    /// Shared card, and the record lists both.
+    func test_13_2_automationOfAnyTargetInTheSharedCard() throws {
+        let terminal: AgenticDeveloperHubSDKPermissions.Permission = .automation(targetBundleID: "com.apple.Terminal")
+        let iterm: AgenticDeveloperHubSDKPermissions.Permission = .automation(targetBundleID: "com.googlecode.iterm2")
+        let shown: [AgenticDeveloperHubSDKPermissions.Permission] = [.accessibility, .notifications, iterm, terminal]
+        let plugins = AIPluginManager(
+            appName: "ADEmail", suiteAppGroup: nil, environment: scratch.testHomeEnvironment)
+        let panels = ApplicationSuiteListedPanels(
+            definition: suite, appName: "ADEmail", pluginManager: plugins, permissions: shown)
+        let panel = try XCTUnwrap(panels.make(.permissions) as? PermissionsSettingsPanelViewController)
+        let sharedCard = panel.cardPermissions.first { $0.card == .shared }?.permissions ?? []
+        let appCard = panel.cardPermissions.first { $0.card == .app("ADEmail") }?.permissions ?? []
+        XCTAssertEqual(sharedCard, [iterm, terminal])
+        XCTAssertEqual(appCard, [.accessibility, .notifications])
+        XCTAssertEqual(ApplicationSuitePermissionRecord.unlisted(in: shown), [])
     }
 }

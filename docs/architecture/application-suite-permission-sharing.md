@@ -10,7 +10,8 @@ The record a program reads is `ApplicationSuitePermissionRecord`
 (`packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionRecord.swift`).
 The Permissions panel follows it: a permission marked shared goes under the
 Shared card, a per-app one under the app's own card. A permission the panel
-shows that the record does not list counts as per-app.
+shows of a kind the record does not list counts as per-app; Automation of
+any target is the Automation row.
 `ApplicationSuitePermissionRecordTests` reads this page and fails when a row
 here and an entry in the record disagree.
 
@@ -76,6 +77,17 @@ the sample host alone, and the three apps were read afterwards as above.
   Security > Automation only SampleSuite is listed, and yet all three apps
   read `0` (granted): the host's consent is in force in the helpers embedded
   in its bundle, so Automation is shared.
+
+**Automation of any target is shared**, not Automation of iTerm2 alone. macOS
+files an Apple Events grant by the asking app, not the target: the grant is
+the consent of the app that sends the events, and the helpers send them as
+the host whose bundle holds them. Which app is the target changes the row in
+the Automation pane, never which apps share it. So the record's one
+Automation row, measured with iTerm2, stands for every target
+(`ApplicationSuitePermissionRecord.entry(for:)` matches a permission by its
+kind): an app that adds Automation of Terminal, as ADCode does, shows it in
+the Shared card beside Automation (iTerm2), and `unlisted(in:)` reports no
+Automation permission.
 
 A grant was asked for from a copy of the host started in front for the
 owner, the one time an app came forward, at the owner's request: a copy

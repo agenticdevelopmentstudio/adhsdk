@@ -9016,25 +9016,25 @@
           "conformance": {
             "hash": "sha256:b427b3bfb8a7b3ea3aa6ce727bea684de4f1be5b7582d67bd4b159142dbed000",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingScope.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:a9bfec277d6d2bd735542b2706e43e303669db150c2e2eaef8ff84460a60eab7",
+            "hash": "sha256:82a163d747786ec4259c533b4020c7e2a9b87e6b518165c906ddc7524acf8f13",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSharedPreferences.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:1f72a552834d943671cadb696d1a46e16849c7a47173040ec3e8f61db342f51b",
+            "hash": "sha256:3bee623cd14a6c0da232b91a5cf73ca6575035e488c399f8866d0d239ed6cd72",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingsProvider.swift",
           "platform": "macos"
@@ -9043,7 +9043,7 @@
           "conformance": {
             "hash": "sha256:4b2a32815000265bdfed21c7ed56407a01201ddeaf5e11cfd54258c8b1850369",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSecureSettingsProvider.swift",
           "platform": "macos"
@@ -9052,16 +9052,16 @@
           "conformance": {
             "hash": "sha256:3143e721152d6fbe8d2aa49d587c0a43e353e62474bc95ba379862a5c78ad370",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/InMemorySuiteSecretKeychain.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:786b6635f04c9ac250e8ecd832666c8950fe9560cab5b7d729beb7e7367f6f02",
+            "hash": "sha256:a9d7ed070c9ad3983ed6687b722b3021a02fd736f91875c6b907542b6b94f6eb",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettings.swift",
           "platform": "macos"
@@ -9070,7 +9070,7 @@
           "conformance": {
             "hash": "sha256:f02305b97697dffedd54ad80efca61a3ad0603a54242442a58e099d29624a658",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHubSession.swift",
           "platform": "macos"
@@ -9079,7 +9079,7 @@
           "conformance": {
             "hash": "sha256:2bc5f575b5cdb889dbfd789a282464f30d02ed051d9c7909ad16a1d48505586b",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/HubAuth/Session/KeyValueSessionStore.swift",
           "platform": "macos"
@@ -10943,7 +10943,7 @@
           "conformance": {
             "hash": "sha256:0cdf21f7b8880755d779090babf9dca6a2ce54f269bac5639bba056e6f663abf",
             "state": "confirmed",
-            "version": "1.4.0"
+            "version": "1.5.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteAppDelegate.swift",
           "platform": "macos"
@@ -10952,18 +10952,27 @@
           "conformance": {
             "hash": "sha256:5b71973259a72cd079fc60b60855f1c53de54a5861f367d0221ba1ed4205fbd4",
             "state": "confirmed",
-            "version": "1.4.0"
+            "version": "1.5.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperAppDelegate.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:0491cd640a7f3eff0cce2bec4f18769ebc5a665ef202b7322ab0dd52d5574409",
+            "hash": "sha256:8b962f94f7d0f24af9f7f4780627d3aac57cf698c8108e0f1d9af707468167df",
             "state": "confirmed",
-            "version": "1.4.0"
+            "version": "1.5.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostAppDelegate.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:998bc348cc610003b1bb338469fc5fc57abc44c343c619f74c475b1ead5d3823",
+            "state": "confirmed",
+            "version": "1.5.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHostScripting.swift",
           "platform": "macos"
         }
       ],
@@ -16311,18 +16320,18 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:ea9047d860ec24f04b278d905228e20022d0e17a29030e0fd716b155ec570fb7",
+            "hash": "sha256:697d9b767367140afc62d722ca681ca665f60645c6ba31c525c73200d22d1adc",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperLauncher.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:eef1103c83f33d87db2a21908ba303b7caa346553423e0ae33639b80de79c056",
+            "hash": "sha256:c87de87cb5bbbfa8ec1c819be91bee00d9a87e39ac0a4978cca8ee811115bcf0",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperCatalog.swift",
           "platform": "macos"
@@ -16331,34 +16340,34 @@
           "conformance": {
             "hash": "sha256:9f59fcec2248bcc6c560e8037ea85950eeaae6637f248cd6cff3c7dd4befb1ce",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteInstalledHelper.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:39d8ecb4921201bd8fab28bc0fae38e814a8cbc0c98679cd6ee3ab621aab96a0",
+            "hash": "sha256:09d1061c4da71d8d7f2fb96b441136a9289f798df566d9e377f3c593f3268489",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteProcessControl.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:9893ea3c68ab173503e0e48d8c0f576ddbc28588cfeb87a908cbb9d407b8e20e",
+            "hash": "sha256:192538de388f3c27a84ba0549a593dc212d5c4135cfc5529e25588c85a62300b",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/WorkspaceApplicationSuiteProcessControl.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:18bcb4f2f8afd5dc94421de7ef195eaa4448b4d875394fa889dd221463404e35",
+            "hash": "sha256:67bbc09132d02fb1ace591807583c602af885f829344274017b135066f57c519",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLaunchError.swift",
           "platform": "macos"
@@ -16367,7 +16376,7 @@
           "conformance": {
             "hash": "sha256:b9d0ddf832ef9cfb4a499c16bb690739a3f56861f309a631ca02d98c21365ead",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteQuitResult.swift",
           "platform": "macos"
@@ -21222,9 +21231,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:4f27b30949fc6ed2be18fc9a91e61f6ef77443b2909f2ba8b089687b71756a0c",
+            "hash": "sha256:e7ae51c55d8c395c18d7e718475c7de2ed8106efb63b4fadb24a97f218b27e99",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteSettingsLayout.swift",
           "platform": "macos"
@@ -21233,25 +21242,25 @@
           "conformance": {
             "hash": "sha256:ee0a1d48f6a81eaaa1bbd9050e65ca5120004e12b5589658455868b7170992f2",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteCardPanel.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:044367fbc88e670d4c06f5f3cef828cc33abef194076b70046dd740ae316b69a",
+            "hash": "sha256:89d8a7b2cc92af30793db5a052ce69efd9440e6b77b72a9d86084dff0e1d96b1",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonSettingsPanel.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:5ec0912e8255637486ea12d7ca9faa5452ef2d3c877ba957981a82c6f3224352",
+            "hash": "sha256:7888feed0374ce37a149b58d480e22107f36cea7d4d177eb502df0acc51c6a7e",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionRecord.swift",
           "platform": "macos"
@@ -21260,7 +21269,7 @@
           "conformance": {
             "hash": "sha256:0a9bd719dbdbca99b09f11ac7f0935c7690fc34203b0dbbc5269ee4bc67f9a10",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuitePermissionMeasurement.swift",
           "platform": "macos"
@@ -21269,7 +21278,7 @@
           "conformance": {
             "hash": "sha256:4aecef51f4f04f3df94b455197b6491ddea3b2361487a965c8befcaf956e2e5a",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteKeyCommands.swift",
           "platform": "macos"
@@ -21278,28 +21287,34 @@
           "conformance": {
             "hash": "sha256:c4297e54977078bba6429911a5bc313b7708e6b12727e0b80b7a699f5551e609",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/ScopeCard.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:4df0cb2d595ce1d29a3fc836ab642d6d843f78430c082465f2f947f484f5be67",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteListedPanels.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:901768bf398823e16f85bfc15f77f6512380d47e7be049c8f1d8c1146791353a",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteMembership.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:52aaedef8431f84a9d8d8f2342dd10e81515a65e65d9fb23ac9375cc418ac755",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/HubUI/macOS/ApplicationSuiteHubAccount.swift",
           "platform": "macos"
@@ -22911,16 +22926,16 @@
           "conformance": {
             "hash": "sha256:f2b2f6aabef9ab7035954c73c3060f69009f6e2314cd68c1b2961a9ca721cdab",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonAlertPresenting.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:771eb1cd60cb70b4f4d9d7ece961f70fe449b6205aee7c0d4fa0c205632e3561",
+            "hash": "sha256:551c3004b18ce5b93f9146422bd56f3abbf8b022fe51c4d4c288472b60090729",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonClient.swift",
           "platform": "macos"
@@ -22929,16 +22944,16 @@
           "conformance": {
             "hash": "sha256:237803ee157738b36faba8c8ac2ca830258bfb3f7866dd9bf624d07d3630fe60",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonConnecting.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:84dd9f18b1f4cfd73b0d2152a0f04f3b504c2e06175e5c891e1a84cf680a6abe",
+            "hash": "sha256:5313d91b58e2f5e9267b36c7da2ce08efbb41343524e25a53dff5f2ccd8c2033",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonController.swift",
           "platform": "macos"
@@ -22947,34 +22962,34 @@
           "conformance": {
             "hash": "sha256:335b6b70eb42a8e2e3f20b5c75e2886fac4019b96861994066a18e5f1eed8f2b",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonControlling.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:63057e367c849355a8efaec75551392ca9f14f3498e8288b13d2e699b5a4a207",
+            "hash": "sha256:78e9a9ae34d47d98021c981ed7aa01ba3cb37b7a3e9ced5fc19f801970e4818f",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonError.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:25de4525c8f33354496ee6dd0e494936dbb0086f61b809f07ebdb8e0d62d0d5c",
+            "hash": "sha256:fa2f205661e9f5456c0b32e3716a8bc45c1585d6030f8a8c0615ac4fd860d621",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonListener.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:1d3152876d18c21a2849b003c970965c084d9b536019c4cdd1e40f7ce76ff8d1",
+            "hash": "sha256:2e961761bd060948ef6fd918ba141bd3178cbcfaa59186ef05c58fb723544c09",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonLocation.swift",
           "platform": "macos"
@@ -22983,16 +22998,16 @@
           "conformance": {
             "hash": "sha256:f65336c00550e70410482a425eb67b2c927fb44f95c1fbf26266cd43ad803dcb",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonRegistering.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:21dd9b426e7954fcd9cd2f898b0e7851c9502cbc2064eac5029817ba5d036eaf",
+            "hash": "sha256:e7180d23dab36de253a66fd37e3a3f9a5958571b7d181fc6bc75d30c7f36b13f",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonRunMode.swift",
           "platform": "macos"
@@ -23001,25 +23016,25 @@
           "conformance": {
             "hash": "sha256:a1ca1d5de3278bb11a2e42abc06b5361c59de8385ca6c8d105f4cd71581e3d68",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonState.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:daf2781b342bca375f8be433ac5ef41e9ac8bb7ec29d20cd31a3bb9bee6a5030",
+            "hash": "sha256:16143255f7fd39f07c497d9d126e36f17e49089fad2918d190d2f3d713a8c461",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteDaemonXPC.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:a6b2f9f4331ac1340cd7b72a702a42a515dff5761d39274624bd0d4dd4e22049",
+            "hash": "sha256:d58d4abaae94375dbfdc8f509f439a335969fb55074c114b13b265af50445bd4",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteHelperDaemonRegistration.swift",
           "platform": "macos"
@@ -23028,7 +23043,7 @@
           "conformance": {
             "hash": "sha256:e6cc3ba1381deb829d8afdb2598901a8f624309b9083ca5514ad6c7c32963034",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLoginItemAlert.swift",
           "platform": "macos"
@@ -23037,7 +23052,7 @@
           "conformance": {
             "hash": "sha256:13c567e2e88f28c39137c1fd6f884c950639008fae95c54bae247a4a407f2b71",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteLoginItemStatus.swift",
           "platform": "macos"
@@ -23046,7 +23061,7 @@
           "conformance": {
             "hash": "sha256:bbfb65dad6e1bf884107e3bddfe59b20633cd84c07b379484fb14a3a7a0e959b",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/ApplicationSuiteMachServiceConnector.swift",
           "platform": "macos"
@@ -23055,16 +23070,16 @@
           "conformance": {
             "hash": "sha256:ff3876b1e327bc930f84627a994ef75d4beaa5a937576ecb80ecb0e1b65945ba",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite/SMAppServiceDaemonRegistration.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "hash": "sha256:a37bca2e7a3bdeabee1e785ff262860e006a2f043b3665fbbabffea74fee6ee5",
+            "hash": "sha256:ef8247cefb71fff920bf46940c85485c2f59c57d915948985ed3ab9dc7a7c3ca",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/SampleSuite/Daemon/",
           "platform": "macos"

@@ -180,13 +180,18 @@ final class ThemeDetailPanelViewController: ComposableSettings.SettingsPanelView
         return scroll
     }
 
-    /// Selecting a theme row activates it app-wide.
+    /// Selecting a theme row activates it app-wide. Showing the row of the
+    /// theme already active (the panel drawn, or its selection following a
+    /// theme chosen in another app) writes nothing: only a change of theme
+    /// is written, once.
     override func viewWillAppear() {
         super.viewWillAppear()
+        let id = context.theme.id
+        guard UserSettings.activeThemeID.value != id else { return }
         if let manager = ThemeManager.shared {
-            manager.selectTheme(id: context.theme.id)
+            manager.selectTheme(id: id)
         } else {
-            UserSettings.activeThemeID.value = context.theme.id
+            UserSettings.activeThemeID.value = id
         }
     }
 

@@ -65,10 +65,28 @@ public final class ThemeSettingsPanelViewController: ComposableSettings.Settings
         rebuildPanels(selecting: UserSettings.activeThemeID.value)
         // Selecting a theme row activates it (updating activeThemeID), so this
         // also fires whenever the selection changes — keeping "remove" enabled
-        // only for deletable themes.
+        // only for deletable themes. A theme chosen elsewhere (another app of
+        // a suite, through its shared preferences) moves the selection too.
         activeThemeObserver = UserSettingObserver(UserSettings.activeThemeID) { [weak self] id in
-            self?.updateFooterState(for: id)
+            self?.follow(activeThemeID: id)
         }
+    }
+
+    /// The id of the theme whose row is selected.
+    var selectedThemeID: String? {
+        (selectedPanel as? ThemeDetailPanelViewController)?.themeID
+    }
+
+    /// Moves the selection to the active theme `id` when another row is
+    /// selected (the theme was chosen outside this list), without writing:
+    /// the row shown is the active theme's, so its panel activates nothing.
+    /// An id with no row leaves the selection where it is.
+    private func follow(activeThemeID id: String) {
+        if selectedThemeID != id,
+           let index = panels.firstIndex(where: { ($0 as? ThemeDetailPanelViewController)?.themeID == id }) {
+            selectPanel(at: index)
+        }
+        updateFooterState(for: id)
     }
 
     /// The theme backing the selected row. Selecting a row activates it, so the

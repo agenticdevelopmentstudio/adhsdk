@@ -117,12 +117,9 @@ final class ApplicationSuiteHelperOpensHostTests: XCTestCase {
         let opened = await waitUntil(timeout: 2) { processes.opened.count == 1 }
         XCTAssertTrue(opened)
         XCTAssertEqual(processes.opened.first?.url.standardizedFileURL, bundle.url.standardizedFileURL)
-        let control = try String(
-            contentsOf: ApplicationSuiteDaemonRegistrationTests.featureFile(
-                "WorkspaceApplicationSuiteProcessControl.swift"),
-            encoding: .utf8)
-        XCTAssertTrue(control.contains("configuration.createsNewApplicationInstance = true"))
-        XCTAssertTrue(control.contains("configuration.activates = false"))
-        XCTAssertTrue(control.contains("configuration.environment = environment"))
+        // `open -g -n`: never activated, always a new instance.
+        let open = WorkspaceApplicationSuiteProcessControl.openInvocation(
+            url: URL(fileURLWithPath: "/Applications/Host.app"), environment: [:], arguments: [])
+        XCTAssertEqual(Array(open.arguments.prefix(2)), ["-g", "-n"])
     }
 }

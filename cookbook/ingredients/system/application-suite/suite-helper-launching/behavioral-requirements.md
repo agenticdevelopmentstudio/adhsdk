@@ -6,12 +6,12 @@
 
 **Launching**
 
-- **launch-by-url**: Launching MUST open the helper's URL (`NSWorkspace.openApplication(at:configuration:)`), never look an app up by bundle id or name.
+- **launch-by-url**: Launching MUST open the helper's URL (`/usr/bin/open -g -n <URL>`, through Launch Services), never look an app up by bundle id or name.
 - **launch-missing-fails**: Launching a helper whose bundle is absent MUST fail with an error naming the missing path and start nothing.
 - **launch-no-second-copy**: Launching a helper that already runs from its URL (started by the host or directly) MUST start no second process and MUST answer the running pid.
 - **launch-coalesce**: Two launch requests for the same helper made before the first finishes MUST start one process.
 - **launch-quiet**: Launching MUST NOT activate the helper (`activates = false`); the helper comes forward only when the user brings it.
-- **launch-environment**: Launching MUST pass the host's `APP_TEST_HOME` (when set) to the helper.
+- **launch-environment**: Launching MUST give the helper the user session's standard environment plus the host's `APP_TEST_HOME` (when set) and nothing else of the host's environment (`open` run with an empty environment, `--env APP_TEST_HOME=<home>`).
 
 **Quitting**
 

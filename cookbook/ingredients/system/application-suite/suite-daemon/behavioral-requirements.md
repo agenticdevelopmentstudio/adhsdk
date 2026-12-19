@@ -28,7 +28,8 @@
 - **run-mode-shared**: The run mode MUST be a shared setting of the suite, `application_suite.daemon_run_mode`, `at-login` or `while-apps-run`; changing it in one app reaches the daemon and the other apps with no relaunch.
 - **suite-default-run-mode**: With no run mode stored, the controller, the panel (with or without a controller) and the daemon's listener MUST use the suite definition's default run mode (`daemonDefaultRunMode`), itself `while-apps-run` unless the suite names another. A run mode an app sends the listener that names no mode MUST leave the daemon's mode as it is.
 - **at-login**: At login, the daemon MUST be registered and MUST keep running when every app has quit.
-- **while-apps-run**: While apps run, launching an app MUST start the daemon, and the daemon MUST exit within 30 seconds of the last attached app's connection going while no app is attached.
+- **while-apps-run**: While apps run, launching an app MUST start the daemon, and the daemon MUST exit within 30 seconds of the last attached app's connection going while no app is attached. The first app to start (the host or a helper) attaches over XPC, which starts the daemon through its Mach service with no registration call; the login item stays registered, so launchd may still start the daemon at login, and it then exits on the same timer with no app attached.
+- **mode-change-live**: Changing the run mode MUST take effect in the running daemon in both directions with nothing reinstalled, unregistered or restarted.
 
 **Recovery**
 

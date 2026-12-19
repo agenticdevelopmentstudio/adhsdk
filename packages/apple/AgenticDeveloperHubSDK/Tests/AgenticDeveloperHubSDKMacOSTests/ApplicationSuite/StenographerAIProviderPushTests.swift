@@ -1,0 +1,215 @@
+import AgenticDeveloperHubSDKAgents
+import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKMacOS
+import AIPluginKit
+import Combine
+import XCTest
+
+/// A Stenographer XPC client that records each body and answers as told,
+/// never a connection to the owner's running Stenographer.
+final class FakeStenographerAIPreferencesClient: StenographerAIPreferencesSending, @unchecked Sendable {
+    private let lock = NSLock()
+    private var sent: [Data] = []
+    private var answer: Bool
+    init(answer: Bool = true) { self.answer = answer }
+    var bodies: [Data] { lock.withLock { sent } }
+    func answer(_ value: Bool) { lock.withLock { answer = value } }
+    func setAIPreferences(_ body: Data) async -> Bool {
+        lock.withLock { sent.append(body); return answer }
+    }
+}
+
+/// A client that never answers: what a hung daemon looks like.
+final class HangingStenographerAIPreferencesClient: StenographerAIPreferencesSending {
+    func setAIPreferences(_ body: Data) async -> Bool {
+        try? await Task.sleep(nanoseconds: 60_000_000_000)
+        return false
+    }
+}
+
+/// Criterion 13.9 (a), (c), (d) and (e): ADCode gives Stenographer's daemon
+/// the suite's AI provider configurations over its XPC `setAIPreferences`.
+@MainActor
+final class StenographerAIProviderPushTests: XCTestCase {
+
+    private let baseURL = AIPluginDescriptor.Field(key: "baseURL", label: "Base URL", kind: .text)
+    private let apiKey = AIPluginDescriptor.Field(key: "apiKey", label: "API Key", kind: .secret)
+    private let secret = "sk-13-9-never-logged"
+    private var savedBacking: (any AIProviderConfigBacking)!
+    private var backing: RecordingAIProviderConfigBacking!
+    private var defaults: UserDefaults!
+    private var defaultsName: String!
+    private var config: AIProviderConfiguration!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        savedBacking = AIProviderConfigStore.backing
+        backing = RecordingAIProviderConfigBacking()
+        AIProviderConfigStore.backing = backing
+        defaultsName = "StenographerAIProviderPushTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: defaultsName)
+        config = AIProviderConfiguration(name: "Groq", pluginIdentifier: "com.x.openai-compatible", templateId: "groq")
+        backing.configurations = [config]
+        backing.selectedConfigurationId = config.id.uuidString
+        backing.setFieldValue(secret, config: config.id, field: "apiKey", secure: true)
+    }
+
+    override func tearDown() async throws {
+        AIProviderConfigStore.backing = savedBacking
+        defaults.removePersistentDomain(forName: defaultsName)
+        try await super.tearDown()
+    }
+
+    private func manager() -> AIPluginManager {
+        let manager = AIPluginManager(searchPaths: [], appName: "Test")
+        manager.registerForTesting(AIPluginDescriptor(
+            schemaVersion: 3, identifier: "com.x.openai-compatible", displayName: "OpenAI-compatible",
+            version: "1.0", fields: [baseURL, apiKey],
+            templates: [.init(id: "groq", displayName: "Groq",
+                              defaultValues: ["baseURL": "https://api.groq.com/openai/v1"],
+                              models: ["m1"], defaultModel: "m1")]))
+        return manager
+    }
+
+    private func makePush(client: any StenographerAIPreferencesSending, reports: ReportBox = ReportBox(),
+                          backoffs: [UInt64] = [0]) -> StenographerAIProviderPush {
+        StenographerAIProviderPush(
+            client: client, pluginManager: manager(),
+            ledger: AIConfigPushLedger(key: StenographerAIProviderPush.ledgerKey, defaults: defaults),
+            backoffs: backoffs, report: { reports.add($0) })
+    }
+
+    private func decode(_ body: Data) throws -> AIProviderConfigSync {
+        try JSONDecoder().decode(AIProviderConfigSync.self, from: body)
+    }
+
+    /// 13.9 (a): at start the whole set goes to the daemon, key included.
+    func test_13_9_a_startSendsTheConfigurations() async throws {
+        let client = FakeStenographerAIPreferencesClient()
+        let push = makePush(client: client)
+        push.start()
+        await push.awaitPendingPush()
+        XCTAssertEqual(client.bodies.count, 1)
+        let sync = try decode(try XCTUnwrap(client.bodies.first))
+        XCTAssertEqual(sync.selectedConfigId, config.id)
+        XCTAssertEqual(sync.configs.map(\.id), [config.id])
+        XCTAssertEqual(sync.configs.first?.secrets["apiKey"], secret)
+        XCTAssertEqual(sync.configs.first?.values["baseURL"], "https://api.groq.com/openai/v1")
+        push.stop()
+    }
+
+    /// 13.9 (a): a change of the configurations or of the selected one sends again.
+    func test_13_9_a_aChangeSendsAgain() async throws {
+        let client = FakeStenographerAIPreferencesClient()
+        let push = makePush(client: client)
+        push.start()
+        await push.awaitPendingPush()
+        let other = AIProviderConfiguration(name: "Other", pluginIdentifier: "com.x.openai-compatible",
+                                            templateId: "groq")
+        backing.configurations = [config, other]
+        let sentList = await waitUntil(timeout: 3) { client.bodies.count == 2 }
+        XCTAssertTrue(sentList)
+        await push.awaitPendingPush()
+        backing.selectedConfigurationId = other.id.uuidString
+        let sentSelection = await waitUntil(timeout: 3) { client.bodies.count == 3 }
+        XCTAssertTrue(sentSelection)
+        let last = try decode(try XCTUnwrap(client.bodies.last))
+        XCTAssertEqual(last.selectedConfigId, other.id)
+        XCTAssertEqual(Set(last.configs.map(\.id)), [config.id, other.id])
+        push.stop()
+    }
+
+    /// 13.9 (a): over XPC, never HTTP: the client is the Mach service one, and
+    /// the push holds no URL.
+    func test_13_9_a_theClientIsStenographersXPCService() throws {
+        let client = StenographerXPCAIPreferencesClient()
+        XCTAssertEqual(client.machServiceName, StenographerInstance.current.label)
+        let source = try String(
+            contentsOf: ApplicationSuiteDaemonRegistrationTests.featureFile("SMAppServiceDaemonRegistration.swift")
+                .deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Stenographer/StenographerAIProviderPush.swift"),
+            encoding: .utf8)
+        XCTAssertTrue(source.contains("NSXPCConnection(machServiceName:"))
+        for http in ["URLSession", "URLRequest", "http://", "StenographerHTTPClient"] {
+            XCTAssertFalse(source.contains(http), http)
+        }
+    }
+
+    /// 13.9 (c): with the daemon absent, nothing fails or waits, and the next
+    /// change sends the set again.
+    func test_13_9_c_anAbsentDaemonIsLeftAndTheNextChangeSends() async throws {
+        let client = FakeStenographerAIPreferencesClient(answer: false)
+        let push = makePush(client: client)
+        let started = Date()
+        push.start()
+        XCTAssertLessThan(Date().timeIntervalSince(started), 0.5, "start never waits on the daemon")
+        await push.awaitPendingPush()
+        XCTAssertEqual(client.bodies.count, 1)
+        client.answer(true)
+        backing.setFieldValue("https://other.test/v1", config: config.id, field: "baseURL", secure: false)
+        let resent = await waitUntil(timeout: 3) { client.bodies.count == 2 }
+        XCTAssertTrue(resent)
+        push.stop()
+    }
+
+    /// 13.9 (c): a real XPC client with no daemon behind its Mach service
+    /// answers false at once, and a hung daemon never holds the main actor.
+    func test_13_9_c_anUnreachableServiceAnswersAtOnce() async {
+        let client = StenographerXPCAIPreferencesClient(
+            machServiceName: "com.agenticdevelopmentstudio.tests.no-such-stenographer-\(UUID().uuidString)",
+            timeout: 2)
+        let started = Date()
+        let landed = await client.setAIPreferences(Data("{}".utf8))
+        XCTAssertFalse(landed)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 3)
+
+        let hung = makePush(client: HangingStenographerAIPreferencesClient())
+        let before = Date()
+        hung.start()
+        XCTAssertLessThan(Date().timeIntervalSince(before), 0.5)
+        hung.stop()
+    }
+
+    /// 13.9 (d): under a test home nothing is built, so nothing is sent.
+    func test_13_9_d_aTestHomeSendsNothing() async {
+        let client = FakeStenographerAIPreferencesClient()
+        let push = StenographerAIProviderPush.make(
+            isTestHome: true, pluginManager: manager(), defaults: defaults, client: client)
+        XCTAssertNil(push)
+        XCTAssertTrue(client.bodies.isEmpty)
+        XCTAssertNotNil(StenographerAIProviderPush.make(
+            isTestHome: false, pluginManager: manager(), defaults: defaults, client: client))
+    }
+
+    /// 13.9 (e): no provider key is logged, whether the send lands or not, nor
+    /// when a secret cannot be read.
+    func test_13_9_e_noKeyIsLogged() async throws {
+        let reports = ReportBox()
+        let client = FakeStenographerAIPreferencesClient()
+        let push = makePush(client: client, reports: reports)
+        push.start()
+        await push.awaitPendingPush()
+        client.answer(false)
+        push.push()
+        await push.awaitPendingPush()
+        backing.unreadableSecrets = ["\(config.id.uuidString).apiKey"]
+        backing.setFieldValue("", config: config.id, field: "apiKey", secure: true)
+        await push.awaitPendingPush()
+        push.push()
+        XCTAssertGreaterThanOrEqual(reports.lines.count, 3)
+        for line in reports.lines {
+            XCTAssertFalse(line.contains(secret), line)
+            XCTAssertFalse(line.contains("api.groq.com"), line)
+        }
+        XCTAssertEqual(client.bodies.count, 2, "an unreadable secret is never sent as empty")
+        push.stop()
+    }
+}
+
+/// Every line the push reports, in order.
+final class ReportBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [String] = []
+    var lines: [String] { lock.withLock { stored } }
+    func add(_ line: String) { lock.withLock { stored.append(line) } }
+}

@@ -49,6 +49,15 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
     /// anything is made and without activating anything. Tests replace it.
     public var standsDown: () -> Void = { exit(0) }
 
+    /// The host's own AppleScript terms, the suite's update terms
+    /// (``ApplicationSuiteHostScripting``); a host with updates sets its
+    /// `updates`. The host's dictionary holds the Standard Suite and these.
+    public let hostScripting = ApplicationSuiteHostScripting()
+
+    /// The ``ScriptingHost`` requirement: the host registers no element
+    /// collections, so its router is empty.
+    public let scriptingRouter = ScriptingRouter()
+
     /// - Parameters:
     ///   - definition: the suite; the app is its host.
     ///   - globalMenu: the global menu, or nil for none.
@@ -322,6 +331,40 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
         presentation.start()
     }
 
+    // MARK: - AppleScript
+
+    /// Claims the host's update keys for Cocoa Scripting
+    /// (``ApplicationSuiteHostScripting/keys``).
+    @objc public func application(_ sender: NSApplication, delegateHandlesKey key: String) -> Bool {
+        hostScripting.handles(key: key)
+    }
+
+    // Cocoa Scripting calls these on the main thread; Swift cannot prove it,
+    // so each assumes isolation, as `ScriptingAppDelegate` does.
+
+    open override nonisolated func value(forUndefinedKey key: String) -> Any? {
+        let result = ScriptingValueBox<Any?>(nil)
+        MainActor.assumeIsolated {
+            guard hostScripting.handles(key: key) else {
+                hostScripting.reportScriptingError(.unknownProperty(class: "application", key: key))
+                return
+            }
+            result.value = hostScripting.value(forKey: key)
+        }
+        return result.value
+    }
+
+    open override nonisolated func setValue(_ value: Any?, forUndefinedKey key: String) {
+        let input = ScriptingValueBox<Any?>(value)
+        MainActor.assumeIsolated {
+            guard hostScripting.handles(key: key) else {
+                hostScripting.reportScriptingError(.unknownProperty(class: "application", key: key))
+                return
+            }
+            hostScripting.setValue(input.value, forKey: key)
+        }
+    }
+
     /// The global menu bar menu.
     public func makeStatusMenu() -> NSMenu {
         ApplicationSuiteStatusMenu.make(
@@ -330,6 +373,14 @@ open class ApplicationSuiteHostAppDelegate: ApplicationSuiteAppDelegate {
             hostItems: globalMenu?.hostItems() ?? [],
             settingsTarget: self,
             settingsAction: #selector(showSettings(_:)))
+    }
+}
+
+extension ApplicationSuiteHostAppDelegate: ScriptingHost {
+
+    /// The host's feature of `type` for a script command: its updates.
+    public func feature<F: AnyObject>(_ type: F.Type) -> F? {
+        hostScripting.feature(type)
     }
 }
 

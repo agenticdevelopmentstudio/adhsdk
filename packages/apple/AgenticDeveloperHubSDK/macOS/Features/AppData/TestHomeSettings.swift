@@ -35,11 +35,21 @@ public enum TestHomeSettings {
             (try? SqliteStorageProvider(path: url.path)) ?? InMemorySettingsStorageProvider()
         UserSettings.shared = UserSettings(
             with: provider, secureSettingsProvider: InMemorySecureSettingsStorageProvider())
-        // The flags kept outside `UserSettings` go to memory: the keychain
-        // grants and walkthrough flag, and the custom file-type list.
+        installSideStores()
+        return url
+    }
+
+    /// Points the flags kept outside `UserSettings` at memory: the permission
+    /// records (the keychain grants, which a keychain read records and an
+    /// unknown one erases, and the walkthrough flag) and the custom file-type
+    /// list. Each otherwise writes `UserDefaults.standard`, the owner's own
+    /// domain, so a scratch home's copy left a `<bundle id>.plist` in the real
+    /// `~/Library/Preferences` (contract application-suite, criterion 13.5).
+    /// Called by every test home: here, and by `ApplicationSuiteSettings`'s
+    /// `install(into:)` for an app built on the suite's starting type.
+    public static func installSideStores() {
         PermissionRecords.defaults = permissionRecords()
         CustomFileTypeMappings.defaults = InMemoryUserDefaults()
-        return url
     }
 
     /// A test home's permission records: memory, with the first-launch
