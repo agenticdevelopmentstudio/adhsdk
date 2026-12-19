@@ -80,13 +80,22 @@ public final class ThemeSettingsPanelViewController: ComposableSettings.Settings
     /// Moves the selection to the active theme `id` when another row is
     /// selected (the theme was chosen outside this list), without writing:
     /// the row shown is the active theme's, so its panel activates nothing.
-    /// An id with no row leaves the selection where it is.
+    /// A custom theme another app made after this list was built has no row
+    /// yet, so the rows are rebuilt from the store to include it; an id the
+    /// store does not hold either leaves the selection where it is.
     private func follow(activeThemeID id: String) {
-        if selectedThemeID != id,
-           let index = panels.firstIndex(where: { ($0 as? ThemeDetailPanelViewController)?.themeID == id }) {
-            selectPanel(at: index)
+        guard selectedThemeID != id else {
+            updateFooterState(for: id)
+            return
         }
-        updateFooterState(for: id)
+        if let index = panels.firstIndex(where: { ($0 as? ThemeDetailPanelViewController)?.themeID == id }) {
+            selectPanel(at: index)
+            updateFooterState(for: id)
+        } else if store.theme(withID: id) != nil {
+            rebuildPanels(selecting: id)
+        } else {
+            updateFooterState(for: id)
+        }
     }
 
     /// The theme backing the selected row. Selecting a row activates it, so the

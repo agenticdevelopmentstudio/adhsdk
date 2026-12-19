@@ -119,6 +119,41 @@ final class StenographerAIProviderPushTests: XCTestCase {
         push.stop()
     }
 
+    /// 13.9 (a): a selection made in another app of the suite (a write to
+    /// the shared defaults and a new change stamp, nothing told in this
+    /// process) sends again, over the suite's real settings on a scratch home.
+    func test_13_9_a_aChangeInAnotherAppSendsAgain() async throws {
+        let scratch = try ApplicationSuiteScratch()
+        defer { scratch.remove() }
+        let previousStore = UserSettings.shared
+        defer { UserSettings.shared = previousStore }
+        UserSettings.shared = UserSettings()
+        let settings = try ApplicationSuiteSettings(
+            definition: ApplicationSuiteFixture.definition(), appName: "ADEmail",
+            environment: scratch.testHomeEnvironment)
+        settings.install(into: UserSettings.shared)
+        let suiteBacking = UserSettingsAIProviderConfigBacking()
+        AIProviderConfigStore.backing = suiteBacking
+        let other = AIProviderConfiguration(name: "Other", pluginIdentifier: "com.x.openai-compatible",
+                                            templateId: "groq")
+        suiteBacking.configurations = [config, other]
+        suiteBacking.selectedConfigurationId = config.id.uuidString
+
+        let client = FakeStenographerAIPreferencesClient()
+        let push = makePush(client: client)
+        push.start()
+        await push.awaitPendingPush()
+        let before = client.bodies.count
+        let shared = settings.sharedPreferences.defaults
+        shared.set(other.id.uuidString, forKey: UserSettings.selectedAIProviderConfigurationId.name)
+        shared.set(UUID().uuidString, forKey: ApplicationSuiteSharedPreferences.changeStampKey)
+        let resent = await waitUntil(timeout: 5) { client.bodies.count > before }
+        XCTAssertTrue(resent, "another app's selection was never sent")
+        await push.awaitPendingPush()
+        XCTAssertEqual(try decode(try XCTUnwrap(client.bodies.last)).selectedConfigId, other.id)
+        push.stop()
+    }
+
     /// 13.9 (a): over XPC, never HTTP: the client is the Mach service one, and
     /// the push holds no URL.
     func test_13_9_a_theClientIsStenographersXPCService() throws {

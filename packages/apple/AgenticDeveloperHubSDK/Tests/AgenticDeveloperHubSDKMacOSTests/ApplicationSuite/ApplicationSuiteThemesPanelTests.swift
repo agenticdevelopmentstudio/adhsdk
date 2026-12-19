@@ -166,6 +166,52 @@ final class ApplicationSuiteThemesPanelTests: XCTestCase {
         spin()
         XCTAssertEqual(panel.selectedThemeID, before)
     }
+
+    /// 13.3: a custom theme chosen in another app is followed, whether it was
+    /// in the list when it opened or made in that app after.
+    func test_13_3_aCustomThemeChosenInAnotherAppIsFollowed() {
+        let store = ThemeStore(storage: UserSettingsThemeStorage())
+        let early = store.addNewTheme(basedOn: themes.first)
+        let panel = drawnPanel()
+        recorder.writes.removeAll()
+        chooseInAnotherProcess(early.id)
+        XCTAssertTrue(wait { panel.selectedThemeID == early.id },
+                      "the selection stayed on \(panel.selectedThemeID ?? "nil")")
+
+        // Made in "another app" once the list is open: the rows are rebuilt.
+        var late = themes.second
+        late.id = "custom-\(UUID().uuidString)"
+        late.name = "Made Elsewhere"
+        // Straight to the suite's provider, past this process's store, as
+        // another app's write arrives.
+        settings.provider.set(store.customThemes + [late], for: UserSettings.customThemes)
+        chooseInAnotherProcess(late.id)
+        XCTAssertTrue(wait { panel.selectedThemeID == late.id },
+                      "the selection stayed on \(panel.selectedThemeID ?? "nil")")
+        XCTAssertEqual(recorder.writes, [], "following another app's choice wrote settings back")
+    }
+
+    /// 13.3: a Themes panel opened after another app's choice shows it.
+    func test_13_3_aReopenedPanelShowsTheCurrentTheme() {
+        let target = themes.second
+        chooseInAnotherProcess(target.id)
+        XCTAssertTrue(wait { UserSettings.activeThemeID.value == target.id })
+        recorder.writes.removeAll()
+        let panel = drawnPanel()
+        XCTAssertEqual(panel.selectedThemeID, target.id)
+        XCTAssertEqual(recorder.writes, [])
+    }
+
+    /// 13.6: with no theme stored at all, drawing the panel writes no
+    /// default.
+    func test_13_6_noStoredThemeDrawsWithoutWritingADefault() {
+        settings.sharedPreferences.defaults.removeObject(forKey: SharedSettingKeys.activeThemeID)
+        XCTAssertFalse(UserSettings.shared.contains(UserSettings.activeThemeID))
+        recorder.writes.removeAll()
+        _ = drawnPanel()
+        XCTAssertEqual(recorder.writes, [])
+        XCTAssertNil(settings.sharedPreferences.defaults.object(forKey: SharedSettingKeys.activeThemeID))
+    }
 }
 
 /// A settings provider that passes everything to the one it wraps and
