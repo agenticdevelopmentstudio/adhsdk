@@ -4,13 +4,17 @@ import AIPluginKit
 import Combine
 import Foundation
 import OSLog
+import Security
 
-/// The one method of Stenographer's XPC service a suite app calls: the
-/// selector and signature of `StenographerXPCProtocol.setAIPreferences(_:reply:)`
-/// in Stenographer's daemon, which applies a pushed `AIProviderConfigSync` and
-/// replies its secret-free preferences, or an empty reply when its caller
+/// The two methods of Stenographer's XPC service a suite app calls, with the
+/// selectors and signatures of Stenographer's daemon's `StenographerXPCProtocol`:
+/// `healthCheck(reply:)`, read-only, which the client asks first so that the
+/// server's reply proves its signature before any key is sent, and
+/// `setAIPreferences(_:reply:)`, which applies a pushed `AIProviderConfigSync`
+/// and replies its secret-free preferences, or an empty reply when its caller
 /// trust (`XPCCallerTrust`: same team) refuses the caller.
 @objc public protocol StenographerAIPreferencesXPC {
+    func healthCheck(reply: @escaping (Data) -> Void)
     func setAIPreferences(_ body: Data, reply: @escaping (Data) -> Void)
 }
 
@@ -21,56 +25,136 @@ public protocol StenographerAIPreferencesSending: Sendable {
 }
 
 /// ``StenographerAIPreferencesSending`` over Stenographer's Mach service
-/// (`StenographerInstance.current.label`), never its loopback HTTP, whose
-/// `POST /preferences/ai` refuses every write. One connection per call,
-/// invalidated after it; a daemon that is absent fails at lookup at once, and
-/// one that does not answer within `timeout` counts as unreached. Nothing here
-/// blocks a thread.
+/// (``defaultMachServiceName(environment:arguments:home:)``), never its
+/// loopback HTTP, whose `POST /preferences/ai` refuses every write. One
+/// connection per call, invalidated after it; a daemon that is absent fails at
+/// lookup at once, and one that does not answer within `timeout` counts as
+/// unreached. Nothing here blocks a thread.
+///
+/// The body carries the provider keys, so the server must prove it is the
+/// team's before the body is sent: every connection requires the server's
+/// code to be signed by this process's own team
+/// (`NSXPCConnection.setCodeSigningRequirement(_:)`, the requirement
+/// ``ApplicationSuiteDaemonListener/teamRequirement(teamIdentifier:)``
+/// writes). XPC checks that requirement on the messages the client
+/// *receives*, never on what it sends, so the client first asks the
+/// read-only `healthCheck` and sends the body only from inside its reply,
+/// which XPC delivers only from a server that passed. A server that fails is
+/// refused by XPC, which invalidates the connection, and the send answers
+/// false at once with nothing but the probe sent. A process with no team (an
+/// unsigned or ad hoc build) sends nothing, and so does one whose
+/// Stenographer instance cannot be resolved: neither ever makes a connection.
 public final class StenographerXPCAIPreferencesClient: StenographerAIPreferencesSending, @unchecked Sendable {
 
-    public let machServiceName: String
+    /// The Mach service sent to, or nil when the process's Stenographer
+    /// instance cannot be resolved, which sends nothing.
+    public let machServiceName: String?
+    /// The team the server must be signed by, or nil, which sends nothing.
+    public let teamIdentifier: String?
     public let timeout: TimeInterval
     private let makeConnection: @Sendable (String) -> NSXPCConnection
 
     public init(
-        machServiceName: String = StenographerInstance.current.label,
+        machServiceName: String? = StenographerXPCAIPreferencesClient.defaultMachServiceName(),
+        teamIdentifier: String? = StenographerXPCAIPreferencesClient.ownTeamIdentifier,
         timeout: TimeInterval = 5,
         makeConnection: @escaping @Sendable (String) -> NSXPCConnection = {
             NSXPCConnection(machServiceName: $0, options: [])
         }
     ) {
         self.machServiceName = machServiceName
+        self.teamIdentifier = teamIdentifier
         self.timeout = timeout
         self.makeConnection = makeConnection
     }
 
+    /// The label of the Stenographer instance this process names
+    /// (`STENOGRAPHER_INSTANCE` or `-instance`), resolved without
+    /// `StenographerInstance.current`, which exits the process on an instance
+    /// with no definition: nil then, so the push sends nothing rather than
+    /// quitting the app or sending a development instance's keys to the
+    /// installed Stenographer.
+    public static func defaultMachServiceName(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        arguments: [String] = ProcessInfo.processInfo.arguments,
+        home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> String? {
+        let name = StenographerInstance.requestedName(environment: environment, arguments: arguments)
+        return (try? StenographerInstance.resolve(name: name, home: home))?.label
+    }
+
+    /// This process's team identifier, read from its own signature, or nil
+    /// when it has none. Read once: a running process's signature cannot
+    /// change underneath it.
+    public static let ownTeamIdentifier: String? = {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return nil }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(
+            staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let dictionary = info as? [String: Any],
+              let team = dictionary[kSecCodeInfoTeamIdentifier as String] as? String,
+              !team.isEmpty
+        else { return nil }
+        return team
+    }()
+
     public func setAIPreferences(_ body: Data) async -> Bool {
+        guard let machServiceName, let teamIdentifier else { return false }
         let connection = makeConnection(machServiceName)
+        connection.setCodeSigningRequirement(
+            ApplicationSuiteDaemonListener.teamRequirement(teamIdentifier: teamIdentifier))
         connection.remoteObjectInterface = NSXPCInterface(with: StenographerAIPreferencesXPC.self)
+        let once = OnceResult()
+        // A refused server (the signature check) or a vanished one
+        // invalidates the connection; neither ever replies.
+        connection.invalidationHandler = { once.finish(false) }
+        connection.interruptionHandler = { once.finish(false) }
         connection.resume()
         defer { connection.invalidate() }
-        let once = OnceResult()
+        let timeout = timeout
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { once.finish(false) }
+        let proxy = connection.remoteObjectProxyWithErrorHandler { _ in once.finish(false) }
+        if let service = proxy as? StenographerAIPreferencesXPC {
+            // The probe's reply reaches here only from a server that met the
+            // requirement; only then does the body, with its keys, go out.
+            service.healthCheck { _ in
+                // An empty reply is the daemon's refusal; anything else is its state.
+                service.setAIPreferences(body) { reply in once.finish(!reply.isEmpty) }
+            }
+        } else {
+            once.finish(false)
+        }
         return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             once.set(continuation)
-            let proxy = connection.remoteObjectProxyWithErrorHandler { _ in once.finish(false) }
-            guard let service = proxy as? StenographerAIPreferencesXPC else { return once.finish(false) }
-            // An empty reply is the daemon's refusal; anything else is its state.
-            service.setAIPreferences(body) { reply in once.finish(!reply.isEmpty) }
-            DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { once.finish(false) }
         }
     }
 
-    /// Resumes its continuation exactly once, whichever of the reply, the
-    /// error handler and the timeout comes first.
+    /// Resumes its continuation exactly once with the first of the reply, the
+    /// error handler, the invalidation and the timeout, even when that came
+    /// before the continuation was handed over.
     private final class OnceResult: @unchecked Sendable {
         private let lock = NSLock()
         private var continuation: CheckedContinuation<Bool, Never>?
+        private var result: Bool?
+        private var resumed = false
         func set(_ continuation: CheckedContinuation<Bool, Never>) {
-            lock.withLock { self.continuation = continuation }
+            let early: Bool? = lock.withLock {
+                guard let result else { self.continuation = continuation; return nil }
+                resumed = true
+                return result
+            }
+            if let early { continuation.resume(returning: early) }
         }
         func finish(_ value: Bool) {
             let pending: CheckedContinuation<Bool, Never>? = lock.withLock {
-                defer { continuation = nil }
+                guard result == nil else { return nil }
+                result = value
+                guard let continuation, !resumed else { return nil }
+                resumed = true
+                self.continuation = nil
                 return continuation
             }
             pending?.resume(returning: value)

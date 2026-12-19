@@ -158,7 +158,7 @@ final class StenographerAIProviderPushTests: XCTestCase {
     /// the push holds no URL.
     func test_13_9_a_theClientIsStenographersXPCService() throws {
         let client = StenographerXPCAIPreferencesClient()
-        XCTAssertEqual(client.machServiceName, StenographerInstance.current.label)
+        XCTAssertEqual(client.machServiceName, StenographerXPCAIPreferencesClient.defaultMachServiceName())
         let source = try String(
             contentsOf: ApplicationSuiteDaemonRegistrationTests.featureFile("SMAppServiceDaemonRegistration.swift")
                 .deletingLastPathComponent().deletingLastPathComponent()
@@ -192,7 +192,7 @@ final class StenographerAIProviderPushTests: XCTestCase {
     func test_13_9_c_anUnreachableServiceAnswersAtOnce() async {
         let client = StenographerXPCAIPreferencesClient(
             machServiceName: "com.agenticdevelopmentstudio.tests.no-such-stenographer-\(UUID().uuidString)",
-            timeout: 2)
+            teamIdentifier: "ZZZZZZZZZZ", timeout: 2)
         let started = Date()
         let landed = await client.setAIPreferences(Data("{}".utf8))
         XCTAssertFalse(landed)
@@ -247,4 +247,151 @@ final class ReportBox: @unchecked Sendable {
     private var stored: [String] = []
     var lines: [String] { lock.withLock { stored } }
     func add(_ line: String) { lock.withLock { stored.append(line) } }
+}
+
+/// An XPC connection that records the code-signing requirement it is given.
+final class RequirementRecordingConnection: NSXPCConnection, @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [String] = []
+    var requirements: [String] { lock.withLock { recorded } }
+    override func setCodeSigningRequirement(_ requirement: String) {
+        lock.withLock { recorded.append(requirement) }
+        super.setCodeSigningRequirement(requirement)
+    }
+}
+
+/// Counts every connection the client asks for.
+final class ConnectionCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var made: [NSXPCConnection] = []
+    var connections: [NSXPCConnection] { lock.withLock { made } }
+    func add(_ connection: NSXPCConnection) -> NSXPCConnection {
+        lock.withLock { made.append(connection) }
+        return connection
+    }
+}
+
+/// An in-process Stenographer stand-in that records every body it receives
+/// and answers with a non-empty reply.
+final class RecordingStenographerServer: NSObject, NSXPCListenerDelegate, StenographerAIPreferencesXPC,
+                                         @unchecked Sendable {
+    let listener = NSXPCListener.anonymous()
+    private let lock = NSLock()
+    private var received: [Data] = []
+    private var probed = 0
+    var bodies: [Data] { lock.withLock { received } }
+    var probes: Int { lock.withLock { probed } }
+    override init() {
+        super.init()
+        listener.delegate = self
+        listener.resume()
+    }
+    func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
+        connection.exportedInterface = NSXPCInterface(with: StenographerAIPreferencesXPC.self)
+        connection.exportedObject = self
+        connection.resume()
+        return true
+    }
+    func healthCheck(reply: @escaping (Data) -> Void) {
+        lock.withLock { probed += 1 }
+        reply(Data("{}".utf8))
+    }
+    func setAIPreferences(_ body: Data, reply: @escaping (Data) -> Void) {
+        lock.withLock { received.append(body) }
+        reply(Data("{}".utf8))
+    }
+}
+
+/// Review finding 14 (medium and low): the client sends the provider keys only
+/// to a server signed by its own team, sends nothing without a team or a
+/// resolvable instance, and never quits the process over an unknown instance.
+final class StenographerXPCAIPreferencesClientTests: XCTestCase {
+
+    private let team = "ABCDE12345"
+
+    /// The connection the client makes requires the server to be signed by
+    /// the client's team, before anything is sent.
+    func test_14_f1_theConnectionRequiresTheTeamsSignature() async {
+        let counter = ConnectionCounter()
+        let client = StenographerXPCAIPreferencesClient(
+            machServiceName: "com.agenticdevelopmentstudio.tests.no-such-stenographer-\(UUID().uuidString)",
+            teamIdentifier: team, timeout: 2,
+            makeConnection: { counter.add(RequirementRecordingConnection(machServiceName: $0, options: [])) })
+        _ = await client.setAIPreferences(Data("{}".utf8))
+        XCTAssertEqual(counter.connections.count, 1)
+        let connection = try? XCTUnwrap(counter.connections.first as? RequirementRecordingConnection)
+        XCTAssertEqual(connection?.requirements,
+                       ["anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""])
+        XCTAssertEqual(connection?.requirements,
+                       [ApplicationSuiteDaemonListener.teamRequirement(teamIdentifier: team)])
+    }
+
+    /// With no team (an unsigned build) no connection is made and nothing is sent.
+    func test_14_f1_noTeamMakesNoConnectionAndSendsNothing() async {
+        let counter = ConnectionCounter()
+        let server = RecordingStenographerServer()
+        let client = StenographerXPCAIPreferencesClient(
+            machServiceName: "com.agenticdevelopmentstudio.tests.stenographer", teamIdentifier: nil,
+            makeConnection: { _ in counter.add(NSXPCConnection(listenerEndpoint: server.listener.endpoint)) })
+        let landed = await client.setAIPreferences(Data("{\"secret\":1}".utf8))
+        XCTAssertFalse(landed)
+        XCTAssertTrue(counter.connections.isEmpty)
+        XCTAssertTrue(server.bodies.isEmpty)
+    }
+
+    /// A server that is not signed by the team is refused: it receives
+    /// nothing, and the send answers false well before its timeout.
+    func test_14_f1_aServerOfAnotherTeamGetsNothingAndNothingHangs() async {
+        let server = RecordingStenographerServer()
+        let client = StenographerXPCAIPreferencesClient(
+            machServiceName: "com.agenticdevelopmentstudio.tests.stenographer", teamIdentifier: "ZZZZZZZZZZ",
+            timeout: 20,
+            makeConnection: { _ in NSXPCConnection(listenerEndpoint: server.listener.endpoint) })
+        let started = Date()
+        let landed = await client.setAIPreferences(Data("{\"secret\":1}".utf8))
+        XCTAssertFalse(landed)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 10, "refused at once, never by the timeout")
+        XCTAssertTrue(server.bodies.isEmpty, "a server that fails the signature check receives no key")
+    }
+
+    /// A connection that is already invalidated completes false at once.
+    func test_14_f1_anInvalidatedConnectionCompletesWithoutHanging() async {
+        let client = StenographerXPCAIPreferencesClient(
+            machServiceName: "com.agenticdevelopmentstudio.tests.stenographer", teamIdentifier: team,
+            timeout: 20,
+            makeConnection: { name in
+                let connection = NSXPCConnection(machServiceName: name, options: [])
+                connection.invalidate()
+                return connection
+            })
+        let started = Date()
+        let landed = await client.setAIPreferences(Data("{}".utf8))
+        XCTAssertFalse(landed)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 10)
+    }
+
+    /// An instance name with no definition resolves to no service, without
+    /// exiting the process, and the client then sends nothing.
+    func test_14_f2_anUnknownInstanceResolvesToNoServiceWithoutExiting() async throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("stenographer-instance-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        XCTAssertNil(StenographerXPCAIPreferencesClient.defaultMachServiceName(
+            environment: [StenographerInstance.environmentKey: "no-such-instance"], arguments: [], home: home))
+        XCTAssertNil(StenographerXPCAIPreferencesClient.defaultMachServiceName(
+            environment: [:], arguments: [StenographerInstance.argumentFlag, "no-such-instance"], home: home))
+        XCTAssertNil(StenographerXPCAIPreferencesClient.defaultMachServiceName(
+            environment: [StenographerInstance.environmentKey: "Not A Name"], arguments: [], home: home))
+        XCTAssertEqual(StenographerXPCAIPreferencesClient.defaultMachServiceName(
+            environment: [:], arguments: [], home: home), StenographerInstance.baseLabel)
+
+        let counter = ConnectionCounter()
+        let client = StenographerXPCAIPreferencesClient(
+            machServiceName: nil, teamIdentifier: team,
+            makeConnection: { counter.add(NSXPCConnection(machServiceName: $0, options: [])) })
+        let landed = await client.setAIPreferences(Data("{}".utf8))
+        XCTAssertFalse(landed)
+        XCTAssertTrue(counter.connections.isEmpty)
+    }
 }
