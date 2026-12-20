@@ -148,15 +148,24 @@ export function sameRegistration(a: RegistrationDraft | null, b: RegistrationDra
 /** Whether sign-in is limited to a list. The emails are the Sign-up list's, not the form's. */
 const listOn = (p: ClientAuthPolicy): boolean => p.loginAllowedEmails !== null;
 
+/**
+ * A policy as the sign-in settings panel edits it: the client auth policy, plus the passkey and
+ * token switches where the location's settings carry them (every location's sign-in settings do;
+ * an application's client auth does not). An absent switch is not compared and not sent.
+ */
+export type EditablePolicy = ClientAuthPolicy & { passkeyEnabled?: boolean; tokenEnabled?: boolean };
+
 /** Policy equality. `allowedProviders` is compared as a set, because order means nothing. The
  *  allow-list is compared by its switch alone: its emails change in the Sign-up list pane, and an
  *  edit there must not make this form dirty. */
-export function samePolicy(a: ClientAuthPolicy | null, b: ClientAuthPolicy | null): boolean {
+export function samePolicy(a: EditablePolicy | null, b: EditablePolicy | null): boolean {
   if (a === null || b === null) return a === b;
   return (
     a.signupMode === b.signupMode &&
     a.loginEnabled === b.loginEnabled &&
     a.passwordEnabled === b.passwordEnabled &&
+    a.passkeyEnabled === b.passkeyEnabled &&
+    a.tokenEnabled === b.tokenEnabled &&
     sameProviders(a.allowedProviders, b.allowedProviders) &&
     listOn(a) === listOn(b)
   );
@@ -255,14 +264,18 @@ export function toggleProvider(
  * emails, cleaned) when it turns on. The draft's own emails are never sent.
  */
 export function policyPatch(
-  draft: ClientAuthPolicy,
-  base: ClientAuthPolicy,
+  draft: EditablePolicy,
+  base: EditablePolicy,
   signupEmails: readonly string[] = [],
-): Partial<ClientAuthPolicy> | undefined {
-  const patch: Partial<ClientAuthPolicy> = {};
+): Partial<EditablePolicy> | undefined {
+  const patch: Partial<EditablePolicy> = {};
   if (draft.signupMode !== base.signupMode) patch.signupMode = draft.signupMode;
   if (draft.loginEnabled !== base.loginEnabled) patch.loginEnabled = draft.loginEnabled;
   if (draft.passwordEnabled !== base.passwordEnabled) patch.passwordEnabled = draft.passwordEnabled;
+  if (draft.passkeyEnabled !== undefined && draft.passkeyEnabled !== base.passkeyEnabled)
+    patch.passkeyEnabled = draft.passkeyEnabled;
+  if (draft.tokenEnabled !== undefined && draft.tokenEnabled !== base.tokenEnabled)
+    patch.tokenEnabled = draft.tokenEnabled;
   if (!sameProviders(draft.allowedProviders, base.allowedProviders))
     patch.allowedProviders = draft.allowedProviders;
   if (listOn(draft) !== listOn(base))

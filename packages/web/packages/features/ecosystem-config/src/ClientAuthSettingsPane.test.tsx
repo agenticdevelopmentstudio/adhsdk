@@ -2,12 +2,25 @@
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { ClientAuthSettingsPane } from './ClientAuthSettingsPane'
-import { clientAuthApi, signupListApi, type EcosystemClientAuth } from '@adh-sdk/data/ecosystem-config'
+import {
+  clientAuthApi,
+  signInSettingsApi,
+  signupListApi,
+  type EcosystemClientAuth,
+  type SignInSettingsPolicy,
+} from '@adh-sdk/data/ecosystem-config'
 
-vi.mock('@adh-sdk/data/ecosystem-config', () => ({
+// The pane reads its providers from the client auth include and its settings through the sign-in
+// settings API (`/ecosystem/auth-settings/:id`); both are stubbed, the path helpers are real.
+vi.mock('@adh-sdk/data/ecosystem-config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@adh-sdk/data/ecosystem-config')>()),
   clientAuthApi: {
     ecosystem: vi.fn(),
     updateEcosystem: vi.fn(),
+  },
+  signInSettingsApi: {
+    read: vi.fn(),
+    update: vi.fn(),
   },
   signupListApi: {
     list: vi.fn(),
@@ -34,22 +47,24 @@ function config(over: Partial<EcosystemClientAuth['settings']> = {}): EcosystemC
   }
 }
 
+/** The stored sign-in settings behind a client auth answer: its policy, plus passkey and token. */
+const policyOf = (c: EcosystemClientAuth): SignInSettingsPolicy => ({ ...c.settings, passkeyEnabled: true, tokenEnabled: false })
+
 // Each test reads a different ecosystem: the item cache is shared across tests in this file.
 let n = 0
 async function renderPane(loaded: EcosystemClientAuth) {
   const id = `eco${++n}`
   vi.mocked(clientAuthApi.ecosystem).mockResolvedValue(loaded)
-  vi.mocked(clientAuthApi.updateEcosystem).mockImplementation(async (_id, update) => ({
-    ...loaded,
-    settings: { ...loaded.settings, ...update.settings },
-  }))
+  const stored = policyOf(loaded)
+  vi.mocked(signInSettingsApi.read).mockResolvedValue(stored)
+  vi.mocked(signInSettingsApi.update).mockImplementation(async (_where, patch) => ({ ...stored, ...patch }))
   render(<ClientAuthSettingsPane ecosystemId={id} />)
   await screen.findByRole('switch', { name: 'Email and password' })
   return id
 }
 
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-const putBody = () => vi.mocked(clientAuthApi.updateEcosystem).mock.calls[0]?.[1]
+const putBody = () => vi.mocked(signInSettingsApi.update).mock.calls[0]?.[1]
 
 // A base-ui Switch labels both its role="switch" span and a hidden checkbox, so it is found by role.
 const sw = (name: string) => screen.getByRole('switch', { name })
@@ -65,25 +80,25 @@ describe('ClientAuthSettingsPane', () => {
     fireEvent.click(sw('Email and password'))
     fireEvent.change(screen.getByLabelText('Sign-up mode'), { target: { value: 'closed' } })
     save()
-    await waitFor(() => expect(clientAuthApi.updateEcosystem).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(clientAuthApi.updateEcosystem).mock.calls[0]?.[0]).toBe(id)
-    expect(putBody()).toEqual({ settings: { passwordEnabled: false, signupMode: 'closed' } })
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(signInSettingsApi.update).mock.calls[0]?.[0]).toEqual({ ecosystemId: id })
+    expect(putBody()).toEqual({ passwordEnabled: false, signupMode: 'closed' })
   })
 
   it('turns one provider off into the list of the rest', async () => {
     await renderPane(config())
     fireEvent.click(sw('Google'))
     save()
-    await waitFor(() => expect(clientAuthApi.updateEcosystem).toHaveBeenCalled())
-    expect(putBody()?.settings).toEqual({ allowedProviders: ['github'] })
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalled())
+    expect(putBody()).toEqual({ allowedProviders: ['github'] })
   })
 
   it('sends null, not the full list, when every provider is on', async () => {
     await renderPane(config({ allowedProviders: ['github'] }))
     fireEvent.click(sw('Google'))
     save()
-    await waitFor(() => expect(clientAuthApi.updateEcosystem).toHaveBeenCalled())
-    expect(putBody()?.settings).toEqual({ allowedProviders: null })
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalled())
+    expect(putBody()).toEqual({ allowedProviders: null })
   })
 
   it('will not turn the last provider off', async () => {
@@ -102,7 +117,7 @@ describe('ClientAuthSettingsPane', () => {
     expect(screen.queryByDisplayValue('cid_1')).toBeNull()
     fireEvent.click(sw('Email and password'))
     save()
-    await waitFor(() => expect(clientAuthApi.updateEcosystem).toHaveBeenCalled())
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalled())
     expect(putBody()).not.toHaveProperty('registration')
   })
 })
@@ -131,6 +146,7 @@ describe('ClientAuthSettingsPane: who can sign in', () => {
   it('links to the Sign-up list pane when the host says where it is', async () => {
     const id = `eco${++n}`
     vi.mocked(clientAuthApi.ecosystem).mockResolvedValue(config())
+    vi.mocked(signInSettingsApi.read).mockResolvedValue(policyOf(config()))
     render(<ClientAuthSettingsPane ecosystemId={id} signupListHref="/acme/products/p1/signup-list" />)
     const link = await screen.findByRole('link', { name: 'sign-up list' })
     expect(link).toHaveAttribute('href', '/acme/products/p1/signup-list')
@@ -141,9 +157,9 @@ describe('ClientAuthSettingsPane: who can sign in', () => {
     vi.mocked(signupListApi.list).mockResolvedValue([entry(ALICE), entry(BOB)])
     fireEvent.click(sw('Only listed people'))
     save()
-    await waitFor(() => expect(clientAuthApi.updateEcosystem).toHaveBeenCalled())
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalled())
     expect(signupListApi.list).toHaveBeenCalledTimes(1)
-    expect(putBody()?.settings).toEqual({ loginAllowedEmails: [ALICE, BOB] })
+    expect(putBody()).toEqual({ loginAllowedEmails: [ALICE, BOB] })
   })
 
   it('turned on with an empty sign-up list, sends an empty list: nobody', async () => {
@@ -151,8 +167,8 @@ describe('ClientAuthSettingsPane: who can sign in', () => {
     vi.mocked(signupListApi.list).mockResolvedValue([])
     fireEvent.click(sw('Only listed people'))
     save()
-    await waitFor(() => expect(clientAuthApi.updateEcosystem).toHaveBeenCalled())
-    expect(putBody()?.settings).toEqual({ loginAllowedEmails: [] })
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalled())
+    expect(putBody()).toEqual({ loginAllowedEmails: [] })
   })
 
   it('turned off, sends null: everyone, without reading the sign-up list', async () => {
@@ -160,8 +176,8 @@ describe('ClientAuthSettingsPane: who can sign in', () => {
     expect(sw('Only listed people')).toHaveAttribute('data-checked')
     fireEvent.click(sw('Only listed people'))
     save()
-    await waitFor(() => expect(clientAuthApi.updateEcosystem).toHaveBeenCalled())
-    expect(putBody()?.settings).toEqual({ loginAllowedEmails: null })
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalled())
+    expect(putBody()).toEqual({ loginAllowedEmails: null })
     expect(signupListApi.list).not.toHaveBeenCalled()
   })
 
@@ -169,8 +185,8 @@ describe('ClientAuthSettingsPane: who can sign in', () => {
     await renderPane(config({ loginAllowedEmails: [ALICE] }))
     fireEvent.click(sw('Email and password'))
     save()
-    await waitFor(() => expect(clientAuthApi.updateEcosystem).toHaveBeenCalled())
-    expect(putBody()?.settings).toEqual({ passwordEnabled: false })
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalled())
+    expect(putBody()).toEqual({ passwordEnabled: false })
   })
 
   it('ecosystem-config-037: fails the save, keeping the switch on, when the backend drops the list', async () => {
@@ -178,9 +194,9 @@ describe('ClientAuthSettingsPane: who can sign in', () => {
     await renderPane(loaded)
     vi.mocked(signupListApi.list).mockResolvedValue([entry(ALICE)])
     // A backend without the allow-list strips the unknown field and answers 200.
-    vi.mocked(clientAuthApi.updateEcosystem).mockImplementation(async (_id, update) => {
-      const { loginAllowedEmails: _dropped, ...kept } = update.settings ?? {}
-      return { ...loaded, settings: { ...loaded.settings, ...kept } }
+    vi.mocked(signInSettingsApi.update).mockImplementation(async (_where, patch) => {
+      const { loginAllowedEmails: _dropped, ...kept } = patch
+      return { ...policyOf(loaded), ...kept }
     })
     fireEvent.click(sw('Only listed people'))
     save()

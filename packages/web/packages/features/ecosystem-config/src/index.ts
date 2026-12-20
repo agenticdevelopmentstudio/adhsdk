@@ -15,6 +15,7 @@ export { EcosystemConfigGate } from "./EcosystemConfigGate";
 
 export { BillingPane } from "./BillingPane";
 export { ClientAuthSettingsPane, ECOSYSTEM_CLIENT_AUTH_KEY } from "./ClientAuthSettingsPane";
+export { SignInSettingsPane, SIGN_IN_SETTINGS_KEY } from "./SignInSettingsPane";
 export {
   ApplicationClientAuthSection,
   useApplicationClientAuth,

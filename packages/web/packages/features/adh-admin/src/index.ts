@@ -54,6 +54,7 @@ export {
   AuthenticationPane,
   HubAuthenticationPane,
 } from "./panes/AuthenticationPane";
+export { AdminSignInSettingsPane, HubSignInSettingsPane } from "./panes/SignInSettingsPanes";
 // ADMIN_CONSOLE_CLIENT_SLUG is exported by `@adh-sdk/adh-admin-api/client-slug`, its one home.
 export type { AuthSide } from "@adh-sdk/adh-admin-api/auth-config";
 export type { BagStore, FlagScope } from "@adh-sdk/adh-admin-api/admin";

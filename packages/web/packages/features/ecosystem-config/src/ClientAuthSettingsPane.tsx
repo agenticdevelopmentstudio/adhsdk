@@ -2,47 +2,23 @@
 
 import type { ReactNode } from "react";
 
-import { useResourceItemQuery, useResourceItemWriter } from "@adh-sdk/data";
-import {
-  clientAuthApi,
-  signupListApi,
-  type ClientAuthPolicy,
-  type EcosystemClientAuth,
-} from "@adh-sdk/data/ecosystem-config";
-import { ErrorText } from "@adh-sdk/ui/components/error-text";
-import {
-  DetailsPane,
-  useReportBusy,
-  useSettingsDraft,
-  type DetailsSection,
-} from "@adh-sdk/resource";
-import { ClientAuthPolicyFields } from "./ClientAuthFields";
+import { useResourceItemQuery } from "@adh-sdk/data";
+import { clientAuthApi, type EcosystemClientAuth } from "@adh-sdk/data/ecosystem-config";
 import { ECOSYSTEM_CLIENT_AUTH_KEY } from "./first-read";
-import {
-  ALLOW_LIST_NOT_SAVED,
-  allowListDropped,
-  allowListTurnedOn,
-  policyPatch,
-  samePolicy,
-} from "./client-auth-model";
+import { SignInSettingsPane } from "./SignInSettingsPane";
 
 // The cache key lives in first-read.ts, which the idle warmer reads too.
 export { ECOSYSTEM_CLIENT_AUTH_KEY };
 
-const toDraft = (c: EcosystemClientAuth): ClientAuthPolicy => c.settings;
-
 /**
- * An ecosystem's CLIENT AUTH settings (Users ▸ Authentication): how the ecosystem's customers
- * sign in to the apps built on it. It holds the sign-in policy, the sign-up mode and which OAuth
- * providers are on — one config for the whole ecosystem. Login registrations are not here: each
- * application has its own, in its detail (Mike, 2026-09-30).
+ * An ecosystem's sign-in settings (Users ▸ Authentication): how the ecosystem's customers sign in
+ * to the apps built on it. A thin wrapper of {@link SignInSettingsPane}, the one sign-in settings
+ * panel, pointed at `/ecosystem/auth-settings/:ecosystemId`. Login registrations are not here:
+ * each application has its own, in its detail (Mike, 2026-09-30).
  *
- * One DetailsPane over `/ecosystem/client-auth/:ecosystemId`. A save sends only the policy fields
- * that changed; it never names the registration, so the server leaves it as it is.
- *
- * Who may sign in is the Sign-up list pane's (phase 5); here it is one switch. Turning it on
- * reads the sign-up list at save time and sends its emails, so the list it limits sign-in to is
- * the one the owner sees there.
+ * The providers the ecosystem can switch on are the platform's configured providers, read from the
+ * ecosystem's client auth (`/v1/ecosystems/:id?include[]=client_auth`), the same cached entry the
+ * idle warmer fills. The settings themselves are read and written through the sign-in settings API.
  */
 export function ClientAuthSettingsPane({
   ecosystemId,
@@ -56,75 +32,18 @@ export function ClientAuthSettingsPane({
   /** Where the Sign-up list pane is, for the link beside the switch. */
   signupListHref?: string;
 }) {
-  const {
-    item: config,
-    error: loadError,
-    isFetching,
-  } = useResourceItemQuery<EcosystemClientAuth>(
+  const { item: clientAuth, error } = useResourceItemQuery<EcosystemClientAuth>(
     ECOSYSTEM_CLIENT_AUTH_KEY,
     ecosystemId ?? null,
     clientAuthApi.ecosystem,
   );
-  const writeConfig = useResourceItemWriter<EcosystemClientAuth>(ECOSYSTEM_CLIENT_AUTH_KEY);
-  useReportBusy(isFetching);
-
-  const draft = useSettingsDraft<EcosystemClientAuth, ClientAuthPolicy>(config, toDraft, samePolicy);
-
-  // Handed to the pane as its own section: this component renders the DetailsPane, so a
-  // `useDetailsSection` call here would sit outside the pane's scope.
-  const section: DetailsSection = {
-    dirty: draft.dirty,
-    canSave: true,
-    blockedReason: null,
-    save: async () => {
-      if (!ecosystemId || !draft.draft || !draft.seed) return;
-      const signupEmails = allowListTurnedOn(draft.draft, draft.seed)
-        ? (await signupListApi.list(ecosystemId)).map((e) => e.email)
-        : [];
-      const settings = policyPatch(draft.draft, draft.seed, signupEmails);
-      // Dirty with nothing of this user's to send: the edits were undone while the server copy
-      // moved underneath. Adopt the server's copy rather than PUT an empty body (a 400).
-      if (!settings) {
-        if (config) draft.commit(config);
-        return;
-      }
-      const updated = await clientAuthApi.updateEcosystem(ecosystemId, { settings });
-      writeConfig(ecosystemId, updated);
-      // The other fields did save, so the cache takes the answer. The draft keeps the owner's
-      // switch and the save fails loudly, instead of re-seeding the switch back off.
-      if (allowListDropped(settings, updated.settings)) throw new Error(ALLOW_LIST_NOT_SAVED);
-      draft.commit(updated);
-    },
-    reset: () => draft.reset(),
-  };
-
-  const current = draft.draft;
   return (
-    <DetailsPane
+    <SignInSettingsPane
+      where={ecosystemId ? { ecosystemId } : null}
+      providers={clientAuth?.providers}
+      providersError={error}
       help={help}
-      section={section}
-      api={
-        ecosystemId
-          ? {
-              path: "/v1/ecosystems/{id}",
-              pathValues: { id: ecosystemId },
-              queryValues: { "include[]": "client_auth" },
-              title: "Client auth API",
-            }
-          : null
-      }
-    >
-      <ErrorText error={loadError} />
-      {!current && !loadError && <p className="text-sm text-apt-text-muted">Loading…</p>}
-      {current && config && (
-        <ClientAuthPolicyFields
-          idPrefix="eco-client-auth"
-          policy={current}
-          providers={config.providers}
-          onChange={(patch) => draft.patch(patch)}
-          signupListHref={signupListHref}
-        />
-      )}
-    </DetailsPane>
+      signupListHref={signupListHref}
+    />
   );
 }

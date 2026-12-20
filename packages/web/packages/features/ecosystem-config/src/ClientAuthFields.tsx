@@ -14,10 +14,15 @@ import type { SignupMode } from "@adh-sdk/data/ecosystems";
 import type {
   ApplicationPlatform,
   AuthProviderChoice,
-  ClientAuthPolicy,
 } from "@adh-sdk/data/ecosystem-config";
 import { UrlRowsEditor } from "./UrlRowsEditor";
-import { blankRegistration, providerOn, toggleProvider, type RegistrationDraft } from "./client-auth-model";
+import {
+  blankRegistration,
+  providerOn,
+  toggleProvider,
+  type EditablePolicy,
+  type RegistrationDraft,
+} from "./client-auth-model";
 
 const SIGNUP_MODES: { value: SignupMode; label: string; help: string }[] = [
   { value: "open", label: "Open", help: "Anyone who can sign in can create an account." },
@@ -52,9 +57,10 @@ export function SettingRow({
 }
 
 /**
- * The sign-in POLICY controls: sign-in, email + password, who may sign in, sign-up mode, and a
- * switch per OAuth provider. The ecosystem's Settings pane draws these; the policy is the
- * ecosystem's alone. Controlled; `idPrefix` keeps two sets on one page from sharing element ids.
+ * The sign-in POLICY controls: sign-in, email + password, passkey and token (where the policy
+ * carries them), who may sign in, sign-up mode, and a switch per OAuth provider. The sign-in
+ * settings panel draws these for every location. Controlled; `idPrefix` keeps two sets on one page
+ * from sharing element ids.
  *
  * "Only listed people" is a switch and nothing more. The people are the Sign-up list (phase 5),
  * edited in its own pane, where each email can also carry the role it receives; `signupListHref`
@@ -66,13 +72,17 @@ export function ClientAuthPolicyFields({
   onChange,
   idPrefix,
   signupListHref,
+  whoCanSignIn = true,
 }: {
-  policy: ClientAuthPolicy;
+  policy: EditablePolicy;
   providers: readonly AuthProviderChoice[];
-  onChange: (patch: Partial<ClientAuthPolicy>) => void;
+  onChange: (patch: Partial<EditablePolicy>) => void;
   idPrefix: string;
   /** Where the Sign-up list pane is. Omitted, the list is named without a link. */
   signupListHref?: string;
+  /** Draw "Who can sign in" (the sign-up list switch). Only an ecosystem has a sign-up list, so
+   *  the admin and hub sites' settings leave it out rather than offer a control they lack. */
+  whoCanSignIn?: boolean;
 }) {
   const listed = policy.loginAllowedEmails;
   const onCount = providers.filter((p) => providerOn(policy, p.slug)).length;
@@ -103,10 +113,37 @@ export function ClientAuthPolicyFields({
                 onCheckedChange={(passwordEnabled) => onChange({ passwordEnabled })}
               />
             </SettingRow>
+            {policy.passkeyEnabled !== undefined && (
+              <SettingRow
+                id={`${idPrefix}-passkey`}
+                label="Passkey"
+                help="Let people sign in with a passkey."
+              >
+                <Switch
+                  id={`${idPrefix}-passkey`}
+                  checked={policy.passkeyEnabled}
+                  onCheckedChange={(passkeyEnabled) => onChange({ passkeyEnabled })}
+                />
+              </SettingRow>
+            )}
+            {policy.tokenEnabled !== undefined && (
+              <SettingRow
+                id={`${idPrefix}-token`}
+                label="Personal API token"
+                help="Let people sign in with one of their own personal API tokens."
+              >
+                <Switch
+                  id={`${idPrefix}-token`}
+                  checked={policy.tokenEnabled}
+                  onCheckedChange={(tokenEnabled) => onChange({ tokenEnabled })}
+                />
+              </SettingRow>
+            )}
           </CardContent>
         </Card>
       </DetailSection>
 
+      {whoCanSignIn && (
       <DetailSection title="Who can sign in">
         <Card>
           <CardContent className="flex flex-col gap-5">
@@ -141,6 +178,7 @@ export function ClientAuthPolicyFields({
           </CardContent>
         </Card>
       </DetailSection>
+      )}
 
       <DetailSection title="Sign-up">
         <Card>
