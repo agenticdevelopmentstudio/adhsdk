@@ -25,7 +25,8 @@ function mockFlagTable(rows: FlagRow[]) {
 
 const renderGate = () =>
   render(
-    <FeatureFlagsProvider>
+    // The signed-out flag read is made only with the site's token (tenant isolation 7.2).
+    <FeatureFlagsProvider siteToken="adhst_test_site_token">
       <LandingHeroGate
         diagram={<div data-testid="diagram" />}
         fallback={<div data-testid="hero" />}
@@ -72,7 +73,7 @@ describe('LandingHeroGate — ui-landing-site-explorer-diagram gate', () => {
     const { LandingHeroGate: Gate } = await import('../marketing/LandingHeroGate')
     mockFlagTable([]) // the table says nothing — the build flag alone must carry it
     render(
-      <Provider>
+      <Provider siteToken="adhst_test_site_token">
         <Gate diagram={<div data-testid="diagram" />} fallback={<div data-testid="hero" />} />
       </Provider>,
     )
