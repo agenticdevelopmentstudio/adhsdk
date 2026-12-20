@@ -112,8 +112,8 @@ function buildAuthorizeUrl(opts: {
  * {@link buildAuthorizeUrl} above. `/start` is the *provider* leg: it 302s to
  * GitHub/Google/…, and the AS sends the browser to `returnUrl` with the exchange
  * code once the provider comes back. Sign-in and sign-up are the same request —
- * the backend JIT-creates the account and enforces the `users-signups` gate
- * there — so a signup page and a login page name the identical endpoint.
+ * the backend JIT-creates the account and enforces the location's signup setting
+ * (`signup_mode`) there — so a signup page and a login page name the identical endpoint.
  *
  * Used by {@link LoginCard}'s provider buttons and by the hub's own signup page;
  * exported rather than inlined so those two can't drift apart on the query
@@ -795,7 +795,7 @@ export interface CentralTokenLoginParams extends CentralLoginTarget {
  * Central sign-in with a personal API token, for a model driving a browser. Same contract
  * as {@link centralEmailLogin}: on success the browser navigates to the brand site with the
  * exchange code and this resolves `null`; any refusal throws an `AuthHttpError` (401 for
- * every token the AS will not take, 403 while the `auth-token` flag is off). The
+ * every token the AS will not take, 403 while the location's sign-in settings have token sign-in off). The
  * AS issues a token login at aal 1, so it never answers with an MFA challenge.
  */
 export function centralTokenLogin(p: CentralTokenLoginParams): Promise<MfaChallenge | null> {

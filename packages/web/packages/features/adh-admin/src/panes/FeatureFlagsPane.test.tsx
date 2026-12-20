@@ -614,12 +614,12 @@ describe("the flag hooks — the per-ecosystem pane's key", () => {
 // Admin Configuration's Feature Flags lists the admin site's own flags beside the system flags,
 // each written through its own table's route; Hub Configuration's never lists them.
 describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
-  // `auth-email` is a system flag AND an admin site flag: the case the row id and label exist for.
+  // `auth-alpha` is a system flag AND an admin site flag: the case the row id and label exist for.
   const ADMIN_FLAGS = [
-    adminFlag("auth-email", true, "Email sign-in"),
-    adminFlag("auth-github", true, "GitHub sign-in"),
+    adminFlag("auth-alpha", true, "Shared flag"),
+    adminFlag("auth-bravo", true, "Other flag"),
   ];
-  const WITH_SHARED_KEY = [...FLAGS, wire(3, "auth-email", "System email auth", true)];
+  const WITH_SHARED_KEY = [...FLAGS, wire(3, "auth-alpha", "System shared flag", true)];
   const REFUSAL =
     "operators would be locked out of the admin console: at least one admin sign-in method must stay on";
 
@@ -639,11 +639,11 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
   // Case 2.6.1, 2.6.2, 2.6.3
   it("Admin Configuration lists the system flags and the admin site's flags in one list", async () => {
     serveAdmin(() => ADMIN_FLAGS);
-    await mount("system", "auth-github");
+    await mount("system", "auth-bravo");
     // One list, sorted by key across both tables: "-" sorts before "_".
     expect(tableAndKey()).toEqual([
-      "Admin site:auth-email",
-      "Admin site:auth-github",
+      "Admin site:auth-alpha",
+      "Admin site:auth-bravo",
       "System:auth_beta",
       "System:ui-dark-mode",
     ]);
@@ -654,11 +654,11 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
   it("a key held by a system flag and an admin site flag is two rows, each selectable alone", async () => {
     serve(() => WITH_SHARED_KEY);
     serveAdmin(() => ADMIN_FLAGS);
-    await mount("system", "auth-github");
-    expect(screen.getAllByText("auth-email")).toHaveLength(2);
-    select("auth-email (admin site)");
-    expect(isChecked("auth-email (admin site)")).toBe(true);
-    expect(isChecked("auth-email")).toBe(false);
+    await mount("system", "auth-bravo");
+    expect(screen.getAllByText("auth-alpha")).toHaveLength(2);
+    select("auth-alpha (admin site)");
+    expect(isChecked("auth-alpha (admin site)")).toBe(true);
+    expect(isChecked("auth-alpha")).toBe(false);
   });
 
   // Case 2.6.4
@@ -671,16 +671,16 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
   it("with no system flags, the admin site's flags are still listed", async () => {
     serve(() => HUB_FLAGS);
     serveAdmin(() => ADMIN_FLAGS);
-    await mount("system", "auth-github");
-    expect(keysInOrder()).toEqual(["auth-email", "auth-github"]);
+    await mount("system", "auth-bravo");
+    expect(keysInOrder()).toEqual(["auth-alpha", "auth-bravo"]);
   });
 
   // Case 2.6.6, 2.6.8
   it("toggling a system flag writes the system route and never the admin site's", async () => {
     serve(() => WITH_SHARED_KEY);
     serveAdmin(() => ADMIN_FLAGS);
-    await mount("system", "auth-github");
-    select("auth-email");
+    await mount("system", "auth-bravo");
+    select("auth-alpha");
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
     expect(authedJson).toHaveBeenCalledWith("/api/system/feature-flags/3", {
@@ -694,18 +694,18 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
   it("toggling an admin site flag writes the Operators ecosystem's route and never the system's", async () => {
     serve(() => WITH_SHARED_KEY);
     serveAdmin(() => ADMIN_FLAGS);
-    await mount("system", "auth-github");
-    select("auth-email (admin site)");
+    await mount("system", "auth-bravo");
+    select("auth-alpha (admin site)");
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     await waitFor(() => expect(ecoUpdate).toHaveBeenCalledTimes(1));
     expect(ecoUpdate).toHaveBeenCalledWith(
       OPERATORS,
-      "auth-email",
+      "auth-alpha",
       expect.objectContaining({ enabled: false }),
     );
     expect(authedJson).not.toHaveBeenCalled();
     // Another sign-in method stays on, so the backend takes it: the run finishes, its log row
-    // reading "auth-email (admin site) — saved".
+    // reading "auth-alpha (admin site) — saved".
     expect(await screen.findByText("— saved")).toBeTruthy();
     expect(await screen.findByText("Finished")).toBeTruthy();
   });
@@ -722,15 +722,15 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
 
   // Case 2.6.12, 2.6.13
   it("turning off the last sign-in method shows the backend's refusal, and the row stays on", async () => {
-    serveAdmin(() => [adminFlag("auth-email", true, "Email sign-in")]);
+    serveAdmin(() => [adminFlag("auth-alpha", true, "Shared flag")]);
     ecoUpdate.mockRejectedValue(new AuthHttpError(409, REFUSAL));
     serve(() => HUB_FLAGS);
-    await mount("system", "auth-email");
+    await mount("system", "auth-alpha");
     const reads = ecoGet.mock.calls.length;
-    select("auth-email (admin site)");
+    select("auth-alpha (admin site)");
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     expect((await screen.findAllByText(REFUSAL)).length).toBeGreaterThan(0);
-    expect(ecoUpdate).toHaveBeenCalledWith(OPERATORS, "auth-email", expect.objectContaining({ enabled: false }));
+    expect(ecoUpdate).toHaveBeenCalledWith(OPERATORS, "auth-alpha", expect.objectContaining({ enabled: false }));
     // Stop ends the run; its re-read of the table brings the row back as the backend holds it.
     // The modal stays open on Close (it never closes itself), so close it to read the list.
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
@@ -741,7 +741,7 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
     const grid = screen.getByRole("grid", { name: "Feature flags" });
     const row = within(grid)
       .getAllByRole("row")
-      .find((r) => r.querySelector(".font-mono")?.textContent === "auth-email")!;
+      .find((r) => r.querySelector(".font-mono")?.textContent === "auth-alpha")!;
     expect(within(row).getByText("Enabled")).toBeTruthy();
   });
 
@@ -749,8 +749,8 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
   it("a write that fails for another reason shows that failure", async () => {
     serveAdmin(() => ADMIN_FLAGS);
     ecoUpdate.mockRejectedValue(new Error("the network is down"));
-    await mount("system", "auth-github");
-    select("auth-github (admin site)");
+    await mount("system", "auth-bravo");
+    select("auth-bravo (admin site)");
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     expect((await screen.findAllByText("the network is down")).length).toBeGreaterThan(0);
   });
@@ -763,8 +763,8 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
 
   it("an admin site flag's key is locked in the edit dialog", async () => {
     serveAdmin(() => ADMIN_FLAGS);
-    await mount("system", "auth-github");
-    select("auth-github (admin site)");
+    await mount("system", "auth-bravo");
+    select("auth-bravo (admin site)");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const keyInput = screen.getByPlaceholderText("e.g. ui-dark-mode") as HTMLInputElement;
     expect(keyInput.disabled).toBe(true);
@@ -774,7 +774,7 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
 
 describe("the flag hooks — the admin site's flags", () => {
   it("useOperatorFlags reads the Operators ecosystem under the data tier's key for it", async () => {
-    serveAdmin(() => [adminFlag("auth-email", true)]);
+    serveAdmin(() => [adminFlag("auth-alpha", true)]);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { result } = renderHook(() => useOperatorFlags(), {
       wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
@@ -782,7 +782,7 @@ describe("the flag hooks — the admin site's flags", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(OPERATOR_ECOSYSTEM_ID).toBe(OPERATORS);
     expect(result.current.data).toEqual([
-      expect.objectContaining({ id: 0, key: "auth-email", enabled: true, scope: "admin" }),
+      expect.objectContaining({ id: 0, key: "auth-alpha", enabled: true, scope: "admin" }),
     ]);
     expect(client.getQueryData(adminEcosystemFeatureFlagsKey(OPERATORS))).toHaveLength(1);
   });
@@ -794,8 +794,8 @@ describe("the flag hooks — the admin site's flags", () => {
     const { result } = renderHook(() => useUpdateFlag(), {
       wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     });
-    await result.current.mutateAsync({ ref: { scope: "admin", key: "auth-email" }, changes: { enabled: false } });
-    expect(ecoUpdate).toHaveBeenCalledWith(OPERATORS, "auth-email", expect.objectContaining({ enabled: false }));
+    await result.current.mutateAsync({ ref: { scope: "admin", key: "auth-alpha" }, changes: { enabled: false } });
+    expect(ecoUpdate).toHaveBeenCalledWith(OPERATORS, "auth-alpha", expect.objectContaining({ enabled: false }));
     expect(client.getQueryState(adminEcosystemFeatureFlagsKey(OPERATORS))?.isInvalidated).toBe(true);
     expect(client.getQueryState(adminEcosystemFeatureFlagsKey(HUB))?.isInvalidated).toBe(false);
   });
@@ -806,7 +806,7 @@ describe("the flag hooks — the admin site's flags", () => {
       wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     });
     await expect(
-      result.current.mutateAsync({ ref: { scope: "admin", key: "auth-email" }, changes: { key: "x" } }),
+      result.current.mutateAsync({ ref: { scope: "admin", key: "auth-alpha" }, changes: { key: "x" } }),
     ).rejects.toThrow(/admin site flag/);
     expect(ecoUpdate).not.toHaveBeenCalled();
   });

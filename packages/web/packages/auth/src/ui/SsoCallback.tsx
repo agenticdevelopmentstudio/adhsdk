@@ -119,7 +119,7 @@ export function SsoCallback<U extends AuthUser = AuthUser>({
         return
       }
     }
-    // auth-login-disabled gate: the AS refused to mint a session because logins
+    // Sign-in turned off (the location's `login_enabled`): the AS refused to mint a session because logins
     // are turned off. Show the themed "not open yet" modal (shared hub + admin).
     if (oauthError === 'login_disabled') {
       stripFragment()

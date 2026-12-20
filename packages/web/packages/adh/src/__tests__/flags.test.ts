@@ -4,17 +4,8 @@ import { FLAG, type FlagKey } from '../flags'
 describe('@adh-sdk/adh/flags', () => {
   it('pins every flag key to the name the backend gives it (migration 0346)', () => {
     expect(FLAG).toEqual({
-      newUserSignups: 'users-signups',
-      newUserInvitations: 'users-invitations',
-      emailAuth: 'auth-email',
-      githubOauth: 'auth-github',
-      googleOauth: 'auth-google',
-      appleOauth: 'auth-apple',
-      gitlabOauth: 'auth-gitlab',
-      bitbucketOauth: 'auth-bitbucket',
-      microsoftOauth: 'auth-microsoft',
-      enablePasskeySignin: 'auth-passkey',
-      enableTokenSignin: 'auth-token',
+      // The sign-in keys (each method, signups and invitations) are deliberately absent:
+      // sign-in reads the location's sign-in settings (tenant isolation phase 7).
       // `show_bitbag` is deliberately absent: bitbag stopped being flag-gated when he
       // became a permanent footer fixture (BitbagDock), so the key was retired rather
       // than left as a switch that no longer switches anything. See footerBitbag.test.tsx,
@@ -25,7 +16,7 @@ describe('@adh-sdk/adh/flags', () => {
   })
 
   it('types FlagKey as the value union', () => {
-    const key: FlagKey = FLAG.enablePasskeySignin
-    expect(key).toBe('auth-passkey')
+    const key: FlagKey = FLAG.landingSiteExplorerDiagram
+    expect(key).toBe('ui-landing-site-explorer-diagram')
   })
 })

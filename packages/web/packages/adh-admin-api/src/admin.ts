@@ -495,7 +495,7 @@ function fromSystemFlag(w: SystemFlagWire): FeatureFlag {
 /** Which table — and therefore which write route — a flag row belongs to: `system` is
  *  system.feature_flags, `hub` the hub ecosystem's own flags, and `admin` the admin site's own
  *  flags, which are the Operators ecosystem's (adhbackend migration 0358). An admin flag shares a
- *  key with a hub or system flag (`auth-email` is in all three), so `admin` rows are kept out of
+ *  key with a hub or system flag (one key can be in all three), so `admin` rows are kept out of
  *  the key-uniqueness that holds between `system` and `hub`. */
 export type FlagScope = "system" | "hub" | "admin";
 

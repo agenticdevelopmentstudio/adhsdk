@@ -74,10 +74,10 @@ import {
  * list on both sides, because a key is unique across the two scopes and the dialog has to refuse a
  * key the other side holds.
  *
- * Admin Configuration also lists the admin site's own flags (the Operators ecosystem's: its
- * sign-in methods), beside the system flags, each row written through its own table's route by
+ * Admin Configuration also lists the admin site's own flags (the Operators ecosystem's),
+ * beside the system flags, each row written through its own table's route by
  * {@link flagRef}. Hub Configuration never lists or reads them. They are outside the key
- * uniqueness above: `auth-email` is an admin site flag and a system flag at once.
+ * uniqueness above: one key can be an admin site flag and a system flag at once.
  */
 
 /** The two pages the pane is mounted on. An admin site flag is a row of the system page, never a
@@ -109,7 +109,7 @@ const TABLE_LABEL: Record<FlagScope, string> = {
 /**
  * A flag's name wherever the pane names rows rather than lists them: a row's accessible name, the
  * Delete confirmation, and the Delete and Enable/Disable runs' progress labels. The system page
- * lists an admin site flag beside a system flag of the same key (`auth-email`), so an admin site
+ * lists an admin site flag beside a system flag of the same key, so an admin site
  * row carries the Table column's word for it; a bare key would name two rows at once.
  */
 function flagLabel(flag: FeatureFlag): string {
@@ -223,8 +223,8 @@ export function FeatureFlagsPane({
               key: "table",
               header: "Table",
               width: "8rem",
-              // Whose flag a row is, so `auth-email` the system flag and `auth-email` the admin
-              // site's sign-in method are two rows an operator can tell apart.
+              // Whose flag a row is, so a system flag and an admin site flag of the same key
+              // are two rows an operator can tell apart.
               value: (flag: FeatureFlag) => TABLE_LABEL[flag.scope],
               searchable: false,
               render: (flag: FeatureFlag) => (

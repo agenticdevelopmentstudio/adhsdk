@@ -3,24 +3,14 @@
  *  read as "off" rather than accidentally exposing an ungated feature.
  *
  *  These are the `key` column of `system.feature_flags`; the admin console writes them and
- *  GET /v1/feature_flags (public, unauthenticated) delivers the enabled ones. */
+ *  GET /v1/feature_flags (token-gated: a site token or the user's bearer) delivers the enabled
+ *  ones.
+ *
+ *  Sign-in is not here: which methods a location allows, and whether signups and invitations are
+ *  open, are its sign-in settings (`readSignInSettings` / `useSignInSettings` in
+ *  `@adh-sdk/auth/client`), the setting the backend enforces. The sign-in flag keys were removed
+ *  in tenant isolation phase 7. */
 export const FLAG = {
-  newUserSignups: 'users-signups',
-  newUserInvitations: 'users-invitations',
-  emailAuth: 'auth-email',
-  githubOauth: 'auth-github',
-  googleOauth: 'auth-google',
-  appleOauth: 'auth-apple',
-  gitlabOauth: 'auth-gitlab',
-  bitbucketOauth: 'auth-bitbucket',
-  microsoftOauth: 'auth-microsoft',
-  /** Shows the "Sign in with a passkey" option on the hub login card
-   *  (LoginPage → LoginCard `onPasskeyLogin`). Off ⇒ the passkey button is hidden. */
-  enablePasskeySignin: 'auth-passkey',
-  /** Shows the "Continue with a token" option on the hub login card (LoginPage →
-   *  LoginCard `showToken`), and gates POST /oauth/signin/login/token on the AS.
-   *  Off (or no row) ⇒ the button is hidden and the route answers 403. */
-  enableTokenSignin: 'auth-token',
   /** Shows the interactive concept-graph explorer on the logged-out landings
    *  (MarketingLanding → LandingHeroGate). Off ⇒ every site renders the static
    *  hero; the diagram is parked pending further design. */

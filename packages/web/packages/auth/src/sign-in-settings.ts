@@ -3,8 +3,8 @@
 // The SIGN-IN SETTINGS a sign-in page reads: which methods its location allows, and whether
 // signups and invitations are open. One stored setting per location (the hub site, the admin
 // site, each customer ecosystem), the same one the backend enforces at every sign-in route, so a
-// page shows exactly the buttons that will work. It replaces the `auth-*`, `users-signups` and
-// `users-invitations` feature flags the pages used to read.
+// page shows exactly the buttons that will work. It replaces the sign-in feature flags (one per
+// method, and the signups and invitations flags) the pages used to read.
 //
 //   GET <apiBase>/auth/sign-in-settings?location=hub|admin
 //   GET <apiBase>/auth/sign-in-settings?ecosystem=<id or rdid>
