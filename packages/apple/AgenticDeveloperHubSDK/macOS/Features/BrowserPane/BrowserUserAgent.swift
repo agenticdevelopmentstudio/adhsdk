@@ -45,7 +45,7 @@ public enum BrowserUserAgent {
     /// without a version the `Version/` token, which sites sniff, is dropped.
     public static let safariInfoPlists = [
         URL(fileURLWithPath: "/Applications/Safari.app/Contents/Info.plist"),
-        URL(fileURLWithPath: "/System/Cryptexes/App/System/Applications/Safari.app/Contents/Info.plist"),
+        URL(fileURLWithPath: "/System/Cryptexes/App/System/Applications/Safari.app/Contents/Info.plist")
     ]
 
     /// The first version `infoPlists` gives, or nil when none can be read.
