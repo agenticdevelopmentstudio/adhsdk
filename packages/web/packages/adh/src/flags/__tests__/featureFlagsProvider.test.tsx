@@ -133,6 +133,26 @@ describe('7.2(a) the site token on the flag reads', () => {
     }
   })
 
+  it('7.2(a).6: a customer bearer the flag read answers 403 falls back to the signed-out read with the site token', async () => {
+    signIn()
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (!String(url).includes('feature_flags')) return new Response('{}', { status: 401 })
+      if (new Headers(init?.headers).get('authorization')) return new Response('{}', { status: 403 })
+      return new Response(JSON.stringify(hubList), { status: 200, headers: { 'content-type': 'application/json' } })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(
+      <FeatureFlagsProvider siteToken={HUB_TOKEN}>
+        <Probe />
+      </FeatureFlagsProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('yes'))
+    const flagCalls = fetchMock.mock.calls.filter(([u]) => String(u).includes('feature_flags'))
+    const last = new Headers(flagCalls[flagCalls.length - 1]![1]?.headers)
+    expect(last.get(TOKEN_HEADER)).toBe(HUB_TOKEN)
+    expect(last.get('authorization')).toBeNull()
+  })
+
   it('7.2(a).4: a site with no token configured fails visibly (a logged error, flags fall back to defaults) and does not send an empty or undefined header', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const fetchMock = stubFetch(hubList)

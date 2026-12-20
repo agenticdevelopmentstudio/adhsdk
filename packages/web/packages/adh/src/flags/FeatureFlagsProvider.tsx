@@ -172,7 +172,7 @@ function readFlagRows(adminApiBase: string | undefined, as: FlagReadAs): Promise
 
 /**
  * Source 1 as the visitor stands: signed in, the user's bearer (and, when the backend refuses it
- * after the refresh, the signed-out read); signed out, the site token. No token signed out ⇒ the
+ * after the refresh with 401, or answers 403 for a bearer the read does not serve, the signed-out read); signed out, the site token. No token signed out ⇒ the
  * error is logged once and the answer is no rows, without a request.
  */
 async function readBackendFlags(adminApiBase: string | undefined, siteToken: string | undefined): Promise<FlagRow[]> {
@@ -188,7 +188,9 @@ async function readBackendFlags(adminApiBase: string | undefined, siteToken: str
   try {
     return await readFlagRows(adminApiBase, { user: true })
   } catch (err) {
-    if (err instanceof AuthHttpError && err.status === 401) return signedOut()
+    // 401: the bearer is refused after the refresh. 403: a bearer the flag read does not serve
+    // (a product's own customer on a product site). Either way the visitor reads as signed out.
+    if (err instanceof AuthHttpError && (err.status === 401 || err.status === 403)) return signedOut()
     throw err
   }
 }
