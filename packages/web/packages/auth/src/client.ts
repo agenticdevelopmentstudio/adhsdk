@@ -31,6 +31,9 @@ export {
   listAllPublicV1,
   listV1Page,
   publicJson,
+  withSiteToken,
+  siteTokenFromEnv,
+  SITE_TOKEN_HEADER,
   withV1Query,
   unixToIso,
   isoToUnix,
@@ -39,6 +42,22 @@ export {
   type V1Deleted,
   type ListAllV1Options,
 } from './v1'
+
+// The sign-in settings a sign-in page reads (which buttons show; signups and invitations).
+export {
+  readSignInSettings,
+  signInSettingsUrl,
+  useSignInSettings,
+  signupsOpen,
+  invitationsOpen,
+  providerAllowed,
+  SignInSettingsStatus,
+  SignInSettingsShapeError,
+  type SignInSettings,
+  type SignInSettingsState,
+  type SignInSettingsTarget,
+  type SignInLocation,
+} from './sign-in-settings'
 
 // Injected by the host so its telemetry fetch-wrapper can tag the physical
 // RequestInit this client retries after a refresh (or the exchange retry after a

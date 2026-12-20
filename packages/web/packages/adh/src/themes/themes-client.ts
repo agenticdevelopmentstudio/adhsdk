@@ -1,11 +1,22 @@
-// The ONE client for the theme persistence API: `/v1/themes`. Reads are public (the
-// gateway serves them signed out); writes are env-gated. Everything goes through the
+// The ONE client for the theme persistence API: `/v1/themes`. Reads are token-gated: signed in,
+// the user's bearer; signed out, the site's token (`NEXT_PUBLIC_ADH_SITE_TOKEN`) in
+// `X-ADH-Site-Token`. Writes are env-gated. Everything goes through the
 // same same-origin `/api` BFF proxy that every adh site already configures (rewrites
 // `/api/:path*` → backend `/:path*`), so this works unchanged on every site. The wire
 // is /v1's snake_case with `created`/`updated` in unix seconds; this file maps it onto
 // the camelCase `StoredTheme` (ISO strings) the editor has always held.
 
-import { AuthHttpError, authedJson, authedRequest, listAllV1, unixToIso } from '@adh-sdk/auth/client'
+import {
+  AuthHttpError,
+  authedJson,
+  authedRequest,
+  listAllPublicV1,
+  listAllV1,
+  readAccessToken,
+  siteTokenFromEnv,
+  unixToIso,
+  withSiteToken,
+} from '@adh-sdk/auth/client'
 import type { ThemeDelta } from '@adh-sdk/themes/tokens'
 
 /** A theme as stored/returned by the backend — `data` is the delta from `basedOn`. */
@@ -67,13 +78,16 @@ const postInit = (body: unknown): RequestInit => ({
  *  also [] on 404 so the editor degrades to the baked seeds against a backend that
  *  predates the /v1/themes routes (rather than surfacing a spurious error). Themes
  *  have no `id`, so the list pages by `key`. */
-export async function listThemes(): Promise<StoredTheme[]> {
+export async function listThemes(siteToken: string | undefined = siteTokenFromEnv()): Promise<StoredTheme[]> {
   try {
-    const rows = await listAllV1<ThemeWire>(
-      API,
-      { cache: 'no-store' },
-      { cursorOf: (row) => (row as ThemeWire).key },
-    )
+    const init: RequestInit = { cache: 'no-store' }
+    const paging = { cursorOf: (row: unknown) => (row as ThemeWire).key }
+    // Signed out with the site's token: the token-gated read. Signed in (or with no token, where
+    // the read is refused and the caller falls back to the seeds): the bearer read as before.
+    const rows =
+      readAccessToken() === null && siteToken
+        ? await listAllPublicV1<ThemeWire>(API, withSiteToken(init, siteToken), paging)
+        : await listAllV1<ThemeWire>(API, init, paging)
     return rows.map(fromWire)
   } catch (err) {
     if (err instanceof AuthHttpError && err.status === 404) return []

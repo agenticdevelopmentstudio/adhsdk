@@ -7,7 +7,7 @@ import { Fragment, type ComponentType, type ReactNode } from 'react'
 // this package's tsup.config.ts (and, for the toolkit specifiers, of the toolkit's).
 import { FooterChat, FooterForRoute, SiteFooter, type SiteContact, type SiteLink } from '@adh-sdk/adh/footer'
 import { SiteTelemetryProvider as TelemetryProvider } from '@adh-sdk/adh/telemetry'
-import { FeatureFlagsProvider } from '@adh-sdk/adh/flags'
+import { FeatureFlagsProvider, siteTokenFromEnv } from '@adh-sdk/adh/flags'
 import { HelpProvider } from '@adh-sdk/adh/help'
 // The shared User Settings overlay (Task 8). Package path, not './settings/settings-overlay'
 // — see the matching `external` entry in tsup.config.ts for why a relative one here would
@@ -111,6 +111,11 @@ export type AppShellProps = {
    *  which answers every unsigned request but sign-in with 401, so the read fails on every page
    *  load. Such a site gets the build-time and cookie flags only. */
   backendFlags?: boolean
+  /** The site's token for the signed-out flag read; passed to FeatureFlagsProvider. Omitted, the
+   *  site's `NEXT_PUBLIC_ADH_SITE_TOKEN` (inlined at build) is used, so a site sets its one token
+   *  in its own environment and passes nothing. Neither set ⇒ a signed-out visitor's flags read
+   *  their defaults and an error is logged. */
+  siteToken?: string
 }
 
 /**
@@ -122,7 +127,7 @@ export type AppShellProps = {
  * adh-specific composition root — which providers wrap the shell, and what goes in its footer
  * slot. Stays hook-free itself (server-renderable); the providers are client children.
  */
-export function AppShell({ header, children, footer, chromeGate, landingFooter, backendFlags }: AppShellProps) {
+export function AppShell({ header, children, footer, chromeGate, landingFooter, backendFlags, siteToken }: AppShellProps) {
   // Fragment, not an inline pass-through arrow: a fresh arrow is a new component TYPE every
   // render and would remount the header and footer each time. Same reason as MarketingRootHtml's
   // `providers` fallback.
@@ -130,7 +135,7 @@ export function AppShell({ header, children, footer, chromeGate, landingFooter, 
   const bar = <SiteFooter links={footer?.links} contact={footer?.contact} live={liveBuildIdentity()} />
   const landingChat = typeof landingFooter === 'object' ? landingFooter.chat : true
   return (
-    <AppShellProviders backendFlags={backendFlags}>
+    <AppShellProviders backendFlags={backendFlags} siteToken={siteToken}>
       <AdhAppShell
         header={<Chrome>{header}</Chrome>}
         footer={
@@ -171,16 +176,19 @@ export function AppShell({ header, children, footer, chromeGate, landingFooter, 
 export function AppShellProviders({
   children,
   backendFlags,
+  siteToken,
 }: {
   children: ReactNode
   /** See AppShellProps' `backendFlags`. */
   backendFlags?: boolean
+  /** See AppShellProps' `siteToken`. */
+  siteToken?: string
 }) {
   return (
     // FeatureFlagsProvider wraps the WHOLE shell, not just the page: the header/landing are
     // consumers, and a site's own pages read the same one flag set rather than fetching it a
     // second time.
-    <FeatureFlagsProvider backendFlags={backendFlags}>
+    <FeatureFlagsProvider backendFlags={backendFlags} siteToken={siteToken ?? siteTokenFromEnv()}>
       {/* Wraps the header too, so the header's Help trigger and the modal share one context.
           NOTE: pre-split, HelpProvider sat INSIDE HierarchicalDetailViewFlag; HDVF now lives
           inside AdhAppShell, so the two swapped. The help modal's own HierarchicalDetailView

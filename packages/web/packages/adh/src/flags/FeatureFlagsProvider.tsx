@@ -1,7 +1,15 @@
 'use client'
 
-import { listAllPublicV1 } from '@adh-sdk/auth/client'
-import { readAdminFlags } from './adminFlags'
+import {
+  AuthHttpError,
+  listAllPublicV1,
+  listAllV1,
+  onSessionChange,
+  readAccessToken,
+  withSiteToken,
+} from '@adh-sdk/auth/client'
+export { siteTokenFromEnv } from '@adh-sdk/auth/client'
+import { readAdminFlags, type FlagReadAs } from './adminFlags'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 /**
@@ -12,11 +20,21 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  * their own BFF route and their own context around the same three lines.
  *
  * Sources (union; a key absent from all of them ⇒ the flag is OFF):
- *   1. `GET /api/v1/feature_flags` — the backend's PUBLIC, unauthenticated flag table, reached
- *      same-origin through the baseline BFF proxy every site gets from `withAdhConfig`
- *      (websites/next-config-base.mjs). Best-effort: any error leaves the set empty, so local dev
- *      without a backend — and a backend outage in production — simply mean "no flags on".
- *      Sites whose backend serves no such route pass `backendFlags={false}` (see the prop).
+ *   1. `GET /api/v1/feature_flags` — the backend's flag table, reached same-origin through the
+ *      baseline BFF proxy every site gets from `withAdhConfig` (websites/next-config-base.mjs).
+ *      The read is token-gated (adhbackend `requireReadToken`), and is made one of two ways:
+ *        - SIGNED IN (an access token is held): with the user's bearer, which reads every flag
+ *          that user may read. The site token is not sent in its place. If the backend still
+ *          refuses the bearer after the one refresh (401), the session is gone, and the read is
+ *          made again signed out.
+ *        - SIGNED OUT: with the site's token in `X-ADH-Site-Token` (the `siteToken` prop, the
+ *          site's one configuration entry), which reads the site's public-facing flags. With no
+ *          token configured, no read is made at all: an error is logged once and the set is the
+ *          defaults (build-time and cookie flags only), and no empty header is ever sent.
+ *      Best-effort: any error leaves the set empty, so local dev without a backend — and a
+ *      backend outage in production — simply mean "no flags on". The read is made again when the
+ *      session changes (sign-in, sign-out). Sites whose backend serves no such route pass
+ *      `backendFlags={false}` (see the prop).
  *   2. `NEXT_PUBLIC_DEV_FEATURE_FLAGS` (comma-separated) — a build-time override. Known at BUILD
  *      time, so it seeds the FIRST render (see `buildFlags`) rather than waiting for the fetch.
  *   3. a `dev_flags` cookie (comma-separated), NON-PRODUCTION only — the live override: set it,
@@ -125,16 +143,75 @@ function clientFlags(): string[] {
   return [...buildFlags, ...devCookieFlags()]
 }
 
+type FlagRow = { key: string; enabled?: boolean }
+
+/** Whether the missing-token error has been logged in this page: once is visible, every render
+ *  would be noise. */
+let missingTokenLogged = false
+
+function logMissingSiteToken(): void {
+  if (missingTokenLogged) return
+  missingTokenLogged = true
+  console.error(
+    '[adh flags] No site token is configured (FeatureFlagsProvider `siteToken`, or the site\'s ' +
+      'NEXT_PUBLIC_ADH_SITE_TOKEN through AppShell), so the signed-out flag read is refused; ' +
+      'every flag reads its default (off).',
+  )
+}
+
+/** The one flag read, made as {@link FlagReadAs} says, from the hub table or the admin table. */
+function readFlagRows(adminApiBase: string | undefined, as: FlagReadAs): Promise<FlagRow[]> {
+  if (adminApiBase !== undefined) return readAdminFlags(adminApiBase, as)
+  // `no-store`: the flag set is the live switchboard — a cached answer is a stale gate. The
+  // collection is paged (10 rows by default), so it is walked to the end.
+  const init: RequestInit = { cache: 'no-store' }
+  return 'user' in as
+    ? listAllV1<FlagRow>('/api/v1/feature_flags', init)
+    : listAllPublicV1<FlagRow>('/api/v1/feature_flags', withSiteToken(init, as.siteToken))
+}
+
+/**
+ * Source 1 as the visitor stands: signed in, the user's bearer (and, when the backend refuses it
+ * after the refresh, the signed-out read); signed out, the site token. No token signed out ⇒ the
+ * error is logged once and the answer is no rows, without a request.
+ */
+async function readBackendFlags(adminApiBase: string | undefined, siteToken: string | undefined): Promise<FlagRow[]> {
+  const token = siteToken?.trim() ?? ''
+  const signedOut = (): Promise<FlagRow[]> => {
+    if (token === '') {
+      logMissingSiteToken()
+      return Promise.resolve([])
+    }
+    return readFlagRows(adminApiBase, { siteToken: token })
+  }
+  if (readAccessToken() === null) return signedOut()
+  try {
+    return await readFlagRows(adminApiBase, { user: true })
+  } catch (err) {
+    if (err instanceof AuthHttpError && err.status === 401) return signedOut()
+    throw err
+  }
+}
+
 export function FeatureFlagsProvider({
   children,
   backendFlags = true,
   adminApiBase,
+  siteToken,
 }: {
   children: ReactNode
   /**
+   * The site's token for the signed-out flag read, sent in `X-ADH-Site-Token`. One per site
+   * (hub, admin, each product site), issued by the backend and supplied by the site's own
+   * configuration — never a value in the toolkit. Unset ⇒ a signed-out visitor's read is not
+   * made: an error is logged once and the flags read their defaults. A signed-in read never
+   * sends it (the user's bearer reads instead).
+   */
+  siteToken?: string
+  /**
    * Read the ADMIN SITE's flags (the Operators ecosystem's table) from this backend origin, in
    * place of the hub's `/api/v1/feature_flags`. Only the admin console passes it; its signed-out
-   * login reads its sign-in methods from the public auth host, with no token and no proxy. Errors
+   * login reads them from the public auth host with the admin site's `siteToken`. Errors
    * read as "no flags on", as the hub read's do. Ignored when `backendFlags` is false. Changing it
    * re-reads from the new base, and until that read lands the set is unsettled (see above).
    */
@@ -171,25 +248,26 @@ export function FeatureFlagsProvider({
       setAnswer({ source, flags: new Set(clientFlags()) })
       return
     }
-    // `no-store`: the flag set is the live switchboard — a cached answer is a stale gate.
-    // The collection is paged (10 rows by default), so it is walked to the end. It is public, so
-    // it is read without the caller's token: a site whose token the gateway refuses on this path
-    // would otherwise read no flags, on every page.
-    const read: Promise<{ key: string; enabled?: boolean }[]> =
-      adminApiBase !== undefined
-        ? readAdminFlags(adminApiBase)
-        : listAllPublicV1<{ key: string; enabled?: boolean }>('/api/v1/feature_flags', { cache: 'no-store' })
-    read
-      .then((rows) => rows.filter((f) => f.enabled === true).map((f) => f.key))
-      .catch(() => [] as string[]) // backend down ⇒ no flags ⇒ everything gated stays off
-      .then((backendKeys) => {
-        if (!live) return
-        setAnswer({ source, flags: new Set([...backendKeys, ...clientFlags()]) })
-      })
+    // A sign-in or sign-out changes who the read is made as, so it is made again; the answer on
+    // screen stays until the new one lands (same source, so no Fetching flash).
+    let generation = 0
+    const readNow = (): void => {
+      const mine = ++generation
+      readBackendFlags(adminApiBase, siteToken)
+        .then((rows) => rows.filter((f) => f.enabled === true).map((f) => f.key))
+        .catch(() => [] as string[]) // backend down ⇒ no flags ⇒ everything gated stays off
+        .then((backendKeys) => {
+          if (!live || mine !== generation) return
+          setAnswer({ source, flags: new Set([...backendKeys, ...clientFlags()]) })
+        })
+    }
+    readNow()
+    const unsubscribe = onSessionChange(readNow)
     return () => {
       live = false
+      unsubscribe()
     }
-  }, [source, backendFlags, adminApiBase])
+  }, [source, backendFlags, adminApiBase, siteToken])
 
   // Memoised: this context sits above the WHOLE shell (header, main, footer) on every site, so a
   // fresh value object each render would re-render every flag consumer on the page.
