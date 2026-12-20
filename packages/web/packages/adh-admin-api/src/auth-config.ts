@@ -1,8 +1,9 @@
 "use client";
 
-// The authentication settings: OAuth providers, OAuth clients (entry points) and the global
-// sign-in method switches. Every call here is an admin route, so each one goes to its legacy
-// route in the tracked admin document (`/api/oauth/...`, `/api/auth/methods...`), typed by
+// The authentication settings: OAuth providers and OAuth clients (entry points). The per-location
+// sign-in method switches are the sign-in settings (`signInSettingsApi` in
+// `@adh-sdk/data/ecosystem-config`). Every call here is an admin route, so each one goes to its legacy
+// route in the tracked admin document (`/api/oauth/...`), typed by
 // `AdminSuccessBody` / `AdminRequestBody` over that document.
 //
 // The legacy routes speak camelCase and answer bare arrays; the types this module exports are
@@ -350,33 +351,5 @@ export function useRotateClientToken() {
       ),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "oauth", "clients"] }),
-  });
-}
-
-// ── Auth Methods ─────────────────────────────────────────────────────────
-
-// A row of GET /auth/methods ({ method, enabled }); its fields need no conversion.
-export type AuthMethod = AdminSuccessBody<"/auth/methods", "get">[number];
-
-// The legacy list takes no paging parameters and answers every method as a bare array.
-export function useAuthMethods() {
-  return useQuery({
-    queryKey: ["admin", "auth-methods"],
-    queryFn: () => authedJson<AdminSuccessBody<"/auth/methods", "get">>("/api/auth/methods"),
-  });
-}
-
-export function useUpdateAuthMethod() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ method, enabled }: AuthMethod) => {
-      const body: AdminRequestBody<"/auth/methods/{method}", "patch"> = { enabled };
-      return authedJson<AdminSuccessBody<"/auth/methods/{method}", "patch">>(
-        `/api/auth/methods/${method}`,
-        { method: "PATCH", body: JSON.stringify(body) },
-      );
-    },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["admin", "auth-methods"] }),
   });
 }

@@ -18,7 +18,6 @@ vi.mock("../http", () => ({ authedJson, authedRequest, listAllV1 }));
 import {
   ADMIN_CONSOLE_CLIENT_SLUG,
   getClient,
-  useAuthMethods,
   useClient,
   useClients,
   useCreateClient,
@@ -31,7 +30,6 @@ import {
   useProviders,
   useRotateClientToken,
   useUnlinkProvider,
-  useUpdateAuthMethod,
   useUpdateClient,
   useUpdateProvider,
 } from "../auth-config";
@@ -127,22 +125,6 @@ const snakeClient = {
 };
 
 describe("each admin call goes to its legacy route, with the legacy method", () => {
-  it("GET /auth/methods, a bare array, not walked as a /v1 list", async () => {
-    authedJson.mockResolvedValue([{ method: "password", enabled: true }]);
-    const data = await query(() => useAuthMethods());
-    expect(authedJson).toHaveBeenCalledWith("/api/auth/methods");
-    expect(listAllV1).not.toHaveBeenCalled();
-    expect(data).toEqual([{ method: "password", enabled: true }]);
-  });
-
-  it("PATCH /auth/methods/{method}", async () => {
-    await mutation(() => useUpdateAuthMethod())({ method: "oauth-google", enabled: false });
-    expect(authedJson).toHaveBeenCalledWith("/api/auth/methods/oauth-google", {
-      method: "PATCH",
-      body: JSON.stringify({ enabled: false }),
-    });
-  });
-
   it("GET /oauth/provider-templates, keeping the slugs and converting each template", async () => {
     authedJson.mockResolvedValue({
       templates: {

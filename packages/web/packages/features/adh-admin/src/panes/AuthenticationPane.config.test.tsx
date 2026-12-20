@@ -23,7 +23,6 @@ vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
     useProviders: () => loaded(state.providers),
     useClients: () => loaded(state.clients),
     useProviderTemplates: () => loaded({ templates: state.templates }),
-    useAuthMethods: () => loaded([]),
     useCreateClient: mutation,
     useUpdateClient: mutation,
     useDeleteClient: mutation,
@@ -32,9 +31,25 @@ vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
     useDeleteProvider: mutation,
     useLinkProvider: mutation,
     useUnlinkProvider: mutation,
-    useUpdateAuthMethod: mutation,
   };
 });
+
+vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
+  // Both platform locations' sign-in settings, every provider allowed.
+  signInSettingsApi: {
+    read: vi.fn(async () => ({
+      signupMode: "invite_only",
+      loginEnabled: true,
+      passwordEnabled: true,
+      passkeyEnabled: true,
+      tokenEnabled: false,
+      allowedProviders: null,
+      loginAllowedEmails: null,
+    })),
+    update: vi.fn(async () => ({})),
+  },
+}));
 
 import { AuthenticationPane } from "./AuthenticationPane";
 

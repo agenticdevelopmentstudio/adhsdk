@@ -4,7 +4,10 @@
 // and ONLY the sign-in methods linked to each; the hub side holds every other entry point and the
 // providers. The hooks of `@adh-sdk/adh-admin-api/auth-config` are replaced, as in
 // AuthenticationPane.config.test.tsx, and the per-client detail read (`getClient`) answers from
-// `state.links`, so each test states its own clients, providers and links.
+// `state.links`, so each test states its own clients, providers and links. A provider's switch is
+// the location's sign-in settings (`signInSettingsApi`, stubbed): `state.methods` still says which
+// providers are off (`{ method: "oauth-<slug>", enabled: false }`), for the hub and admin sites
+// alike, and a hub-side save writes the hub site's `allowedProviders`.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -34,7 +37,7 @@ const { state, getClient, mutations } = vi.hoisted(() => {
       deleteProvider: write(),
       linkProvider: write(),
       unlinkProvider: write(),
-      updateAuthMethod: write(),
+      updateSignInSettings: vi.fn(async (_where: unknown, _patch: unknown) => ({})),
     },
   };
 });
@@ -52,7 +55,6 @@ vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
     useProviders: () => read("providers", state.providers),
     useClients: () => read("clients", state.clients),
     useProviderTemplates: () => ({ data: { templates: {} }, isLoading: false, error: null }),
-    useAuthMethods: () => read("methods", state.methods),
     useCreateClient: mutation(mutations.createClient),
     useUpdateClient: mutation(mutations.updateClient),
     useDeleteClient: mutation(mutations.deleteClient),
@@ -61,7 +63,29 @@ vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
     useDeleteProvider: mutation(mutations.deleteProvider),
     useLinkProvider: mutation(mutations.linkProvider),
     useUnlinkProvider: mutation(mutations.unlinkProvider),
-    useUpdateAuthMethod: mutation(mutations.updateAuthMethod),
+  };
+});
+vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => {
+  // The providers `state.methods` marks off are left out of allowedProviders (null when none is).
+  const settings = async () => {
+    if (state.failing === "methods") throw new Error("boom");
+    const off = (state.methods as { method: string; enabled: boolean }[])
+      .filter((m) => !m.enabled)
+      .map((m) => m.method.replace(/^oauth-/, ""));
+    const slugs = (state.providers as { slug: string }[]).map((p) => p.slug);
+    return {
+      signupMode: "invite_only",
+      loginEnabled: true,
+      passwordEnabled: true,
+      passkeyEnabled: true,
+      tokenEnabled: false,
+      allowedProviders: off.length === 0 ? null : slugs.filter((slug) => !off.includes(slug)),
+      loginAllowedEmails: null,
+    };
+  };
+  return {
+    ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
+    signInSettingsApi: { read: vi.fn(settings), update: mutations.updateSignInSettings },
   };
 });
 
@@ -673,7 +697,9 @@ describe("the hub's providers", () => {
 
     await waitFor(() => expect(mutations.linkProvider).toHaveBeenCalledTimes(1));
     expect(mutations.linkProvider).toHaveBeenCalledWith({ clientSlug: "partner", providerSlug: "github" });
-    expect(mutations.updateAuthMethod).toHaveBeenCalledWith({ method: "oauth-github", enabled: false });
+    // GitHub off on the hub site: the hub's allowedProviders is the rest. Never the admin site's.
+    expect(mutations.updateSignInSettings).toHaveBeenCalledWith({ location: "hub" }, { allowedProviders: ["google"] });
+    expect(mutations.updateSignInSettings).not.toHaveBeenCalledWith({ location: "admin" }, expect.anything());
     expect(mutations.unlinkProvider).not.toHaveBeenCalled();
     expect(everyWrite()).not.toContain('"admin"');
   });
@@ -724,7 +750,7 @@ describe("the console's sign-in, seen from the hub side", () => {
 
     expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("All changes saved.")).toBeTruthy();
-    expect(mutations.updateAuthMethod).not.toHaveBeenCalled();
+    expect(mutations.updateSignInSettings).not.toHaveBeenCalled();
   });
 
   it("with two usable, one can be deleted and then the other cannot", async () => {
@@ -1116,7 +1142,7 @@ describe("every operator-realm client is the console side's", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("All changes saved.")).toBeTruthy();
     expect(mutations.deleteProvider).not.toHaveBeenCalled();
-    expect(mutations.updateAuthMethod).not.toHaveBeenCalled();
+    expect(mutations.updateSignInSettings).not.toHaveBeenCalled();
   });
 
   it("a provider only adh-admin uses is marked on the hub side", async () => {

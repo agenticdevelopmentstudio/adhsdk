@@ -12,7 +12,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { FeatureTitle } from "@adh-sdk/resource";
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { Button } from "@adh-sdk/ui/components/button";
 import { Input } from "@adh-sdk/ui/components/input";
@@ -43,8 +43,6 @@ import {
   useDeleteProvider,
   useLinkProvider,
   useUnlinkProvider,
-  useAuthMethods,
-  useUpdateAuthMethod,
   getClient,
   type AuthSide,
   type ClientShowResponse,
@@ -52,6 +50,16 @@ import {
 } from "@adh-sdk/adh-admin-api/auth-config";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { OPERATOR_ECOSYSTEM_ID } from "@adh-sdk/adh-admin-api/ecosystem-ids";
+import { signInSettingsApi, type SignInSettingsPolicy } from "@adh-sdk/data/ecosystem-config";
+
+/** The query key a platform location's sign-in settings are read under in this pane. */
+export const signInSettingsQueryKey = (location: "admin" | "hub") =>
+  ["admin", "sign-in-settings", location] as const;
+
+/** Whether a location's sign-in settings allow a provider: `allowedProviders` null is every one. */
+function allowedAt(settings: SignInSettingsPolicy | undefined, slug: string): boolean {
+  return settings?.allowedProviders == null || settings.allowedProviders.includes(slug);
+}
 
 function SecretInput({
   id,
@@ -185,7 +193,14 @@ interface ProviderDraft {
   clientSecret: string;
   /** The account's keys, for a provider whose client secret is a JWT minted from a private key. */
   secretJwt: SecretJwtDraft | null;
+  /** The provider is on in THIS side's location's sign-in settings (`allowedProviders`): the hub
+   *  site's on the hub side, the admin site's on the console side. The switch is "Enabled
+   *  globally" on the hub side and the "Off for every entry point" note on the console side. */
   globallyEnabled: boolean;
+  /** The provider is on in the admin site's sign-in settings, which is what lets an operator sign
+   *  in with it. Equal to `globallyEnabled` on the console side; read alone on the hub side, for
+   *  the guard on an operator entry point's last way in. */
+  adminEnabled: boolean;
   enabledForEntryPoint: Record<string, boolean>;
   status: RowStatus;
 }
@@ -234,7 +249,7 @@ function consoleWaysIn(
   linked: (p: ProviderDraft) => boolean,
 ): ProviderDraft[] {
   return providers.filter(
-    (p) => linked(p) && p.globallyEnabled && p.status !== "deleted",
+    (p) => linked(p) && p.adminEnabled && p.status !== "deleted",
   );
 }
 
@@ -264,7 +279,18 @@ export function AuthenticationPane({
   const router = useRouter();
   const providersQ = useProviders();
   const clientsQ = useClients();
-  const methodsQ = useAuthMethods();
+  // The sign-in settings of both platform locations (operators only, as this pane is). This side's
+  // own location answers each provider's switch; the admin site's also answers, on the hub side,
+  // which providers operators can sign in with.
+  const hubSettingsQ = useQuery({
+    queryKey: signInSettingsQueryKey("hub"),
+    queryFn: () => signInSettingsApi.read({ location: "hub" }),
+  });
+  const adminSettingsQ = useQuery({
+    queryKey: signInSettingsQueryKey("admin"),
+    queryFn: () => signInSettingsApi.read({ location: "admin" }),
+  });
+  const sideSettingsQ = side === "hub" ? hubSettingsQ : adminSettingsQ;
   const templatesQ = useProviderTemplates();
   const qc = useQueryClient();
 
@@ -315,7 +341,8 @@ export function AuthenticationPane({
   const allLoaded =
     !providersQ.isLoading &&
     !clientsQ.isLoading &&
-    !methodsQ.isLoading &&
+    !hubSettingsQ.isLoading &&
+    !adminSettingsQ.isLoading &&
     !templatesQ.isLoading &&
     clientDetailsQueries.every((q) => !q.isLoading);
 
@@ -324,7 +351,8 @@ export function AuthenticationPane({
   const loadError =
     loadFailure(clientsQ) ??
     loadFailure(providersQ) ??
-    loadFailure(methodsQ) ??
+    loadFailure(hubSettingsQ) ??
+    loadFailure(adminSettingsQ) ??
     clientDetailsQueries.map(loadFailure).find((message) => message !== null) ??
     null;
 
@@ -350,7 +378,6 @@ export function AuthenticationPane({
           ) ?? false;
         enabledForEntryPoint[ep.localId] = linked;
       }
-      const method = methodsQ.data?.find((m) => m.method === `oauth-${p.slug}`);
       return {
         localId: p.slug,
         originalSlug: p.slug,
@@ -360,14 +387,15 @@ export function AuthenticationPane({
         clientId: p.client_id,
         clientSecret: "",
         secretJwt: secretJwtDraft(p.identity_mapping),
-        globallyEnabled: method?.enabled ?? true,
+        globallyEnabled: allowedAt(sideSettingsQ.data, p.slug),
+        adminEnabled: allowedAt(adminSettingsQ.data, p.slug),
         enabledForEntryPoint,
         status: "existing",
       };
     });
 
     return { entryPoints: eps, providers: provs };
-  }, [listedClients, providersQ.data, methodsQ.data, clientDetailsQueries]);
+  }, [listedClients, providersQ.data, sideSettingsQ.data, adminSettingsQ.data, clientDetailsQueries]);
 
   const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(null);
   const [isDirty, setIsDirty] = useState(false);
@@ -453,6 +481,7 @@ export function AuthenticationPane({
           clientSecret: "",
           secretJwt: secretJwtDraft(first.identity_mapping),
           globallyEnabled: true,
+          adminEnabled: allowedAt(adminSettingsQ.data, ""),
           enabledForEntryPoint,
           status: "new",
         },
@@ -521,7 +550,6 @@ export function AuthenticationPane({
   const deleteProvider = useDeleteProvider();
   const linkProvider = useLinkProvider();
   const unlinkProvider = useUnlinkProvider();
-  const updateMethod = useUpdateAuthMethod();
 
   async function handleSave() {
     if (!snapshot) return;
@@ -635,16 +663,29 @@ export function AuthenticationPane({
           }
         }
 
-        for (const p of snapshot.providers) {
-          if (p.status === "deleted" || !p.originalSlug) continue;
-          const method = methodsQ.data?.find(
-            (m) => m.method === `oauth-${p.originalSlug}`,
+        // Each provider's "Enabled globally" switch is the hub site's sign-in settings: the
+        // providers left on become its `allowedProviders` (null when every one is on), written
+        // only when the set changed. Never the admin site's, which is Admin Configuration's.
+        const hubSettings = hubSettingsQ.data;
+        if (hubSettings) {
+          const kept = snapshot.providers.filter((p) => p.status !== "deleted");
+          const slugOf = (p: ProviderDraft) => p.slug.trim() || p.originalSlug || "";
+          const on = kept.filter((p) => p.globallyEnabled).map(slugOf).filter(Boolean);
+          const next = on.length === kept.length ? null : on;
+          const before = hubSettings.allowedProviders;
+          // A switch flipped; or, with a list stored, a provider added, renamed or deleted (the
+          // list names slugs). With null stored, a new or renamed provider is already on.
+          const flipped = kept.some(
+            (p) => p.status === "existing" && p.globallyEnabled !== allowedAt(hubSettings, p.originalSlug ?? ""),
           );
-          if (method && method.enabled !== p.globallyEnabled) {
-            await updateMethod.mutateAsync({
-              method: method.method,
-              enabled: p.globallyEnabled,
-            });
+          const listMoved =
+            before !== null &&
+            snapshot.providers.some(
+              (p) => p.status !== "existing" || (p.originalSlug !== null && slugOf(p) !== p.originalSlug),
+            );
+          const changed = flipped || listMoved;
+          if (changed) {
+            await signInSettingsApi.update({ location: "hub" }, { allowedProviders: next });
           }
         }
       }
@@ -680,7 +721,7 @@ export function AuthenticationPane({
       }
 
       await qc.invalidateQueries({ queryKey: ["admin", "oauth"] });
-      await qc.invalidateQueries({ queryKey: ["admin", "auth-methods"] });
+      await qc.invalidateQueries({ queryKey: ["admin", "sign-in-settings"] });
       setSnapshot(null);
       setIsDirty(false);
     } catch (err) {
