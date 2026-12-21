@@ -43,6 +43,9 @@
       "name": "system"
     },
     {
+      "name": "themes"
+    },
+    {
       "name": "usage"
     }
   ],
@@ -1176,21 +1179,6 @@
           }
         }
       },
-      "AuthMethodSetting": {
-        "type": "object",
-        "required": [
-          "method",
-          "enabled"
-        ],
-        "properties": {
-          "method": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          }
-        }
-      },
       "PlatformMessagingProvider": {
         "allOf": [
           {
@@ -1219,7 +1207,6 @@
           "ecosystemId",
           "channel",
           "recipient",
-          "body",
           "status",
           "origin",
           "createdAt"
@@ -1260,7 +1247,8 @@
             "nullable": true
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "description": "The text sent, its codes and links redacted. Only on the operator log (GET /log, /log/{id})."
           },
           "templateId": {
             "type": "string",
@@ -1896,6 +1884,109 @@
           },
           "updatedAt": {
             "type": "string"
+          }
+        }
+      },
+      "EcosystemAuthSettings": {
+        "type": "object",
+        "description": "A location's sign-in settings: an ecosystem's (defaults are returned when nothing has been set), or the hub site's and the admin site's (/system/sign-in-settings/{location}).",
+        "required": [
+          "signupMode",
+          "loginEnabled",
+          "passwordEnabled",
+          "passkeyEnabled",
+          "tokenEnabled",
+          "allowedProviders",
+          "loginAllowedEmails"
+        ],
+        "properties": {
+          "signupMode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite_only",
+              "closed"
+            ],
+            "description": "Defaults to invite_only"
+          },
+          "loginEnabled": {
+            "type": "boolean",
+            "description": "Defaults to true"
+          },
+          "passwordEnabled": {
+            "type": "boolean",
+            "description": "Email and password sign-in and sign-up for the customer realm. Defaults to true"
+          },
+          "passkeyEnabled": {
+            "type": "boolean",
+            "description": "Passkey sign-in. Defaults to true"
+          },
+          "tokenEnabled": {
+            "type": "boolean",
+            "description": "Sign-in with a personal API token. Defaults to false"
+          },
+          "allowedProviders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "description": "null means every configured provider; an empty array means none."
+          },
+          "loginAllowedEmails": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "nullable": true,
+            "description": "The people who may sign in, by email, stored lowercase. null (the default) means every customer; an empty array means nobody. A customer matches only through an email they have proven: the address a social sign-in vouches for, or a verified email contact method. It gates sign-in only: an invitee who is not listed still joins, and is refused with login_disabled until listed."
+          }
+        }
+      },
+      "EcosystemAuthSettingsUpdate": {
+        "type": "object",
+        "description": "A partial update — supply at least one field. Anything omitted is left as it was.",
+        "properties": {
+          "signupMode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite_only",
+              "closed"
+            ]
+          },
+          "loginEnabled": {
+            "type": "boolean"
+          },
+          "passwordEnabled": {
+            "type": "boolean"
+          },
+          "passkeyEnabled": {
+            "type": "boolean"
+          },
+          "tokenEnabled": {
+            "type": "boolean"
+          },
+          "allowedProviders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nullable": true,
+            "description": "Every slug must name a configured provider, or the call is a 400. null allows every configured provider; an empty array allows none."
+          },
+          "loginAllowedEmails": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email",
+              "maxLength": 254
+            },
+            "maxItems": 500,
+            "nullable": true,
+            "description": "Emails allowed to sign in; null for every customer, [] for nobody. Each is trimmed and lowercased, and duplicates are dropped."
           }
         }
       },
@@ -2542,6 +2633,123 @@
           }
         }
       },
+      "SiteToken": {
+        "type": "object",
+        "required": [
+          "id",
+          "site",
+          "ecosystemId",
+          "prefix",
+          "rateLimitPerMinute",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "admin",
+              "product"
+            ]
+          },
+          "ecosystemId": {
+            "type": "string"
+          },
+          "siteId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prefix": {
+            "type": "string",
+            "description": "The first 12 characters of the token"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rateLimitPerMinute": {
+            "type": "integer"
+          },
+          "createdBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "IssuedSiteToken": {
+        "type": "object",
+        "required": [
+          "id",
+          "token",
+          "prefix",
+          "site",
+          "ecosystemId",
+          "rateLimitPerMinute"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "description": "The token text (`adhst_…`), shown this once"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "site": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "admin",
+              "product"
+            ]
+          },
+          "ecosystemId": {
+            "type": "string"
+          },
+          "siteId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rateLimitPerMinute": {
+            "type": "integer"
+          }
+        }
+      },
+      "SiteTokenList": {
+        "type": "object",
+        "required": [
+          "tokens"
+        ],
+        "properties": {
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteToken"
+            }
+          }
+        }
+      },
       "SupportGrant": {
         "type": "object",
         "required": [
@@ -2876,6 +3084,41 @@
           },
           "hasMore": {
             "type": "boolean"
+          }
+        }
+      },
+      "Theme": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "basedOn",
+          "data",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "basedOn": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
           }
         }
       },
@@ -9251,321 +9494,6 @@
         }
       }
     },
-    "/auth/methods": {
-      "get": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "List auth method settings (admin)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "auth method settings",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AuthMethodSetting"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Create an auth method setting (admin)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "method"
-                ],
-                "properties": {
-                  "method": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
-                  "enabled": {
-                    "type": "boolean",
-                    "default": true
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "created setting",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthMethodSetting"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/methods/{method}": {
-      "parameters": [
-        {
-          "name": "method",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "get": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Get an auth method setting (admin)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "auth method setting",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthMethodSetting"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Enable or disable an auth method setting, upserting it (admin)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "enabled"
-                ],
-                "properties": {
-                  "enabled": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "upserted setting",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthMethodSetting"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Delete an auth method setting (admin)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "deleted"
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/customer/transfer": {
       "post": {
         "tags": [
@@ -10085,6 +10013,159 @@
             }
           },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/system/sign-in-settings/{location}": {
+      "parameters": [
+        {
+          "name": "location",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "admin"
+            ]
+          },
+          "description": "`hub` for the hub site, `admin` for the admin site"
+        }
+      ],
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the hub site's or the admin site's sign-in settings (operators only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EcosystemAuthSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Update the hub site's or the admin site's sign-in settings (operators only)",
+        "description": "A partial update: anything omitted is left as it was. On the admin site a change that would leave operators no sign-in method they can use (every method off, login turned off, or the last method a live operator holds taken away) is a 409 and changes nothing.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EcosystemAuthSettingsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings after the update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EcosystemAuthSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -13655,6 +13736,210 @@
         }
       }
     },
+    "/admin/site-tokens": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "List every site token (operators)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Site tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteTokenList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Issue a site token for the hub, the admin site or a product (operators)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "site"
+                ],
+                "properties": {
+                  "site": {
+                    "type": "string",
+                    "enum": [
+                      "hub",
+                      "admin",
+                      "product"
+                    ]
+                  },
+                  "ecosystemId": {
+                    "type": "string",
+                    "description": "A product token's ecosystem (uuid or rdid)"
+                  },
+                  "siteId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "One of the product's sites, to scope the token to it"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "rateLimitPerMinute": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000,
+                    "default": 600
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The issued token, its text shown once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedSiteToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/site-tokens/{id}/revoke": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Revoke a site token (operators)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteToken"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/system/support-grants": {
       "get": {
         "tags": [
@@ -14088,6 +14373,250 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/themes": {
+      "post": {
+        "tags": [
+          "themes"
+        ],
+        "summary": "Create a live theme (staging/testing only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "label",
+                  "data"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "DNS-ish slug, unique among live themes"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "basedOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "the seed theme key this derives from"
+                  },
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created theme",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Theme"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/themes/{key}": {
+      "parameters": [
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "tags": [
+          "themes"
+        ],
+        "summary": "Update a live theme (staging/testing only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "basedOn": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated theme",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Theme"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "themes"
+        ],
+        "summary": "Soft-delete a live theme (staging/testing only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
           },
           "401": {
             "description": "Error",
@@ -17142,637 +17671,6 @@
         }
       }
     },
-    "/system/audit-events": {
-      "x-exposure": "admin",
-      "get": {
-        "tags": [
-          "system"
-        ],
-        "summary": "List audit_events",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$schema": "https://json-schema.org/draft/2020-12/schema",
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      "ecosystemId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 36
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "developerId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 36
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "actorUserId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 36
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "eventType": {
-                        "type": "string",
-                        "maxLength": 128
-                      },
-                      "payload": {
-                        "type": "string"
-                      },
-                      "ipAddress": {
-                        "type": "string",
-                        "maxLength": 64
-                      },
-                      "userAgent": {
-                        "type": "string",
-                        "maxLength": 512
-                      },
-                      "createdAt": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "ecosystemId",
-                      "developerId",
-                      "actorUserId",
-                      "eventType",
-                      "payload",
-                      "ipAddress",
-                      "userAgent",
-                      "createdAt"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "system"
-        ],
-        "summary": "Create audit_events",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "ecosystemId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "developerId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "actorUserId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "eventType": {
-                    "type": "string",
-                    "maxLength": 128
-                  },
-                  "payload": {
-                    "type": "string"
-                  },
-                  "ipAddress": {
-                    "type": "string",
-                    "maxLength": 64
-                  },
-                  "userAgent": {
-                    "type": "string",
-                    "maxLength": 512
-                  }
-                },
-                "required": [
-                  "eventType"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "audit_events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "maxLength": 36
-                    },
-                    "ecosystemId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "developerId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "actorUserId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "eventType": {
-                      "type": "string",
-                      "maxLength": 128
-                    },
-                    "payload": {
-                      "type": "string"
-                    },
-                    "ipAddress": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "userAgent": {
-                      "type": "string",
-                      "maxLength": 512
-                    },
-                    "createdAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "ecosystemId",
-                    "developerId",
-                    "actorUserId",
-                    "eventType",
-                    "payload",
-                    "ipAddress",
-                    "userAgent",
-                    "createdAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/system/audit-events/{id}": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "get": {
-        "tags": [
-          "system"
-        ],
-        "summary": "Get audit_events by id",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "audit_events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "maxLength": 36
-                    },
-                    "ecosystemId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "developerId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "actorUserId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "eventType": {
-                      "type": "string",
-                      "maxLength": 128
-                    },
-                    "payload": {
-                      "type": "string"
-                    },
-                    "ipAddress": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "userAgent": {
-                      "type": "string",
-                      "maxLength": 512
-                    },
-                    "createdAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "ecosystemId",
-                    "developerId",
-                    "actorUserId",
-                    "eventType",
-                    "payload",
-                    "ipAddress",
-                    "userAgent",
-                    "createdAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "system"
-        ],
-        "summary": "Update audit_events",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "ecosystemId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "developerId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "actorUserId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "eventType": {
-                    "type": "string",
-                    "maxLength": 128
-                  },
-                  "payload": {
-                    "type": "string"
-                  },
-                  "ipAddress": {
-                    "type": "string",
-                    "maxLength": 64
-                  },
-                  "userAgent": {
-                    "type": "string",
-                    "maxLength": 512
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "audit_events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "maxLength": 36
-                    },
-                    "ecosystemId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "developerId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "actorUserId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "eventType": {
-                      "type": "string",
-                      "maxLength": 128
-                    },
-                    "payload": {
-                      "type": "string"
-                    },
-                    "ipAddress": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "userAgent": {
-                      "type": "string",
-                      "maxLength": 512
-                    },
-                    "createdAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "ecosystemId",
-                    "developerId",
-                    "actorUserId",
-                    "eventType",
-                    "payload",
-                    "ipAddress",
-                    "userAgent",
-                    "createdAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "system"
-        ],
-        "summary": "Delete audit_events",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/usage/principal-tiers": {
       "x-exposure": "admin",
       "get": {
@@ -18146,13 +18044,13 @@
         }
       }
     },
-    "/usage/rate-buckets": {
+    "/usage/rate-limit-tiers": {
       "x-exposure": "admin",
       "get": {
         "tags": [
           "usage"
         ],
-        "summary": "List rate_buckets",
+        "summary": "List rate_limit_tiers",
         "security": [
           {
             "bearerAuth": []
@@ -18169,28 +18067,119 @@
                     "$schema": "https://json-schema.org/draft/2020-12/schema",
                     "type": "object",
                     "properties": {
-                      "scope": {
+                      "id": {
                         "type": "string",
-                        "maxLength": 16
+                        "maxLength": 36
                       },
-                      "principalId": {
+                      "slug": {
                         "type": "string",
-                        "maxLength": 64
+                        "maxLength": 50
                       },
-                      "tokensAvail": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "rateCapacity": {
                         "type": "integer",
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
-                      "refilledAt": {
+                      "rateRefillTokens": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rateRefillSeconds": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "quotaRequests": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "quotaBytes": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "quotaTokens": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "quotaCostMicros": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "quotaPeriodDays": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      "quotaEnforced": {
+                        "type": "boolean"
+                      },
+                      "isDefault": {
+                        "type": "boolean"
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
                         "type": "string"
                       }
                     },
                     "required": [
-                      "scope",
-                      "principalId",
-                      "tokensAvail",
-                      "refilledAt"
+                      "id",
+                      "slug",
+                      "name",
+                      "rateCapacity",
+                      "rateRefillTokens",
+                      "rateRefillSeconds",
+                      "quotaRequests",
+                      "quotaBytes",
+                      "quotaTokens",
+                      "quotaCostMicros",
+                      "quotaPeriodDays",
+                      "quotaEnforced",
+                      "isDefault",
+                      "isActive",
+                      "createdAt",
+                      "updatedAt"
                     ],
                     "additionalProperties": false
                   }
@@ -18210,345 +18199,6 @@
           }
         }
       },
-      "post": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Create rate_buckets",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "scope": {
-                    "type": "string",
-                    "maxLength": 16
-                  },
-                  "principalId": {
-                    "type": "string",
-                    "maxLength": 64
-                  },
-                  "tokensAvail": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "refilledAt": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "scope",
-                  "principalId",
-                  "tokensAvail"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "rate_buckets",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "tokensAvail": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "refilledAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "scope",
-                    "principalId",
-                    "tokensAvail",
-                    "refilledAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/usage/rate-buckets/{scope}/{principalId}": {
-      "parameters": [
-        {
-          "name": "scope",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
-          "name": "principalId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "get": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Get rate_buckets by id",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "rate_buckets",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "tokensAvail": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "refilledAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "scope",
-                    "principalId",
-                    "tokensAvail",
-                    "refilledAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Update rate_buckets",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "scope": {
-                    "type": "string",
-                    "maxLength": 16
-                  },
-                  "principalId": {
-                    "type": "string",
-                    "maxLength": 64
-                  },
-                  "tokensAvail": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "refilledAt": {
-                    "type": "string"
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "rate_buckets",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "tokensAvail": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "refilledAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "scope",
-                    "principalId",
-                    "tokensAvail",
-                    "refilledAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Delete rate_buckets",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/usage/rate-limit-tiers": {
-      "x-exposure": "catalog",
       "post": {
         "tags": [
           "usage"
@@ -18826,6 +18476,166 @@
           }
         }
       ],
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "summary": "Get rate_limit_tiers by id",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rate_limit_tiers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "slug": {
+                      "type": "string",
+                      "maxLength": 50
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "rateCapacity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "rateRefillTokens": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "rateRefillSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "quotaRequests": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quotaBytes": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quotaTokens": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quotaCostMicros": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quotaPeriodDays": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "quotaEnforced": {
+                      "type": "boolean"
+                    },
+                    "isDefault": {
+                      "type": "boolean"
+                    },
+                    "isActive": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "slug",
+                    "name",
+                    "rateCapacity",
+                    "rateRefillTokens",
+                    "rateRefillSeconds",
+                    "quotaRequests",
+                    "quotaBytes",
+                    "quotaTokens",
+                    "quotaCostMicros",
+                    "quotaPeriodDays",
+                    "quotaEnforced",
+                    "isDefault",
+                    "isActive",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "usage"
@@ -19099,1669 +18909,6 @@
           "usage"
         ],
         "summary": "Delete rate_limit_tiers",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/usage/usage-counters": {
-      "x-exposure": "admin",
-      "get": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "List usage_counters",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$schema": "https://json-schema.org/draft/2020-12/schema",
-                    "type": "object",
-                    "properties": {
-                      "scope": {
-                        "type": "string",
-                        "maxLength": 16
-                      },
-                      "principalId": {
-                        "type": "string",
-                        "maxLength": 64
-                      },
-                      "periodStart": {
-                        "type": "string"
-                      },
-                      "requests": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "bytes": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "tokens": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "costMicros": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "updatedAt": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "scope",
-                      "principalId",
-                      "periodStart",
-                      "requests",
-                      "bytes",
-                      "tokens",
-                      "costMicros",
-                      "updatedAt"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Create usage_counters",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "scope": {
-                    "type": "string",
-                    "maxLength": 16
-                  },
-                  "principalId": {
-                    "type": "string",
-                    "maxLength": 64
-                  },
-                  "periodStart": {
-                    "type": "string"
-                  },
-                  "requests": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "bytes": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "tokens": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "costMicros": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  }
-                },
-                "required": [
-                  "scope",
-                  "principalId",
-                  "periodStart",
-                  "requests",
-                  "bytes"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "usage_counters",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "periodStart": {
-                      "type": "string"
-                    },
-                    "requests": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "bytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "tokens": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "costMicros": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "updatedAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "scope",
-                    "principalId",
-                    "periodStart",
-                    "requests",
-                    "bytes",
-                    "tokens",
-                    "costMicros",
-                    "updatedAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/usage/usage-counters/{scope}/{principalId}/{periodStart}": {
-      "parameters": [
-        {
-          "name": "scope",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
-          "name": "principalId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
-          "name": "periodStart",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "get": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Get usage_counters by id",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "usage_counters",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "periodStart": {
-                      "type": "string"
-                    },
-                    "requests": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "bytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "tokens": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "costMicros": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "updatedAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "scope",
-                    "principalId",
-                    "periodStart",
-                    "requests",
-                    "bytes",
-                    "tokens",
-                    "costMicros",
-                    "updatedAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Update usage_counters",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "scope": {
-                    "type": "string",
-                    "maxLength": 16
-                  },
-                  "principalId": {
-                    "type": "string",
-                    "maxLength": 64
-                  },
-                  "periodStart": {
-                    "type": "string"
-                  },
-                  "requests": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "bytes": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "tokens": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "costMicros": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "usage_counters",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "periodStart": {
-                      "type": "string"
-                    },
-                    "requests": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "bytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "tokens": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "costMicros": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "updatedAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "scope",
-                    "principalId",
-                    "periodStart",
-                    "requests",
-                    "bytes",
-                    "tokens",
-                    "costMicros",
-                    "updatedAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Delete usage_counters",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/usage/usage-events": {
-      "x-exposure": "admin",
-      "get": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "List usage_events",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$schema": "https://json-schema.org/draft/2020-12/schema",
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "scope": {
-                        "type": "string",
-                        "maxLength": 16
-                      },
-                      "principalId": {
-                        "type": "string",
-                        "maxLength": 64
-                      },
-                      "ecosystemId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 36
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "route": {
-                        "type": "string",
-                        "maxLength": 255
-                      },
-                      "method": {
-                        "type": "string",
-                        "maxLength": 8
-                      },
-                      "status": {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      "requestBytes": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "responseBytes": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "occurredAt": {
-                        "type": "string"
-                      },
-                      "callId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "parentCallId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "kind": {
-                        "type": "string"
-                      },
-                      "routePattern": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "durationMs": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "dbMs": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "dbQueries": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "streamEvents": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "scope",
-                      "principalId",
-                      "ecosystemId",
-                      "route",
-                      "method",
-                      "status",
-                      "requestBytes",
-                      "responseBytes",
-                      "occurredAt",
-                      "callId",
-                      "parentCallId",
-                      "kind",
-                      "routePattern",
-                      "durationMs",
-                      "dbMs",
-                      "dbQueries",
-                      "streamEvents"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Create usage_events",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "scope": {
-                    "type": "string",
-                    "maxLength": 16
-                  },
-                  "principalId": {
-                    "type": "string",
-                    "maxLength": 64
-                  },
-                  "ecosystemId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "route": {
-                    "type": "string",
-                    "maxLength": 255
-                  },
-                  "method": {
-                    "type": "string",
-                    "maxLength": 8
-                  },
-                  "status": {
-                    "type": "integer",
-                    "minimum": -2147483648,
-                    "maximum": 2147483647
-                  },
-                  "requestBytes": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "responseBytes": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "occurredAt": {
-                    "type": "string"
-                  },
-                  "callId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "parentCallId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "kind": {
-                    "type": "string"
-                  },
-                  "routePattern": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "durationMs": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "dbMs": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "dbQueries": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "streamEvents": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "scope",
-                  "principalId",
-                  "route",
-                  "method",
-                  "status",
-                  "requestBytes",
-                  "responseBytes",
-                  "occurredAt"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "usage_events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "ecosystemId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "route": {
-                      "type": "string",
-                      "maxLength": 255
-                    },
-                    "method": {
-                      "type": "string",
-                      "maxLength": 8
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "requestBytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "responseBytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "occurredAt": {
-                      "type": "string"
-                    },
-                    "callId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "parentCallId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "kind": {
-                      "type": "string"
-                    },
-                    "routePattern": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "durationMs": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "dbMs": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "dbQueries": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "streamEvents": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "scope",
-                    "principalId",
-                    "ecosystemId",
-                    "route",
-                    "method",
-                    "status",
-                    "requestBytes",
-                    "responseBytes",
-                    "occurredAt",
-                    "callId",
-                    "parentCallId",
-                    "kind",
-                    "routePattern",
-                    "durationMs",
-                    "dbMs",
-                    "dbQueries",
-                    "streamEvents"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/usage/usage-events/{id}": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "get": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Get usage_events by id",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "usage_events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "ecosystemId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "route": {
-                      "type": "string",
-                      "maxLength": 255
-                    },
-                    "method": {
-                      "type": "string",
-                      "maxLength": 8
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "requestBytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "responseBytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "occurredAt": {
-                      "type": "string"
-                    },
-                    "callId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "parentCallId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "kind": {
-                      "type": "string"
-                    },
-                    "routePattern": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "durationMs": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "dbMs": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "dbQueries": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "streamEvents": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "scope",
-                    "principalId",
-                    "ecosystemId",
-                    "route",
-                    "method",
-                    "status",
-                    "requestBytes",
-                    "responseBytes",
-                    "occurredAt",
-                    "callId",
-                    "parentCallId",
-                    "kind",
-                    "routePattern",
-                    "durationMs",
-                    "dbMs",
-                    "dbQueries",
-                    "streamEvents"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Update usage_events",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "scope": {
-                    "type": "string",
-                    "maxLength": 16
-                  },
-                  "principalId": {
-                    "type": "string",
-                    "maxLength": 64
-                  },
-                  "ecosystemId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 36
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "route": {
-                    "type": "string",
-                    "maxLength": 255
-                  },
-                  "method": {
-                    "type": "string",
-                    "maxLength": 8
-                  },
-                  "status": {
-                    "type": "integer",
-                    "minimum": -2147483648,
-                    "maximum": 2147483647
-                  },
-                  "requestBytes": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "responseBytes": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "occurredAt": {
-                    "type": "string"
-                  },
-                  "callId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "parentCallId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "kind": {
-                    "type": "string"
-                  },
-                  "routePattern": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "durationMs": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "dbMs": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "dbQueries": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "streamEvents": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "usage_events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "scope": {
-                      "type": "string",
-                      "maxLength": 16
-                    },
-                    "principalId": {
-                      "type": "string",
-                      "maxLength": 64
-                    },
-                    "ecosystemId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "maxLength": 36
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "route": {
-                      "type": "string",
-                      "maxLength": 255
-                    },
-                    "method": {
-                      "type": "string",
-                      "maxLength": 8
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "requestBytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "responseBytes": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "occurredAt": {
-                      "type": "string"
-                    },
-                    "callId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "parentCallId": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "kind": {
-                      "type": "string"
-                    },
-                    "routePattern": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "durationMs": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "dbMs": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "dbQueries": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "streamEvents": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "scope",
-                    "principalId",
-                    "ecosystemId",
-                    "route",
-                    "method",
-                    "status",
-                    "requestBytes",
-                    "responseBytes",
-                    "occurredAt",
-                    "callId",
-                    "parentCallId",
-                    "kind",
-                    "routePattern",
-                    "durationMs",
-                    "dbMs",
-                    "dbQueries",
-                    "streamEvents"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Delete usage_events",
         "security": [
           {
             "bearerAuth": []

@@ -10,7 +10,7 @@
  *
  *   AdminSuccessBody<'/auth/capabilities', 'get'>           // the 200 body
  *   AdminSuccessBody<'/oauth/clients', 'post', 201>         // a 201 create body
- *   AdminRequestBody<'/auth/methods/{method}', 'patch'>     // an update payload
+ *   AdminRequestBody<'/oauth/providers/{slug}', 'patch'>    // an update payload
  *   AdminPathParams<'/oauth/clients/{slug}', 'get'>         // { slug: string }
  */
 import type { paths } from './schema'
