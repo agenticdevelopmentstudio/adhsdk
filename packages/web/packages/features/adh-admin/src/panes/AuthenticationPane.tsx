@@ -19,7 +19,6 @@ import { Input } from "@adh-sdk/ui/components/input";
 import { Label } from "@adh-sdk/ui/components/label";
 import { Checkbox } from "@adh-sdk/ui/components/checkbox";
 import { Select } from "@adh-sdk/ui/components/select";
-import { Switch } from "@adh-sdk/ui/components/switch";
 import { Separator } from "@adh-sdk/ui/components/separator";
 import { Disclosure } from "@adh-sdk/ui/components/disclosure";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
@@ -194,8 +193,9 @@ interface ProviderDraft {
   /** The account's keys, for a provider whose client secret is a JWT minted from a private key. */
   secretJwt: SecretJwtDraft | null;
   /** The provider is on in THIS side's location's sign-in settings (`allowedProviders`): the hub
-   *  site's on the hub side, the admin site's on the console side. The switch is "Enabled
-   *  globally" on the hub side and the "Off for every entry point" note on the console side. */
+   *  site's on the hub side, the admin site's on the console side. Read only: those settings are
+   *  edited on the Sign-in page alone, so this pane shows the "Off on the Sign-in page" note on the
+   *  hub side and the "Off for every entry point" note on the console side, and never writes it. */
   globallyEnabled: boolean;
   /** The provider is on in the admin site's sign-in settings, which is what lets an operator sign
    *  in with it. Equal to `globallyEnabled` on the console side; read alone on the hub side, for
@@ -231,9 +231,15 @@ const LAST_WAY_IN_REASON =
   "This entry point needs at least one sign-in method that is on. Add another before removing the only one that is.";
 /** Hub side: marks a provider an operator-realm client is linked to, shown in its card's header. */
 const USED_BY_CONSOLE_NOTE = "Operators sign in with this";
-/** Hub side: why such a provider cannot be deleted or switched off globally just now. */
+/** Hub side: why such a provider cannot be deleted just now. */
 const CONSOLE_LAST_WAY_IN_REASON =
-  "This is the only working sign-in method of an operator entry point, so it cannot be deleted or turned off. Give that entry point another in Admin Configuration first.";
+  "This is the only working sign-in method of an operator entry point, so it cannot be deleted. Give that entry point another in Admin Configuration first.";
+/** Hub side: where the providers offered at sign-in are chosen, shown above the provider cards.
+ *  The one sign-in settings panel is the Sign-in page; this page configures the providers only. */
+export const OFFERED_ON_SIGN_IN_PAGE =
+  "Which of these providers are offered at sign-in is set on the Sign-in page.";
+/** Hub side: a provider the hub site's sign-in settings leave out, noted in its card. */
+export const OFF_ON_SIGN_IN_PAGE = "Off on the Sign-in page";
 
 /** The name an operator entry point is shown and labelled by. */
 const entryPointLabel = (ep: EntryPointDraft): string => ep.name || ep.slug;
@@ -279,9 +285,10 @@ export function AuthenticationPane({
   const router = useRouter();
   const providersQ = useProviders();
   const clientsQ = useClients();
-  // The sign-in settings of both platform locations (operators only, as this pane is). This side's
-  // own location answers each provider's switch; the admin site's also answers, on the hub side,
-  // which providers operators can sign in with.
+  // The sign-in settings of both platform locations (operators only, as this pane is), READ and
+  // never written: the Sign-in page is the one panel that edits them. This side's own location says
+  // which providers are off; the admin site's also answers, on the hub side, which providers
+  // operators can sign in with.
   const hubSettingsQ = useQuery({
     queryKey: signInSettingsQueryKey("hub"),
     queryFn: () => signInSettingsApi.read({ location: "hub" }),
@@ -480,7 +487,7 @@ export function AuthenticationPane({
           clientId: "",
           clientSecret: "",
           secretJwt: secretJwtDraft(first.identity_mapping),
-          globallyEnabled: true,
+          globallyEnabled: allowedAt(sideSettingsQ.data, ""),
           adminEnabled: allowedAt(adminSettingsQ.data, ""),
           enabledForEntryPoint,
           status: "new",
@@ -562,7 +569,8 @@ export function AuthenticationPane({
 
       // The console side's only writes are the link and unlink calls at the end. It renders no
       // control that edits what these steps diff, and this check holds that even if one is
-      // added: clients, providers and the global switches are Hub Configuration's to write.
+      // added: clients and providers are Hub Configuration's to write. Neither side writes sign-in
+      // settings: which providers are offered is the Sign-in page's to set.
       if (side === "hub") {
         for (const ep of snapshot.entryPoints) {
           if (ep.status === "deleted" && ep.originalSlug) {
@@ -662,32 +670,6 @@ export function AuthenticationPane({
             });
           }
         }
-
-        // Each provider's "Enabled globally" switch is the hub site's sign-in settings: the
-        // providers left on become its `allowedProviders` (null when every one is on), written
-        // only when the set changed. Never the admin site's, which is Admin Configuration's.
-        const hubSettings = hubSettingsQ.data;
-        if (hubSettings) {
-          const kept = snapshot.providers.filter((p) => p.status !== "deleted");
-          const slugOf = (p: ProviderDraft) => p.slug.trim() || p.originalSlug || "";
-          const on = kept.filter((p) => p.globallyEnabled).map(slugOf).filter(Boolean);
-          const next = on.length === kept.length ? null : on;
-          const before = hubSettings.allowedProviders;
-          // A switch flipped; or, with a list stored, a provider added, renamed or deleted (the
-          // list names slugs). With null stored, a new or renamed provider is already on.
-          const flipped = kept.some(
-            (p) => p.status === "existing" && p.globallyEnabled !== allowedAt(hubSettings, p.originalSlug ?? ""),
-          );
-          const listMoved =
-            before !== null &&
-            snapshot.providers.some(
-              (p) => p.status !== "existing" || (p.originalSlug !== null && slugOf(p) !== p.originalSlug),
-            );
-          const changed = flipped || listMoved;
-          if (changed) {
-            await signInSettingsApi.update({ location: "hub" }, { allowedProviders: next });
-          }
-        }
       }
 
       for (const p of snapshot.providers) {
@@ -782,14 +764,13 @@ export function AuthenticationPane({
       : operatorLinkSets.map((links) => (p: ProviderDraft) => p.originalSlug !== null && links.has(p.originalSlug));
   // The one count both sides guard, once per operator-realm entry point: the methods an operator
   // could sign in to it with if the draft were saved. Whichever is the only one left for ANY of
-  // them cannot be unlinked from it (console side), deleted or switched off globally (hub side).
+  // them cannot be unlinked from it (console side) or deleted (hub side).
   const waysIn = linkedTo.map((linked) => consoleWaysIn(snapshot.providers, linked));
   const lastWayInFor = (i: number, p: ProviderDraft): boolean =>
     (waysIn[i]?.length ?? 0) <= 1 && (waysIn[i]?.includes(p) ?? false);
   /** Hub side: some operator-realm entry point is linked to this provider. */
   const usedByOperators = (p: ProviderDraft): boolean => linkedTo.some((linked) => linked(p));
-  /** Hub side: deleting this provider or switching it off would leave some operator-realm entry
-   *  point with no way in. */
+  /** Hub side: deleting this provider would leave some operator-realm entry point with no way in. */
   const lastWayIn = (p: ProviderDraft): boolean => waysIn.some((_, i) => lastWayInFor(i, p));
   // One operator entry point's sign-in methods are the providers linked to it, and ONLY those: a
   // provider linked to another entry point, or to none, is not one of its methods and is not in
@@ -1010,6 +991,8 @@ export function AuthenticationPane({
                   }
                 />
 
+                <p className="mb-3 text-sm text-muted-foreground">{OFFERED_ON_SIGN_IN_PAGE}</p>
+
                 {snapshot.providers.length === 0 && (
                   <p className="text-sm text-muted-foreground">
                     No providers yet.
@@ -1027,12 +1010,7 @@ export function AuthenticationPane({
                       templates={templatesList}
                       usedByConsole={usedByOperators(p)}
                       consoleLastWayIn={lastWayIn(p)}
-                      onChange={(patch) => {
-                        // The one place a hub-side edit reaches a provider, so the one place
-                        // switching off an operator entry point's last way in is refused.
-                        if (patch.globallyEnabled === false && lastWayIn(p)) return;
-                        updateProvider(p.localId, patch);
-                      }}
+                      onChange={(patch) => updateProvider(p.localId, patch)}
                       onToggleDelete={() => toggleProviderDelete(p.localId, lastWayIn(p))}
                     />
                   ))}
@@ -1301,10 +1279,11 @@ function ProviderCard({
    *  provider. None of those is among `entryPoints` (they are Admin Configuration's), so this note
    *  is the only place the hub side says so. */
   usedByConsole: boolean;
-  /** Deleting this provider or switching it off globally would leave some operator-realm entry
-   *  point no way in. */
+  /** Deleting this provider would leave some operator-realm entry point no way in. */
   consoleLastWayIn: boolean;
-  onChange: (patch: Partial<ProviderDraft>) => void;
+  /** Every field but the sign-in settings' own: whether a provider is offered is the Sign-in
+   *  page's, so the card has no control that patches it. */
+  onChange: (patch: Partial<Omit<ProviderDraft, "globallyEnabled" | "adminEnabled">>) => void;
   onToggleDelete: () => void;
 }) {
   const deleted = provider.status === "deleted";
@@ -1411,21 +1390,9 @@ function ProviderCard({
 
         <Separator />
 
-        <div className="flex items-center justify-between">
-          <Label
-            htmlFor={`p-global-${provider.localId}`}
-            className="cursor-pointer"
-          >
-            Enabled globally
-          </Label>
-          <Switch
-            id={`p-global-${provider.localId}`}
-            checked={provider.globallyEnabled}
-            onCheckedChange={(v) => onChange({ globallyEnabled: v })}
-            disabled={deleted || consoleLastWayIn}
-            aria-describedby={consoleLastWayIn ? reasonId : undefined}
-          />
-        </div>
+        {!provider.globallyEnabled && (
+          <p className="text-xs text-muted-foreground">{OFF_ON_SIGN_IN_PAGE}</p>
+        )}
 
         {consoleLastWayIn && (
           <p id={reasonId} className="text-xs text-muted-foreground">

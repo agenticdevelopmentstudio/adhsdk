@@ -4,10 +4,11 @@
 // and ONLY the sign-in methods linked to each; the hub side holds every other entry point and the
 // providers. The hooks of `@adh-sdk/adh-admin-api/auth-config` are replaced, as in
 // AuthenticationPane.config.test.tsx, and the per-client detail read (`getClient`) answers from
-// `state.links`, so each test states its own clients, providers and links. A provider's switch is
-// the location's sign-in settings (`signInSettingsApi`, stubbed): `state.methods` still says which
-// providers are off (`{ method: "oauth-<slug>", enabled: false }`), for the hub and admin sites
-// alike, and a hub-side save writes the hub site's `allowedProviders`.
+// `state.links`, so each test states its own clients, providers and links. Whether a provider is
+// offered is the location's sign-in settings (`signInSettingsApi`, stubbed), which this pane only
+// READS: `state.methods` still says which providers are off (`{ method: "oauth-<slug>", enabled:
+// false }`), for the hub and admin sites alike. The Sign-in page is the one panel that writes them
+// (tenant isolation 7.4), so no save here calls `signInSettingsApi.update`.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -89,7 +90,15 @@ vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => {
   };
 });
 
-import { AdminAuthenticationPane, AuthenticationPane, HubAuthenticationPane } from "./AuthenticationPane";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  AdminAuthenticationPane,
+  AuthenticationPane,
+  HubAuthenticationPane,
+  OFF_ON_SIGN_IN_PAGE,
+  OFFERED_ON_SIGN_IN_PAGE,
+} from "./AuthenticationPane";
 
 const CORE = { subject_field: "sub", email_field: "email", name_field: "name", avatar_field: "picture" };
 
@@ -163,7 +172,7 @@ const LAST_WAY_IN =
   "This entry point needs at least one sign-in method that is on. Add another before removing the only one that is.";
 const USED_BY_CONSOLE = "Operators sign in with this";
 const CONSOLE_LAST_WAY_IN =
-  "This is the only working sign-in method of an operator entry point, so it cannot be deleted or turned off. Give that entry point another in Admin Configuration first.";
+  "This is the only working sign-in method of an operator entry point, so it cannot be deleted. Give that entry point another in Admin Configuration first.";
 
 /** The names in the console side's list of sign-in methods, in the order shown. No list (none
  *  enabled) reads as no names. */
@@ -423,7 +432,7 @@ describe("the console's sign-in methods", () => {
     expect(screen.queryByDisplayValue("google-client-id")).toBeNull();
   });
 
-  // Beyond the cases: the global switch stays with Providers on the hub side.
+  // Beyond the cases: neither side has a switch for it; the Sign-in page sets it.
   it("a listed method switched off globally is marked so on the console side, with no switch", async () => {
     state.links = { admin: ["github", "google"], adh: [], partner: [] };
     state.methods = [
@@ -644,7 +653,8 @@ describe("the hub's providers", () => {
 
     await openCard("GitHub");
     expect(await screen.findByDisplayValue("github-client-id")).toBeTruthy();
-    expect(screen.getByText("Enabled globally")).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText("Enabled globally")).toBeNull();
   });
 
   // Case 2.3.17
@@ -685,29 +695,25 @@ describe("the hub's providers", () => {
   // Beyond the cases: `github` is linked to the console in the fixture, and a hub-side save
   // must neither unlink it nor touch the console's client in any other way.
   it("a hub-side save names the console's client in no call", async () => {
-    // Two ways in to the console, so switching GitHub off globally is not refused.
     state.links = { admin: ["github", "google"], adh: [], partner: ["google"] };
     await mountLoaded("hub");
     await openCard("GitHub");
     await screen.findByText("Enabled for entry points:");
 
     fireEvent.click(entryPointBox("Partner App"));
-    fireEvent.click(screen.getByRole("switch"));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mutations.linkProvider).toHaveBeenCalledTimes(1));
     expect(mutations.linkProvider).toHaveBeenCalledWith({ clientSlug: "partner", providerSlug: "github" });
-    // GitHub off on the hub site: the hub's allowedProviders is the rest. Never the admin site's.
-    expect(mutations.updateSignInSettings).toHaveBeenCalledWith({ location: "hub" }, { allowedProviders: ["google"] });
-    expect(mutations.updateSignInSettings).not.toHaveBeenCalledWith({ location: "admin" }, expect.anything());
+    expect(mutations.updateSignInSettings).not.toHaveBeenCalled();
     expect(mutations.unlinkProvider).not.toHaveBeenCalled();
     expect(everyWrite()).not.toContain('"admin"');
   });
 });
 
 // Finding f1 of the adhubwebsite review: the hub side does not list the console's entry point,
-// but deleting a provider or switching it off globally still reaches the console's sign-in. The
-// console's ways in are the providers linked to it, on globally and not marked for deletion.
+// but deleting a provider still reaches the console's sign-in. The console's ways in are the
+// providers linked to it, on in the admin site's sign-in settings and not marked for deletion.
 describe("the console's sign-in, seen from the hub side", () => {
   it("the hub side marks the provider the console signs in with, and no other", async () => {
     await mountLoaded("hub");
@@ -722,7 +728,7 @@ describe("the console's sign-in, seen from the hub side", () => {
   it("deleting the console's only usable provider is disabled, with the reason shown", async () => {
     await mountLoaded("hub");
     await openCard("GitHub");
-    await screen.findByText("Enabled globally");
+    await screen.findByText("Enabled for entry points:");
 
     const reason = screen.getByText(CONSOLE_LAST_WAY_IN);
     expect(deleteButton().disabled).toBe(true);
@@ -736,19 +742,14 @@ describe("the console's sign-in, seen from the hub side", () => {
     expect(mutations.deleteProvider).not.toHaveBeenCalled();
   });
 
-  it("switching the console's only usable provider off globally is disabled", async () => {
+  it("the console's only usable provider has no switch on the hub side: the Sign-in page sets it", async () => {
     await mountLoaded("hub");
     await openCard("GitHub");
-    await screen.findByText("Enabled globally");
+    await screen.findByText("Enabled for entry points:");
 
-    const toggle = screen.getByRole("switch");
-    expect(toggle.getAttribute("aria-checked")).toBe("true");
-    expect(toggle.hasAttribute("disabled") || toggle.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText("Enabled globally")).toBeNull();
     expect(screen.getByText(CONSOLE_LAST_WAY_IN)).toBeTruthy();
-
-    fireEvent.click(toggle);
-
-    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("All changes saved.")).toBeTruthy();
     expect(mutations.updateSignInSettings).not.toHaveBeenCalled();
   });
@@ -759,7 +760,7 @@ describe("the console's sign-in, seen from the hub side", () => {
     await waitFor(() => expect(screen.getAllByText(USED_BY_CONSOLE)).toHaveLength(2));
 
     await openCard("GitHub");
-    await screen.findByText("Enabled globally");
+    await screen.findByText("Enabled for entry points:");
     expect(deleteButton().disabled).toBe(false);
     expect(screen.queryByText(CONSOLE_LAST_WAY_IN)).toBeNull();
 
@@ -794,14 +795,11 @@ describe("the console's sign-in, seen from the hub side", () => {
   it("a provider the console does not use is unaffected", async () => {
     await mountLoaded("hub");
     await openCard("Google");
-    await screen.findByText("Enabled globally");
+    await screen.findByText("Enabled for entry points:");
 
     expect(screen.queryByText(CONSOLE_LAST_WAY_IN)).toBeNull();
     expect(deleteButton().disabled).toBe(false);
-    const toggle = screen.getByRole("switch");
-    expect(toggle.hasAttribute("disabled")).toBe(false);
 
-    fireEvent.click(toggle);
     deleteOpenProvider();
     await screen.findByRole("button", { name: "Restore" });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -1133,11 +1131,9 @@ describe("every operator-realm client is the console side's", () => {
     await openCard("Google");
     await screen.findByText(CONSOLE_LAST_WAY_IN);
     expect(deleteButton().disabled).toBe(true);
-    const toggle = screen.getByRole("switch");
-    expect(toggle.hasAttribute("disabled") || toggle.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(screen.queryByRole("switch")).toBeNull();
 
     fireEvent.click(deleteButton());
-    fireEvent.click(toggle);
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("All changes saved.")).toBeTruthy();
@@ -1151,5 +1147,83 @@ describe("every operator-realm client is the console side's", () => {
 
     await waitFor(() => expect(within(providerCard("Okta")).getByText(USED_BY_CONSOLE)).toBeTruthy());
     expect(screen.getAllByText(USED_BY_CONSOLE)).toHaveLength(3);
+  });
+});
+
+// Tenant isolation 7.4 (Option A, 2026-12-21): the Sign-in page is the one panel that edits a
+// location's sign-in settings. The OAuth page shows which providers they leave out, says where that
+// is set, and has no code path that writes them.
+describe("7.4: the OAuth page writes no sign-in settings", () => {
+  it("7.4.oauth.1: the hub side says the providers offered are set on the Sign-in page", async () => {
+    await mountLoaded("hub");
+
+    expect(screen.getByText(OFFERED_ON_SIGN_IN_PAGE)).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("7.4.oauth.2: a provider the hub site's sign-in settings leave out is noted so, with no switch", async () => {
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
+    state.methods = [
+      { method: "oauth-github", enabled: true },
+      { method: "oauth-google", enabled: false },
+    ];
+    await mountLoaded("hub");
+    await openCard("Google");
+    await openCard("GitHub");
+
+    await waitFor(() => expect(within(providerCard("Google")).getByText(OFF_ON_SIGN_IN_PAGE)).toBeTruthy());
+    expect(within(providerCard("GitHub")).queryByText(OFF_ON_SIGN_IN_PAGE)).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("7.4.oauth.3: a hub-side save that deletes, renames and links providers writes no sign-in settings", async () => {
+    state.providers = [GITHUB, GOOGLE, OKTA];
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
+    state.methods = [
+      { method: "oauth-github", enabled: true },
+      { method: "oauth-google", enabled: false },
+      { method: "oauth-okta", enabled: true },
+    ];
+    await mountLoaded("hub");
+    await waitFor(() => expect(screen.getAllByText(USED_BY_CONSOLE)).toHaveLength(2));
+
+    await openCard("Okta");
+    deleteOpenProvider();
+    await screen.findByRole("button", { name: "Restore" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await openCard("Google");
+    const google = providerCard("Google");
+    await within(google).findByText("Enabled for entry points:");
+    const partner = within(google).getByText("Partner App", { selector: "label" }).parentElement;
+    if (!partner) throw new Error("no Partner App row in Google's card");
+    fireEvent.click(within(partner).getByRole("checkbox"));
+    fireEvent.change(within(google).getByDisplayValue("google"), { target: { value: "google-workspace" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.deleteProvider).toHaveBeenCalledWith("okta"));
+    await waitFor(() => expect(mutations.linkProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.updateProvider).toHaveBeenCalledWith(expect.objectContaining({ slug: "google-workspace" }));
+    expect(mutations.updateSignInSettings).not.toHaveBeenCalled();
+  });
+
+  it("7.4.oauth.4: a console-side save writes no sign-in settings", async () => {
+    state.links = { admin: ["github"], adh: [], partner: [] };
+    await mountLoaded("console");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub"]));
+
+    addMethod("google");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.linkProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.updateSignInSettings).not.toHaveBeenCalled();
+  });
+
+  it("7.4.oauth.5: the pane's source calls no sign-in settings write, so no path can", () => {
+    const source = readFileSync(resolve(import.meta.dirname, "AuthenticationPane.tsx"), "utf8");
+    expect(source).toContain("signInSettingsApi.read(");
+    expect(source).not.toMatch(/signInSettingsApi\s*\.\s*update/);
+    expect(source).not.toMatch(/sign-in-settings\/(hub|admin)/);
+    expect(source).not.toMatch(/\bSwitch\b/);
   });
 });
