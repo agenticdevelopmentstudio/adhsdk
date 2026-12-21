@@ -1146,7 +1146,7 @@ export interface MessageLogEntry {
   channel: string;
   recipient: string;
   subject: string | null;
-  body: string;
+  body: string | null;
   templateId: string | null;
   status: string;
   providerId: string | null;
@@ -1182,7 +1182,8 @@ function toMessage(w: MessageWire): MessageLogEntry {
     channel: w.channel,
     recipient: w.recipient,
     subject: w.subject ?? null,
-    body: w.body,
+    // The /v1 list carries the text only on the operator log since tenant isolation phase 6.
+    body: w.body ?? null,
     templateId: v1Id(w.template_id),
     status: w.status,
     providerId: v1Id(w.provider_id),

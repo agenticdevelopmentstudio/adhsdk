@@ -1,18 +1,15 @@
 // @vitest-environment jsdom
-// The usage module at the `authedJson` boundary: the enforcement read and the tier write go to
-// their legacy admin routes with the legacy method, the tier list stays on the public `/v1`
-// route, and each answer reaches the console in the shape its exported type names.
+// The usage module at the `authedJson` boundary: the enforcement read, the tier list and the tier
+// write go to their admin routes (the tiers are a platform table since tenant isolation phase 5,
+// with no public /v1 list), and each answer reaches the console in the shape its exported type
+// names.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 
 const { authedJson, listAllV1 } = vi.hoisted(() => ({ authedJson: vi.fn(), listAllV1: vi.fn() }));
-vi.mock("../http", () => ({
-  authedJson,
-  listAllV1,
-  unixToIso: (s: number) => new Date(s * 1000).toISOString(),
-}));
+vi.mock("../http", () => ({ authedJson, listAllV1 }));
 // The enforcement write reuses the flag store's hooks; this file tests only the reads and the tier write.
 vi.mock("../admin", () => ({
   useCreateFlag: () => ({ mutateAsync: vi.fn() }),
@@ -55,25 +52,6 @@ const tierWriteWire = {
   isActive: true,
   createdAt: "2026-09-01T00:00:00.000Z",
   updatedAt: "2026-09-02T00:00:00.000Z",
-};
-
-const tierPublicWire = {
-  id: TIER_ID,
-  slug: "pro",
-  name: "Pro",
-  rate_capacity: 100,
-  rate_refill_tokens: 10,
-  rate_refill_seconds: 1,
-  quota_requests: null,
-  quota_bytes: 1_000,
-  quota_tokens: null,
-  quota_cost_micros: 2_000,
-  quota_period_days: 30,
-  quota_enforced: true,
-  is_default: false,
-  is_active: true,
-  created: Date.parse("2026-09-01T00:00:00.000Z") / 1000,
-  updated: Date.parse("2026-09-02T00:00:00.000Z") / 1000,
 };
 
 /** The camelCase row the tier editor reads, from either route. */
@@ -162,13 +140,13 @@ describe("useUsageEnforcement", () => {
 });
 
 describe("rate-limit tiers", () => {
-  it("the list stays on the public /v1 route", async () => {
-    listAllV1.mockResolvedValue([tierPublicWire]);
+  it("the list reads the admin route, not a /v1 one, and adapts its camelCase rows", async () => {
+    authedJson.mockResolvedValue([tierWriteWire]);
     const { wrapper } = harness();
     const { result } = renderHook(() => useRateLimitTiers(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(listAllV1).toHaveBeenCalledWith("/api/v1/usage/rate_limit_tiers");
-    expect(authedJson).not.toHaveBeenCalled();
+    expect(authedJson).toHaveBeenCalledWith("/api/usage/rate-limit-tiers");
+    expect(listAllV1).not.toHaveBeenCalled();
     expect(result.current.data).toEqual([tier]);
   });
 

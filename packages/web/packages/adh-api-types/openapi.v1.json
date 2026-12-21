@@ -7373,6 +7373,55 @@
           }
         }
       },
+      "PublicSignInSettings": {
+        "type": "object",
+        "description": "What a location's sign-in page shows: its methods, its effective providers, signups and invitations, and the login switch. Never the login allow-list.",
+        "required": [
+          "location",
+          "password_enabled",
+          "passkey_enabled",
+          "token_enabled",
+          "providers",
+          "signup_mode",
+          "login_enabled"
+        ],
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "`hub`, `admin`, or the customer ecosystem id"
+          },
+          "password_enabled": {
+            "type": "boolean",
+            "description": "Email sign-in: password and magic link"
+          },
+          "passkey_enabled": {
+            "type": "boolean"
+          },
+          "token_enabled": {
+            "type": "boolean"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The configured OAuth providers this location allows, by slug"
+          },
+          "signup_mode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite_only",
+              "closed"
+            ],
+            "description": "open = signups and invitations; invite_only = invitations only; closed = neither"
+          },
+          "login_enabled": {
+            "type": "boolean",
+            "description": "Off: nobody but an administrator may sign in at this location"
+          }
+        }
+      },
       "CatalogFeature": {
         "type": "object",
         "required": [
@@ -8633,7 +8682,6 @@
           "ecosystem_id",
           "channel",
           "recipient",
-          "body",
           "status",
           "origin",
           "created"
@@ -8681,7 +8729,8 @@
             "nullable": true
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "description": "The text sent, its codes and links redacted. Only on the operator log (GET /log, /log/{id})."
           },
           "template_id": {
             "anyOf": [
@@ -8745,6 +8794,69 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MessagingLogEntry"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "page_size": {
+            "type": "integer"
+          }
+        }
+      },
+      "MessagingOwnMessage": {
+        "type": "object",
+        "required": [
+          "id",
+          "ecosystem_id",
+          "channel",
+          "status",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ecosystem_id": {
+            "type": "string",
+            "description": "Ecosystem (tenant) id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix timestamp, in seconds."
+          }
+        }
+      },
+      "MessagingOwnMessagePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessagingOwnMessage"
             }
           },
           "total": {
@@ -11985,7 +12097,8 @@
             "nullable": true
           },
           "model_prompt": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "provider": {
             "type": "string",
@@ -14897,11 +15010,13 @@
       },
       "EcosystemAuthSettings": {
         "type": "object",
-        "description": "An ecosystem's sign-up and sign-in policy. Defaults are returned when nothing has been set.",
+        "description": "A location's sign-in settings: an ecosystem's (defaults are returned when nothing has been set), or the hub site's and the admin site's (/system/sign-in-settings/{location}).",
         "required": [
           "signup_mode",
           "login_enabled",
           "password_enabled",
+          "passkey_enabled",
+          "token_enabled",
           "allowed_providers",
           "login_allowed_emails"
         ],
@@ -14923,13 +15038,21 @@
             "type": "boolean",
             "description": "Email and password sign-in and sign-up for the customer realm. Defaults to true"
           },
+          "passkey_enabled": {
+            "type": "boolean",
+            "description": "Passkey sign-in. Defaults to true"
+          },
+          "token_enabled": {
+            "type": "boolean",
+            "description": "Sign-in with a personal API token. Defaults to false"
+          },
           "allowed_providers": {
             "type": "array",
             "items": {
               "type": "string"
             },
             "nullable": true,
-            "description": "null means every configured provider. An empty array is stored as null, never as \"none\"."
+            "description": "null means every configured provider; an empty array means none."
           },
           "login_allowed_emails": {
             "type": "array",
@@ -14960,6 +15083,12 @@
           "password_enabled": {
             "type": "boolean"
           },
+          "passkey_enabled": {
+            "type": "boolean"
+          },
+          "token_enabled": {
+            "type": "boolean"
+          },
           "allowed_providers": {
             "type": "array",
             "items": {
@@ -14967,7 +15096,7 @@
               "minLength": 1
             },
             "nullable": true,
-            "description": "Every slug must name a configured provider, or the call is a 400. An empty array is coerced to null (all providers) rather than locking everyone out."
+            "description": "Every slug must name a configured provider, or the call is a 400. null allows every configured provider; an empty array allows none."
           },
           "login_allowed_emails": {
             "type": "array",
@@ -16601,6 +16730,138 @@
           }
         }
       },
+      "SiteToken": {
+        "type": "object",
+        "required": [
+          "id",
+          "site",
+          "ecosystem_id",
+          "prefix",
+          "rate_limit_per_minute",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "admin",
+              "product"
+            ]
+          },
+          "ecosystem_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/EcosystemObject"
+              }
+            ]
+          },
+          "site_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prefix": {
+            "type": "string",
+            "description": "The first 12 characters of the token"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rate_limit_per_minute": {
+            "type": "integer"
+          },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix timestamp, in seconds."
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "IssuedSiteToken": {
+        "type": "object",
+        "required": [
+          "id",
+          "token",
+          "prefix",
+          "site",
+          "ecosystem_id",
+          "rate_limit_per_minute"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "description": "The token text (`adhst_…`), shown this once"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "site": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "admin",
+              "product"
+            ]
+          },
+          "ecosystem_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/EcosystemObject"
+              }
+            ]
+          },
+          "site_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rate_limit_per_minute": {
+            "type": "integer"
+          }
+        }
+      },
+      "SiteTokenList": {
+        "type": "object",
+        "required": [
+          "tokens"
+        ],
+        "properties": {
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteToken"
+            }
+          }
+        }
+      },
       "TeamMember": {
         "type": "object",
         "required": [
@@ -17620,7 +17881,7 @@
         "properties": {
           "ecosystem": {
             "type": "string",
-            "description": "The ecosystem's site handle; for a workspace ecosystem, the workspace's own handle."
+            "description": "The ecosystem's site handle; for a workspace or personal ecosystem, its owner's handle (the workspace's or account's slug)."
           },
           "site": {
             "type": "string",
@@ -17647,7 +17908,7 @@
           },
           "from_workspace": {
             "type": "boolean",
-            "description": "True for a workspace ecosystem: the handle is the workspace's own name and cannot be changed here."
+            "description": "True for a workspace or personal ecosystem: the handle is the workspace's own name and cannot be changed here."
           },
           "path": {
             "type": "string",
@@ -17789,9 +18050,15 @@
             }
           },
           "address": {
-            "$ref": "#/components/schemas/SiteAddress",
-            "nullable": true,
-            "description": "Where the site is served: `/<ecosystem handle>/sites/<slug>` on the hub. Null only when the ecosystem is a workspace whose owner has no slug."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteAddress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the site is served: `/<ecosystem handle>/sites/<slug>` on the hub, where a workspace or personal ecosystem's handle is its owner's slug. Null when the ecosystem is a workspace or personal ecosystem whose owner has no live account or organization with a slug (deleted, or never given one), or an ecosystem of another type that has no site handle yet."
           },
           "slug": {
             "type": "string"
@@ -18181,16 +18448,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The title text. Left out, the page draws the site's own title (its slug when the title is blank), so renaming the site renames its page. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The title text. Left out, the page draws the site's own title (its slug when the title is blank), so renaming the site renames its page. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "additionalProperties": false
@@ -18228,16 +18501,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The subtitle text. Left out, the page draws the site's description, and nothing when it has none. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The subtitle text. Left out, the page draws the site's description, and nothing when it has none. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "additionalProperties": false
@@ -18275,16 +18554,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The paragraph, plain text up to 2000 characters. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The paragraph, plain text up to 2000 characters. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "required": [
@@ -18325,16 +18610,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The heading text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The heading text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "level": {
                           "type": "integer",
@@ -18380,16 +18671,21 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "maxLength": 65536
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The Markdown, up to 64 KiB. HTML tags are refused, and every link must pass the link rule. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The Markdown, up to 64 KiB. HTML tags are refused, and every link must pass the link rule. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "required": [
@@ -18429,16 +18725,21 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "maxLength": 65536
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The note, in Markdown (the markdown rule applies). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The note, in Markdown (the markdown rule applies). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "tone": {
                           "type": "string",
@@ -18463,16 +18764,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "An optional bold line above the note. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "An optional bold line above the note. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "required": [
@@ -18513,16 +18820,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 65536
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The code, up to 64 KiB. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The code, up to 64 KiB. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "language": {
                           "type": "string",
@@ -18573,16 +18886,26 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "maxItems": 500,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The items, up to 500 strings. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The items, up to 500 strings. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "ordered": {
                           "type": "boolean",
@@ -18655,16 +18978,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2048
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The image: an https URL or a site file path, /files/<name>. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The image: an https URL or a site file path, /files/<name>. Left out, nothing is drawn until a file is chosen. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "alt": {
                           "type": "string",
@@ -18686,20 +19015,25 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "An optional caption under the image. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "An optional caption under the image. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "required": [
-                        "src",
                         "alt"
                       ],
                       "additionalProperties": false
@@ -18737,16 +19071,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2048
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The file: an https URL or a site file path, /files/<name>. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The file: an https URL or a site file path, /files/<name>. Left out, nothing is drawn until a file is chosen. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "label": {
                           "anyOf": [
@@ -18762,16 +19102,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The link's text; the file's name when absent. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The link's text; the file's name when absent. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "detail": {
                           "anyOf": [
@@ -18787,21 +19133,24 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "A detail line, such as the type and size (\"PDF, 412 KB\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "A detail line, such as the type and size (\"PDF, 412 KB\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
-                      "required": [
-                        "file"
-                      ],
                       "additionalProperties": false
                     }
                   },
@@ -18861,16 +19210,46 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      },
+                                      "url": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2048
+                                      },
+                                      "note": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "label",
+                                      "url"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The links, up to 100, each { label, url, note? }; every url must pass the link rule. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The links, up to 100, each { label, url, note? }; every url must pass the link rule. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "title": {
                           "type": "string",
@@ -18898,6 +19277,46 @@
                   "properties": {
                     "type": {
                       "type": "string",
+                      "const": "file-list"
+                    },
+                    "props": {
+                      "type": "object",
+                      "properties": {
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048
+                          },
+                          "description": "The site's files to list, any number of them, each a site file path /files/<name>. Empty, visitors see nothing. Literal only; never a binding."
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500,
+                          "description": "An optional title above the list. Literal only; never a binding."
+                        }
+                      },
+                      "required": [
+                        "files"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "props"
+                  ],
+                  "additionalProperties": false,
+                  "title": "File list",
+                  "description": "A list of the site's files, each a download link showing its name and size."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
                       "const": "stat-tile"
                     },
                     "props": {
@@ -18917,16 +19336,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "What the value measures (\"Tokens\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "What the value measures (\"Tokens\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "value": {
                           "anyOf": [
@@ -18949,16 +19374,29 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 500
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The value, a string or a number (\"1.84M\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The value, a string or a number (\"1.84M\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "detail": {
                           "anyOf": [
@@ -18974,16 +19412,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "An optional detail line (\"16.4k per document\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "An optional detail line (\"16.4k per document\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "required": [
@@ -19081,16 +19525,44 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "maxItems": 1000,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "maxLength": 2000
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The rows, up to 1000 objects whose values are strings, numbers, booleans or null. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The rows, up to 1000 objects whose values are strings, numbers, booleans or null. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "empty_text": {
                           "type": "string",
@@ -19196,16 +19668,80 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 2000
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "maxItems": 200,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "label": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 500
+                                          },
+                                          "value": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "maxLength": 2000
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "boolean"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "label",
+                                          "value"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "An object of scalars, or an array of { label, value } pairs (up to 200) to fix the order. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "An object of scalars, or an array of { label, value } pairs (up to 200) to fix the order. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "required": [
@@ -19246,16 +19782,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The badge text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The badge text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "tone": {
                           "anyOf": [
@@ -19276,16 +19818,27 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "enum": [
+                                    "neutral",
+                                    "info",
+                                    "success",
+                                    "warning",
+                                    "danger"
+                                  ]
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The tint: neutral, info, success, warning or danger. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }. Default: \"neutral\"."
+                          "description": "The tint: neutral, info, success, warning or danger. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }. Default: \"neutral\"."
                         }
                       },
                       "required": [
@@ -19350,16 +19903,46 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "maxItems": 1000,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "time": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 64
+                                      },
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "time",
+                                      "text"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The events, up to 1000, each { time, text, detail? }. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The events, up to 1000, each { time, text, detail? }. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "order": {
                           "type": "string",
@@ -19420,16 +20003,26 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "maxItems": 1000,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The labels along the axis, up to 1000. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The labels along the axis, up to 1000. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "series": {
                           "anyOf": [
@@ -19467,16 +20060,44 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "minItems": 1,
+                                  "maxItems": 2,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      },
+                                      "values": {
+                                        "maxItems": 1000,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "number"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "values"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "One or two series, each { name, values }, with a number per label. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "One or two series, each { name, values }, with a number per label. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "caption": {
                           "type": "string",
@@ -19540,16 +20161,37 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "object",
+                                  "properties": {
+                                    "done": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "done",
+                                    "total"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "How far along: { done, total }, whole numbers from 0. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "How far along: { done, total }, whole numbers from 0. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "label": {
                           "anyOf": [
@@ -19565,16 +20207,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "What is being counted (\"documents\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "What is being counted (\"documents\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "show_percent": {
                           "type": "boolean",
@@ -19652,16 +20300,51 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "maxItems": 500,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "active",
+                                          "failed",
+                                          "pending",
+                                          "skipped"
+                                        ]
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The items, up to 500, each { text, status, detail? }; status is done, active, failed, pending or skipped. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The items, up to 500, each { text, status, detail? }; status is done, active, failed, pending or skipped. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "title": {
                           "type": "string",
@@ -19708,16 +20391,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The card's title (\"Phases\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The card's title (\"Phases\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "items": {
                           "anyOf": [
@@ -19762,16 +20451,51 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "maxItems": 500,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "active",
+                                          "failed",
+                                          "pending",
+                                          "skipped"
+                                        ]
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The items, up to 500, each { text, status, detail? }; status is done, active, failed, pending or skipped. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The items, up to 500, each { text, status, detail? }; status is done, active, failed, pending or skipped. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "folded": {
                           "type": "boolean",
@@ -19817,16 +20541,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The status (\"running\", \"done\", \"failed\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The status (\"running\", \"done\", \"failed\"). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "tones": {
                           "type": "object",
@@ -19941,16 +20671,27 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "minItems": 1,
+                                  "maxItems": 50,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The step names, 1 to 50. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The step names, 1 to 50. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "current": {
                           "anyOf": [
@@ -19975,16 +20716,31 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 500
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The current step: its index from 0, or its name. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The current step: its index from 0, or its name. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "required": [
@@ -20026,16 +20782,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "What went wrong. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "What went wrong. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "tone": {
                           "type": "string",
@@ -20059,16 +20821,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "An optional bold line above the text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "An optional bold line above the text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "link": {
                           "type": "object",
@@ -20135,16 +20903,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "An optional title at the card's top. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "An optional title at the card's top. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "subtitle": {
                           "anyOf": [
@@ -20160,16 +20934,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "An optional line under the title. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "An optional line under the title. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "additionalProperties": false
@@ -20215,16 +20995,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The section's heading; in an accordion, the panel's label. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The section's heading; in an accordion, the panel's label. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "description": {
                           "anyOf": [
@@ -20240,16 +21026,22 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "An optional paragraph under the heading. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "An optional paragraph under the heading. May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         }
                       },
                       "additionalProperties": false
@@ -20367,16 +21159,21 @@
                                   "type": "string",
                                   "maxLength": 512,
                                   "pattern": "^(?:\\/(?:[^~/]|~[01])*)*$"
+                                },
+                                "$literal": {
+                                  "description": "Optional: the value shown until the data arrives. It is a literal for the prop, with the same rules, and never a binding.",
+                                  "type": "string",
+                                  "maxLength": 65536
                                 }
                               },
                               "required": [
                                 "$data"
                               ],
                               "additionalProperties": false,
-                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
+                              "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and, optionally, $literal: the value shown until the data arrives, which follows the same rules as a literal for the prop. Nothing else."
                             }
                           ],
-                          "description": "The footer text, in Markdown (the markdown rule applies). May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                          "description": "The footer text, in Markdown (the markdown rule applies). May be a literal or a binding { \"$data\": \"<JSON Pointer>\", \"$literal\"?: <literal shown until the data arrives> }."
                         },
                         "links": {
                           "maxItems": 20,
@@ -20525,7 +21322,7 @@
           },
           "bindable": {
             "type": "boolean",
-            "description": "Whether the prop may be a binding `{ \"$data\": \"<JSON Pointer>\" }`."
+            "description": "Whether the prop may be a binding `{ \"$data\": \"<JSON Pointer>\" }`, optionally with `\"$literal\"`: a literal for the prop shown until the data arrives."
           },
           "default": {
             "nullable": true,
@@ -20563,6 +21360,7 @@
               "image",
               "file-link",
               "link-list",
+              "file-list",
               "stat-tile",
               "table",
               "key-value",
@@ -20633,6 +21431,7 @@
                     "image",
                     "file-link",
                     "link-list",
+                    "file-list",
                     "stat-tile",
                     "table",
                     "key-value",
@@ -41050,6 +41849,104 @@
         "x-adh-object": "auth.session",
         "x-adh-replaces": [
           "POST /auth/revoke-all"
+        ]
+      }
+    },
+    "/v1/auth/sign_in_settings": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "A location's sign-in settings, as its sign-in page shows them (public)",
+        "description": "Exactly one of `location` and `ecosystem`. No token of any kind is needed. Answered with Cache-Control: no-store; a change takes effect on the next request.\n\nReplaces GET /auth/sign-in-settings.",
+        "operationId": "getV1AuthSignInSettings",
+        "security": [],
+        "parameters": [
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "description": "A platform location",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hub",
+                "admin"
+              ]
+            }
+          },
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A customer ecosystem, by id or rdid"
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sign-in settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "auth.sign_in_setting"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/PublicSignInSettings"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "auth.sign_in_setting",
+        "x-adh-replaces": [
+          "GET /auth/sign-in-settings"
         ]
       }
     },
@@ -86376,6 +87273,16 @@
             }
           },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -146314,7 +147221,7 @@
         "tags": [
           "persona"
         ],
-        "summary": "List/search LLM provider templates (public; ?q= substring on name/kind, ?providerKind= exact, paginated)",
+        "summary": "List/search LLM provider templates (token-gated: a bearer or a site token; ?q= substring on name/kind, ?providerKind= exact, paginated)",
         "description": "Replaces GET /persona/provider-templates.",
         "operationId": "getV1ProviderTemplates",
         "security": [],
@@ -146437,6 +147344,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
           }
         },
         "x-adh-object": "provider_template",
@@ -146450,7 +147377,7 @@
         "tags": [
           "persona"
         ],
-        "summary": "One provider template with its models (public)",
+        "summary": "One provider template with its models (token-gated: a bearer or a site token)",
         "description": "Replaces GET /persona/provider-templates/{id}.",
         "operationId": "getV1ProviderTemplatesById",
         "security": [],
@@ -146502,7 +147429,27 @@
               }
             }
           },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -150874,6 +151821,16 @@
             }
           },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -156932,7 +157889,7 @@
           "sites"
         ],
         "summary": "How an ecosystem is named in its sites' addresses",
-        "description": "A site is served at `/<handle>/sites/<slug>`. A workspace ecosystem answers its workspace's handle (`fromWorkspace: true`). Any other ecosystem answers its own site handle, made from its slug with its first site: the slug, or the slug with a number when a workspace or another ecosystem already has that name. Before its first site this read answers the handle it would get now, which nothing holds until then.\n\nReplaces GET /ecosystem/sites/{ecosystemId}/address.",
+        "description": "A site is served at `/<handle>/sites/<slug>`. A workspace or personal ecosystem answers its workspace's handle (`fromWorkspace: true`). Any other ecosystem answers its own site handle, made from its slug with its first site: the slug, or the slug with a number when a workspace or another ecosystem already has that name. Before its first site this read answers the handle it would get now, which nothing holds until then.\n\nReplaces GET /ecosystem/sites/{ecosystemId}/address.",
         "operationId": "getV1SiteAddress",
         "security": [
           {
@@ -157496,6 +158453,413 @@
         "x-adh-object": "site_setting",
         "x-adh-replaces": [
           "PUT /ecosystem/sites/{ecosystemId}/settings"
+        ]
+      }
+    },
+    "/v1/site_tokens": {
+      "get": {
+        "tags": [
+          "ecosystem"
+        ],
+        "summary": "List a product's site tokens (the ecosystem's admins)",
+        "description": "Replaces GET /ecosystem/site-tokens/{ecosystemId}.",
+        "operationId": "getV1SiteTokens",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page after it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page before it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`, e.g. `data.ecosystem_id`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Site tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "data",
+                    "has_more",
+                    "url"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "list"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "object": {
+                                "type": "string",
+                                "const": "site_token"
+                              }
+                            }
+                          },
+                          {
+                            "$ref": "#/components/schemas/SiteToken"
+                          }
+                        ]
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "site_token",
+        "x-adh-replaces": [
+          "GET /ecosystem/site-tokens/{ecosystemId}"
+        ]
+      },
+      "post": {
+        "tags": [
+          "ecosystem"
+        ],
+        "summary": "Issue a site token for the product (the ecosystem's admins)",
+        "description": "Replaces POST /ecosystem/site-tokens/{ecosystemId}.",
+        "operationId": "postV1SiteTokens",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "site": {
+                        "type": "string",
+                        "enum": [
+                          "product"
+                        ]
+                      },
+                      "site_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "One of the product's sites, to scope the token to it"
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 255
+                      },
+                      "rate_limit_per_minute": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000,
+                        "default": 600
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ecosystem": {
+                        "type": "string",
+                        "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                      }
+                    },
+                    "required": [
+                      "ecosystem"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The issued token, its text shown once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "site_token"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/IssuedSiteToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "site_token",
+        "x-adh-replaces": [
+          "POST /ecosystem/site-tokens/{ecosystemId}"
+        ]
+      }
+    },
+    "/v1/site_tokens/{id}/revoke": {
+      "post": {
+        "tags": [
+          "ecosystem"
+        ],
+        "summary": "Revoke one of the product's site tokens (the ecosystem's admins)",
+        "description": "Replaces POST /ecosystem/site-tokens/{ecosystemId}/{id}/revoke.",
+        "operationId": "postV1SiteTokensByIdRevoke",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ecosystem": {
+                    "type": "string",
+                    "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                  }
+                },
+                "required": [
+                  "ecosystem"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "site_token"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/SiteToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "site_token",
+        "x-adh-replaces": [
+          "POST /ecosystem/site-tokens/{ecosystemId}/{id}/revoke"
         ]
       }
     },
@@ -160052,7 +161416,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The file's bytes, streamed. `Content-Type` is the file's stored type. Only raster images (PNG, JPEG, GIF, WebP, AVIF, BMP, icons), plain text, CSV, JSON, audio, video and `application/octet-stream` may be shown inline; every other type (HTML, SVG, any XML, script, anything else) is sent with `Content-Disposition: attachment`. Every download carries `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`.",
+            "description": "The file's bytes, streamed. `Content-Type` is the file's stored type. Only raster images (PNG, JPEG, GIF, WebP, AVIF, BMP, icons), plain text, CSV, JSON, audio, video and `application/octet-stream` may be shown inline (`Content-Disposition: inline`); every other type (HTML, SVG, any XML, script, anything else) is sent with `Content-Disposition: attachment`. Either way the disposition names the file: `filename=\"<name>\"` with every character outside printable ASCII, and `\"` and `\\`, replaced by `_`, then `filename*=UTF-8''<name>` (RFC 8187) with the exact name, the last segment of its path, so a download is saved under the name it was uploaded with. Every download carries `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -160974,7 +162338,7 @@
             "name": "path",
             "in": "query",
             "required": true,
-            "description": "The file's path, `/files/<name>`.",
+            "description": "The file's path, `/files/<name>`, URL-encoded as a query value. The name is 1 to 256 characters (code points) and may hold spaces, `?`, `#`, `%`, `&`, accented letters, emoji and a leading dot; it may not hold a control character (C0, DEL or C1), a bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069) or `\\`, an encoded `/` or `\\` (`%2f`, `%5c`), or an empty, `.` or `..` segment. The name is stored as given: it is how the file is listed and downloaded.",
             "schema": {
               "type": "string"
             }
@@ -167883,7 +169247,7 @@
         "tags": [
           "themes"
         ],
-        "summary": "List every live theme (suite-wide; empty in production)",
+        "summary": "List every live theme (suite-wide; token-gated: a bearer or a site token; 404 in production)",
         "description": "Replaces GET /public/themes.",
         "operationId": "getV1Themes",
         "security": [],
@@ -167980,176 +169344,8 @@
                 }
               }
             }
-          }
-        },
-        "x-adh-object": "theme",
-        "x-adh-replaces": [
-          "GET /public/themes"
-        ]
-      },
-      "post": {
-        "tags": [
-          "themes"
-        ],
-        "summary": "Create a live theme (staging/testing only)",
-        "description": "Replaces POST /themes.",
-        "operationId": "postV1Themes",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "key",
-                  "label",
-                  "data"
-                ],
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "description": "DNS-ish slug, unique among live themes"
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "based_on": {
-                    "type": "string",
-                    "nullable": true,
-                    "description": "the seed theme key this derives from"
-                  },
-                  "data": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created theme",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "object": {
-                          "type": "string",
-                          "const": "theme"
-                        }
-                      }
-                    },
-                    {
-                      "$ref": "#/components/schemas/Theme"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          }
-        },
-        "x-adh-object": "theme",
-        "x-adh-replaces": [
-          "POST /themes"
-        ]
-      }
-    },
-    "/v1/themes/{key}": {
-      "delete": {
-        "tags": [
-          "themes"
-        ],
-        "summary": "Soft-delete a live theme (staging/testing only)",
-        "description": "Replaces DELETE /themes/{key}.",
-        "operationId": "deleteV1ThemesByKey",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Deleted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Deleted"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "403": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -168168,18 +169364,30 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
           }
         },
         "x-adh-object": "theme",
         "x-adh-replaces": [
-          "DELETE /themes/{key}"
+          "GET /public/themes"
         ]
-      },
+      }
+    },
+    "/v1/themes/{key}": {
       "get": {
         "tags": [
           "themes"
         ],
-        "summary": "Get one live theme by key",
+        "summary": "Get one live theme by key (token-gated: a bearer or a site token)",
         "description": "Replaces GET /public/themes/{key}.",
         "operationId": "getV1ThemesByKey",
         "security": [],
@@ -168231,7 +169439,27 @@
               }
             }
           },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -168245,123 +169473,6 @@
         "x-adh-object": "theme",
         "x-adh-replaces": [
           "GET /public/themes/{key}"
-        ]
-      },
-      "post": {
-        "tags": [
-          "themes"
-        ],
-        "summary": "Update a live theme (staging/testing only)",
-        "description": "Replaces PUT /themes/{key}.",
-        "operationId": "postV1ThemesByKey",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "label": {
-                    "type": "string"
-                  },
-                  "based_on": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "data": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated theme",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "object": {
-                          "type": "string",
-                          "const": "theme"
-                        }
-                      }
-                    },
-                    {
-                      "$ref": "#/components/schemas/Theme"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          }
-        },
-        "x-adh-object": "theme",
-        "x-adh-replaces": [
-          "PUT /themes/{key}"
         ]
       }
     },
@@ -168647,439 +169758,6 @@
         "x-adh-object": "tool_template",
         "x-adh-replaces": [
           "GET /persona/tool-templates/{id}"
-        ]
-      }
-    },
-    "/v1/usage/rate_limit_tiers": {
-      "get": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "List rate_limit_tiers",
-        "description": "Replaces GET /usage/rate-limit-tiers.",
-        "operationId": "getV1UsageRateLimitTiers",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "description": "Page size, 1–100 (default 10).",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 10
-            }
-          },
-          {
-            "name": "starting_after",
-            "in": "query",
-            "required": false,
-            "description": "Cursor: an object id; returns the page after it.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "ending_before",
-            "in": "query",
-            "required": false,
-            "description": "Cursor: an object id; returns the page before it.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "expand[]",
-            "in": "query",
-            "required": false,
-            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`.",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "object",
-                    "data",
-                    "has_more",
-                    "url"
-                  ],
-                  "properties": {
-                    "object": {
-                      "type": "string",
-                      "const": "list"
-                    },
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$schema": "https://json-schema.org/draft/2020-12/schema",
-                        "type": "object",
-                        "properties": {
-                          "object": {
-                            "type": "string",
-                            "const": "usage.rate_limit_tier"
-                          },
-                          "id": {
-                            "type": "string",
-                            "maxLength": 36
-                          },
-                          "slug": {
-                            "type": "string",
-                            "maxLength": 50
-                          },
-                          "name": {
-                            "type": "string",
-                            "maxLength": 100
-                          },
-                          "rate_capacity": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "rate_refill_tokens": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "rate_refill_seconds": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "quota_requests": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "quota_bytes": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "quota_tokens": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "quota_cost_micros": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "quota_period_days": {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
-                          },
-                          "quota_enforced": {
-                            "type": "boolean"
-                          },
-                          "is_default": {
-                            "type": "boolean"
-                          },
-                          "is_active": {
-                            "type": "boolean"
-                          },
-                          "created": {
-                            "type": "integer",
-                            "description": "Unix timestamp, in seconds."
-                          },
-                          "updated": {
-                            "type": "integer",
-                            "description": "Unix timestamp, in seconds."
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "slug",
-                          "name",
-                          "rate_capacity",
-                          "rate_refill_tokens",
-                          "rate_refill_seconds",
-                          "quota_requests",
-                          "quota_bytes",
-                          "quota_tokens",
-                          "quota_cost_micros",
-                          "quota_period_days",
-                          "quota_enforced",
-                          "is_default",
-                          "is_active",
-                          "created",
-                          "updated"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "url": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          }
-        },
-        "x-adh-object": "usage.rate_limit_tier",
-        "x-adh-replaces": [
-          "GET /usage/rate-limit-tiers"
-        ]
-      },
-      "x-exposure": "catalog"
-    },
-    "/v1/usage/rate_limit_tiers/{id}": {
-      "get": {
-        "tags": [
-          "usage"
-        ],
-        "summary": "Get rate_limit_tiers by id",
-        "description": "Replaces GET /usage/rate-limit-tiers/{id}.",
-        "operationId": "getV1UsageRateLimitTiersById",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "expand[]",
-            "in": "query",
-            "required": false,
-            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "rate_limit_tiers",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "object": {
-                      "type": "string",
-                      "const": "usage.rate_limit_tier"
-                    },
-                    "id": {
-                      "type": "string",
-                      "maxLength": 36
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 50
-                    },
-                    "name": {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    "rate_capacity": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "rate_refill_tokens": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "rate_refill_seconds": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "quota_requests": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "quota_bytes": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "quota_tokens": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "quota_cost_micros": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "quota_period_days": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "quota_enforced": {
-                      "type": "boolean"
-                    },
-                    "is_default": {
-                      "type": "boolean"
-                    },
-                    "is_active": {
-                      "type": "boolean"
-                    },
-                    "created": {
-                      "type": "integer",
-                      "description": "Unix timestamp, in seconds."
-                    },
-                    "updated": {
-                      "type": "integer",
-                      "description": "Unix timestamp, in seconds."
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "slug",
-                    "name",
-                    "rate_capacity",
-                    "rate_refill_tokens",
-                    "rate_refill_seconds",
-                    "quota_requests",
-                    "quota_bytes",
-                    "quota_tokens",
-                    "quota_cost_micros",
-                    "quota_period_days",
-                    "quota_enforced",
-                    "is_default",
-                    "is_active",
-                    "created",
-                    "updated"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          }
-        },
-        "x-adh-object": "usage.rate_limit_tier",
-        "x-adh-replaces": [
-          "GET /usage/rate-limit-tiers/{id}"
         ]
       }
     },

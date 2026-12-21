@@ -230,8 +230,9 @@ describe.skipIf(!ADH_SPEC_PATH)('generated table metadata ↔ openapi.v1.json dr
   // (system/audit-events, the access schema) and the catalog tables the console edits
   // (usage/rate-limit-tiers) are not generic CRUD here — the admin console reaches them through
   // @adh-sdk/adh-admin-api. What the public document keeps of the catalog tier is read-only
-  // (GET /v1/usage/rate_limit_tiers, /v1/models, /v1/tool_templates), which is not the CRUD
-  // signature. So the only tier left in the generated tables is 'owner'. A catalog or admin
+  // (GET /v1/models, /v1/tool_templates), which is not the CRUD signature; the rate-limit tiers
+  // left it entirely in tenant isolation phase 5, as a platform table the admin document serves
+  // (GET /usage/rate-limit-tiers). So the only tier left in the generated tables is 'owner'. A catalog or admin
   // table reappearing here means the public document started exposing a write it must not.
   it('spot-checks the exposure tiers the public document keeps', () => {
     expect(CRUD_TABLES['persona/personas']?.exposure).toBe('owner')
@@ -239,10 +240,8 @@ describe.skipIf(!ADH_SPEC_PATH)('generated table metadata ↔ openapi.v1.json dr
     for (const key of ['system/audit-events', 'usage/rate-limit-tiers']) {
       expect(CRUD_TABLES[key], `${key} is admin-console only since phase 6`).toBeUndefined()
     }
-    // The catalog tier survives in the public document as a read route, still tagged.
-    const tiers = spec.paths['/v1/usage/rate_limit_tiers']
-    expect(dig(tiers, 'x-exposure')).toBe('catalog')
-    expect(tiers && 'post' in tiers, 'the public rate-limit tiers route is read-only').toBe(false)
+    // The rate-limit tiers are admin-only since tenant isolation phase 5: not even a read is public.
+    expect(spec.paths['/v1/usage/rate_limit_tiers'], 'the tiers are a platform table, admin only').toBeUndefined()
   })
 
   it('spot-checks persona/personas: id is client-supplied on create only', () => {

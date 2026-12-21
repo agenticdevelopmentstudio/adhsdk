@@ -1,8 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SuccessBody } from "@adh-sdk/adh-api-types";
-import { authedJson, listAllV1, unixToIso } from "./http";
+import { authedJson } from "./http";
 import { useCreateFlag, useUpdateFlag } from "./admin";
 import type { Snaked } from "./insight";
 import type { AdminRequestBody, AdminSuccessBody } from "./types";
@@ -89,16 +88,18 @@ export function useSetEnforcement() {
 
 // ── Rate-limit tiers ──────────────────────────────────────────────────────
 //
-// Any signed-in caller reads the public `GET /api/v1/usage/rate_limit_tiers` (snake_case, a /v1
-// list); admins write through the legacy `PUT /api/usage/rate-limit-tiers/{id}` (camelCase). One
-// row per tier; principals without an explicit `principal_tiers` assignment fall to the
-// `is_default` row.
+// Admin routes both ways: the list is `GET /api/usage/rate-limit-tiers` and the write
+// `PUT /api/usage/rate-limit-tiers/{id}`, each answering camelCase rows. The tiers are a platform
+// table since tenant isolation phase 5 (adhbackend crud/policy.ts classifies
+// `usage.rate_limit_tiers` as admin), so there is no public /v1 list any more; a customer reads its
+// own plan through `usage.caller_plan()`. One row per tier; principals without an explicit
+// `principal_tiers` assignment fall to the `is_default` row.
 //
 // The tier editor works in camelCase, so the exported row and patch keep that shape and the
-// explicit mappers below (`toTier` for the public list, `fromTierWrite` for the legacy write's
-// answer, `toTierWire` for its body) are the only places that know the wire names.
+// explicit mappers below (`fromTierRow` for both routes' rows, `toTierWire` for the write's body)
+// are the only places that know the wire names.
 
-type TierWire = SuccessBody<"/v1/usage/rate_limit_tiers", "get">["data"][number];
+type TierRowWire = AdminSuccessBody<"/usage/rate-limit-tiers", "get">[number];
 type TierWriteWire = AdminSuccessBody<"/usage/rate-limit-tiers/{id}", "put">;
 type TierWireBody = AdminRequestBody<"/usage/rate-limit-tiers/{id}", "put">;
 
@@ -138,29 +139,9 @@ export interface UpdateTierBody {
   isActive?: boolean;
 }
 
-function toTier(w: TierWire): RateLimitTier {
-  return {
-    id: w.id,
-    slug: w.slug,
-    name: w.name,
-    rateCapacity: w.rate_capacity,
-    rateRefillTokens: w.rate_refill_tokens,
-    rateRefillSeconds: w.rate_refill_seconds,
-    quotaRequests: w.quota_requests,
-    quotaBytes: w.quota_bytes,
-    quotaTokens: w.quota_tokens,
-    quotaCostMicros: w.quota_cost_micros,
-    quotaPeriodDays: w.quota_period_days,
-    quotaEnforced: w.quota_enforced,
-    isDefault: w.is_default,
-    isActive: w.is_active,
-    createdAt: unixToIso(w.created),
-    updatedAt: unixToIso(w.updated),
-  };
-}
-
-/** The legacy write answers the row in camelCase, its timestamps already ISO strings. */
-function fromTierWrite(w: TierWriteWire): RateLimitTier {
+/** A tier row as the admin list and write answer it: camelCase, its timestamps already ISO
+ *  strings. */
+function fromTierRow(w: TierRowWire | TierWriteWire): RateLimitTier {
   return {
     id: w.id,
     slug: w.slug,
@@ -204,7 +185,7 @@ export function useRateLimitTiers() {
   return useQuery({
     queryKey: ["admin", "usage", "tiers"],
     queryFn: async (): Promise<RateLimitTier[]> =>
-      (await listAllV1<TierWire>("/api/v1/usage/rate_limit_tiers")).map(toTier),
+      (await authedJson<TierRowWire[]>("/api/usage/rate-limit-tiers")).map(fromTierRow),
   });
 }
 
@@ -218,7 +199,7 @@ export function useUpdateRateLimitTier() {
       id: string;
       changes: UpdateTierBody;
     }): Promise<RateLimitTier> =>
-      fromTierWrite(
+      fromTierRow(
         await authedJson<TierWriteWire>(`/api/usage/rate-limit-tiers/${encodeURIComponent(id)}`, {
           method: "PUT",
           body: JSON.stringify(toTierWire(changes)),
