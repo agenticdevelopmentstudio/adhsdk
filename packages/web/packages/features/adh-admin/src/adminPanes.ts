@@ -24,6 +24,7 @@ import { ReservedIdentifiersPane } from "./panes/ReservedIdentifiersPane";
 import { SecurityPane } from "./panes/SecurityPane";
 import { AdminServerBagsPane, HubServerBagsPane } from "./panes/ServerBagsPane";
 import { SettingsPane } from "./panes/SettingsPane";
+import { AdminSignInSettingsPane, HubSignInSettingsPane } from "./panes/SignInSettingsPanes";
 import { AdminSettingsPane, HubAiPane, HubSettingsPane } from "./panes/TopicOverviewPanes";
 import { UsageOverviewPane } from "./panes/UsageOverviewPane";
 import { UsagePane } from "./panes/UsagePane";
@@ -122,15 +123,16 @@ function hubConfigGroup(page: HubConfigSubtopicId): ComponentType<{ help?: React
 }
 
 /** Admin Configuration's Settings parts, each a page at `/admin/settings/<part>`: the console's
- *  OAuth, and the system's Feature Flags and Server Bags. The same check as CUSTOMER_DATA_PANES. */
+ *  OAuth and Sign-in, and the system's Feature Flags and Server Bags. The same check as CUSTOMER_DATA_PANES. */
 export const ADMIN_SETTINGS_PANES: Record<AdminSettingsSubtopicId, ComponentType<{ help?: ReactNode }>> = {
   "feature-flags": AdminFeatureFlagsPane,
   oauth: AdminAuthenticationPane,
   "server-bags": AdminServerBagsPane,
+  "sign-in": AdminSignInSettingsPane,
 };
 
 /** Hub Configuration's Settings parts, each a page at `/hub/settings/<part>`: the ten backend
- *  settings groups and the hub's Feature Flags, OAuth and Server Bags. Written out rather than
+ *  settings groups and the hub's Feature Flags, OAuth, Server Bags and Sign-in. Written out rather than
  *  mapped over HUB_SETTINGS_SUBTOPICS so it is the same check as CUSTOMER_DATA_PANES: a part added
  *  to the list without an entry here is a compile error. */
 export const HUB_SETTINGS_PANES: Record<HubSettingsSubtopicId, ComponentType<{ help?: ReactNode }>> = {
@@ -144,6 +146,7 @@ export const HUB_SETTINGS_PANES: Record<HubSettingsSubtopicId, ComponentType<{ h
   oauth: HubAuthenticationPane,
   limits: hubConfigGroup("limits"),
   "server-bags": HubServerBagsPane,
+  "sign-in": HubSignInSettingsPane,
   usage: hubConfigGroup("usage"),
   visitor: hubConfigGroup("visitor"),
   "web-search": hubConfigGroup("web-search"),

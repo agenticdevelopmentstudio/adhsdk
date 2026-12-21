@@ -290,10 +290,20 @@ const SERVER_BAGS_PART = {
   description: "Key → JSON config values",
   icon: Boxes,
 } as const satisfies AdminSubtopic;
+/** The sign-in settings of the location a Settings topic configures (the admin site in Admin
+ *  Configuration, the hub site in Hub Configuration): its own page, the one sign-in settings panel
+ *  as the whole page (tenant isolation phase 7, 7.4, Option A chosen by the owner 2026-12-21). The
+ *  OAuth page beside it is unchanged. */
+const SIGN_IN_PART = {
+  id: "sign-in",
+  label: "Sign-in",
+  description: "Which sign-in methods are on, who can sign up, and which providers are on",
+  icon: KeyRound,
+} as const satisfies AdminSubtopic;
 
 /** What Admin Configuration's Settings is for: the topic's overview while no part is chosen. */
 export const ADMIN_SETTINGS_OVERVIEW =
-  "The console's and the system's settings: the feature flags (the system flags every site reads, and the admin site's own, which decide how operators sign in), the console's OAuth entry point and identity providers, and the system's server bags.";
+  "The console's and the system's settings: the feature flags (the system flags every site reads, and the admin site's own, which decide how operators sign in), the console's OAuth entry point and identity providers, the system's server bags, and the console's sign-in settings.";
 
 /** Admin Configuration's Settings parts, each a page at `/admin/settings/<id>`, in rail
  *  (alphabetical) order. */
@@ -301,20 +311,25 @@ export const ADMIN_SETTINGS_SUBTOPICS = [
   { ...FEATURE_FLAGS_PART, description: "System flags, and the admin site's own sign-in flags" },
   { ...OAUTH_PART, description: "How operators sign in to this console" },
   { ...SERVER_BAGS_PART, description: "Global key → JSON config values" },
+  {
+    ...SIGN_IN_PART,
+    description: "How operators sign in to this console: which methods are on, who can sign up, and which providers are on.",
+  },
 ] as const satisfies readonly AdminSubtopic[];
 
 export type AdminSettingsSubtopicId = (typeof ADMIN_SETTINGS_SUBTOPICS)[number]["id"];
 
 /** What Hub Configuration's Settings is for: the topic's overview while no part is chosen. It
- *  names every one of the topic's thirteen parts, so an operator reading it knows where each is. */
+ *  names every one of the topic's fourteen parts, so an operator reading it knows where each is. */
 export const HUB_SETTINGS_OVERVIEW =
-  "The hub's settings: its feature flags, its OAuth entry points and identity providers, its server bags, and how its backend behaves, group by group: background jobs, chat, games, general, integrations, model catalog, request limits, usage, visitors and web search. A backend setting takes effect within 30 seconds of a change, with no deploy.";
+  "The hub's settings: its feature flags, its OAuth entry points and identity providers, its server bags, its sign-in settings, and how its backend behaves, group by group: background jobs, chat, games, general, integrations, model catalog, request limits, usage, visitors and web search. A backend setting takes effect within 30 seconds of a change, with no deploy.";
 
 /** One of the hub's Settings parts: a backend settings group, or one of the three shared parts. */
 export type HubSettingsSubtopic = AdminSubtopic & { group?: string };
 
-/** Hub Configuration's Settings parts: the ten backend settings groups and Feature Flags, OAuth and
- *  Server Bags, each a page at `/hub/settings/<id>`, alphabetical by label across all thirteen.
+/** Hub Configuration's Settings parts: the ten backend settings groups and Feature Flags, OAuth,
+ *  Server Bags and Sign-in, each a page at `/hub/settings/<id>`, alphabetical by label across all
+ *  fourteen.
  *  Written out, not merged and sorted at load, so the order is read here and checked by the test. */
 export const HUB_SETTINGS_SUBTOPICS = [
   HUB_CONFIG_SUBTOPICS[0], // Background jobs
@@ -327,6 +342,10 @@ export const HUB_SETTINGS_SUBTOPICS = [
   { ...OAUTH_PART, description: "The hub's entry points and identity providers" },
   HUB_CONFIG_SUBTOPICS[6], // Request limits
   { ...SERVER_BAGS_PART, description: "The hub's key → JSON config values" },
+  {
+    ...SIGN_IN_PART,
+    description: "How people sign in to the hub: which methods are on, who can sign up, and which providers are on.",
+  },
   HUB_CONFIG_SUBTOPICS[7], // Usage
   HUB_CONFIG_SUBTOPICS[8], // Visitors
   HUB_CONFIG_SUBTOPICS[9], // Web search
@@ -407,7 +426,7 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     id: "settings",
     workspace: "admin",
     label: "Settings",
-    description: "Feature flags, OAuth and server bags",
+    description: "Feature flags, OAuth, server bags and sign-in",
     icon: Settings,
     subtopics: ADMIN_SETTINGS_SUBTOPICS,
     overviewHelp: ADMIN_SETTINGS_OVERVIEW,
@@ -479,7 +498,7 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     id: "settings",
     workspace: "hub",
     label: "Settings",
-    description: "Feature flags, OAuth, server bags and how the hub's backend behaves",
+    description: "Feature flags, OAuth, server bags, sign-in and how the hub's backend behaves",
     icon: ServerCog,
     subtopics: HUB_SETTINGS_SUBTOPICS,
     overviewHelp: HUB_SETTINGS_OVERVIEW,

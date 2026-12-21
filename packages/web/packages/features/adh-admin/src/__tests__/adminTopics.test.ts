@@ -437,7 +437,7 @@ const partsMissingFrom = (overview: string, topic: AdminTopic | null): string[] 
   (topic?.subtopics ?? []).map((p) => p.label).filter((l) => !overview.toLowerCase().includes(l.toLowerCase()));
 
 const MOVED_TO_SETTINGS = ["authentication", "feature-flags", "server-bags"];
-const ADMIN_SETTINGS_LABELS = ["Feature Flags", "OAuth", "Server Bags"];
+const ADMIN_SETTINGS_LABELS = ["Feature Flags", "OAuth", "Server Bags", "Sign-in"];
 
 describe("Admin Configuration's Settings topic (2.1)", () => {
   const topic = adminTopicOfPath("/admin/settings");
@@ -448,14 +448,14 @@ describe("Admin Configuration's Settings topic (2.1)", () => {
     expect(labelsIn("admin")).toContain("Settings");
   });
 
-  it("2.1.2, 2.1.3: its parts are exactly Feature Flags, OAuth and Server Bags, in that order", () => {
+  it("2.1.2, 2.1.3: its parts are exactly Feature Flags, OAuth, Server Bags and Sign-in, in that order", () => {
     expect(partsAre(topic, ADMIN_SETTINGS_LABELS)).toBe(true);
-    expect(topic?.subtopics?.map((p) => p.id)).toEqual(["feature-flags", "oauth", "server-bags"]);
+    expect(topic?.subtopics?.map((p) => p.id)).toEqual(["feature-flags", "oauth", "server-bags", "sign-in"]);
     expect(isAlphabetical(ADMIN_SETTINGS_LABELS)).toBe(true);
     // The check says no to a part added, dropped or moved.
     expect(partsAre(topic, [...ADMIN_SETTINGS_LABELS, "AI"])).toBe(false);
-    expect(partsAre(topic, ["Feature Flags", "OAuth"])).toBe(false);
-    expect(partsAre(topic, ["OAuth", "Feature Flags", "Server Bags"])).toBe(false);
+    expect(partsAre(topic, ["Feature Flags", "OAuth", "Server Bags"])).toBe(false);
+    expect(partsAre(topic, ["OAuth", "Feature Flags", "Server Bags", "Sign-in"])).toBe(false);
   });
 
   it("2.1.4-2.1.6: Authentication, Feature Flags and Server Bags are no admin topics of their own", () => {
@@ -500,6 +500,7 @@ const HUB_SETTINGS_LABELS = [
   "OAuth",
   "Request limits",
   "Server Bags",
+  "Sign-in",
   "Usage",
   "Visitors",
   "Web search",
@@ -529,12 +530,12 @@ describe("Hub Configuration's Settings topic (2.2)", () => {
     for (const label of ["Feature Flags", "OAuth", "Server Bags"]) expect(labels).toContain(label);
   });
 
-  it("2.2.5, 2.2.6: it has exactly thirteen parts, alphabetical across groups and the three", () => {
-    expect(topic?.subtopics).toHaveLength(13);
+  it("2.2.5, 2.2.6: it has exactly fourteen parts, alphabetical across groups and the four", () => {
+    expect(topic?.subtopics).toHaveLength(14);
     expect(partsAre(topic, HUB_SETTINGS_LABELS)).toBe(true);
     expect(isAlphabetical(HUB_SETTINGS_LABELS)).toBe(true);
     // The three put after the groups, as a merge without a sort would leave them, is refused.
-    const unsorted = [...HUB_CONFIG_SUBTOPICS.map((p) => p.label), "Feature Flags", "OAuth", "Server Bags"];
+    const unsorted = [...HUB_CONFIG_SUBTOPICS.map((p) => p.label), "Feature Flags", "OAuth", "Server Bags", "Sign-in"];
     expect(isAlphabetical(unsorted)).toBe(false);
     expect(partsAre(topic, unsorted)).toBe(false);
   });
@@ -549,7 +550,7 @@ describe("Hub Configuration's Settings topic (2.2)", () => {
     }
   });
 
-  it("2.2.10: the overview names every one of the thirteen parts", () => {
+  it("2.2.10: the overview names every one of the fourteen parts", () => {
     expect(topic?.overviewHelp).toBe(HUB_SETTINGS_OVERVIEW);
     expect(partsMissingFrom(HUB_SETTINGS_OVERVIEW, topic)).toEqual([]);
   });
