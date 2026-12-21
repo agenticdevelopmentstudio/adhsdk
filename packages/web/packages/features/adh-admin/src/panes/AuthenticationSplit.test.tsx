@@ -1154,14 +1154,14 @@ describe("every operator-realm client is the console side's", () => {
 // location's sign-in settings. The OAuth page shows which providers they leave out, says where that
 // is set, and has no code path that writes them.
 describe("7.4: the OAuth page writes no sign-in settings", () => {
-  it("7.4.oauth.1: the hub side says the providers offered are set on the Sign-in page", async () => {
+  it("7.4(d).3, 7.4.oauth.1: the hub side says the providers offered are set on the Sign-in page", async () => {
     await mountLoaded("hub");
 
     expect(screen.getByText(OFFERED_ON_SIGN_IN_PAGE)).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
-  it("7.4.oauth.2: a provider the hub site's sign-in settings leave out is noted so, with no switch", async () => {
+  it("7.4(d).3, 7.4.oauth.2: a provider the hub site's sign-in settings leave out is noted so, with no switch", async () => {
     state.links = { admin: ["github", "google"], adh: [], partner: [] };
     state.methods = [
       { method: "oauth-github", enabled: true },
@@ -1176,7 +1176,7 @@ describe("7.4: the OAuth page writes no sign-in settings", () => {
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
-  it("7.4.oauth.3: a hub-side save that deletes, renames and links providers writes no sign-in settings", async () => {
+  it("7.4(d).4, 7.4.oauth.3: a hub-side save that deletes, renames and links providers writes no sign-in settings", async () => {
     state.providers = [GITHUB, GOOGLE, OKTA];
     state.links = { admin: ["github", "google"], adh: [], partner: [] };
     state.methods = [
@@ -1207,7 +1207,7 @@ describe("7.4: the OAuth page writes no sign-in settings", () => {
     expect(mutations.updateSignInSettings).not.toHaveBeenCalled();
   });
 
-  it("7.4.oauth.4: a console-side save writes no sign-in settings", async () => {
+  it("7.4(d).4, 7.4.oauth.4: a console-side save writes no sign-in settings", async () => {
     state.links = { admin: ["github"], adh: [], partner: [] };
     await mountLoaded("console");
     await waitFor(() => expect(listedMethods()).toEqual(["GitHub"]));
@@ -1219,7 +1219,7 @@ describe("7.4: the OAuth page writes no sign-in settings", () => {
     expect(mutations.updateSignInSettings).not.toHaveBeenCalled();
   });
 
-  it("7.4.oauth.5: the pane's source calls no sign-in settings write, so no path can", () => {
+  it("7.4(d).3, 7.4.oauth.5: the pane's source calls no sign-in settings write, so no path can", () => {
     const source = readFileSync(resolve(import.meta.dirname, "AuthenticationPane.tsx"), "utf8");
     expect(source).toContain("signInSettingsApi.read(");
     expect(source).not.toMatch(/signInSettingsApi\s*\.\s*update/);

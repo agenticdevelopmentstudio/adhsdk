@@ -105,7 +105,7 @@ describe("7.4 an ecosystem's sign-in settings panel", () => {
     expect(calls.find((c) => c.method === "PUT")!.url).toBe(`/api/ecosystem/auth-settings/${second}`);
   });
 
-  it("7.4(d).3: the panel shows one control per sign-in method plus signups and invitations, for an ecosystem", async () => {
+  it("7.4(d).5: the panel shows one control per sign-in method plus signups and invitations, for an ecosystem", async () => {
     stubFetch();
     render(<ClientAuthSettingsPane ecosystemId={nextId()} />);
     await screen.findByRole("switch", { name: "Passkey" });
@@ -118,7 +118,7 @@ describe("7.4 an ecosystem's sign-in settings panel", () => {
     expect(screen.getAllByRole("switch", { name: "Only listed people" })).toHaveLength(1);
   });
 
-  it("7.4(d).4: a refused save (403) is shown to the user and does not report success", async () => {
+  it("7.4(d).6: a refused save (403) in a Sign-in pane is shown to the user and does not report success", async () => {
     stubFetch(() => json({ error: { message: "You are not an admin of this ecosystem." } }, 403));
     render(<ClientAuthSettingsPane ecosystemId={nextId()} />);
     await screen.findByRole("switch", { name: "Passkey" });
@@ -138,5 +138,25 @@ describe("7.4 an ecosystem's sign-in settings panel", () => {
     // The one panel is the only place the form is drawn.
     const panel = readFileSync(resolve(import.meta.dirname, "SignInSettingsPane.tsx"), "utf8");
     expect(panel).toContain("<ClientAuthPolicyFields");
+  });
+  it("7.4(d).7: the ecosystem's Sign-in pane never calls an `auth-*` flag endpoint and offers no control its location lacks", async () => {
+    const calls = stubFetch();
+    render(<ClientAuthSettingsPane ecosystemId={nextId()} />);
+    await screen.findByRole("switch", { name: "Passkey" });
+    // Exactly the ecosystem's controls: the four sign-in switches, the sign-up list switch, one
+    // switch per configured provider, and the one sign-up mode select. No provider the
+    // ecosystem cannot switch is drawn.
+    const names = ["Allow sign-in", "Email and password", "Passkey", "Personal API token", "Only listed people", "GitHub", "Google"];
+    expect(screen.getAllByRole("switch")).toHaveLength(names.length);
+    for (const name of names) expect(screen.getAllByRole("switch", { name })).toHaveLength(1);
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(screen.queryByRole("switch", { name: /Okta|Microsoft|Apple/ })).toBeNull();
+
+    fireEvent.click(sw("Passkey"));
+    save();
+    expect(await screen.findByText("Saved.")).toBeTruthy();
+    // Through the read and the save, no call names a flag route or the retired auth-methods route.
+    expect(calls.length).toBeGreaterThan(0);
+    for (const c of calls) expect(c.url).not.toMatch(/feature[-_]flags|\/flags\b|\/auth\/methods/);
   });
 });

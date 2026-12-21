@@ -101,7 +101,7 @@ describe("7.4 the platform locations' sign-in settings panel", () => {
     noFlagOrMethodsCall(calls);
   });
 
-  it("7.4(d).3: the panel shows one control per sign-in method plus signups and invitations, for each location", async () => {
+  it("7.4(d).5: the panel shows one control per sign-in method plus signups and invitations, for each location", async () => {
     for (const Pane of [AdminSignInSettingsPane, HubSignInSettingsPane]) {
       stubFetch();
       render(<Pane />);
@@ -118,7 +118,7 @@ describe("7.4 the platform locations' sign-in settings panel", () => {
     }
   });
 
-  it("7.4(d).4: a refused save (403) is shown to the user and does not report success", async () => {
+  it("7.4(d).6: a refused save (403) in a Sign-in pane is shown to the user and does not report success", async () => {
     stubFetch(() => json({ error: { message: "Only operators may change sign-in settings." } }, 403));
     render(<HubSignInSettingsPane />);
     await screen.findByRole("switch", { name: "Passkey" });
@@ -130,7 +130,7 @@ describe("7.4 the platform locations' sign-in settings panel", () => {
     expect(sw("Passkey")).not.toHaveAttribute("data-checked");
   });
 
-  it("7.4(d).4: the Operators realm's lockout refusal (409) is shown and does not report success", async () => {
+  it("7.4(d).6: the Operators realm's lockout refusal (409) is shown and does not report success", async () => {
     stubFetch(() =>
       json({ error: { message: "operators would be locked out of the admin console: at least one admin sign-in method must stay on" } }, 409),
     );
@@ -148,6 +148,28 @@ describe("7.4 the platform locations' sign-in settings panel", () => {
     expect(source).toContain("<SignInSettingsPane");
     for (const formCode of ["ClientAuthPolicyFields", "<Switch", "<Select", "useSettingsDraft", "signInSettingsApi"]) {
       expect(source).not.toContain(formCode);
+    }
+  });
+  it("7.4(d).7: the admin and hub Sign-in panes never call an `auth-*` flag endpoint and offer no control their location lacks", async () => {
+    for (const Pane of [AdminSignInSettingsPane, HubSignInSettingsPane]) {
+      const calls = stubFetch();
+      render(<Pane />);
+      await screen.findByRole("switch", { name: "Passkey" });
+      // Exactly a platform location's controls: the four sign-in switches, one per configured
+      // provider, and the sign-up mode. A platform location has no sign-up list, so no switch for one.
+      const names = ["Allow sign-in", "Email and password", "Passkey", "Personal API token", "GitHub", "Google"];
+      expect(screen.getAllByRole("switch")).toHaveLength(names.length);
+      for (const name of names) expect(screen.getAllByRole("switch", { name })).toHaveLength(1);
+      expect(screen.getAllByRole("combobox")).toHaveLength(1);
+      expect(screen.queryByRole("switch", { name: "Only listed people" })).toBeNull();
+
+      fireEvent.click(sw("Personal API token"));
+      save();
+      expect(await screen.findByText("Saved.")).toBeTruthy();
+      expect(calls.length).toBeGreaterThan(0);
+      for (const c of calls) expect(c.url).not.toMatch(/feature[-_]flags|\/flags\b|\/auth\/methods/);
+      cleanup();
+      vi.unstubAllGlobals();
     }
   });
 });
