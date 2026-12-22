@@ -3,9 +3,11 @@
 import type { ReactNode } from "react";
 
 import { useResourceItemQuery, useResourceItemWriter } from "@adh-sdk/data";
+import { useToolkitQueryClient } from "@adh-sdk/data/query";
 import {
   signInSettingsApi,
   signInSettingsCacheId,
+  signInSettingsQueryKey,
   signupListApi,
   type AuthProviderChoice,
   type SignInSettingsLocation,
@@ -74,6 +76,7 @@ export function SignInSettingsPane({
     isFetching,
   } = useResourceItemQuery<SignInSettingsPolicy>(SIGN_IN_SETTINGS_KEY, cacheId, loadBy);
   const writeSettings = useResourceItemWriter<SignInSettingsPolicy>(SIGN_IN_SETTINGS_KEY);
+  const queryClient = useToolkitQueryClient();
   useReportBusy(isFetching);
 
   const draft = useSettingsDraft<SignInSettingsPolicy, SignInSettingsPolicy>(settings, asDraft, samePolicy);
@@ -98,6 +101,11 @@ export function SignInSettingsPane({
       }
       const updated = await signInSettingsApi.update(where, patch);
       writeSettings(cacheId, updated);
+      // The OAuth page reads a platform location's settings under its own key; a save here must
+      // not leave it showing the old providers until its stale time runs out.
+      if ("location" in where) {
+        void queryClient.invalidateQueries({ queryKey: signInSettingsQueryKey(where.location) });
+      }
       if (allowListDropped(patch, updated)) throw new Error(ALLOW_LIST_NOT_SAVED);
       draft.commit(updated);
     },

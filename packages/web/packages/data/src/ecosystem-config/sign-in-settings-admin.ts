@@ -37,6 +37,12 @@ export function signInSettingsCacheId(where: SignInSettingsLocation): string {
   return "location" in where ? `location:${where.location}` : `ecosystem:${where.ecosystemId}`;
 }
 
+/** The react-query key the OAuth page (`AuthenticationPane` in `@adh-sdk/adh-admin`) reads a
+ *  platform location's sign-in settings under. Shared here so the sign-in settings panel
+ *  (`@adh-sdk/ecosystem-config`), which edits them, can invalidate it on save. */
+export const signInSettingsQueryKey = (location: "admin" | "hub") =>
+  ["admin", "sign-in-settings", location] as const;
+
 interface PolicyWire {
   signupMode: SignInSettingsPolicy["signupMode"];
   loginEnabled: boolean;

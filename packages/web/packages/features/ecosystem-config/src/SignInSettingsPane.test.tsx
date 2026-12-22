@@ -8,6 +8,8 @@ import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ClientAuthSettingsPane } from "./ClientAuthSettingsPane";
 import { SignInSettingsPane } from "./SignInSettingsPane";
+import { getToolkitQueryClient } from "@adh-sdk/data/query";
+import { signInSettingsQueryKey } from "@adh-sdk/data/ecosystem-config";
 
 const STORED = {
   signupMode: "invite_only",
@@ -182,5 +184,31 @@ describe("9.f6 a platform location's sign-in settings panel", () => {
       body: { allowedProviders: [] },
     });
     expect(screen.queryByText("Saved.")).toBeNull();
+  });
+});
+
+describe("9.f15 a save refreshes the OAuth page's copy of the settings", () => {
+  it("9.f15 a successful save invalidates the OAuth page's sign-in settings query for that location, and no other", async () => {
+    const client = getToolkitQueryClient();
+    // The OAuth page's cached copies of both platform locations, as its useQuery leaves them.
+    client.setQueryData(signInSettingsQueryKey("admin"), STORED);
+    client.setQueryData(signInSettingsQueryKey("hub"), STORED);
+    stubFetch();
+    render(
+      <SignInSettingsPane
+        where={{ location: "admin" }}
+        providers={[
+          { slug: "github", name: "GitHub" },
+          { slug: "google", name: "Google" },
+        ]}
+      />,
+    );
+    await screen.findByRole("switch", { name: "Google" });
+    expect(client.getQueryState(signInSettingsQueryKey("admin"))?.isInvalidated).toBe(false);
+    fireEvent.click(sw("Google"));
+    save();
+    expect(await screen.findByText("Saved.")).toBeTruthy();
+    expect(client.getQueryState(signInSettingsQueryKey("admin"))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(signInSettingsQueryKey("hub"))?.isInvalidated).toBe(false);
   });
 });

@@ -49,11 +49,11 @@ import {
 } from "@adh-sdk/adh-admin-api/auth-config";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { OPERATOR_ECOSYSTEM_ID } from "@adh-sdk/adh-admin-api/ecosystem-ids";
-import { signInSettingsApi, type SignInSettingsPolicy } from "@adh-sdk/data/ecosystem-config";
-
-/** The query key a platform location's sign-in settings are read under in this pane. */
-export const signInSettingsQueryKey = (location: "admin" | "hub") =>
-  ["admin", "sign-in-settings", location] as const;
+import {
+  signInSettingsApi,
+  signInSettingsQueryKey,
+  type SignInSettingsPolicy,
+} from "@adh-sdk/data/ecosystem-config";
 
 /** Whether a location's sign-in settings allow a provider: `allowedProviders` null is every one. */
 function allowedAt(settings: SignInSettingsPolicy | undefined, slug: string): boolean {
