@@ -85,7 +85,6 @@ export function ClientAuthPolicyFields({
   whoCanSignIn?: boolean;
 }) {
   const listed = policy.loginAllowedEmails;
-  const onCount = providers.filter((p) => providerOn(policy, p.slug)).length;
   return (
     <>
       <DetailSection title="Sign-in">
@@ -217,12 +216,11 @@ export function ClientAuthPolicyFields({
                     key={p.slug}
                     id={`${idPrefix}-provider-${p.slug}`}
                     label={p.name}
-                    help={on && onCount === 1 ? "At least one provider stays on." : `Sign in with ${p.name}.`}
+                    help={`Sign in with ${p.name}.`}
                   >
                     <Switch
                       id={`${idPrefix}-provider-${p.slug}`}
                       checked={on}
-                      disabled={on && onCount === 1}
                       onCheckedChange={(next) =>
                         onChange({ allowedProviders: toggleProvider(policy, providers, p.slug, next) })
                       }

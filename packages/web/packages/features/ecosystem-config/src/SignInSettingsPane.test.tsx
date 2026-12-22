@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ClientAuthSettingsPane } from "./ClientAuthSettingsPane";
+import { SignInSettingsPane } from "./SignInSettingsPane";
 
 const STORED = {
   signupMode: "invite_only",
@@ -158,5 +159,28 @@ describe("7.4 an ecosystem's sign-in settings panel", () => {
     // Through the read and the save, no call names a flag route or the retired auth-methods route.
     expect(calls.length).toBeGreaterThan(0);
     for (const c of calls) expect(c.url).not.toMatch(/feature[-_]flags|\/flags\b|\/auth\/methods/);
+  });
+});
+
+describe("9.f6 a platform location's sign-in settings panel", () => {
+  it("9.f6 a refused save shows the backend's message: the hub's last provider off, refused by the Operators lockout guard (409)", async () => {
+    const LOCKOUT =
+      "operators would be locked out of the admin console: at least one sign-in method an operator can use must stay on";
+    const calls = stubFetch(() => json({ error: { message: LOCKOUT } }, 409));
+    render(
+      <SignInSettingsPane
+        where={{ location: "hub" }}
+        providers={[{ slug: "github", name: "GitHub" }]}
+      />,
+    );
+    await screen.findByRole("switch", { name: "GitHub" });
+    fireEvent.click(sw("GitHub"));
+    save();
+    expect(await screen.findByText(LOCKOUT)).toBeTruthy();
+    expect(calls.find((c) => c.method === "PUT")).toMatchObject({
+      url: "/api/system/sign-in-settings/hub",
+      body: { allowedProviders: [] },
+    });
+    expect(screen.queryByText("Saved.")).toBeNull();
   });
 });

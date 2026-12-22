@@ -7,6 +7,7 @@ import {
   policyPatch,
   samePolicy,
   signupEmailError,
+  toggleProvider,
 } from './client-auth-model'
 
 const BASE: ClientAuthPolicy = {
@@ -72,6 +73,21 @@ describe('the login allow-list in the client auth model', () => {
 // Vectors 001-020 describe the Apple topics (`EcosystemConfigTopicsTests.swift` covers them); the web
 // client has no counterpart for them. 022 names a web sign-in-app create client that does not exist:
 // the web `clientAuthApi` only reads and updates registrations.
+describe('provider switches in the client auth model', () => {
+  const PROVIDERS = [
+    { slug: 'github', name: 'GitHub' },
+    { slug: 'google', name: 'Google' },
+  ]
+
+  it('9.f6 the last provider can be turned off, yielding [] (none: email and passkey only)', () => {
+    expect(toggleProvider({ ...BASE, allowedProviders: ['github'] }, PROVIDERS, 'github', false)).toEqual([])
+    // With one provider configured and every provider on (null), turning it off is [] too.
+    expect(toggleProvider(BASE, PROVIDERS.slice(0, 1), 'github', false)).toEqual([])
+    // And from none, turning one on is that one.
+    expect(toggleProvider({ ...BASE, allowedProviders: [] }, PROVIDERS, 'google', true)).toEqual(['google'])
+  })
+})
+
 describe('Apple-only vectors', () => {
   it.skip('ecosystem-config-001: Apple-only, the user-auth topic detail is the Swift AuthSettings topic (covered by EcosystemConfigTopicsTests.swift)', () => {})
   it.skip('ecosystem-config-002: Apple-only, the user-auth save is the Swift AuthSettings topic (covered by EcosystemConfigTopicsTests.swift)', () => {})

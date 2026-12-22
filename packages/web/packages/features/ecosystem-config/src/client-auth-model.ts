@@ -243,8 +243,9 @@ export function providerOn(policy: ClientAuthPolicy, slug: string): boolean {
 /**
  * Turn one provider on or off, and return the new `allowedProviders`. Every provider on is `null`
  * (every configured provider, including ones the platform adds later), never the full list
- * spelled out. The last provider cannot be turned off, because the backend reads `[]` as "all"
- * too. The switch for it is disabled, and this refuses it as well.
+ * spelled out. Every provider off is `[]`, which the backend reads as none: email and passkey
+ * sign-in only. The last provider can be turned off at every location; the backend alone refuses
+ * a change that would leave operators no way in (its lockout guard, a 409 the pane shows).
  */
 export function toggleProvider(
   policy: ClientAuthPolicy,
@@ -254,7 +255,6 @@ export function toggleProvider(
 ): string[] | null {
   const current = providers.map((p) => p.slug).filter((s) => providerOn(policy, s));
   const next = on ? [...new Set([...current, slug])] : current.filter((s) => s !== slug);
-  if (next.length === 0) return policy.allowedProviders;
   return providers.every((p) => next.includes(p.slug)) ? null : next;
 }
 

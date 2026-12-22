@@ -101,10 +101,15 @@ describe('ClientAuthSettingsPane', () => {
     expect(putBody()).toEqual({ allowedProviders: null })
   })
 
-  it('will not turn the last provider off', async () => {
+  it('9.f6 the last provider switch is not disabled, and turning it off sends []', async () => {
     await renderPane(config({ allowedProviders: ['github'] }))
-    expect(sw('GitHub')).toHaveAttribute('data-disabled')
+    expect(sw('GitHub')).not.toHaveAttribute('data-disabled')
     expect(sw('Google')).not.toHaveAttribute('data-disabled')
+    expect(screen.queryByText('At least one provider stays on.')).toBeNull()
+    fireEvent.click(sw('GitHub'))
+    save()
+    await waitFor(() => expect(signInSettingsApi.update).toHaveBeenCalled())
+    expect(putBody()).toEqual({ allowedProviders: [] })
   })
 
   // Each application has its own login registration: the ecosystem's is neither shown nor sent.
