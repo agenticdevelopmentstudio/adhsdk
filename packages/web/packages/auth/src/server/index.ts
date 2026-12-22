@@ -10,6 +10,9 @@ export {
   tokenExpiresAtMs,
   type JwtClaims,
 } from '../jwt-claims'
+// The site token a signed-out read carries (the same module the client entry re-exports), for a
+// server component's fetch of a token-gated route.
+export { SITE_TOKEN_HEADER, withSiteToken, siteTokenFromEnv } from '../site-token'
 // The hub's session cookie: a copy of the access token for the hub's own server, never a
 // credential to the backend.
 export {
