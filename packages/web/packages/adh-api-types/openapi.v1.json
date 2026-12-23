@@ -127652,6 +127652,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
           }
         },
         "x-adh-object": "organization",
@@ -134625,6 +134635,16 @@
             }
           },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -166490,6 +166510,17 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "ecosystem_id",
+            "in": "query",
+            "required": false,
+            "description": "The ecosystem the whole batch acts in, as a uuid or an `ecosystem.<slug>` address. Absent is the token's own ecosystem. A hub token is bound to the hub, so someone who manages another ecosystem (an admin of the organization that owns it, say) names it here to push its rows. Naming one the caller does not manage is a 403, or a 404 when they cannot see it, and applies nothing. A product's customer token may not send it (403).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -166535,6 +166566,26 @@
             }
           },
           "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -170223,7 +170274,7 @@
         "tags": [
           "public"
         ],
-        "summary": "Get a user's creator gamification character sheet",
+        "summary": "Get a user's creator gamification character sheet (token-gated: a bearer or a site token)",
         "description": "Replaces GET /public/users/{slug}/sheet (include sheet).",
         "operationId": "getV1UsersById",
         "security": [],
@@ -170304,7 +170355,27 @@
               }
             }
           },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Error",
             "content": {
               "application/json": {
