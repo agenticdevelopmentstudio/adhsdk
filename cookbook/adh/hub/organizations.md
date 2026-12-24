@@ -2,7 +2,7 @@
 id: 98d7c94e-4db9-42c9-b36e-1a2a59409fda
 title: "Organizations"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-09-24
@@ -259,7 +259,7 @@ layer a caller builds around it.
 | hub-domain-organizations-023 | roster-distinct-customers | A backend roster response for an organization whose one customer belongs to two of the organization's teams | The resolved `members` array contains exactly one row for that customer — a backend guarantee stated in the documented rule; recorded as fact, not exercised by a client-side test in this checkout |
 | hub-domain-organizations-024 | roster-not-found-semantics | The roster list operation called with a slug naming no organization workspace, and separately with a slug naming a real organization workspace the caller is not a member of | Both reject with a plain HTTP error, status 404, indistinguishable from each other by this client — derived directly from the documented rule; no dedicated test |
 | hub-domain-organizations-025 | session-refresh-waterfall | Any organizations or roster call's first response is 401; the refresh operation resolves a new token | The request is retried once with the new token; a 401 on that retry throws a plain HTTP error, status 401 — traced to the shared authenticated request client; exercised only indirectly through these operations |
-| hub-domain-organizations-026 | authorization-enforced-server-side | Backend responds 403 to the create operation called from an organization workspace by a non-admin, and separately 403 to the rename operation's slug field patched by an org-team-admin who is not site-admin | Both calls reject with a plain HTTP error carrying the response status; neither operation contains a branch that inspects caller role before sending the request — derived directly from the source's own comments; no dedicated test |
+| hub-domain-organizations-026 | authorization-enforced-server-side | Backend responds 403 to the create operation called from an organization workspace by a non-admin, and separately 403 to the rename operation's slug field patched by an organization admin who is not site-admin | Both calls reject with a plain HTTP error carrying the response status; neither operation contains a branch that inspects caller role before sending the request — derived directly from the source's own comments; no dedicated test |
 | hub-domain-organizations-027 | no-client-side-cache, module-holds-no-mutable-state | Call the list operation twice in succession against a request mock that counts invocations | The mock records exactly two HTTP requests, one per call — no shared cache or memoized result short-circuits the second call — no dedicated test; derived directly from the absence of any cache/state field in either module |
 | hub-domain-organizations-028 | auth-delegated-to-shared-client | Inspect every exported operation's implementation | Every one calls the shared authenticated request client; neither operation attaches an `Authorization` header or reads a token itself — derived directly from source; no dedicated test |
 | hub-domain-organizations-029 | errors-carry-status-and-code | Backend responds 403 to the archive operation with body `{"error":{"message":"forbidden","code":"not_site_admin"}}` | The thrown HTTP error has `status: 403` and `code: "not_site_admin"` — traced to the shared error-extraction helpers; no dedicated test in this checkout |
@@ -537,6 +537,7 @@ file (see Localization) — a plain, honestly-reported gap, not a hidden one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2026-12-24 | Mike Fullerton | The rename vector's caller is an organization admin, not an admin of one of its teams. |
 | 2.0.0 | 2026-12-24 | Mike Fullerton | isAdmin is the backend answer to who administers the organization (its Admin role), never a team role; an admin by their own assignment keeps a live role selector (tenant isolation phase 13) |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (organizations.test.ts, 27 of 29 vectors; 013 and 023 skipped as server-side); unit-test-coverage now partial. Vector text corrected to the real /api/v1 routes and mappings. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Design Decisions keep the Decision / Rationale / Approved triple; each decision's platform line is folded into its rationale. |

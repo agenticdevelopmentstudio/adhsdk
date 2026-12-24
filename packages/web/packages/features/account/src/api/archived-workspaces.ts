@@ -29,7 +29,8 @@ export interface ArchivedWorkspace {
   /** False once org.<slug> has been claimed by someone else — a restore would 409 */
   handleAvailable: boolean;
   /** False when the caller can see the org (they are a member) but may not restore it. True for
-   *  the org's creator, an admin of one of its live org-owned teams, or a site admin. */
+   *  whoever administers the org: its owner, a holder of its Admin role, or an admin of an
+   *  organization that owns it. */
   canRestore: boolean;
 }
 
