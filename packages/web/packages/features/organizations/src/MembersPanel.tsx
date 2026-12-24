@@ -28,8 +28,11 @@ import {
  * The role column is LIVE for org admins (adh/docs/platform/workspace-roles-permissions.md): each
  * non-admin member shows a workspace-role selector — their explicit workspace-scope
  * assignment, or the member-kind default when none — writing through the /access
- * surface. Non-admin viewers (the assignments read is admin-gated) and org admins
- * (owner-tier; roles never demote them) keep a static chip.
+ * surface. Non-admin viewers (the assignments read is admin-gated) keep a static chip, and so does
+ * an org admin, with one exception: someone who administers the org by their OWN assignment of its
+ * Admin role keeps the selector, since that assignment is the thing to take back. `isAdmin` is the
+ * backend's answer to who administers the org (its Admin role, held directly or through a team, or
+ * owning it), never a role on a team.
  */
 export function MembersPanel({
   workspaceSlug,
@@ -93,7 +96,12 @@ export function MembersPanel({
         roleId,
       });
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: workspaceAssignmentsQueryKey(slug) }),
+    // Both reads: giving or taking the Admin role changes who the roster marks as an admin.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: workspaceAssignmentsQueryKey(slug) }),
+        queryClient.invalidateQueries({ queryKey: workspaceMembersQueryKey(slug) }),
+      ]),
   });
 
   if (!isOrg) {
@@ -111,10 +119,15 @@ export function MembersPanel({
   const roles: AccessRoleRow[] = rolesQuery.data ?? [];
   const canManage = assignmentsQuery.isSuccess;
   const defaultRole = roles.find((r) => r.defaultFor === "customer");
+  const adminRole = roles.find((r) => r.isSystem && r.slug === "admin");
   const explicitRoleId = (m: WorkspaceMember): string =>
     (assignmentsQuery.data?.assignments ?? []).find(
       (a) => a.subjectKind === "customer" && a.subjectId === m.userId && a.scopeFeature === "",
     )?.roleId ?? "";
+  /** Is there a role of this person's own to change? Not for an admin whose admin comes from a team
+   *  or from owning the org: no assignment here would take it away. */
+  const hasRoleToSet = (m: WorkspaceMember): boolean =>
+    !m.isAdmin || (adminRole !== undefined && explicitRoleId(m) === adminRole.id);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -144,7 +157,7 @@ export function MembersPanel({
                         <div className="truncate text-xs text-muted-foreground">{m.email}</div>
                       )}
                     </div>
-                    {m.isAdmin || !canManage || roles.length === 0 ? (
+                    {!hasRoleToSet(m) || !canManage || roles.length === 0 ? (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {m.isAdmin ? "Admin" : "Member"}
                       </span>

@@ -24877,7 +24877,7 @@
           },
           "is_admin": {
             "type": "boolean",
-            "description": "Admin of any of the org's teams (the roster's strongest role)"
+            "description": "Administers the organization: holds its Admin role (directly or through one of its teams), owns it, or administers an organization that owns it. A role on a team is not it."
           },
           "added_at": {
             "type": "string",
@@ -24923,7 +24923,7 @@
           },
           "can_restore": {
             "type": "boolean",
-            "description": "False when the caller can see the org (they are a member) but may not restore it. True for the org's creator, an admin of one of its live org-owned teams, or a site admin."
+            "description": "False when the caller can see the org (they are a member) but may not restore it. True for the org's owner, a holder of its Admin role, or an admin of an organization that owns it."
           }
         }
       },
@@ -29774,7 +29774,7 @@
           "access"
         ],
         "summary": "Grant (or replace) a role for a subject at a scope — requires M + no-escalation",
-        "description": "A product admin replacing an `admin` seat, their own or another, is 422 with code `admin_seat_protected`.\n\nReplaces PUT /access/assignments.",
+        "description": "A product admin replacing an `admin` seat, their own or another, is 422 with code `admin_seat_protected`. Replacing the assignment that leaves an organization with nobody to administer it is 409.\n\nReplaces PUT /access/assignments.",
         "operationId": "postV1AccessRoleAssignments",
         "security": [
           {
@@ -29908,6 +29908,16 @@
               }
             }
           },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Error",
             "content": {
@@ -29931,7 +29941,7 @@
           "access"
         ],
         "summary": "Revoke an assignment (requires M at its scope)",
-        "description": "A product admin revoking an `admin` seat, their own or another, is 422 with code `admin_seat_protected`.\n\nReplaces DELETE /access/assignments/{id}.",
+        "description": "A product admin revoking an `admin` seat, their own or another, is 422 with code `admin_seat_protected`. Revoking the assignment that leaves an organization with nobody to administer it is 409.\n\nReplaces DELETE /access/assignments/{id}.",
         "operationId": "deleteV1AccessRoleAssignmentsById",
         "security": [
           {
@@ -29998,6 +30008,16 @@
             }
           },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -127468,7 +127488,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Archive an organization — hides it and releases its rdid (org creator, org-team admin, or site-admin)",
+        "summary": "Archive an organization — hides it and releases its rdid (its owner, an admin of it, or site-admin)",
         "description": "Archives the organization, its workspace and everything addressed under its slug. 404 when it does not exist or is already archived. 409 with a `code` when it may not be archived: `operators_org` for the operators organization, the root every workspace hangs under; `org_has_child_orgs` while it owns a live organization, which must be archived or deleted first. Nothing is archived on a 409.\n\nReplaces DELETE /organization/organizations/{id}.",
         "operationId": "deleteV1OrganizationsById",
         "security": [
@@ -127674,7 +127694,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Update an organization (name/description: org-team admin or site-admin; slug: site-admin only — re-mints the global rdids)",
+        "summary": "Update an organization (name/description: an admin of the organization or site-admin; slug: site-admin only — re-mints the global rdids)",
         "description": "Replaces PATCH /organization/organizations/{id}.",
         "operationId": "postV1OrganizationsById",
         "security": [
@@ -127805,7 +127825,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Restore an archived organization to its own rdid (org creator, org-team admin, or site-admin)",
+        "summary": "Restore an archived organization to its own rdid (its owner, an admin of it, or site-admin)",
         "description": "Restores the organization under its own slug, and its workspace under the owner's workspace as it is now; an address that moves with it keeps its old form as an alias. A 409 leaves the organization archived: its handle was taken while it was archived, by an organization or as a user slug; `code: owner_org_archived` while the organization that owns it is archived (restore that one first); `code: owner_has_no_workspace` when its owner has no workspace to restore its own into; or the restored addresses would be inconsistent (`violations`).\n\nReplaces POST /organization/organizations/{id}/restore.",
         "operationId": "postV1OrganizationsByIdRestore",
         "security": [
@@ -168476,6 +168496,16 @@
               }
             }
           },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error",
             "content": {
@@ -168932,6 +168962,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
           }
         },
         "x-adh-object": "team",
@@ -169277,6 +169317,16 @@
             }
           },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Error",
             "content": {
               "application/json": {

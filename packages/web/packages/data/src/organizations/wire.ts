@@ -57,7 +57,7 @@ export interface OrganizationProvisioned {
 }
 
 /** PATCH body — at least one of the three. `slug` is site-admin only (it re-mints the org's
- *  global rdid tree); name/description are org-team-admin. */
+ *  global rdid tree); name/description need an admin of the organization. */
 export interface OrganizationRenameInput {
   name?: string;
   slug?: string;
@@ -74,7 +74,8 @@ export interface WorkspaceMember {
   userId: string;
   email?: string | null;
   displayName?: string | null;
-  /** Admin of any of the org's teams (the roster's strongest role). */
+  /** Administers the organization: holds its Admin role (directly or through one of its teams),
+   *  owns it, or administers an organization that owns it. Not a role on a team. */
   isAdmin: boolean;
   /** Earliest membership across the org's teams. */
   addedAt: string;

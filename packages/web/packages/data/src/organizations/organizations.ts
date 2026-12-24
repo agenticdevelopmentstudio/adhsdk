@@ -5,7 +5,7 @@
 // its ownership chain (namespace + admin team + default ecosystem) and mints
 // its reverse-domain rdid. Authz is split server-side: create is open to any
 // authenticated caller in their PERSONAL workspace but needs admin of the org
-// when created from an org workspace, name/description edits are org-team-admin,
+// when created from an org workspace, name/description edits need an admin of the org,
 // and slug changes are site-admin; a 403 surfaces as an inline error.
 //
 // `list` is WORKSPACE-SCOPED and takes the workspace slug. It replaced the older
@@ -130,7 +130,7 @@ export const organizationsApi = {
     }
   },
 
-  /** Patch the mutable handle/labels. name/description: org-team-admin;
+  /** Patch the mutable handle/labels. name/description: an admin of the organization;
    *  slug: site-admin only (it re-mints the org's global rdid tree). */
   async rename(id: string, input: OrganizationRenameInput): Promise<Organization> {
     try {
@@ -147,8 +147,8 @@ export const organizationsApi = {
   },
 
   /** ARCHIVE an organization: it leaves every live surface and its `org.<slug>` handle is released
-   *  for anyone to claim. Reversible via {@link restore} while that handle is still free. Org
-   *  creator, org-team admin, or site-admin; a 403 surfaces as an inline error. */
+   *  for anyone to claim. Reversible via {@link restore} while that handle is still free. The org's
+   *  owner, an admin of it, or site-admin; a 403 surfaces as an inline error. */
   async archive(id: string): Promise<void> {
     // A tombstone body the caller never reads — authedRequest, not authedJson.
     await authedRequest(`${BASE}/${enc(id)}`, { method: "DELETE" });
