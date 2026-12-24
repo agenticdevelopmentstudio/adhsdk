@@ -12,7 +12,7 @@ hand-written backend operation, *not* generic CRUD — it provisions state beyon
 record itself — and its authorization is split two ways that this recipe documents precisely:
 creation is gated by the *workspace kind* the caller creates from (open in a personal workspace,
 admin-of-the-org required from an org workspace), while renaming is gated by *which field* is
-being changed (name/description need org-team-admin; a slug change needs site-admin, because it
+being changed (name/description need an admin of the organization; a slug change needs site-admin, because it
 re-mints the organization's global rdid tree). The list operation is deliberately workspace-scoped
 rather than a pure membership listing, for the same reason the sibling Ecosystems domain's list is
 workspace-scoped: an unscoped "the caller's organizations" list answered a membership question

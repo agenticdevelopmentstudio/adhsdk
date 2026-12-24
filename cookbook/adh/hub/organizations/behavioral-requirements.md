@@ -24,7 +24,14 @@
   be `null` (not merely absent) for a member outside the caller's ecosystem, per an RLS-bounded
   read, the same pattern team rosters use.
 - **workspace-member-is-admin-definition**: a workspace member record's `isAdmin` MUST represent
-  admin of ANY of the organization's teams — the roster's strongest role.
+  the backend's answer to "does this person administer the organization": they hold its Admin role
+  (directly or through one of its teams), own it, or administer an organization that owns it. It
+  MUST NOT be read from a role on a team, which only says who manages that team's members.
+- **workspace-member-role-control**: a roster that offers a role selector MUST show an admin as a
+  fixed label, except one who holds the organization's Admin role by their own assignment, whose
+  selector MUST stay live so the role can be taken back. After a role change the roster MUST be read
+  again, because the change can move `isAdmin`; the backend's refusal (403, or 409 for the last
+  admin) MUST be shown.
 - **workspace-member-added-at-definition**: a workspace member record's `addedAt` MUST represent
   the EARLIEST membership timestamp across the organization's teams.
 
@@ -139,8 +146,8 @@ rather than reimplements.
 - **authorization-enforced-server-side**: the organizations operations and the roster
   operation MUST NOT perform any client-side permission check before sending a request: create's
   split (open in a personal workspace, admin-of-the-organization required from an organization
-  workspace), rename's split (name/description need org-team-admin, slug needs site-admin),
-  archive's allowed roles (organization creator, org-team admin, or site-admin), and the roster's
+  workspace), rename's split (name/description need an admin of the organization, slug needs site-admin),
+  archive's allowed roles (the organization's owner, an admin of it, or site-admin), and the roster's
   membership gate are all enforced entirely by the backend — a violation surfaces as a 403 (or,
   for the roster, a 404) that this client does not distinguish or pre-check.
 

@@ -4,11 +4,11 @@
     "id": "98d7c94e-4db9-42c9-b36e-1a2a59409fda",
     "title": "Organizations",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2026-12-24",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e2753157433932d6",
+  "synced": "b748a1d24df74c03",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

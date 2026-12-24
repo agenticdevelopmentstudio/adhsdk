@@ -2,11 +2,11 @@
 id: 98d7c94e-4db9-42c9-b36e-1a2a59409fda
 title: "Organizations"
 type: ingredient
-version: 1.2.2
+version: 2.0.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2026-12-24
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -52,7 +52,7 @@ hand-written backend operation, *not* generic CRUD — it provisions state beyon
 record itself — and its authorization is split two ways that this recipe documents precisely:
 creation is gated by the *workspace kind* the caller creates from (open in a personal workspace,
 admin-of-the-org required from an org workspace), while renaming is gated by *which field* is
-being changed (name/description need org-team-admin; a slug change needs site-admin, because it
+being changed (name/description need an admin of the organization; a slug change needs site-admin, because it
 re-mints the organization's global rdid tree). The list operation is deliberately workspace-scoped
 rather than a pure membership listing, for the same reason the sibling Ecosystems domain's list is
 workspace-scoped: an unscoped "the caller's organizations" list answered a membership question
@@ -86,7 +86,14 @@ inside the wrong workspace's own rail.
   be `null` (not merely absent) for a member outside the caller's ecosystem, per an RLS-bounded
   read, the same pattern team rosters use.
 - **workspace-member-is-admin-definition**: a workspace member record's `isAdmin` MUST represent
-  admin of ANY of the organization's teams — the roster's strongest role.
+  the backend's answer to "does this person administer the organization": they hold its Admin role
+  (directly or through one of its teams), own it, or administer an organization that owns it. It
+  MUST NOT be read from a role on a team, which only says who manages that team's members.
+- **workspace-member-role-control**: a roster that offers a role selector MUST show an admin as a
+  fixed label, except one who holds the organization's Admin role by their own assignment, whose
+  selector MUST stay live so the role can be taken back. After a role change the roster MUST be read
+  again, because the change can move `isAdmin`; the backend's refusal (403, or 409 for the last
+  admin) MUST be shown.
 - **workspace-member-added-at-definition**: a workspace member record's `addedAt` MUST represent
   the EARLIEST membership timestamp across the organization's teams.
 
@@ -201,8 +208,8 @@ rather than reimplements.
 - **authorization-enforced-server-side**: the organizations operations and the roster
   operation MUST NOT perform any client-side permission check before sending a request: create's
   split (open in a personal workspace, admin-of-the-organization required from an organization
-  workspace), rename's split (name/description need org-team-admin, slug needs site-admin),
-  archive's allowed roles (organization creator, org-team admin, or site-admin), and the roster's
+  workspace), rename's split (name/description need an admin of the organization, slug needs site-admin),
+  archive's allowed roles (the organization's owner, an admin of it, or site-admin), and the roster's
   membership gate are all enforced entirely by the backend — a violation surfaces as a 403 (or,
   for the roster, a 404) that this client does not distinguish or pre-check.
 
@@ -234,7 +241,8 @@ layer a caller builds around it.
 | hub-domain-organizations-005 | organization-provisioned-shape, organization-create-request-shape, organization-create-workspace-required | The create operation, called with `{slug:"acme",name:"Acme"}` from the `"personal"` workspace, against a stub 201 response `{organization, namespace, team_id, ecosystem}` (snake_case wire) | Resolves to the camelCase-mapped object (`namespace.owner_kind` becomes `ownerKind`, `team_id` becomes `teamId`); request is `POST /api/v1/organizations?workspace=personal` with body `{"slug":"acme","name":"Acme"}` — no dedicated test; derived directly from source |
 | hub-domain-organizations-006 | organization-restored-shape, organization-restore-request-shape | The restore operation, called with `"org-1"`, against a stub 200 response `{"id":"org-1","slug":"acme","name":"Acme"}` (the organization itself, no envelope) | Sends `POST /api/v1/organizations/org-1/restore` and resolves to `{"id":"org-1","slug":"acme","name":"Acme"}` — no dedicated test; derived directly from source |
 | hub-domain-organizations-008 | workspace-member-shape, workspace-member-nullable-fields | Decode a workspace member record for a member outside the caller's ecosystem: `{"userId":"u1","email":null,"displayName":null,"isAdmin":false,"addedAt":"2026-01-01"}` | Resolves with `email === null` and `displayName === null`, not `undefined` or omitted — derived directly from the wire documentation; no dedicated test |
-| hub-domain-organizations-009 | workspace-member-is-admin-definition | A roster wire row whose `is_admin` is `true` (the backend sets it for a customer who is admin of any of the org's teams) | The client maps it to `isAdmin === true`; the any-team rule itself is server-side — covered by a mapping test |
+| hub-domain-organizations-009 | workspace-member-is-admin-definition | A roster wire row whose `is_admin` is `true` (the backend sets it for a customer who administers the organization) | The client maps it to `isAdmin === true`; the rule itself is server-side — covered by a mapping test |
+| hub-domain-organizations-030 | workspace-member-role-control | A roster with an admin through a team, an admin by their own assignment, and a team admin without the Admin role, whose `isAdmin` is `false` (test: `MembersPanel.test.tsx`) | A fixed Admin label; a selector showing Admin; a selector showing the default role |
 | hub-domain-organizations-010 | workspace-member-added-at-definition | A roster wire row whose `added_at` is `2026-01-01` (the backend chooses the earliest membership across the org's teams) | The client maps it to `addedAt === "2026-01-01"` unchanged; the earliest-membership rule itself is server-side — covered by a mapping test |
 | hub-domain-organizations-011 | organization-list-workspace-required, organization-list-request-shape | The list operation, called with `"acme"` | Request is `GET /api/v1/organizations` with `workspace=acme` in the query (plus `limit=100` paging); resolves to the `/v1` list envelope's rows mapped to an array of list-row shapes — no dedicated test; derived directly from source |
 | hub-domain-organizations-012 | every-call-url-encodes-identifiers | The list operation, and separately the roster list operation, each called with `"a b/c"` | Neither request URL contains the raw string: the list operation form-encodes it in the `workspace` query value, the roster operation percent-encodes it in the path (`a%20b%2Fc`) — no dedicated test; derived directly from source |
@@ -457,7 +465,7 @@ change to the source deliberately revisits it.
 
 **Decision**: `create`'s authorization splits on WORKSPACE KIND (open in a personal workspace,
 admin-of-the-organization required from an organization workspace), while `rename`'s splits on
-WHICH FIELD is being changed (name/description need org-team-admin; slug needs site-admin).
+WHICH FIELD is being changed (name/description need an admin of the organization; slug needs site-admin).
 **Rationale**: both splits are stated directly in the source's own per-method comments. `create`'s
 split exists because creating from an organization workspace is a governance act — the organization
 that owns the workspace ends up owning the result. `rename`'s split exists because a slug change
@@ -529,6 +537,7 @@ file (see Localization) — a plain, honestly-reported gap, not a hidden one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-24 | Mike Fullerton | isAdmin is the backend answer to who administers the organization (its Admin role), never a team role; an admin by their own assignment keeps a live role selector (tenant isolation phase 13) |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (organizations.test.ts, 27 of 29 vectors; 013 and 023 skipped as server-side); unit-test-coverage now partial. Vector text corrected to the real /api/v1 routes and mappings. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Design Decisions keep the Decision / Rationale / Approved triple; each decision's platform line is folded into its rationale. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Restate negative requirements as MUST NOT prohibitions. |

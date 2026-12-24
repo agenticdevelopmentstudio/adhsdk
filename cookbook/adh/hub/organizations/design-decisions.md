@@ -43,7 +43,7 @@ change to the source deliberately revisits it.
 
 **Decision**: `create`'s authorization splits on WORKSPACE KIND (open in a personal workspace,
 admin-of-the-organization required from an organization workspace), while `rename`'s splits on
-WHICH FIELD is being changed (name/description need org-team-admin; slug needs site-admin).
+WHICH FIELD is being changed (name/description need an admin of the organization; slug needs site-admin).
 **Rationale**: both splits are stated directly in the source's own per-method comments. `create`'s
 split exists because creating from an organization workspace is a governance act — the organization
 that owns the workspace ends up owning the result. `rename`'s split exists because a slug change
