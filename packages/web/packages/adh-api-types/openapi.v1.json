@@ -24881,7 +24881,7 @@
           },
           "added_at": {
             "type": "string",
-            "description": "Earliest membership across the org's teams"
+            "description": "Earliest membership across the org's teams; for a holder of its Admin role who is on none of them, when they were given the role"
           }
         }
       },
@@ -174153,7 +174153,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "An organization workspace's roster: the distinct customers across the org's org-owned teams",
+        "summary": "An organization workspace's roster: the distinct customers across the org's org-owned teams, and every holder of its Admin role",
         "description": "Replaces GET /workspaces/{slug}/members.",
         "operationId": "getV1WorkspacesByIdMembers",
         "security": [

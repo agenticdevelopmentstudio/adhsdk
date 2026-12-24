@@ -68,7 +68,8 @@ export interface OrganizationRenameInput {
  *  because call sites read as "what a rename gave back", and the two could diverge upstream. */
 export type OrganizationRenamed = Organization;
 
-/** One row of an organization workspace's roster. `email`/`displayName` are null for a member
+/** One row of an organization workspace's roster: somebody on one of its teams, or a holder of its
+ *  Admin role, who need be on none (the row says nothing of a team either way). `email`/`displayName` are null for a member
  *  outside the caller's ecosystem (an RLS-bounded read, same as team rosters). */
 export interface WorkspaceMember {
   userId: string;
@@ -77,7 +78,8 @@ export interface WorkspaceMember {
   /** Administers the organization: holds its Admin role (directly or through one of its teams),
    *  owns it, or administers an organization that owns it. Not a role on a team. */
   isAdmin: boolean;
-  /** Earliest membership across the org's teams. */
+  /** Earliest membership across the org's teams; for a holder of its Admin role who is on none of
+   *  them, when they were given the role. */
   addedAt: string;
 }
 

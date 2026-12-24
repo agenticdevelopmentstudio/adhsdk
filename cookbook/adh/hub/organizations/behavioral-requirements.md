@@ -33,7 +33,8 @@
   again, because the change can move `isAdmin`; the backend's refusal (403, or 409 for the last
   admin) MUST be shown.
 - **workspace-member-added-at-definition**: a workspace member record's `addedAt` MUST represent
-  the EARLIEST membership timestamp across the organization's teams.
+  the EARLIEST membership timestamp across the organization's teams, or, for a holder of its Admin
+  role who is on none of them, when they were given the role.
 
 ### Listing and resolution
 
@@ -108,8 +109,11 @@
   /api/workspaces/<encoded slug>/members` and MUST resolve to the parsed body verbatim as a roster
   response envelope (not unwrapped to a bare array, unlike the organizations list operation).
 - **roster-distinct-customers**: the resolved roster's members MUST be the distinct customers
-  across the organization's org-owned teams; a customer belonging to more than one of the
-  organization's teams MUST appear exactly once.
+  across the organization's org-owned teams and every holder of its Admin role, who need be on none
+  of them; each MUST appear exactly once.
+- **roster-admin-without-team**: a holder of the Admin role who is on none of the organization's teams
+  is a roster row with the same fields as any other. The members panel MUST show them, and an admin
+  MUST be able to take the role back there.
 - **roster-not-found-semantics**: the roster list operation MUST propagate a 404 unchanged both
   for a slug naming no organization workspace and for an organization workspace the caller is not
   a member of; it performs no client-side membership check of its own.

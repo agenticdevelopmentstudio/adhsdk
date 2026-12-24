@@ -20,10 +20,10 @@ import {
 // undefined off-hub would have made "no members" and "no workspace" the same picture.
 /**
  * Members feature: an ORGANIZATION workspace's people roster — the distinct customers
- * across the org's org-owned teams (org membership IS membership of such a team; see
- * the backend's workspaces route). Org-gated twice: WORKSPACE_FEATURES lists it only
- * for `organization` workspaces, and this panel renders an explainer (not data) when
- * the route is opened directly on a non-org workspace.
+ * across the org's org-owned teams, and every holder of its Admin role, on a team or not (see
+ * the backend's workspaces route), so that role can always be taken back here. Org-gated
+ * twice: WORKSPACE_FEATURES lists it only for `organization` workspaces, and this panel
+ * renders an explainer (not data) when the route is opened directly on a non-org workspace.
  *
  * The role column is LIVE for org admins (adh/docs/platform/workspace-roles-permissions.md): each
  * non-admin member shows a workspace-role selector — their explicit workspace-scope

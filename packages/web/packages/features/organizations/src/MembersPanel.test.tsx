@@ -113,6 +113,21 @@ describe("MembersPanel: who administers the organization", () => {
     await waitFor(() => expect(listMembers.mock.calls.length).toBeGreaterThan(readsBefore));
   });
 
+  it("shows a holder of the role who is on no team, and takes it back, which takes them off the roster", async () => {
+    // The backend sends the same fields for them; `addedAt` is when they were given the role.
+    const others = [member("through-team", true)];
+    listMembers.mockResolvedValue({ members: [...others, member("on-no-team", true)] });
+    listAssignments.mockResolvedValue({ assignments: [assignment("a-2", "on-no-team", "r-admin")] });
+    renderPanel();
+    await waitFor(() => expect(selectorFor("on-no-team")).not.toBeNull());
+    expect(selectorFor("on-no-team")!.value).toBe("r-admin");
+    listMembers.mockResolvedValue({ members: others });
+    fireEvent.change(selectorFor("on-no-team")!, { target: { value: "" } });
+    await waitFor(() => expect(deleteAssignment).toHaveBeenCalledWith("acme", "a-2"));
+    await waitFor(() => expect(selectorFor("on-no-team")).toBeNull());
+    expect(screen.queryByText("on-no-team")).toBeNull();
+  });
+
   it("gives the Admin role to a member through the backend, and shows its refusal", async () => {
     putAssignment.mockRejectedValue(
       new Error("only a workspace admin may grant an admin assignment"),

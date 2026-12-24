@@ -2,7 +2,7 @@
 id: 98d7c94e-4db9-42c9-b36e-1a2a59409fda
 title: "Organizations"
 type: ingredient
-version: 2.0.1
+version: 2.1.0
 status: review
 language: en
 created: 2026-09-24
@@ -95,7 +95,8 @@ inside the wrong workspace's own rail.
   again, because the change can move `isAdmin`; the backend's refusal (403, or 409 for the last
   admin) MUST be shown.
 - **workspace-member-added-at-definition**: a workspace member record's `addedAt` MUST represent
-  the EARLIEST membership timestamp across the organization's teams.
+  the EARLIEST membership timestamp across the organization's teams, or, for a holder of its Admin
+  role who is on none of them, when they were given the role.
 
 ### Listing and resolution
 
@@ -170,8 +171,11 @@ inside the wrong workspace's own rail.
   /api/workspaces/<encoded slug>/members` and MUST resolve to the parsed body verbatim as a roster
   response envelope (not unwrapped to a bare array, unlike the organizations list operation).
 - **roster-distinct-customers**: the resolved roster's members MUST be the distinct customers
-  across the organization's org-owned teams; a customer belonging to more than one of the
-  organization's teams MUST appear exactly once.
+  across the organization's org-owned teams and every holder of its Admin role, who need be on none
+  of them; each MUST appear exactly once.
+- **roster-admin-without-team**: a holder of the Admin role who is on none of the organization's teams
+  is a roster row with the same fields as any other. The members panel MUST show them, and an admin
+  MUST be able to take the role back there.
 - **roster-not-found-semantics**: the roster list operation MUST propagate a 404 unchanged both
   for a slug naming no organization workspace and for an organization workspace the caller is not
   a member of; it performs no client-side membership check of its own.
@@ -243,6 +247,7 @@ layer a caller builds around it.
 | hub-domain-organizations-008 | workspace-member-shape, workspace-member-nullable-fields | Decode a workspace member record for a member outside the caller's ecosystem: `{"userId":"u1","email":null,"displayName":null,"isAdmin":false,"addedAt":"2026-01-01"}` | Resolves with `email === null` and `displayName === null`, not `undefined` or omitted — derived directly from the wire documentation; no dedicated test |
 | hub-domain-organizations-009 | workspace-member-is-admin-definition | A roster wire row whose `is_admin` is `true` (the backend sets it for a customer who administers the organization) | The client maps it to `isAdmin === true`; the rule itself is server-side — covered by a mapping test |
 | hub-domain-organizations-030 | workspace-member-role-control | A roster with an admin through a team, an admin by their own assignment, and a team admin without the Admin role, whose `isAdmin` is `false` (test: `MembersPanel.test.tsx`) | A fixed Admin label; a selector showing Admin; a selector showing the default role |
+| hub-domain-organizations-031 | roster-admin-without-team, workspace-member-role-control | A roster row for a holder of the Admin role who is on no team, whose role is then set back to the default (test: `MembersPanel.test.tsx`) | A selector showing Admin; the assignment is deleted, the roster is read again and the row is gone |
 | hub-domain-organizations-010 | workspace-member-added-at-definition | A roster wire row whose `added_at` is `2026-01-01` (the backend chooses the earliest membership across the org's teams) | The client maps it to `addedAt === "2026-01-01"` unchanged; the earliest-membership rule itself is server-side — covered by a mapping test |
 | hub-domain-organizations-011 | organization-list-workspace-required, organization-list-request-shape | The list operation, called with `"acme"` | Request is `GET /api/v1/organizations` with `workspace=acme` in the query (plus `limit=100` paging); resolves to the `/v1` list envelope's rows mapped to an array of list-row shapes — no dedicated test; derived directly from source |
 | hub-domain-organizations-012 | every-call-url-encodes-identifiers | The list operation, and separately the roster list operation, each called with `"a b/c"` | Neither request URL contains the raw string: the list operation form-encodes it in the `workspace` query value, the roster operation percent-encodes it in the path (`a%20b%2Fc`) — no dedicated test; derived directly from source |
@@ -537,7 +542,7 @@ file (see Localization) — a plain, honestly-reported gap, not a hidden one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 2.0.1 | 2026-12-24 | Mike Fullerton | The rename vector's caller is an organization admin, not an admin of one of its teams. |
+| 2.1.0 | 2026-12-24 | Mike Fullerton | The roster has every holder of the Admin role, on a team or not, so the members panel can take the role back. |
 | 2.0.0 | 2026-12-24 | Mike Fullerton | isAdmin is the backend answer to who administers the organization (its Admin role), never a team role; an admin by their own assignment keeps a live role selector (tenant isolation phase 13) |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (organizations.test.ts, 27 of 29 vectors; 013 and 023 skipped as server-side); unit-test-coverage now partial. Vector text corrected to the real /api/v1 routes and mappings. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Design Decisions keep the Decision / Rationale / Approved triple; each decision's platform line is folded into its rationale. |

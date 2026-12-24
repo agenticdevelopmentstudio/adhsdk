@@ -4,7 +4,7 @@
     "id": "98d7c94e-4db9-42c9-b36e-1a2a59409fda",
     "title": "Organizations",
     "type": "ingredient",
-    "version": "2.0.1",
+    "version": "2.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4fe47b67fc482c40",
+  "synced": "2cc294d84c75ce5a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
