@@ -19,6 +19,7 @@ import {
   providerTemplateFromWire,
   publicPersonaFromWire,
   publicUserFromWire,
+  runnablePersonaDetailFromWire,
   runnablePersonaFromWire,
   connectionSpecFromWire,
 } from "./mappers";
@@ -45,7 +46,9 @@ import type {
   V1PublicPersona,
   V1PublicUser,
   V1RunnablePersona,
+  V1RunnablePersonaDetail,
   RunnablePersonaRow,
+  RunnablePersonaDetailRow,
 } from "./wire";
 import type { ChatStatusConfig } from "./chat-status";
 
@@ -251,6 +254,12 @@ export const api = {
       listAllV1<V1RunnablePersona>(
         withV1Query(`${V1}/personas`, { runnable_by: "me", workspace: opts?.workspace }),
       ).then((rows) => rows.map(runnablePersonaFromWire)),
+    // One of them opened: also its prompt, voice, character and examples, to read. 404 when the
+    // caller may not run it.
+    runnableOne: (id: string): Promise<RunnablePersonaDetail> =>
+      authedJson<V1RunnablePersonaDetail>(
+        withV1Query(`${V1}/personas/${enc(id)}`, { runnable_by: "me" }),
+      ).then(runnablePersonaDetailFromWire),
     create: (body: PersonaBody, opts?: { workspace?: string }) =>
       authedJson<V1Persona>(scoped(`${V1}/personas`, opts), {
         method: "POST",
@@ -431,6 +440,7 @@ export function toPersonaDraft(p: Persona): PersonaDraft {
 }
 export type PublicPersona = PublicPersonaRow;
 export type RunnablePersona = RunnablePersonaRow;
+export type RunnablePersonaDetail = RunnablePersonaDetailRow;
 export type PersonaBody = {
   slug: string;
   name: string;

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-26 | Mike Fullerton | A persona somebody runs and does not control is in the list and opens to read, its prompt included. |
 | 1.3.0 | 2026-12-03 | Mike Fullerton | Idle warmer: the persona list's read becomes personasListQuery, and warmPersonas warms it and the services list, reporting no failed warm read. |
 | 1.2.1 | 2026-11-23 | Mike Fullerton | Cite the planning checklist by name, not by a path outside this repo |
 | 1.2.0 | 2026-11-23 | Mike Fullerton | Phase 8: services.setModelAvailability, ModelInfo available/offered, Apple optional available, provider UI moved to ai-settings with re-exports, editor filters unavailable models |

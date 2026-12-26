@@ -526,7 +526,7 @@ export interface V1Persona {
 }
 
 /** An item of `GET /v1/personas?runnable_by=me`: a persona the caller may run and does not control.
- *  Who it is only — the prompt, the personality, the service and the model are not on it. */
+ *  Who it is only — opening it ({@link V1RunnablePersonaDetail}) gives its prompt too. */
 export interface V1RunnablePersona {
   object?: "persona";
   id: string;
@@ -539,6 +539,23 @@ export interface V1RunnablePersona {
   owner_id: string;
   created: number;
   updated: number;
+}
+
+/** `GET /v1/personas/{id}?runnable_by=me`: one of them opened, with what it is told. Never its service,
+ *  model or settings. */
+export interface V1RunnablePersonaDetail extends V1RunnablePersona {
+  model_prompt: string;
+  voice: string | null;
+  character: string | null;
+  examples: string | null;
+}
+
+/** {@link V1RunnablePersonaDetail} as the domain sees it: to read, never to save. */
+export interface RunnablePersonaDetailRow extends RunnablePersonaRow {
+  modelPrompt: string;
+  voice: string | null;
+  character: string | null;
+  examples: string | null;
 }
 
 /** {@link V1RunnablePersona} as the domain sees it. Deliberately NOT a partial `PersonaRow`: a type

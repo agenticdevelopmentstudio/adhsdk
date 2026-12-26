@@ -24,7 +24,9 @@ import type {
   V1PublicOwner,
   V1PublicPersona,
   V1RunnablePersona,
+  V1RunnablePersonaDetail,
   RunnablePersonaRow,
+  RunnablePersonaDetailRow,
   V1PublicUser,
   V1SpecialInterest,
   V1UserTool,
@@ -177,6 +179,16 @@ export function runnablePersonaFromWire(p: V1RunnablePersona): RunnablePersonaRo
     ownerId: p.owner_id,
     createdAt: unixToIso(p.created),
     updatedAt: unixToIso(p.updated),
+  };
+}
+
+export function runnablePersonaDetailFromWire(p: V1RunnablePersonaDetail): RunnablePersonaDetailRow {
+  return {
+    ...runnablePersonaFromWire(p),
+    modelPrompt: p.model_prompt,
+    voice: p.voice,
+    character: p.character,
+    examples: p.examples,
   };
 }
 

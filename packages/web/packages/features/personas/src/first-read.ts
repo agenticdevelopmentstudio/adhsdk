@@ -8,7 +8,12 @@ import {
   type FirstReadQuery,
   type WorkspaceWarmer,
 } from "@adh-sdk/data";
-import { api, type Persona, type RunnablePersona } from "@adh-sdk/data/personas";
+import {
+  api,
+  type Persona,
+  type RunnablePersona,
+  type RunnablePersonaDetail,
+} from "@adh-sdk/data/personas";
 import { warmAiSettings } from "@adh-sdk/ai-settings";
 
 /**
@@ -40,6 +45,20 @@ export function runnablePersonasQuery(
   return {
     queryKey: ["personas", tenant, workspaceSlug ?? null, "runnable"] as const,
     queryFn: (): Promise<RunnablePersona[]> => api.personas.runnable({ workspace: workspaceSlug }),
+  };
+}
+
+/** One of them, opened: also what it is told. Under the same `personas` prefix, and read on opening. */
+export function runnablePersonaQuery(
+  tenant: string | null,
+  id: string,
+): FirstReadQuery<
+  RunnablePersonaDetail,
+  readonly ["personas", string | null, "runnable-one", string]
+> {
+  return {
+    queryKey: ["personas", tenant, "runnable-one", id] as const,
+    queryFn: (): Promise<RunnablePersonaDetail> => api.personas.runnableOne(id),
   };
 }
 

@@ -14192,6 +14192,86 @@
           }
         }
       },
+      "RegistryRunnablePersonaDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "visibility",
+          "avatar_attachment_id",
+          "owner_kind",
+          "owner_id",
+          "created",
+          "updated",
+          "model_prompt",
+          "voice",
+          "character",
+          "examples"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "hub",
+              "private"
+            ]
+          },
+          "avatar_attachment_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_kind": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "organization"
+            ]
+          },
+          "owner_id": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix timestamp, in seconds."
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Unix timestamp, in seconds."
+          },
+          "model_prompt": {
+            "type": "string",
+            "description": "the persona's prompt, to read"
+          },
+          "voice": {
+            "type": "string",
+            "nullable": true
+          },
+          "character": {
+            "type": "string",
+            "nullable": true
+          },
+          "examples": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "RegistryPersonaMayAct": {
         "type": "object",
         "required": [
@@ -134419,7 +134499,7 @@
           "persona"
         ],
         "summary": "Get personas by id",
-        "description": "Replaces GET /persona/personas/{id}, GET /public/personas/{slug}/recap (include recap), GET /public/personas/{slug}/sheet (include sheet).",
+        "description": "Replaces GET /persona/personas/{id}, GET /access/personas/{id}/runnable, GET /public/personas/{slug}/recap (include recap), GET /public/personas/{slug}/sheet (include sheet).",
         "operationId": "getV1PersonasById",
         "security": [
           {
@@ -134434,6 +134514,18 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "runnable_by",
+            "in": "query",
+            "required": false,
+            "description": "Selects which kind of object this call works on.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "me"
+              ]
             }
           },
           {
@@ -134756,6 +134848,16 @@
               }
             }
           },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Error",
             "content": {
@@ -134790,6 +134892,7 @@
         "x-adh-object": "persona",
         "x-adh-replaces": [
           "GET /persona/personas/{id}",
+          "GET /access/personas/{id}/runnable",
           "GET /public/personas/{slug}/recap",
           "GET /public/personas/{slug}/sheet"
         ]

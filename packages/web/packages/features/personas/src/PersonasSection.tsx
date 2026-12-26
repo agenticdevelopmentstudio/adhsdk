@@ -100,9 +100,9 @@ export function PersonasSection({
   const queryClient = useQueryClient();
   // One definition, shared with the idle warmer (first-read.ts).
   const personasQuery = useQuery(personasListQuery(tenant, workspaceSlug));
-  // The personas this person runs and does not control. The first list cannot hold them (a persona's
-  // row, prompt and all, is its controllers' to read), so they come from a read of their own and open
-  // in a view of their own.
+  // The personas this person runs and does not control. The first list holds a persona's row as its
+  // controllers edit it, so these come from a read of their own and open in a view of their own, to
+  // read.
   const runnableQuery = useQuery(runnablePersonasQuery(tenant, workspaceSlug));
   // The services ride the SHARED hook, not a second `useQuery` of their own: the Services pane
   // reads the same list, and two keys for one list meant two requests and two invalidations that

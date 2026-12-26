@@ -217,6 +217,18 @@
   `AiSettingsSection` are exported by ai-settings only.
 - **personas-reexports-are-temporary**: those three re-exports are kept for existing hosts, which
   MAY keep importing them from personas, and are removed by a later cleanup.
+- **runnable-personas-in-the-list**: `PersonasSection` MUST list, after the personas the caller
+  controls, the ones they may run and do not control, from `api.personas.runnable({ workspace })`
+  (`GET /v1/personas?runnable_by=me`), whose rows carry no prompt. Its key is the list's own with
+  `"runnable"` added, so whatever invalidates `["personas"]` re-reads both, and the idle warmer
+  warms it too. A persona in both lists opens in the editor. A link to one waits for this list
+  instead of showing nothing open.
+- **runner-view-read-only**: opening one MUST render `RunnerPersonaView`, never `PersonaEditor`:
+  Identity, Personality (character, voice, examples) and Purpose (the prompt) to read, from
+  `api.personas.runnableOne(id)` (`GET /v1/personas/{id}?runnable_by=me`), read on opening, and
+  Abilities, which a runner sets. It MUST hold no draft, offer no field for any of the first three
+  and no Save. While the read is pending it says so, and a failed one shows its error: neither may
+  look like an empty prompt. The service, model, memory and demo script are not on either answer.
 - **personas-section-imports-from-ai-settings**: `PersonasSection` MUST import the services hook
   and `PERSONA_SERVICES_CACHE_KEY` from `@adh-sdk/ai-settings`, not from a file of its own, and
   MUST pass the hook's rows to `PersonaEditor` as its `services` prop; the editor itself does not

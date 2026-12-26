@@ -88,7 +88,7 @@ describe("personas the caller runs and does not control", () => {
     updated: 1798339883,
   };
 
-  it("reads ?runnable_by=me for the workspace, as who each persona is and with no prompt field", async () => {
+  it("reads ?runnable_by=me for the workspace, as who each persona is, without its prompt", async () => {
     respond(list([wire]));
     const rows = await api.personas.runnable({ workspace: "acme" });
     const url = new URL(urlOf(), "http://x");
@@ -109,6 +109,22 @@ describe("personas the caller runs and does not control", () => {
         updatedAt: new Date(1798339883 * 1000).toISOString(),
       },
     ]);
+  });
+
+  it("opens one by ?runnable_by=me on its own path, with its prompt, voice, character and examples", async () => {
+    respond({ ...wire, model_prompt: "You are Bob.", voice: "calm", character: null, examples: "Q/A" });
+    const row = await api.personas.runnableOne("persona.org.acme.bob");
+    const url = new URL(urlOf(), "http://x");
+    expect(url.pathname).toBe("/api/v1/personas/persona.org.acme.bob");
+    expect(url.searchParams.get("runnable_by")).toBe("me");
+    expect(initOf().method ?? "GET").toBe("GET");
+    expect(row).toMatchObject({
+      id: "persona.org.acme.bob",
+      modelPrompt: "You are Bob.",
+      voice: "calm",
+      character: null,
+      examples: "Q/A",
+    });
   });
 });
 

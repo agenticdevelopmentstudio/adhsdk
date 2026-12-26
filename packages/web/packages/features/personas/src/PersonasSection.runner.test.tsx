@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 //
-// 22.7: a persona somebody runs and does not control. It is in the hub's list and opens, in a view that is
-// given no prompt and can save nothing, so an empty prompt never reaches a field. The data client is the
+// 22.7(e): a persona somebody runs and does not control. It is in the hub's list and opens, with its prompt,
+// voice, character and examples to read, in a view with nothing to type in and nothing to save. The data client is the
 // mocked boundary; the two leaf panels are stubs, and the rail and the runner's view run for real.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("@adh-sdk/auth", () => ({ reportUnexpectedAuthError: vi.fn() }));
 vi.mock("@adh-sdk/data/personas", () => ({
-  api: { personas: { list: vi.fn(), runnable: vi.fn(), create: vi.fn(), update: vi.fn() } },
+  api: { personas: { list: vi.fn(), runnable: vi.fn(), runnableOne: vi.fn(), create: vi.fn(), update: vi.fn() } },
 }));
 vi.mock("./PersonaEditor", () => ({
   PersonaEditor: ({ persona }: { persona: { id: string } }) => (
@@ -57,15 +57,31 @@ function open(personaId?: string, subtab?: string) {
   );
 }
 
+/** Nothing on the page changes the persona: no editor, no text field but the list's search, no Save. */
+function readOnly() {
+  expect(screen.queryByTestId("persona-editor")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(
+    screen.queryByRole("textbox", { name: /purpose|prompt|voice|character|examples|name|slug|description/i }),
+  ).toBeNull();
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   getToolkitQueryClient().clear();
   vi.mocked(api.personas.list).mockResolvedValue([MINE]);
   vi.mocked(api.personas.runnable).mockResolvedValue([RUN]);
+  vi.mocked(api.personas.runnableOne).mockResolvedValue({
+    ...RUN,
+    modelPrompt: "You are Ada.\nCount.",
+    character: "Precise.",
+    voice: null,
+    examples: "Q: 1+1\nA: 2",
+  });
 });
 afterEach(cleanup);
 
-describe("22.7 a persona the person runs and does not control", () => {
+describe("22.7(e) a persona the person runs and does not control", () => {
   it("is in the list beside the ones they control, asked for the same workspace", async () => {
     open();
     expect((await screen.findAllByText("Ada")).length).toBeGreaterThan(0);
@@ -73,16 +89,41 @@ describe("22.7 a persona the person runs and does not control", () => {
     expect(api.personas.runnable).toHaveBeenCalledWith({ workspace: "acme" });
   });
 
-  it("opens to read, with no field to type in, no Save, and no word of a prompt but whose it is", async () => {
+  it("opens to read, whichever topic is open: no field to type in, no Save, and none of what only its controllers see", async () => {
     open("p2", "identity");
     expect(await screen.findByText("Counts things.")).not.toBeNull();
-    expect(screen.queryByTestId("persona-editor")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: /purpose|prompt|name|slug|description/i })).toBeNull();
-    for (const facet of ["Purpose", "Personality", "Memory", "LLM Settings", "Permissions", "Access"]) {
+    readOnly();
+    for (const facet of ["Memory", "LLM Settings", "Permissions", "Access"]) {
       expect(screen.queryByText(facet), facet).toBeNull();
     }
     expect(api.personas.update).not.toHaveBeenCalled();
+  });
+
+  it("shows its prompt, and its character, voice and examples, read when it is opened and as they were written", async () => {
+    open("p2", "purpose");
+    const prompt = await screen.findByText(/You are Ada\./);
+    expect(prompt.textContent).toBe("You are Ada.\nCount.");
+    expect(api.personas.runnableOne).toHaveBeenCalledWith("p2");
+    readOnly();
+    cleanup();
+    open("p2", "personality");
+    expect(await screen.findByText("Precise.")).not.toBeNull();
+    expect(screen.getByText(/Q: 1\+1/)).not.toBeNull();
+    expect(screen.getByText("None")).not.toBeNull(); // no voice
+    readOnly();
+  });
+
+  it("a prompt that could not be read says so, and is not shown as empty", async () => {
+    vi.mocked(api.personas.runnableOne).mockRejectedValue(new Error("404 Not Found"));
+    open("p2", "purpose");
+    expect(await screen.findByText(/404 Not Found/, {}, { timeout: 10_000 })).not.toBeNull();
+    expect(screen.queryByText("None")).toBeNull();
+  }, 15_000);
+
+  it("the list alone reads no prompt", async () => {
+    open();
+    await screen.findAllByText("Ada");
+    expect(api.personas.runnableOne).not.toHaveBeenCalled();
   });
 
   it("has its abilities, which a runner sets", async () => {
