@@ -284,6 +284,36 @@ describe("accessApi conformance vectors (fallback, roles, assignments, items, ef
     });
   });
 
+  it("hub-domain-access-037 putAssignment names a person by subject_key instead of an id, and an item's list says who is on it and that people are added so", async () => {
+    respondWith(assignmentWire);
+    await accessApi.putAssignment("ann", {
+      subjectKind: "customer",
+      subjectKey: "bob@example.com",
+      feature: "personas",
+      itemId: "p1",
+      roleId: "r1",
+    });
+    expect(JSON.parse(callOf().body as string)).toEqual({
+      subject_kind: "customer",
+      subject_key: "bob@example.com",
+      feature: "personas",
+      item_id: "p1",
+      role_id: "r1",
+    });
+    respondWith({
+      assignments: [{ ...assignmentWire, subject_label: "Bob" }],
+      restricted: false,
+      add_people_by_key: true,
+    });
+    await expect(
+      accessApi.listAssignments("ann", { feature: "personas", itemId: "p1" }),
+    ).resolves.toEqual({
+      assignments: [{ ...assignmentRow, subjectLabel: "Bob" }],
+      restricted: false,
+      addPeopleByKey: true,
+    });
+  });
+
   it("hub-domain-access-017 deleteAssignment DELETEs the assignment and resolves with no value", async () => {
     await expect(accessApi.deleteAssignment("acme", "a1")).resolves.toBeUndefined();
     const c = callOf();

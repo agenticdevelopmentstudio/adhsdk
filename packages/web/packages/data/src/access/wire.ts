@@ -49,6 +49,8 @@ export interface AccessAssignmentRow {
   roleName?: string;
   grantedBy?: string | null;
   grantedAt?: string;
+  /** On one item's list: a person's name, or their handle when they have none. */
+  subjectLabel?: string;
 }
 
 /**
@@ -129,6 +131,7 @@ export interface AccessAssignmentWire {
   role_name?: string;
   granted_by?: string | null;
   granted_at?: string;
+  subject_label?: string;
 }
 
 /** `/v1/access/effective_permissions` body. `decided_by` is a JSON bag and passes through. */

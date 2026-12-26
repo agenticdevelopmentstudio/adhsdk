@@ -273,6 +273,86 @@ describe("ItemAccessPanel on a persona: who may run it (tenant isolation phase 2
     expect(await screen.findByText("May run this persona.")).not.toBeNull();
   });
 
+  describe("in a personal workspace, which has no members to choose from", () => {
+    const onList = (): AccessAssignmentRow => ({
+      ...structuredClone(ASSIGN_CUSTOMER),
+      id: "a9",
+      subjectId: "c9",
+      scopeFeature: "personas",
+      subjectLabel: "Olive",
+    });
+    const personal = (rows: AccessAssignmentRow[] = [], subjects: AccessSubject[] = []) => {
+      listAssignments.mockResolvedValue({ assignments: rows, restricted: false, addPeopleByKey: true });
+      listRoles.mockResolvedValue([...structuredClone(ROLES), RUNNER_ROLE]);
+      return render(
+        <ItemAccessPanel
+          workspaceSlug="ann"
+          feature="personas"
+          itemId="item-1"
+          subjectsDirectory={() => Promise.resolve(subjects)}
+        />,
+      );
+    };
+    const add = async (key: string) => {
+      fireEvent.change(await screen.findByLabelText("Handle or email of the person to add"), {
+        target: { value: key },
+      });
+      fireEvent.change(screen.getByLabelText("Role for the person to add"), {
+        target: { value: "role-runner" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Add person" }));
+    };
+
+    it("22.7(b) its owner adds a person by exactly what they typed, a handle or an email", async () => {
+      personal();
+      await add("  bob@example.com ");
+      await waitFor(() =>
+        expect(putAssignment).toHaveBeenCalledWith("ann", {
+          subjectKind: "customer",
+          subjectKey: "bob@example.com",
+          feature: "personas",
+          itemId: "item-1",
+          roleId: "role-runner",
+        }),
+      );
+      // Typing asks nobody anything: the one call is the add.
+      expect(putAssignment).toHaveBeenCalledTimes(1);
+    });
+
+    it("22.7(b) somebody who cannot be added is the backend's one answer, and what was typed stays", async () => {
+      putAssignment.mockRejectedValue(new Error("nobody by that handle or email can be added"));
+      personal();
+      await add("nobody");
+      expect(await screen.findByText("nobody by that handle or email can be added")).not.toBeNull();
+      const field = screen.getByLabelText("Handle or email of the person to add") as HTMLInputElement;
+      expect(field.value).toBe("nobody");
+    });
+
+    it("22.7(b) names the people on the list, and asks about them", async () => {
+      personal([onList()]);
+      expect((await screen.findAllByText("Olive")).length).toBeGreaterThan(0);
+      const picker = screen.getByLabelText("Choose someone to ask about") as HTMLSelectElement;
+      expect([...picker.options].map((o) => o.text)).toEqual(["Choose someone…", "Olive"]);
+      effective.mockResolvedValue(
+        answer({ itemVerbs: "R,X", run: { runs: true, why: "direct", role: "Persona runner" } }),
+      );
+      fireEvent.change(picker, { target: { value: "customer:c9" } });
+      expect(await screen.findByText("May run this persona.")).not.toBeNull();
+    });
+
+    it("22.7(b) still offers the teams they own", async () => {
+      personal([], [{ kind: "team", id: "t1", label: "Platform" }]);
+      const picker = (await screen.findByLabelText("Choose someone to share with")) as HTMLSelectElement;
+      expect([...picker.options].map((o) => o.text)).toContain("Platform");
+    });
+
+    it("an organization's panel has no such field", async () => {
+      renderPanel("personas");
+      await screen.findByLabelText("Choose someone to share with");
+      expect(screen.queryByLabelText("Handle or email of the person to add")).toBeNull();
+    });
+  });
+
   it("says nothing about running for another feature, or from a backend that does not say", async () => {
     await ask(answer({ itemVerbs: "R" }));
     await screen.findAllByText("R");

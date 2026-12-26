@@ -143,6 +143,7 @@
   `decided_by`, with `decidedBy` passed through unchanged. The wire shape documents its keys as
   a verb mapped to a provenance, with sub-item verbs keyed `sub:<verb>`.
 - **effective-run**: When the response carries `run`, `effective` MUST return it unchanged as `run`: `{ runs, why, role }`, whether the person may run the persona, what that rests on or what is missing, and the name of the role that gives Run or null. The backend sends it only for one persona and a person; when it is absent, as from a backend that predates it, the row MUST have no `run` member. The verbs say who was given Run (`X`, on `personas` only) and MUST NOT be read as the answer.
+- **people-by-key**: `putAssignment` MUST send `subject_key` in place of `subject_id` when given a `subjectKey`: exactly a person's handle or email address, for one item of a personal workspace, which has no members to choose from. An item's list says so with `addPeopleByKey`, and names the people on it with `subjectLabel`. Both are absent from a backend that predates them. There is no lookup to call first: whoever cannot be added is one 404, whatever the reason, and a panel shows it as it is.
 - **restricted-flag-shared-meaning**: The `restricted` flag on an effective-access row and the
   optional `restricted` flag on an item-scoped assignment listing both describe whether the
   item was restricted; the listing's is present only for an item-scoped query, the effective

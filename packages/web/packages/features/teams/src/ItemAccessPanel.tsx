@@ -15,6 +15,7 @@ import {
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { List, ListItem } from "@adh-sdk/ui/components/list";
+import { Input } from "@adh-sdk/ui/components/input";
 import { Select } from "@adh-sdk/ui/components/select";
 import { Button } from "@adh-sdk/ui/components/button";
 import { FeatureTitle } from "@adh-sdk/resource";
@@ -75,6 +76,8 @@ interface ItemAccessSnapshot {
   assignments: AccessAssignmentRow[];
   restricted: boolean;
   noAccess: boolean;
+  /** People are added by exact handle or email: a personal workspace has no members to choose from. */
+  byKey: boolean;
 }
 
 type Provenance = EffectiveAccessRow["decidedBy"][string];
@@ -245,6 +248,9 @@ export function ItemAccessPanel({
   // double-click can't fire a second mutation while one is in flight.
   const [addSubjectKey, setAddSubjectKey] = useState("");
   const [addRoleId, setAddRoleId] = useState("");
+  // The same for a person named by handle or email, where there are no members to choose from.
+  const [personKey, setPersonKey] = useState("");
+  const [personRoleId, setPersonRoleId] = useState("");
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
 
@@ -266,9 +272,14 @@ export function ItemAccessPanel({
   const loadSnapshot = useCallback(async (): Promise<ItemAccessSnapshot> => {
     try {
       const res = await accessApi.listAssignments(workspaceSlug, { feature, itemId });
-      return { assignments: res.assignments, restricted: Boolean(res.restricted), noAccess: false };
+      return {
+        assignments: res.assignments,
+        restricted: Boolean(res.restricted),
+        noAccess: false,
+        byKey: Boolean(res.addPeopleByKey),
+      };
     } catch (e) {
-      if (isNoAccess(e)) return { assignments: [], restricted: false, noAccess: true };
+      if (isNoAccess(e)) return { assignments: [], restricted: false, noAccess: true, byKey: false };
       throw e;
     }
   }, [workspaceSlug, feature, itemId]);
@@ -288,6 +299,7 @@ export function ItemAccessPanel({
   const assignments = snapshot?.assignments ?? null;
   const restricted = snapshot?.restricted ?? false;
   const noAccess = snapshot?.noAccess ?? false;
+  const byKey = snapshot?.byKey ?? false;
 
   // Both workspace-scoped and shared with every item's panel in that workspace: opening Access on a
   // second project reads neither of these again.
@@ -353,9 +365,24 @@ export function ItemAccessPanel({
 
   const subjectLabels = useMemo(() => {
     const m = new Map<string, string>();
+    // Somebody shared with from outside is in no directory; the list says who they are.
+    for (const a of assignments ?? []) if (a.subjectLabel) m.set(keyOfAssignment(a), a.subjectLabel);
     for (const s of subjects ?? []) m.set(keyOfSubject(s), s.label);
     return m;
-  }, [subjects]);
+  }, [subjects, assignments]);
+  // Whom "Who may run it" can ask about: the directory's people, and the people on the list it lacks.
+  const askable = useMemo(() => {
+    const people = (subjects ?? [])
+      .filter((s) => s.kind === "customer")
+      .map((s) => ({ key: keyOfSubject(s), label: s.label }));
+    const known = new Set(people.map((p) => p.key));
+    for (const a of assignments ?? []) {
+      const key = keyOfAssignment(a);
+      if (a.subjectKind === "customer" && !known.has(key))
+        people.push({ key, label: a.subjectLabel ?? a.subjectId });
+    }
+    return people;
+  }, [subjects, assignments]);
 
   const assignedKeys = useMemo(
     () => new Set((assignments ?? []).map(keyOfAssignment)),
@@ -428,6 +455,24 @@ export function ItemAccessPanel({
       // Reset the picker only on success (this runs before runMutation's catch).
       setAddSubjectKey("");
       setAddRoleId("");
+    });
+  };
+
+  // Add somebody by exactly their handle or email. The backend finds them or says that nobody by it can be
+  // added, whatever the reason; nothing here searches or completes what was typed.
+  const onAddPerson = () => {
+    const key = personKey.trim();
+    if (!key || !personRoleId) return;
+    void runMutation(async () => {
+      await accessApi.putAssignment(workspaceSlug, {
+        subjectKind: "customer",
+        subjectKey: key,
+        feature,
+        itemId,
+        roleId: personRoleId,
+      });
+      setPersonKey("");
+      setPersonRoleId("");
     });
   };
 
@@ -558,7 +603,9 @@ export function ItemAccessPanel({
               {subjects === null ? (
                 <p className="text-sm text-apt-text-muted">Loading people…</p>
               ) : availableSubjects.length === 0 ? (
-                <p className="text-sm text-apt-text-dim">Everyone available has been added.</p>
+                byKey ? null : (
+                  <p className="text-sm text-apt-text-dim">Everyone available has been added.</p>
+                )
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <Select
@@ -594,6 +641,42 @@ export function ItemAccessPanel({
                   </Button>
                 </div>
               )}
+              {byKey && (
+                <form
+                  className="flex flex-wrap items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    onAddPerson();
+                  }}
+                >
+                  <Input
+                    aria-label="Handle or email of the person to add"
+                    placeholder="Handle or email"
+                    value={personKey}
+                    disabled={busy}
+                    autoComplete="off"
+                    onChange={(e) => setPersonKey(e.target.value)}
+                    className="w-56"
+                  />
+                  <Select
+                    aria-label="Role for the person to add"
+                    value={personRoleId}
+                    disabled={busy || roles === null}
+                    onChange={(e) => setPersonRoleId(e.target.value)}
+                    className="w-40"
+                  >
+                    <option value="">Choose a role…</option>
+                    {roleOptions()}
+                  </Select>
+                  <Button
+                    size="sm"
+                    type="submit"
+                    disabled={busy || !personKey.trim() || !personRoleId}
+                  >
+                    Add person
+                  </Button>
+                </form>
+              )}
               {feature === RUN_FEATURE && (
                 <p className="text-xs text-apt-text-dim">
                   A role with Run, such as Persona runner, puts them on the list of who may run this
@@ -602,7 +685,7 @@ export function ItemAccessPanel({
               )}
             </div>
 
-            {/* Who may run it — for anybody in the directory, since the people the list does not name
+            {/* Who may run it — for anybody in the directory or on the list, since the people the list does not name
                 (its owner, an administrator, somebody with nothing) are the ones worth asking about. */}
             {feature === RUN_FEATURE && (
               <div className="flex flex-col gap-2">
@@ -616,13 +699,11 @@ export function ItemAccessPanel({
                   className="w-56"
                 >
                   <option value="">Choose someone…</option>
-                  {(subjects ?? [])
-                    .filter((s) => s.kind === "customer")
-                    .map((s) => (
-                      <option key={keyOfSubject(s)} value={keyOfSubject(s)}>
-                        {s.label}
-                      </option>
-                    ))}
+                  {askable.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.label}
+                    </option>
+                  ))}
                 </Select>
                 {askKey && (
                   <SubjectExplainer

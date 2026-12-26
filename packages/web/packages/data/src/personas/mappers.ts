@@ -177,6 +177,8 @@ export function runnablePersonaFromWire(p: V1RunnablePersona): RunnablePersonaRo
     avatarAttachmentId: p.avatar_attachment_id,
     ownerKind: p.owner_kind,
     ownerId: p.owner_id,
+    sharedBy: p.shared_by ?? null,
+    sharedByName: p.shared_by_name ?? p.shared_by ?? null,
     createdAt: unixToIso(p.created),
     updatedAt: unixToIso(p.updated),
   };

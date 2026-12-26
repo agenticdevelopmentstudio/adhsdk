@@ -105,9 +105,20 @@ describe("personas the caller runs and does not control", () => {
         avatarAttachmentId: null,
         ownerKind: "organization",
         ownerId: "o1",
+        sharedBy: null,
+        sharedByName: null,
         createdAt: new Date(1798339883 * 1000).toISOString(),
         updatedAt: new Date(1798339883 * 1000).toISOString(),
       },
+    ]);
+  });
+
+  it("says whose own persona it is when somebody else shares it, by name or by handle", async () => {
+    respond(list([{ ...wire, owner_kind: "customer", shared_by: "olive", shared_by_name: "Olive O" }, { ...wire, shared_by: "sam" }]));
+    const rows = await api.personas.runnable({ workspace: "ann" });
+    expect(rows.map((r) => [r.sharedBy, r.sharedByName])).toEqual([
+      ["olive", "Olive O"],
+      ["sam", "sam"],
     ]);
   });
 

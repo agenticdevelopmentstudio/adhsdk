@@ -81,6 +81,7 @@ const toAssignment = (w: AccessAssignmentWire): AccessAssignmentRow => ({
   ...(w.role_name !== undefined ? { roleName: w.role_name } : {}),
   ...(w.granted_by !== undefined ? { grantedBy: w.granted_by } : {}),
   ...(w.granted_at !== undefined ? { grantedAt: w.granted_at } : {}),
+  ...(w.subject_label !== undefined ? { subjectLabel: w.subject_label } : {}),
 });
 
 /**
@@ -107,14 +108,18 @@ export interface AccessRoleInput {
   grants: AccessGrantRow[];
 }
 
-export interface AccessAssignmentInput {
+export type AccessAssignmentInput = {
   subjectKind: "customer" | "persona" | "team";
-  subjectId: string;
   /** Provide feature+itemId together to scope the grant to one item; omit both for workspace-wide. */
   feature?: string;
   itemId?: string;
   roleId: string;
-}
+} & (
+  | { subjectId: string; subjectKey?: undefined }
+  /** A person, by exactly their handle or email address, on one item of a personal workspace. Anybody who
+   *  cannot be added is one 404, whatever the reason. */
+  | { subjectKey: string; subjectId?: undefined }
+);
 
 /** True when `v` is a well-formed {@link AccessFeatureRow}: an object with a NON-EMPTY string `key`
  *  and a non-empty string `label`. `GET /v1/access/features` is the one response this client cannot
@@ -240,8 +245,18 @@ export const accessApi = {
   async listAssignments(
     target: AccessTargetInput,
     scope?: { feature: string; itemId: string },
-  ): Promise<{ assignments: AccessAssignmentRow[]; restricted?: boolean }> {
-    const body = await authedJson<{ assignments: AccessAssignmentWire[]; restricted?: boolean }>(
+  ): Promise<{
+    assignments: AccessAssignmentRow[];
+    restricted?: boolean;
+    /** On one item's list: people are added by exact handle or email (`subjectKey`), since a personal
+     *  workspace has no members to choose from. Absent from a backend that predates it. */
+    addPeopleByKey?: boolean;
+  }> {
+    const body = await authedJson<{
+      assignments: AccessAssignmentWire[];
+      restricted?: boolean;
+      add_people_by_key?: boolean;
+    }>(
       withV1Query(`${BASE}/role_assignments`, {
         ...accessTargetQuery(target),
         feature: scope?.feature,
@@ -251,6 +266,7 @@ export const accessApi = {
     return {
       assignments: body.assignments.map(toAssignment),
       ...(body.restricted !== undefined ? { restricted: body.restricted } : {}),
+      ...(body.add_people_by_key !== undefined ? { addPeopleByKey: body.add_people_by_key } : {}),
     };
   },
 
@@ -265,7 +281,9 @@ export const accessApi = {
         method: "POST",
         body: JSON.stringify({
           subject_kind: input.subjectKind,
-          subject_id: input.subjectId,
+          ...(input.subjectKey !== undefined
+            ? { subject_key: input.subjectKey }
+            : { subject_id: input.subjectId }),
           ...(input.feature !== undefined ? { feature: input.feature } : {}),
           ...(input.itemId !== undefined ? { item_id: input.itemId } : {}),
           role_id: input.roleId,

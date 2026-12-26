@@ -222,7 +222,9 @@
   (`GET /v1/personas?runnable_by=me`), whose rows carry no prompt. Its key is the list's own with
   `"runnable"` added, so whatever invalidates `["personas"]` re-reads both, and the idle warmer
   warms it too. A persona in both lists opens in the editor. A link to one waits for this list
-  instead of showing nothing open.
+  instead of showing nothing open. Another person's own persona, shared with the caller, has no
+  workspace the caller can open: the backend lists it in the caller's own, with `sharedBy` and
+  `sharedByName`, and its row MUST say whose it is ("Shared by …") where the others show their slug.
 - **runner-view-read-only**: opening one MUST render `RunnerPersonaView`, never `PersonaEditor`:
   Identity, Personality (character, voice, examples) and Purpose (the prompt) to read, from
   `api.personas.runnableOne(id)` (`GET /v1/personas/{id}?runnable_by=me`), read on opening, and

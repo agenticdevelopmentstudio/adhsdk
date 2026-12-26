@@ -150,12 +150,17 @@ export function PersonasSection({
   const rows = personasQuery.data ?? [];
   // Kept apart by id as well, should a persona ever be in both: the editor's row is the one that opens.
   const runnable = (runnableQuery.data ?? []).filter((r) => !rows.some((p) => p.id === r.id));
-  const items: TopicDetailItem[] = [...rows, ...runnable].map((p) => ({
-    id: p.id,
-    label: p.name,
-    sublabel: p.slug,
-    icon: <UserCircle size={16} aria-hidden />,
-  }));
+  const icon = <UserCircle size={16} aria-hidden />;
+  const items: TopicDetailItem[] = [
+    ...rows.map((p) => ({ id: p.id, label: p.name, sublabel: p.slug, icon })),
+    // One another person shares is marked with whose it is; the rest are this workspace's, as above.
+    ...runnable.map((p) => ({
+      id: p.id,
+      label: p.name,
+      sublabel: p.sharedByName ? `Shared by ${p.sharedByName}` : p.slug,
+      icon,
+    })),
+  ];
 
   // The open persona: the selected id resolved against the loaded rows. An unknown/deleted id (or
   // none) is "nothing open" → the select hint (fail-fast, never a blank screen).

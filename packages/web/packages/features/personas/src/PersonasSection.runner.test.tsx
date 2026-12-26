@@ -40,6 +40,8 @@ const RUN: RunnablePersona = {
   avatarAttachmentId: null,
   ownerKind: "organization",
   ownerId: "o1",
+  sharedBy: null,
+  sharedByName: null,
   createdAt: "2026-12-26T00:00:00Z",
   updatedAt: "2026-12-26T00:00:00Z",
 };
@@ -129,6 +131,29 @@ describe("22.7(e) a persona the person runs and does not control", () => {
   it("has its abilities, which a runner sets", async () => {
     open("p2", "abilities");
     expect((await screen.findByTestId("abilities")).dataset.personaId).toBe("p2");
+  });
+
+  it("one another person shares is in their own workspace's list, marked with whose it is, and a direct link opens it", async () => {
+    vi.mocked(api.personas.runnable).mockResolvedValue([
+      { ...RUN, ownerKind: "customer", ownerId: "u9", sharedBy: "olive", sharedByName: "Olive O" },
+    ]);
+    open();
+    expect((await screen.findAllByText("Shared by Olive O")).length).toBeGreaterThan(0);
+    // Theirs are not marked, and it is there once.
+    expect(screen.getAllByText("bob").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Shared by Olive O")).toHaveLength(screen.getAllByText("Ada").length);
+    cleanup();
+    open("p2", "identity");
+    expect(await screen.findByText("Olive O (olive)")).not.toBeNull();
+    readOnly();
+  });
+
+  it("one that is in neither list opens nothing", async () => {
+    open("p9", "identity");
+    await screen.findAllByText("Ada");
+    expect(screen.queryByText("Counts things.")).toBeNull();
+    expect(screen.queryByTestId("persona-editor")).toBeNull();
+    expect(api.personas.runnableOne).not.toHaveBeenCalled();
   });
 
   it("one they control opens the editor, though both lists should name it", async () => {

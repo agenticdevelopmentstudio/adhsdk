@@ -537,6 +537,8 @@ export interface V1RunnablePersona {
   avatar_attachment_id: string | null;
   owner_kind: string;
   owner_id: string;
+  shared_by?: string | null;
+  shared_by_name?: string | null;
   created: number;
   updated: number;
 }
@@ -569,6 +571,10 @@ export interface RunnablePersonaRow {
   avatarAttachmentId: string | null;
   ownerKind: string;
   ownerId: string;
+  /** The handle and name of the person whose own persona it is, when that is somebody else: it is then in
+   *  the caller's own workspace's list, since the owner's is not one they can open. Null otherwise. */
+  sharedBy: string | null;
+  sharedByName: string | null;
   createdAt: string;
   updatedAt: string;
 }

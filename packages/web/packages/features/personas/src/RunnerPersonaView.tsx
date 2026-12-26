@@ -55,6 +55,16 @@ export function RunnerPersonaView({
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
               <Fact label="Name" value={persona.name} />
               <Fact label="Slug" value={persona.slug} />
+              {persona.sharedByName && (
+                <Fact
+                  label="Shared by"
+                  value={
+                    persona.sharedBy && persona.sharedBy !== persona.sharedByName
+                      ? `${persona.sharedByName} (${persona.sharedBy})`
+                      : persona.sharedByName
+                  }
+                />
+              )}
               <Fact label="Description" value={persona.description ?? "None"} />
             </dl>
             <p className="text-sm text-apt-text-muted">

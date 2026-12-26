@@ -14143,6 +14143,8 @@
           "avatar_attachment_id",
           "owner_kind",
           "owner_id",
+          "shared_by",
+          "shared_by_name",
           "created",
           "updated"
         ],
@@ -14182,6 +14184,16 @@
           "owner_id": {
             "type": "string"
           },
+          "shared_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "the handle of the person whose own persona it is, when that is somebody else; null for an organization's"
+          },
+          "shared_by_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "that person’s name"
+          },
           "created": {
             "type": "integer",
             "description": "Unix timestamp, in seconds."
@@ -14203,6 +14215,8 @@
           "avatar_attachment_id",
           "owner_kind",
           "owner_id",
+          "shared_by",
+          "shared_by_name",
           "created",
           "updated",
           "model_prompt",
@@ -14245,6 +14259,16 @@
           },
           "owner_id": {
             "type": "string"
+          },
+          "shared_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "the handle of the person whose own persona it is, when that is somebody else; null for an organization's"
+          },
+          "shared_by_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "that person’s name"
           },
           "created": {
             "type": "integer",
@@ -17327,6 +17351,10 @@
           },
           "granted_at": {
             "type": "string"
+          },
+          "subject_label": {
+            "type": "string",
+            "description": "on item-scoped listings: a person's name, or their handle when they have none"
           }
         }
       },
@@ -17345,6 +17373,10 @@
           "restricted": {
             "type": "boolean",
             "description": "present on item-scoped listings: whether the item is RESTRICTED"
+          },
+          "add_people_by_key": {
+            "type": "boolean",
+            "description": "present on item-scoped listings: whether people are added by exact handle or email (`subjectKey`), as in a personal workspace, which has no members to choose from"
           }
         }
       },
@@ -29953,7 +29985,7 @@
           "access"
         ],
         "summary": "Grant (or replace) a role for a subject at a scope — requires M + no-escalation",
-        "description": "A product admin replacing an `admin` seat, their own or another, is 422 with code `admin_seat_protected`. Replacing the assignment that leaves an organization with nobody to administer it is 409.\n\nReplaces PUT /access/assignments.",
+        "description": "A product admin replacing an `admin` seat, their own or another, is 422 with code `admin_seat_protected`. Replacing the assignment that leaves an organization with nobody to administer it is 409. In a personal workspace a person is named by `subjectKey`, exactly their handle or email address, for one item; anybody who cannot be added is one 404.\n\nReplaces PUT /access/assignments.",
         "operationId": "postV1AccessRoleAssignments",
         "security": [
           {
@@ -29988,7 +30020,6 @@
                 "type": "object",
                 "required": [
                   "subject_kind",
-                  "subject_id",
                   "role_id"
                 ],
                 "properties": {
@@ -30003,7 +30034,14 @@
                   "subject_id": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 36
+                    "maxLength": 36,
+                    "description": "exactly one of subjectId and subjectKey is required"
+                  },
+                  "subject_key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "a person, exactly by handle or email address, for one item of a personal workspace"
                   },
                   "feature": {
                     "type": "string",
