@@ -23,6 +23,8 @@ import type {
   V1ProviderTemplate,
   V1PublicOwner,
   V1PublicPersona,
+  V1RunnablePersona,
+  RunnablePersonaRow,
   V1PublicUser,
   V1SpecialInterest,
   V1UserTool,
@@ -161,6 +163,21 @@ export function personaFromWire(p: V1Persona): PersonaRow {
   if (p.canned_chat !== undefined) out.cannedChat = p.canned_chat;
   if (p.chat_status !== undefined) out.chatStatus = p.chat_status;
   return out;
+}
+
+export function runnablePersonaFromWire(p: V1RunnablePersona): RunnablePersonaRow {
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    description: p.description,
+    visibility: p.visibility,
+    avatarAttachmentId: p.avatar_attachment_id,
+    ownerKind: p.owner_kind,
+    ownerId: p.owner_id,
+    createdAt: unixToIso(p.created),
+    updatedAt: unixToIso(p.updated),
+  };
 }
 
 export function providerTemplateFromWire(t: V1ProviderTemplate): ServiceTemplateRow {

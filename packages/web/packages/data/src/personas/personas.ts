@@ -19,6 +19,7 @@ import {
   providerTemplateFromWire,
   publicPersonaFromWire,
   publicUserFromWire,
+  runnablePersonaFromWire,
   connectionSpecFromWire,
 } from "./mappers";
 import type {
@@ -43,6 +44,8 @@ import type {
   V1ProviderTemplate,
   V1PublicPersona,
   V1PublicUser,
+  V1RunnablePersona,
+  RunnablePersonaRow,
 } from "./wire";
 import type { ChatStatusConfig } from "./chat-status";
 
@@ -242,6 +245,12 @@ export const api = {
       listAllV1<V1Persona>(scoped(`${V1}/personas`, opts)).then((rows) =>
         rows.map(personaFromWire),
       ),
+    // The personas the caller may RUN and does not control, which `list` never returns: who each
+    // is, without its prompt. The two lists are disjoint.
+    runnable: (opts?: { workspace?: string }): Promise<RunnablePersona[]> =>
+      listAllV1<V1RunnablePersona>(
+        withV1Query(`${V1}/personas`, { runnable_by: "me", workspace: opts?.workspace }),
+      ).then((rows) => rows.map(runnablePersonaFromWire)),
     create: (body: PersonaBody, opts?: { workspace?: string }) =>
       authedJson<V1Persona>(scoped(`${V1}/personas`, opts), {
         method: "POST",
@@ -421,6 +430,7 @@ export function toPersonaDraft(p: Persona): PersonaDraft {
   };
 }
 export type PublicPersona = PublicPersonaRow;
+export type RunnablePersona = RunnablePersonaRow;
 export type PersonaBody = {
   slug: string;
   name: string;

@@ -8,7 +8,7 @@ import {
   type FirstReadQuery,
   type WorkspaceWarmer,
 } from "@adh-sdk/data";
-import { api, type Persona } from "@adh-sdk/data/personas";
+import { api, type Persona, type RunnablePersona } from "@adh-sdk/data/personas";
 import { warmAiSettings } from "@adh-sdk/ai-settings";
 
 /**
@@ -27,7 +27,24 @@ export function personasListQuery(
 }
 
 /**
- * Idle warmer for the personas rail item: the persona list (under the principal read now, as the
+ * The personas the caller runs and does not control, which the list above never holds. Its own key
+ * under the same `personas` prefix, so whatever invalidates the list re-reads both.
+ */
+export function runnablePersonasQuery(
+  tenant: string | null,
+  workspaceSlug: string | undefined,
+): FirstReadQuery<
+  RunnablePersona[],
+  readonly ["personas", string | null, string | null, "runnable"]
+> {
+  return {
+    queryKey: ["personas", tenant, workspaceSlug ?? null, "runnable"] as const,
+    queryFn: (): Promise<RunnablePersona[]> => api.personas.runnable({ workspace: workspaceSlug }),
+  };
+}
+
+/**
+ * Idle warmer for the personas rail item: the two persona lists (under the principal read now, as the
  * section reads it at render) and the services list the section reads through `useUserServices`.
  * Never throws; a failed list leaves no entry behind for the section to paint as an error.
  */
@@ -35,6 +52,7 @@ export const warmPersonas: WorkspaceWarmer = async (ctx) => {
   const { client, slug } = ctx;
   await Promise.all([
     prefetchQueryQuietly(client, personasListQuery(readTokenSubject(), slug)),
+    prefetchQueryQuietly(client, runnablePersonasQuery(readTokenSubject(), slug)),
     warmAiSettings(ctx),
   ]);
 };

@@ -21,7 +21,8 @@ import {
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { api, type Persona } from "@adh-sdk/data/personas";
 import { PersonaEditor } from "./PersonaEditor";
-import { personasListQuery } from "./first-read";
+import { RunnerPersonaView } from "./RunnerPersonaView";
+import { personasListQuery, runnablePersonasQuery } from "./first-read";
 import { PERSONA_SERVICES_CACHE_KEY, useUserServices } from "@adh-sdk/ai-settings";
 
 /**
@@ -99,6 +100,10 @@ export function PersonasSection({
   const queryClient = useQueryClient();
   // One definition, shared with the idle warmer (first-read.ts).
   const personasQuery = useQuery(personasListQuery(tenant, workspaceSlug));
+  // The personas this person runs and does not control. The first list cannot hold them (a persona's
+  // row, prompt and all, is its controllers' to read), so they come from a read of their own and open
+  // in a view of their own.
+  const runnableQuery = useQuery(runnablePersonasQuery(tenant, workspaceSlug));
   // The services ride the SHARED hook, not a second `useQuery` of their own: the Services pane
   // reads the same list, and two keys for one list meant two requests and two invalidations that
   // never reached each other — a service created over there stayed missing from this editor's
@@ -106,7 +111,7 @@ export function PersonasSection({
   const { items: serviceRows, error: servicesError } = useUserServices();
   const services = serviceRows ?? [];
   // Surface load failures once settled (after retry), matching the old catch-and-report.
-  const loadError = personasQuery.error ?? null;
+  const loadError = personasQuery.error ?? runnableQuery.error ?? null;
   useEffect(() => {
     if (loadError) reportUnexpectedAuthError(loadError, { feature: "personas", step: "list" });
   }, [loadError]);
@@ -143,7 +148,9 @@ export function PersonasSection({
   };
 
   const rows = personasQuery.data ?? [];
-  const items: TopicDetailItem[] = rows.map((p) => ({
+  // Kept apart by id as well, should a persona ever be in both: the editor's row is the one that opens.
+  const runnable = (runnableQuery.data ?? []).filter((r) => !rows.some((p) => p.id === r.id));
+  const items: TopicDetailItem[] = [...rows, ...runnable].map((p) => ({
     id: p.id,
     label: p.name,
     sublabel: p.slug,
@@ -153,19 +160,22 @@ export function PersonasSection({
   // The open persona: the selected id resolved against the loaded rows. An unknown/deleted id (or
   // none) is "nothing open" → the select hint (fail-fast, never a blank screen).
   const openPersona = openPersonaId ? rows.find((p) => p.id === openPersonaId) ?? null : null;
+  const openRunnable =
+    openPersonaId && !openPersona ? runnable.find((p) => p.id === openPersonaId) ?? null : null;
   const levels: TopicLevel[] = [
     {
       id: "personas",
       title: "Personas",
       items,
-      selectedId: openPersona?.id ?? null,
+      selectedId: (openPersona ?? openRunnable)?.id ?? null,
       onSelect: (id) => selectPersona(id),
       onClear: () => selectPersona(null),
       // "Loading…" while pending mirrors ResearchPane.tsx's `emptyLabel` (Mike, 2026-09-25): the
       // rail host re-registers on a plain field's change, and a load that resolves to zero rows
       // never flips the level's `items` reference, so an unconditional "No personas yet." never
       // reaches the rail until something ELSE re-renders it.
-      emptyLabel: personasQuery.isPending ? "Loading…" : "No personas yet.",
+      emptyLabel:
+        personasQuery.isPending || runnableQuery.isPending ? "Loading…" : "No personas yet.",
       // Create and search live on the list they act on — its toolbar — since the page-wide home bar
       // they used to sit in was removed as clunky (Mike, 2026-09-24). UNCONDITIONAL, as the bar's
       // button was: an empty list is exactly when the first create matters most.
@@ -189,7 +199,8 @@ export function PersonasSection({
   const railHost = useRailHost();
 
   const content =
-    personasQuery.isPending ? (
+    // A link to a persona only the second list holds waits for that list, not for the hint.
+    personasQuery.isPending || (openPersonaId && !openPersona && runnableQuery.isPending) ? (
       <p className="p-6 text-sm text-apt-text-muted">Loading…</p>
     ) : openPersona ? (
       <PersonaEditor
@@ -209,6 +220,13 @@ export function PersonasSection({
         renderProject={renderProject}
         renderTransferOwnership={renderTransferOwnership}
         renderIntegrations={renderIntegrations}
+      />
+    ) : openRunnable ? (
+      <RunnerPersonaView
+        key={openRunnable.id}
+        persona={openRunnable}
+        activeSubtab={urlSelection?.subtab}
+        onSubtabChange={urlSelection?.onSelectSubtab}
       />
     ) : (
       // Nothing open: the frame's select hint owns this pane. It only yields to these children

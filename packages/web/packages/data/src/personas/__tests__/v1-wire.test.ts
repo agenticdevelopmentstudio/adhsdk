@@ -73,6 +73,45 @@ describe("account", () => {
   });
 });
 
+describe("personas the caller runs and does not control", () => {
+  const wire = {
+    object: "persona",
+    id: "persona.org.acme.bob",
+    slug: "bob",
+    name: "Bob",
+    description: null,
+    visibility: "private",
+    avatar_attachment_id: null,
+    owner_kind: "organization",
+    owner_id: "o1",
+    created: 1798339883,
+    updated: 1798339883,
+  };
+
+  it("reads ?runnable_by=me for the workspace, as who each persona is and with no prompt field", async () => {
+    respond(list([wire]));
+    const rows = await api.personas.runnable({ workspace: "acme" });
+    const url = new URL(urlOf(), "http://x");
+    expect(url.pathname).toBe("/api/v1/personas");
+    expect(url.searchParams.get("runnable_by")).toBe("me");
+    expect(url.searchParams.get("workspace")).toBe("acme");
+    expect(rows).toEqual([
+      {
+        id: "persona.org.acme.bob",
+        slug: "bob",
+        name: "Bob",
+        description: null,
+        visibility: "private",
+        avatarAttachmentId: null,
+        ownerKind: "organization",
+        ownerId: "o1",
+        createdAt: new Date(1798339883 * 1000).toISOString(),
+        updatedAt: new Date(1798339883 * 1000).toISOString(),
+      },
+    ]);
+  });
+});
+
 describe("public lookups", () => {
   it("reads a public user card by ?handle=", async () => {
     respond({

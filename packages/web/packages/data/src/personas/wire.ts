@@ -525,6 +525,37 @@ export interface V1Persona {
   corpus_ecosystem_id?: string | null;
 }
 
+/** An item of `GET /v1/personas?runnable_by=me`: a persona the caller may run and does not control.
+ *  Who it is only — the prompt, the personality, the service and the model are not on it. */
+export interface V1RunnablePersona {
+  object?: "persona";
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  visibility: string;
+  avatar_attachment_id: string | null;
+  owner_kind: string;
+  owner_id: string;
+  created: number;
+  updated: number;
+}
+
+/** {@link V1RunnablePersona} as the domain sees it. Deliberately NOT a partial `PersonaRow`: a type
+ *  with an absent prompt could be handed to the editor, which would offer an empty one to save. */
+export interface RunnablePersonaRow {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  visibility: string;
+  avatarAttachmentId: string | null;
+  ownerKind: string;
+  ownerId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** `POST /v1/personas` / `POST /v1/personas/{id}` body. */
 export interface V1PersonaBody {
   slug: string;

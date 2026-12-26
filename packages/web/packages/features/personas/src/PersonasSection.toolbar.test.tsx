@@ -28,6 +28,7 @@ vi.mock("@adh-sdk/data/personas", () => ({
   api: {
     personas: {
       list: vi.fn(),
+      runnable: vi.fn().mockResolvedValue([]),
       create: vi.fn(),
     },
   },
@@ -66,6 +67,7 @@ const PERSONA = {
 beforeEach(() => {
   vi.clearAllMocks();
   listPersonas.mockResolvedValue([PERSONA]);
+  vi.mocked(api.personas.runnable).mockResolvedValue([]);
 });
 
 afterEach(cleanup);

@@ -14132,6 +14132,66 @@
           }
         }
       },
+      "RegistryRunnablePersona": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "visibility",
+          "avatar_attachment_id",
+          "owner_kind",
+          "owner_id",
+          "created",
+          "updated"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "hub",
+              "private"
+            ]
+          },
+          "avatar_attachment_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_kind": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "organization"
+            ]
+          },
+          "owner_id": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix timestamp, in seconds."
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Unix timestamp, in seconds."
+          }
+        }
+      },
       "RegistryPersonaMayAct": {
         "type": "object",
         "required": [
@@ -133106,7 +133166,7 @@
           "persona"
         ],
         "summary": "List personas",
-        "description": "Replaces GET /persona/personas, GET /access/personas/user-actable, GET /orgs/{ownerSlug}/personas/{personaSlug}, GET /public/orgs/{ownerSlug}/personas/{personaSlug}, GET /public/personas/{slug}, GET /public/users/{ownerSlug}/personas/{personaSlug}, GET /users/{ownerSlug}/personas/{personaSlug}.",
+        "description": "Replaces GET /persona/personas, GET /access/personas/runnable, GET /access/personas/user-actable, GET /orgs/{ownerSlug}/personas/{personaSlug}, GET /public/orgs/{ownerSlug}/personas/{personaSlug}, GET /public/personas/{slug}, GET /public/users/{ownerSlug}/personas/{personaSlug}, GET /users/{ownerSlug}/personas/{personaSlug}.",
         "operationId": "getV1Personas",
         "security": [
           {
@@ -133115,6 +133175,18 @@
           {}
         ],
         "parameters": [
+          {
+            "name": "runnable_by",
+            "in": "query",
+            "required": false,
+            "description": "Selects which kind of object this call works on.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "me"
+              ]
+            }
+          },
           {
             "name": "actable_by",
             "in": "query",
@@ -133520,6 +133592,7 @@
         "x-adh-object": "persona",
         "x-adh-replaces": [
           "GET /persona/personas",
+          "GET /access/personas/runnable",
           "GET /access/personas/user-actable",
           "GET /orgs/{ownerSlug}/personas/{personaSlug}",
           "GET /public/orgs/{ownerSlug}/personas/{personaSlug}",
