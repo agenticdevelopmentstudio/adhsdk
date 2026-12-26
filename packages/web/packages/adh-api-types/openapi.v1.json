@@ -3880,7 +3880,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "'everyone' (seeded) or 'custom'"
+            "description": "'custom', or one only provisioning makes: 'everyone' (seeded), 'provisioned' or 'corpora' (marks that give nobody access)"
           },
           "metadata": {
             "type": "object",
@@ -17009,11 +17009,11 @@
           },
           "item_verbs": {
             "type": "string",
-            "description": "top-level item verbs, comma-letter subset of 'C,R,U,D,M' (M = manage access)"
+            "description": "top-level item verbs, comma-letter subset of 'C,R,U,D,M' (M = manage access); on a workspace's 'personas' also 'X' (Run: the persona's tokens, tools, model roles and default skills). 'X' on any other feature, or in a product's roles, is a 400"
           },
           "subitem_verbs": {
             "type": "string",
-            "description": "sub-item verbs, subset of 'C,R,U,D'"
+            "description": "sub-item verbs, comma-letter subset of 'C,R,U,D'"
           }
         }
       },
@@ -17230,6 +17230,41 @@
           }
         }
       },
+      "AccessPersonaRun": {
+        "type": "object",
+        "description": "Whether a person may run a persona, and why. Only on the answer for one persona (feature=personas with itemId) and a customer: the verbs say who was given Run, this says who may",
+        "required": [
+          "runs",
+          "why",
+          "role"
+        ],
+        "properties": {
+          "runs": {
+            "type": "boolean",
+            "description": "whether the person may run the persona"
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "administrator",
+              "direct",
+              "team",
+              "workspace",
+              "default",
+              "left",
+              "restricted",
+              "none"
+            ],
+            "description": "what it rests on: 'owner' (of a personal persona), 'administrator' (of the organization that owns it), 'direct' (a role with Run given on this persona), 'team' (a team's, on this persona), 'workspace' (a role with Run for the whole workspace), 'default' (the role every member has). Or what is missing: 'left' (given Run, but not in the organization), 'restricted' (Run for the whole workspace, which does not reach a restricted persona), 'none' (nothing gives Run)"
+          },
+          "role": {
+            "type": "string",
+            "nullable": true,
+            "description": "the name of the role that gives Run, or null when none does"
+          }
+        }
+      },
       "AccessEffective": {
         "type": "object",
         "required": [
@@ -17240,7 +17275,8 @@
         ],
         "properties": {
           "item_verbs": {
-            "type": "string"
+            "type": "string",
+            "description": "the verbs the subject holds, 'X' (Run) among them on personas"
           },
           "subitem_verbs": {
             "type": "string"
@@ -17252,6 +17288,9 @@
             "type": "object",
             "additionalProperties": true,
             "description": "per-verb provenance (the explainer): verb → {kind: 'owner'|'admin-role'|'grant', roleSlug?, via?, scopeItemId?}; sub-item verbs keyed 'sub:<verb>'"
+          },
+          "run": {
+            "$ref": "#/components/schemas/AccessPersonaRun"
           }
         }
       },
@@ -45107,8 +45146,8 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Added member",
+          "200": {
+            "description": "In the hub, the caller (or an organization they administer) already sits there and joins again",
             "content": {
               "application/json": {
                 "schema": {
@@ -135287,7 +135326,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Grant a may_act subject kind (user/team/org) to a persona (owner/admin)",
+        "summary": "Grant a may_act subject kind (user/team/org) to a persona (its owner or an administrator of its organization)",
         "description": "Replaces POST /access/personas/{id}/may-act.",
         "operationId": "postV1PersonasByIdActors",
         "security": [
@@ -135404,7 +135443,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Revoke a may_act subject kind (user/team/org) from a persona; 'self' → 400",
+        "summary": "Revoke a may_act subject kind (user/team/org) from a persona (its owner or an administrator of its organization); 'self' → 400",
         "description": "Replaces DELETE /access/personas/{id}/may-act/{kind}.",
         "operationId": "deleteV1PersonasByIdActorsByKind",
         "security": [
@@ -135493,7 +135532,7 @@
         "tags": [
           "persona"
         ],
-        "summary": "List a persona's model roles (owner or operator)",
+        "summary": "List a persona's model roles (whoever may run it)",
         "description": "Replaces GET /persona/personas/{id}/roles.",
         "operationId": "getV1PersonasByIdRoles",
         "security": [
@@ -135655,7 +135694,7 @@
         "tags": [
           "persona"
         ],
-        "summary": "Remove one of the persona's model roles (owner or operator; idempotent)",
+        "summary": "Remove one of the persona's model roles (whoever may run it; idempotent)",
         "description": "Replaces DELETE /persona/personas/{id}/roles/{role}.",
         "operationId": "deleteV1PersonasByIdRolesByRole",
         "security": [
@@ -135742,7 +135781,7 @@
         "tags": [
           "persona"
         ],
-        "summary": "Add or replace one of the persona's model roles (owner or operator)",
+        "summary": "Add or replace one of the persona's model roles (whoever may run it)",
         "description": "Replaces PUT /persona/personas/{id}/roles/{role}.",
         "operationId": "postV1PersonasByIdRolesByRole",
         "security": [
@@ -136109,7 +136148,7 @@
                 "default"
               ]
             },
-            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+            "description": "default addresses the persona's own skills; it needs somebody who may run the persona, or an operator"
           },
           {
             "name": "limit",
@@ -136291,7 +136330,7 @@
                 "default"
               ]
             },
-            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+            "description": "default addresses the persona's own skills; it needs somebody who may run the persona, or an operator"
           }
         ],
         "responses": {
@@ -136390,7 +136429,7 @@
                 "default"
               ]
             },
-            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+            "description": "default addresses the persona's own skills; it needs somebody who may run the persona, or an operator"
           },
           {
             "name": "expand[]",
@@ -136516,7 +136555,7 @@
                 "default"
               ]
             },
-            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+            "description": "default addresses the persona's own skills; it needs somebody who may run the persona, or an operator"
           }
         ],
         "requestBody": {
@@ -136691,7 +136730,7 @@
                 "default"
               ]
             },
-            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+            "description": "default addresses the persona's own skills; it needs somebody who may run the persona, or an operator"
           }
         ],
         "responses": {
@@ -136815,7 +136854,7 @@
                 "default"
               ]
             },
-            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+            "description": "default addresses the persona's own skills; it needs somebody who may run the persona, or an operator"
           }
         ],
         "responses": {
@@ -137106,7 +137145,7 @@
                           "team",
                           "org"
                         ],
-                        "description": "`self` (owner-gated) or `user` (the caller lets the persona act AS themselves, gated on the persona’s `may_act user` opt-in) or `team` (owner-gated; the persona acts AS the team `id` in the target `ecosystemId`, gated on `may_act team` + persona team-membership + the team’s reach into that ecosystem) or `org` (owner-gated; the persona acts AS the organization `id` it is OWNED BY, gated on `may_act org` + org-ownership; the acting ecosystem is the org’s own, derived server-side)."
+                        "description": "`self` (whoever may run the persona) or `user` (the caller lets the persona act AS themselves, gated on the persona’s `may_act user` opt-in) or `team` (whoever may run the persona and is on that team or administers it; the persona acts AS the team `id` in the target `ecosystemId`, gated on `may_act team` + persona team-membership + the team’s reach into that ecosystem) or `org` (an administrator of that organization; the persona acts AS the organization `id` it is OWNED BY, gated on `may_act org` + org-ownership; the acting ecosystem is the org’s own, derived server-side)."
                       },
                       "id": {
                         "type": "string",
@@ -137469,7 +137508,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Grant a tool to a persona (owner/admin)",
+        "summary": "Grant a tool to a persona (whoever may run it)",
         "description": "Replaces POST /access/personas/{id}/tools.",
         "operationId": "postV1PersonasByIdTools",
         "security": [
@@ -137582,7 +137621,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Revoke a tool from a persona (owner/admin)",
+        "summary": "Revoke a tool from a persona (whoever may run it)",
         "description": "Replaces DELETE /access/personas/{id}/tools/{toolName}.",
         "operationId": "deleteV1PersonasByIdToolsByToolName",
         "security": [
