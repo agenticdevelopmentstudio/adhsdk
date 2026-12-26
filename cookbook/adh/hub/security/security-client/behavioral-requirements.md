@@ -83,6 +83,17 @@
   is what actually drops absent optionals.
 - **no-client-side-cache**: Each client MUST NOT cache or memoize any response; every call issues
   exactly one HTTP request.
+- **bucket-items-read**: The bucket items client MUST read what new items get with a `GET` of
+  `/api/v1/buckets/{bucket}/new_item_permission`, or of `/api/v1/data/{type}/new_item_permission?bucket={bucket}` for one
+  type, and the items with every page of `/api/v1/data/{type}/items?bucket={bucket}`.
+- **bucket-items-none-here**: A `409` to the read of what new items get MUST answer `null`: in an ecosystem somebody owns a
+  type covers its table and a bucket holds no items. Every other refusal MUST propagate.
+- **bucket-items-write**: Setting what new items get MUST `POST` the letters, the empty set included, and `null` MUST be sent
+  as a `DELETE`, which is not the same as the empty set. Placing a row MUST `POST` to its item with a `permission` only when
+  the caller chose one, so that the backend gives it what new items get at that moment. Changing what an item
+  allows MUST `POST` to its `permission`, and taking it out MUST `DELETE` the item.
+- **bucket-items-rules-are-the-backends**: The client MUST NOT check who owns a row or what new items get before it sends;
+  the backend refuses an item that allows more, and a change by anybody but its owner.
 - **stateless-module**: Each client MUST NOT hold mutable state across calls; the only persistent values
   are the fixed path constants for the tokens base path, the groups base path, and the buckets base
   path.

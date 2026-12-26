@@ -8,4 +8,6 @@
 - **clamp-child-to-parent**: A `clampToParent(child: Crud, parent: Crud)` function MUST return a new Crud instance where each capability is the logical AND of the child and parent values: if either the child or parent denies a capability, the result MUST deny it.
 - **not-mutate-inputs**: `clampToParent()` MUST NOT mutate either of its input objects; the `child` and `parent` arguments MUST retain their original property values after the call.
 - **fresh-instance-per-call**: `noAccess()` and `readOnly()` MUST return a newly created object on each call; two separate calls MUST NOT return the same object reference.
+- **stored-letters**: `parseCrud(letters)` MUST read a comma-separated subset of C, R, U and D, whatever the case or the space around a letter, as a Crud, the empty string as no access; `formatCrud(crud)` MUST write one back in the order C, R, U, D, and no access as the empty string. Every permission screen MUST use these two and no copy of its own.
+- **either-allows**: `eitherAllows(a, b)` MUST return a new Crud whose capabilities are the logical OR of the two.
 - **independent-capabilities**: The four capabilities MUST be independent booleans on every platform (not an enum or bitflags type), so each can be set on its own and the per-capability AND in `clampToParent()` is unambiguous.

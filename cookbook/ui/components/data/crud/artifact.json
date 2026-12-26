@@ -4,11 +4,11 @@
     "id": "a7cbe25c-53d1-4aec-b76e-59b1c0876728",
     "title": "CRUD Permissions",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.2.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2026-12-26",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "657818a863209741",
+  "synced": "55f364aaf32343bc",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

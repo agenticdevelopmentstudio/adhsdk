@@ -2,11 +2,11 @@
 id: a7cbe25c-53d1-4aec-b76e-59b1c0876728
 title: "CRUD Permissions"
 type: ingredient
-version: 1.1.2
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2026-12-26
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -42,6 +42,8 @@ The Crud data model represents four independent permission capabilities: create,
 - **clamp-child-to-parent**: A `clampToParent(child: Crud, parent: Crud)` function MUST return a new Crud instance where each capability is the logical AND of the child and parent values: if either the child or parent denies a capability, the result MUST deny it.
 - **not-mutate-inputs**: `clampToParent()` MUST NOT mutate either of its input objects; the `child` and `parent` arguments MUST retain their original property values after the call.
 - **fresh-instance-per-call**: `noAccess()` and `readOnly()` MUST return a newly created object on each call; two separate calls MUST NOT return the same object reference.
+- **stored-letters**: `parseCrud(letters)` MUST read a comma-separated subset of C, R, U and D, whatever the case or the space around a letter, as a Crud, the empty string as no access; `formatCrud(crud)` MUST write one back in the order C, R, U, D, and no access as the empty string. Every permission screen MUST use these two and no copy of its own.
+- **either-allows**: `eitherAllows(a, b)` MUST return a new Crud whose capabilities are the logical OR of the two.
 - **independent-capabilities**: The four capabilities MUST be independent booleans on every platform (not an enum or bitflags type), so each can be set on its own and the per-capability AND in `clampToParent()` is unambiguous.
 ## Appearance
 
@@ -126,7 +128,7 @@ Not applicable: Crud is a data model with no runtime behavior to log.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/components/crud.tsx` | confirmed (1.1.2) |
+| web | `packages/web/packages/ui/src/components/crud.tsx` | confirmed (1.2.0) |
 
 ## Design Decisions
 
@@ -160,6 +162,7 @@ Status rests on `crud.tsx` hardcoding the literal English letters `"C"`, `"R"`, 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-26 | Mike Fullerton | The stored letters to and from the booleans, and what either of two values allows |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Moved clamp-child-to-parent ahead of the purity requirements, added independent-capabilities and vectors crud-014 to crud-016, tied the asymmetric-parent edge case to a matching vector, softened loose normative text, reworded the noAccess rationale, relabeled the React/Web note, and stated what CRUD_LETTER is for. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case and added exported-key-type/not-mutate-inputs/fresh-instance-per-call requirements with vectors, made crud-001 a compile-time assertion and added clamping-identity/readOnly-as-input vectors, reformatted Design Decisions into Decision/Rationale/Approved blocks and removed the unsourced memory-footprint and "all web applications" claims, replaced the Compliance row with a sourced Internationalization check, retitled to "CRUD Permissions", clarified the Configuration defaults and Localization framing, gave concrete per-platform types in Platform Notes, and fixed the frontmatter `modified` quoting. |

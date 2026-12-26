@@ -2,11 +2,11 @@
 id: 19839612-1fd1-44c5-8659-674c264240be
 title: "Security Client"
 type: ingredient
-version: 1.2.1
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2026-12-26
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -142,6 +142,17 @@ authored under.
   is what actually drops absent optionals.
 - **no-client-side-cache**: Each client MUST NOT cache or memoize any response; every call issues
   exactly one HTTP request.
+- **bucket-items-read**: The bucket items client MUST read what new items get with a `GET` of
+  `/api/v1/buckets/{bucket}/new_item_permission`, or of `/api/v1/data/{type}/new_item_permission?bucket={bucket}` for one
+  type, and the items with every page of `/api/v1/data/{type}/items?bucket={bucket}`.
+- **bucket-items-none-here**: A `409` to the read of what new items get MUST answer `null`: in an ecosystem somebody owns a
+  type covers its table and a bucket holds no items. Every other refusal MUST propagate.
+- **bucket-items-write**: Setting what new items get MUST `POST` the letters, the empty set included, and `null` MUST be sent
+  as a `DELETE`, which is not the same as the empty set. Placing a row MUST `POST` to its item with a `permission` only when
+  the caller chose one, so that the backend gives it what new items get at that moment. Changing what an item
+  allows MUST `POST` to its `permission`, and taking it out MUST `DELETE` the item.
+- **bucket-items-rules-are-the-backends**: The client MUST NOT check who owns a row or what new items get before it sends;
+  the backend refuses an item that allows more, and a change by anybody but its owner.
 - **stateless-module**: Each client MUST NOT hold mutable state across calls; the only persistent values
   are the fixed path constants for the tokens base path, the groups base path, and the buckets base
   path.
@@ -397,7 +408,7 @@ Not applicable: no logging or other diagnostic call of any kind appears in this 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/data/src/security/` | confirmed (1.2.1) |
+| web | `packages/web/packages/data/src/security/` | confirmed (1.3.0) |
 
 ## Design Decisions
 
@@ -470,6 +481,7 @@ credential with no way for the caller to detect or reconcile it from this module
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-26 | Mike Fullerton | A client for what people share through a bucket of the hub: the items in a type, what each allows, and what new items get (tenant isolation phase 23) |
 | 1.2.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (security.test.ts, 24 of 24 vectors); unit-test-coverage now passed. Vector text corrected to the real /api/v1 routes and mappings. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Restate negative requirements as MUST NOT prohibitions. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to adh/hub/security/. |

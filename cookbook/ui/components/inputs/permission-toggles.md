@@ -2,11 +2,11 @@
 id: 00f63479-58b8-47e3-9ac7-7f1b944a5007
 title: "Permission Toggles"
 type: ingredient
-version: 1.1.3
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2026-12-26
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -35,7 +35,8 @@ A toggle button group for managing CRUD (Create, Read, Update, Delete) permissio
 
 ## Behavioral Requirements
 
-- **render-four-buttons**: The component MUST render exactly four toggle buttons, one for each CRUD capability (Create, Read, Update, Delete).
+- **render-four-buttons**: The component MUST render exactly four toggle buttons, one for each CRUD capability (Create, Read, Update, Delete), but with `hideBlocked` (see **hide-blocked**).
+- **hide-blocked**: With `hideBlocked`, a capability the `parent` disallows MUST NOT be rendered at all, for a screen that offers no more than the parent rather than showing what is out of reach.
 - **enforce-parent-ceiling**: When a `parent` Crud value is provided, the component MUST prevent toggling any capability the parent disallows: the corresponding button MUST be rendered in a disabled state and MUST be visually suppressed (reduced opacity, `not-allowed` cursor), regardless of what `value` holds for that capability.
 - **blocked-toggle-no-op**: Clicking a parent-blocked button MUST be a no-op: `onChange` MUST NOT be called for it and the capability MUST NOT be inverted.
 - **pass-through-other-keys**: When a toggle emits, every capability other than the one toggled MUST pass through from `value` unchanged, even if it already violates `parent` (set before mount, or never corrected). The component does not retroactively clamp the rest of the object on every emit (see edge case "Value violates parent constraint before mount").
@@ -44,7 +45,7 @@ A toggle button group for managing CRUD (Create, Read, Update, Delete) permissio
 - **toggle-on-click**: Clicking an enabled, unblocked button MUST invert the corresponding capability in the Crud value.
 - **aria-pressed-reflects-on**: Each button MUST have an `aria-pressed` attribute that reflects the button's displayed `on` state (`value[key] && !blockedByParent`), not the raw `value[key]`. A capability blocked by the parent therefore reports `aria-pressed="false"` even when `value[key]` is `true`.
 - **title-describes-action**: Each button MUST have a `title` attribute describing its action, built from the capability's raw key — `create`, `read`, `update`, or `delete` — never the single-letter label. When blocked by parent, the title MUST read "\<key\> is not permitted by the parent" (e.g. "create is not permitted by the parent"). When not blocked, the title MUST read "Enable \<key\>" or "Disable \<key\>" (e.g. "Enable create", "Disable read") based on current state.
-- **group-role-and-label**: The container MUST have `role="group"` and `aria-label="CRUD permissions"` to announce the collection as a unified control group.
+- **group-role-and-label**: The container MUST have `role="group"` and an `aria-label` of `label`, by default "CRUD permissions", to announce the collection as a unified control group.
 - **single-letter-labels**: Each button MUST display the single-letter label for its capability: C for Create, R for Read, U for Update, D for Delete.
 
 ## Appearance
@@ -135,6 +136,8 @@ A toggle button group for managing CRUD (Create, Read, Update, Delete) permissio
 | `value` | `Crud` (object with `create`, `read`, `update`, `delete` boolean keys, in that canonical order, which fixes the button order C, R, U, D) | Required | Current CRUD permission state. |
 | `parent` | `Crud` (optional) | `undefined` | Parent/ceiling permissions. Capabilities forbidden by parent cannot be toggled on. |
 | `disabled` | `boolean` | `false` | When true, all buttons are non-interactive. |
+| `hideBlocked` | `boolean` | `false` | Leave out the capabilities `parent` forbids instead of rendering them disabled. |
+| `label` | `string` | `"CRUD permissions"` | What the toggles are the permissions of, for a page with several. |
 | `onChange` | `(next: Crud) => void` | Required | Callback invoked when user toggles a button. A parent-blocked capability cannot be toggled (see **blocked-toggle-no-op**); other capabilities in `value` are passed through unchanged, even if they already violate `parent` (see **pass-through-other-keys**). |
 
 ## Deep Linking
@@ -195,7 +198,7 @@ Not implemented in source. The component does not emit console logs or structure
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/components/permission-toggles.tsx` | confirmed (1.1.3) |
+| web | `packages/web/packages/ui/src/components/permission-toggles.tsx` | confirmed (1.2.0) |
 
 ## Design Decisions
 
@@ -253,6 +256,7 @@ Statuses rest on the source's DOM output:
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-26 | Mike Fullerton | hideBlocked leaves out what the parent forbids; label names what the toggles are of |
 | 1.1.3 | 2026-11-14 | Mike Fullerton | Renamed clamp-emitted-values to blocked-toggle-no-op with separate pass-through-other-keys and parent-optional requirements, corrected the disabled-state and color-dependency claims, added the Crud definition, capability name keys, HIG and M3 references, native toggle controls, platform note order and a line-per-check compliance note. |
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.1.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
