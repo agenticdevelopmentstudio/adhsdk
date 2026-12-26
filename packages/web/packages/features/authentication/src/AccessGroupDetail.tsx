@@ -12,6 +12,7 @@ import { DetailSection, useResourceItem } from "@adh-sdk/resource";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { GroupGrantsEditor } from "./GroupGrantsEditor";
 import { GroupMembersEditor } from "./GroupMembersEditor";
+import { NewItemsSection } from "./NewItemsSection";
 import {
   isEveryone,
   type AccessGroupDetail as GroupDetail,
@@ -165,6 +166,8 @@ export function AccessGroupDetail({
             onChanged={reloadDetail}
             readOnly={!isSettled}
           />
+
+          <NewItemsSection bucketId={bucketId} bucketTypes={bucketTypes} />
         </>
       )}
     </DetailSection>

@@ -15,6 +15,14 @@ vi.mock("../../../../data/src/markdown/markdown", async (importOriginal) => ({
   markdownApi,
 }));
 
+const { bucketItemsApi } = vi.hoisted(() => ({
+  bucketItemsApi: { newItems: vi.fn(), list: vi.fn(), place: vi.fn() },
+}));
+vi.mock("@adh-sdk/data/security", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/data/security")>()),
+  bucketItemsApi,
+}));
+
 type Row = { id: string; title: string };
 // The grid: its rows' titles, and the New / Edit / Delete a user would click.
 vi.mock("@adh-sdk/crud", () => ({
@@ -198,5 +206,68 @@ describe("MarkdownRowsView — deleting a row", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(markdownApi.remove).not.toHaveBeenCalled();
+  });
+});
+
+// In a bucket of the hub a new document is put in the bucket, with what new items get there or with less.
+describe("MarkdownRowsView — a document made in a shared bucket", () => {
+  let bucket = 0;
+  const said = { permission: "R,U", from: "bucket", own: null, yours: "C,R" };
+  async function write() {
+    bucket += 1;
+    render(
+      <MarkdownRowsView type="content.markdown" workspace="acme" ecosystemId="hub" bucketId={`m${bucket}`} typeId="t1" />,
+    );
+    await waitFor(() => expect(bucketItemsApi.list).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole("button", { name: "New" }));
+    const dialog = await screen.findByRole("dialog", { name: "New row" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Markdown" }), { target: { value: "# Hello" } });
+    return dialog;
+  }
+  const save = (dialog: HTMLElement) =>
+    act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    });
+  beforeEach(() => {
+    bucketItemsApi.newItems.mockResolvedValue(said);
+    bucketItemsApi.list.mockResolvedValue([]);
+    bucketItemsApi.place.mockResolvedValue({});
+    markdownApi.create.mockResolvedValue({ id: "d-9" });
+  });
+
+  it("offers what new items get and no more, and takes it when nothing is chosen", async () => {
+    const dialog = await write();
+    const choice = within(dialog).getByRole("group", { name: "What this item allows" });
+    expect(within(choice).getAllByRole("button").map((b) => b.textContent)).toEqual(["R", "U"]);
+    await save(dialog);
+    expect(bucketItemsApi.place).toHaveBeenCalledWith(`m${bucket}`, "t1", "d-9", undefined);
+  });
+
+  it("sends less when its owner chooses less", async () => {
+    const dialog = await write();
+    const choice = within(dialog).getByRole("group", { name: "What this item allows" });
+    fireEvent.click(within(choice).getByRole("button", { name: "U" }));
+    await save(dialog);
+    expect(bucketItemsApi.place).toHaveBeenCalledWith(`m${bucket}`, "t1", "d-9", "R");
+  });
+
+  it("says when a made document was not shared", async () => {
+    bucketItemsApi.place.mockRejectedValue(new Error("join it first"));
+    await save(await write());
+    expect(await screen.findByText("join it first")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("asks nothing in a bucket that holds no items, or without a bucket", async () => {
+    bucketItemsApi.newItems.mockResolvedValue(null);
+    bucket += 1;
+    render(<MarkdownRowsView type="content.markdown" ecosystemId="eco-1" bucketId={`m${bucket}`} typeId="t1" />);
+    await waitFor(() => expect(bucketItemsApi.newItems).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole("button", { name: "New" }));
+    const dialog = await screen.findByRole("dialog", { name: "New row" });
+    expect(within(dialog).queryByRole("group", { name: "What this item allows" })).toBeNull();
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Markdown" }), { target: { value: "# Hello" } });
+    await save(dialog);
+    expect(bucketItemsApi.place).not.toHaveBeenCalled();
   });
 });

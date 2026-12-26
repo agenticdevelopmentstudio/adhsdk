@@ -55,6 +55,7 @@ import {
 } from "./SchemaDefinitionDetail";
 import { nameForType, TYPE_BY_ID, TypeOptions } from "./type-options";
 import { isMarkdownType, MarkdownRowsView } from "./MarkdownRowsView";
+import { BucketItemsPanel } from "@adh-sdk/authentication";
 import type { RenderTransferSection } from "../transfer-seam";
 
 // Settings edits the bucket's name, slug and description only; its tables are added and removed
@@ -509,6 +510,8 @@ export function SchemasPane({
                   type={openTable.type}
                   workspace={workspaceSlug}
                   ecosystemId={bucket.ecosystemId}
+                  bucketId={bucket.id}
+                  typeId={openTable.id}
                 />
               ) : meta ? (
                 <CrudDataView
@@ -526,6 +529,12 @@ export function SchemasPane({
                   title="These rows can't be browsed here."
                   description={`${openTable.type} has no generic data view.`}
                 />
+              )}
+              {!isMarkdownType(openTable.type) && (
+                // What people share through this table, in a bucket of the hub; nothing anywhere else.
+                <div className="max-h-[40vh] shrink-0 overflow-y-auto border-t border-apt-border px-6 py-4">
+                  <BucketItemsPanel key={rowsKey} bucketId={bucket.id} typeId={openTable.id} />
+                </div>
               )}
             </>
           ) : (

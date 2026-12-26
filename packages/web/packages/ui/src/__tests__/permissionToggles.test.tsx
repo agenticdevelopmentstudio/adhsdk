@@ -40,4 +40,11 @@ describe('PermissionToggles', () => {
     fireEvent.click(screen.getByRole('button', { name: 'R' }))
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it('hideBlocked leaves out what the parent forbids, and label names the group', () => {
+    const parent: Crud = { create: false, read: true, update: false, delete: false }
+    render(<PermissionToggles value={all} parent={parent} hideBlocked label="New items" onChange={vi.fn()} />)
+    expect(screen.getByRole('group', { name: 'New items' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['R'])
+  })
 })

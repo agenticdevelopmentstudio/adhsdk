@@ -4131,6 +4131,118 @@
           }
         }
       },
+      "NewItemPermission": {
+        "type": "object",
+        "required": [
+          "permission",
+          "from",
+          "own",
+          "yours"
+        ],
+        "properties": {
+          "permission": {
+            "type": "string",
+            "pattern": "^$|^[CRUD](,[CRUD])*$",
+            "maxLength": 16,
+            "description": "What a new item allows, and the most an item can: a set of C, R, U and D. Empty shares nothing."
+          },
+          "from": {
+            "type": "string",
+            "enum": [
+              "bucket_type",
+              "bucket",
+              "parent",
+              "unset"
+            ],
+            "description": "Where it is set: on the type, on its bucket, on the nearest bucket above that has one, or nowhere, which is read only ('R')."
+          },
+          "own": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^$|^[CRUD](,[CRUD])*$",
+            "maxLength": 16,
+            "description": "What is set on this very bucket or type; null when nothing is, which the empty set is not."
+          },
+          "yours": {
+            "type": "string",
+            "pattern": "^$|^[CRUD](,[CRUD])*$",
+            "maxLength": 16,
+            "description": "What the caller holds here through the bucket's access groups. With U they may set the permission, to no more than this."
+          }
+        },
+        "example": {
+          "permission": "R",
+          "from": "unset",
+          "own": null,
+          "yours": "C,R,U,D"
+        }
+      },
+      "BucketItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "permission",
+          "mine",
+          "placed_by_me",
+          "by_kind",
+          "placed_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "the row's id, by which the item is addressed"
+          },
+          "permission": {
+            "type": "string",
+            "pattern": "^$|^[CRUD](,[CRUD])*$",
+            "maxLength": 16,
+            "description": "What the item allows. A member may do what this and their access groups both give; its owner keeps every right to it."
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Whether the row is the caller's own (theirs, their persona's, or an organization's they administer). Only then may they change what it allows."
+          },
+          "placed_by_me": {
+            "type": "boolean",
+            "description": "whether the caller put it in the bucket"
+          },
+          "by_kind": {
+            "type": "boolean",
+            "description": "Whether it is there because the bucket's holder shares this kind of their own content, and nobody put it there one by one."
+          },
+          "placed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "when it was put there; null when nobody did"
+          }
+        },
+        "example": {
+          "id": "6f1c1a52-6f0e-4f0e-9c59-0d1a5a1b7c11",
+          "permission": "R",
+          "mine": true,
+          "placedByMe": true,
+          "byKind": false,
+          "placedAt": "2026-12-26T18:00:00.000Z"
+        }
+      },
+      "BucketItemList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BucketItem"
+            }
+          }
+        }
+      },
       "ChatConversation": {
         "type": "object",
         "required": [
@@ -47981,6 +48093,309 @@
         ]
       }
     },
+    "/v1/buckets/{id}/new_item_permission": {
+      "delete": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "Take the permission for new items off a bucket",
+        "description": "Replaces DELETE /bucket/buckets/{bucketId}/new-item-permission.",
+        "operationId": "deleteV1BucketsByIdNewItemPermission",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "bucket",
+        "x-adh-replaces": [
+          "DELETE /bucket/buckets/{bucketId}/new-item-permission"
+        ]
+      },
+      "get": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "What a bucket gives new items",
+        "description": "Replaces GET /bucket/buckets/{bucketId}/new-item-permission.",
+        "operationId": "getV1BucketsByIdNewItemPermission",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The permission for new items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "bucket"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NewItemPermission"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "bucket",
+        "x-adh-replaces": [
+          "GET /bucket/buckets/{bucketId}/new-item-permission"
+        ]
+      },
+      "post": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "Set what a bucket gives new items (whoever may change its permissions)",
+        "description": "Replaces PUT /bucket/buckets/{bucketId}/new-item-permission.",
+        "operationId": "postV1BucketsByIdNewItemPermission",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "permission"
+                ],
+                "properties": {
+                  "permission": {
+                    "type": "string",
+                    "pattern": "^$|^[CRUD](,[CRUD])*$",
+                    "maxLength": 16,
+                    "description": "a set of C, R, U and D, no more than the caller holds here; items already there keep what they have"
+                  }
+                },
+                "example": {
+                  "permission": "R"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The permission for new items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "bucket"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NewItemPermission"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "bucket",
+        "x-adh-replaces": [
+          "PUT /bucket/buckets/{bucketId}/new-item-permission"
+        ]
+      }
+    },
     "/v1/buckets/{id}/owner": {
       "post": {
         "tags": [
@@ -77690,7 +78105,7 @@
           "bucket"
         ],
         "summary": "Create a bucket-type row (acting as an app/persona)",
-        "description": "Replaces POST /bucket/buckets/{bucketId}/types/{typeId}/rows.",
+        "description": "In the hub the row is an item of the type, with what the bucket gives new items, or with less when `permission` says so: a set of C, R, U and D, empty to share it with nobody. More is refused with 403 and nothing is made.\n\nReplaces POST /bucket/buckets/{bucketId}/types/{typeId}/rows.",
         "operationId": "postV1DataByType",
         "security": [
           {
@@ -77718,6 +78133,14 @@
             "name": "as_id",
             "in": "query",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "permission",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -77817,6 +78240,1078 @@
         "x-adh-object": "data",
         "x-adh-replaces": [
           "POST /bucket/buckets/{bucketId}/types/{typeId}/rows"
+        ]
+      }
+    },
+    "/v1/data/{type}/items": {
+      "get": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "List the items in a bucket type that the caller may see, by row id",
+        "description": "Replaces GET /bucket/buckets/{bucketId}/types/{typeId}/items.",
+        "operationId": "getV1DataByTypeItems",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page after it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page before it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "data",
+                    "has_more",
+                    "url"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "list"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "object": {
+                                "type": "string",
+                                "const": "item"
+                              }
+                            }
+                          },
+                          {
+                            "$ref": "#/components/schemas/BucketItem"
+                          }
+                        ]
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "item",
+        "x-adh-replaces": [
+          "GET /bucket/buckets/{bucketId}/types/{typeId}/items"
+        ]
+      }
+    },
+    "/v1/data/{type}/items/{id}": {
+      "delete": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "Take a row out of a bucket type and leave the row alone (whoever placed it, its owner, or D on the type)",
+        "description": "Replaces DELETE /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}.",
+        "operationId": "deleteV1DataByTypeItemsById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "the row's id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "item",
+        "x-adh-replaces": [
+          "DELETE /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}"
+        ]
+      },
+      "get": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "One item in a bucket type",
+        "description": "Replaces GET /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}.",
+        "operationId": "getV1DataByTypeItemsById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "the row's id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "item"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/BucketItem"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "item",
+        "x-adh-replaces": [
+          "GET /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}"
+        ]
+      },
+      "post": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "Put a row of your own in a bucket type (idempotent; C on the type)",
+        "description": "Replaces PUT /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}.",
+        "operationId": "postV1DataByTypeItemsById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "the row's id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "permission": {
+                        "type": "string",
+                        "pattern": "^$|^[CRUD](,[CRUD])*$",
+                        "maxLength": 16,
+                        "description": "What the item allows: the permission for new items when it is left out, and never more than that."
+                      }
+                    },
+                    "example": {
+                      "permission": "R"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "bucket": {
+                        "type": "string",
+                        "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                      }
+                    },
+                    "required": [
+                      "bucket"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "item"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/BucketItem"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "item",
+        "x-adh-replaces": [
+          "PUT /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}"
+        ]
+      }
+    },
+    "/v1/data/{type}/items/{id}/permission": {
+      "post": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "Change what an item allows (its owner alone)",
+        "description": "Replaces PUT /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}/permission.",
+        "operationId": "postV1DataByTypeItemsByIdPermission",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "the row's id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "permission"
+                    ],
+                    "properties": {
+                      "permission": {
+                        "type": "string",
+                        "pattern": "^$|^[CRUD](,[CRUD])*$",
+                        "maxLength": 16,
+                        "description": "less than it has, or up to the permission for new items as it is now; empty shares it with nobody"
+                      }
+                    },
+                    "example": {
+                      "permission": "R"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "bucket": {
+                        "type": "string",
+                        "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                      }
+                    },
+                    "required": [
+                      "bucket"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "item"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/BucketItem"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "item",
+        "x-adh-replaces": [
+          "PUT /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}/permission"
+        ]
+      }
+    },
+    "/v1/data/{type}/new_item_permission": {
+      "delete": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "Take the permission for new items off one type of a bucket",
+        "description": "Replaces DELETE /bucket/buckets/{bucketId}/types/{typeId}/new-item-permission.",
+        "operationId": "deleteV1DataByTypeNewItemPermission",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "data",
+        "x-adh-replaces": [
+          "DELETE /bucket/buckets/{bucketId}/types/{typeId}/new-item-permission"
+        ]
+      },
+      "get": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "What one type of a bucket gives new items",
+        "description": "Replaces GET /bucket/buckets/{bucketId}/types/{typeId}/new-item-permission.",
+        "operationId": "getV1DataByTypeNewItemPermission",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The permission for new items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "data"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NewItemPermission"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "data",
+        "x-adh-replaces": [
+          "GET /bucket/buckets/{bucketId}/types/{typeId}/new-item-permission"
+        ]
+      },
+      "post": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "Set what one type of a bucket gives new items (whoever may change its permissions)",
+        "description": "Replaces PUT /bucket/buckets/{bucketId}/types/{typeId}/new-item-permission.",
+        "operationId": "postV1DataByTypeNewItemPermission",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "permission"
+                    ],
+                    "properties": {
+                      "permission": {
+                        "type": "string",
+                        "pattern": "^$|^[CRUD](,[CRUD])*$",
+                        "maxLength": 16,
+                        "description": "a set of C, R, U and D, no more than the caller holds here; items already there keep what they have"
+                      }
+                    },
+                    "example": {
+                      "permission": "R"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "bucket": {
+                        "type": "string",
+                        "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                      }
+                    },
+                    "required": [
+                      "bucket"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The permission for new items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "data"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NewItemPermission"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "data",
+        "x-adh-replaces": [
+          "PUT /bucket/buckets/{bucketId}/types/{typeId}/new-item-permission"
         ]
       }
     },

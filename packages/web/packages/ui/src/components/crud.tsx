@@ -32,6 +32,41 @@ export function readOnly(): Crud {
   return { create: false, read: true, update: false, delete: false };
 }
 
+/** Everything either allows. */
+export function eitherAllows(a: Crud, b: Crud): Crud {
+  return {
+    create: a.create || b.create,
+    read: a.read || b.read,
+    update: a.update || b.update,
+    delete: a.delete || b.delete,
+  };
+}
+
+// The backend stores a permission as a comma-separated subset of C,R,U,D, or "" for none.
+
+/** The stored letters as booleans. */
+export function parseCrud(crud: string): Crud {
+  const set = new Set(
+    crud
+      .split(",")
+      .map((part) => part.trim().toUpperCase())
+      .filter(Boolean),
+  );
+  return {
+    create: set.has("C"),
+    read: set.has("R"),
+    update: set.has("U"),
+    delete: set.has("D"),
+  };
+}
+
+/** The booleans as the stored letters. */
+export function formatCrud(value: Crud): string {
+  return CRUD_KEYS.filter((key) => value[key])
+    .map((key) => CRUD_LETTER[key])
+    .join(",");
+}
+
 /**
  * Clamp `child` so it can never be more permissive than `parent`: a capability
  * is allowed only if the parent also allows it.

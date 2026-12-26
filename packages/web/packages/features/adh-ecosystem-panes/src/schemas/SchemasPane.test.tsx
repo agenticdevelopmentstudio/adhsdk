@@ -75,6 +75,12 @@ vi.mock("@adh-sdk/crud", async () => {
   };
 });
 vi.mock("@adh-sdk/api-explorer", () => ({ RecordApiButton: () => null }));
+// These buckets are an ecosystem somebody owns: their tables hold no items of their own, so nothing about
+// sharing shows (BucketItemsPanel.test.tsx has the hub's).
+vi.mock("@adh-sdk/data/security", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@adh-sdk/data/security")>();
+  return { ...real, bucketItemsApi: { ...real.bucketItemsApi, newItems: async () => null } };
+});
 
 import { RailHostContext } from "@adh-sdk/resource";
 import type { PaneExitGuard, RailHostRegistry, RegisteredLevels } from "@adh-sdk/resource";

@@ -7,18 +7,25 @@ import { CRUD_KEYS, CRUD_LETTER, type Crud, type CrudKey } from "./crud";
  * Four C/R/U/D toggle chips. A capability the `parent` disallows is rendered
  * disabled and forced visually off — the single UI affordance for "cannot be
  * more permissive than parent". `onChange` always emits a value already clamped
- * to the parent, so callers never receive an invalid Crud.
+ * to the parent, so callers never receive an invalid Crud. With `hideBlocked` such a
+ * capability is not drawn at all, where offering less is the point.
  */
 export function PermissionToggles({
   value,
   parent,
   disabled = false,
+  hideBlocked = false,
+  label = "CRUD permissions",
   onChange,
 }: {
   value: Crud;
   /** Ceiling. Omit for the root (e.g. a whole-schema/bucket grant), which has no parent. */
   parent?: Crud;
   disabled?: boolean;
+  /** Leave out what the parent disallows instead of drawing it disabled. */
+  hideBlocked?: boolean;
+  /** What these are the permissions of, for a page that shows several. */
+  label?: string;
   onChange: (next: Crud) => void;
 }) {
   function toggle(key: CrudKey) {
@@ -28,9 +35,10 @@ export function PermissionToggles({
   }
 
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="CRUD permissions">
+    <div className="flex items-center gap-1" role="group" aria-label={label}>
       {CRUD_KEYS.map((key) => {
         const blockedByParent = parent ? !parent[key] : false;
+        if (blockedByParent && hideBlocked) return null;
         const on = value[key] && !blockedByParent;
         const isDisabled = disabled || blockedByParent;
         return (

@@ -10,7 +10,6 @@ import type {
   AccessGroupDetail,
   AccessGroupMember,
 } from "@adh-sdk/data/security";
-import { CRUD_KEYS, CRUD_LETTER, type Crud } from "@adh-sdk/ui/components/crud";
 
 export type { AccessGrant, AccessGroup, AccessGroupDetail, AccessGroupMember };
 
@@ -76,27 +75,5 @@ export const GRANT_TARGET_LABEL: Record<GrantTargetType, string> = {
 };
 
 // --- CRUD <-> comma-letters -----------------------------------------------------------
-// The backend stores grants as a comma-separated subset of C,R,U,D (or "" = none),
-// matching auth.permissions. Convert to/from the Crud booleans PermissionToggles uses
-// (letters come from the shared CRUD_LETTER map).
-
-export function parseCrud(crud: string): Crud {
-  const set = new Set(
-    crud
-      .split(",")
-      .map((part) => part.trim().toUpperCase())
-      .filter(Boolean),
-  );
-  return {
-    create: set.has("C"),
-    read: set.has("R"),
-    update: set.has("U"),
-    delete: set.has("D"),
-  };
-}
-
-export function formatCrud(value: Crud): string {
-  return CRUD_KEYS.filter((key) => value[key])
-    .map((key) => CRUD_LETTER[key])
-    .join(",");
-}
+// Shared with every permission UI: @adh-sdk/ui's crud model.
+export { formatCrud, parseCrud } from "@adh-sdk/ui/components/crud";

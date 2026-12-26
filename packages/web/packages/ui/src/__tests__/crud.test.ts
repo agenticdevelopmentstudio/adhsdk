@@ -6,6 +6,9 @@ import {
   noAccess,
   readOnly,
   clampToParent,
+  eitherAllows,
+  formatCrud,
+  parseCrud,
   type Crud,
 } from '../components/crud'
 
@@ -39,5 +42,16 @@ describe('crud model', () => {
   it('clamping to an all-allowing parent is a no-op; to noAccess() zeroes everything', () => {
     expect(clampToParent(readOnly(), all)).toEqual(readOnly())
     expect(clampToParent(all, noAccess())).toEqual(noAccess())
+  })
+
+  it('parseCrud() and formatCrud() read and write the stored letters, in one order', () => {
+    expect(parseCrud('')).toEqual(noAccess())
+    expect(parseCrud(' u, r')).toEqual({ create: false, read: true, update: true, delete: false })
+    expect(formatCrud(parseCrud('D,U,R,C'))).toBe('C,R,U,D')
+    expect(formatCrud(noAccess())).toBe('')
+  })
+
+  it('eitherAllows() allows what one of the two does', () => {
+    expect(eitherAllows(readOnly(), parseCrud('D'))).toEqual(parseCrud('R,D'))
   })
 })

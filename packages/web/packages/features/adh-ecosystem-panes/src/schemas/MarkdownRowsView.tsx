@@ -25,6 +25,13 @@ import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Textarea } from "@adh-sdk/ui/components/textarea";
 import { UnsavedChangesAlert } from "@adh-sdk/ui/components/unsaved-changes-alert";
 import { useExitGate } from "@adh-sdk/ui/hooks/useExitGate";
+import { bucketItemsApi } from "@adh-sdk/data/security";
+import {
+  BucketItemsPanel,
+  NewItemPermissionChoice,
+  revalidateBucketItems,
+  useNewItemPermission,
+} from "@adh-sdk/authentication";
 
 /**
  * The rows of a MARKDOWN-backed bucket table — `content.markdown` and the three marker tables
@@ -114,11 +121,21 @@ export function MarkdownRowsView({
   type,
   workspace,
   ecosystemId,
+  bucketId = "",
+  typeId = "",
 }: {
   type: string;
   workspace?: string;
   ecosystemId?: string;
+  /** The bucket and its table, for what is shared through them; without them nothing about it shows. */
+  bucketId?: string;
+  typeId?: string;
 }) {
+  // What a new document allows the people on the bucket: undefined while read, null where a bucket holds
+  // no items. Only of `content.markdown`: a row of a shelf's table is its marker, not the document made here.
+  const newItems = useNewItemPermission(bucketId, typeId);
+  const shares = type === "content.markdown" && !!bucketId && !!newItems.value?.yours.includes("C");
+  const [allowing, setAllowing] = useState<string | null>(null);
   const spec = MARKDOWN_TYPES[type]!;
   const { api, list } = spec;
   const opts = useMemo(() => ({ workspace, ecosystemId }), [workspace, ecosystemId]);
@@ -178,7 +195,21 @@ export function MarkdownRowsView({
     setActionError(null);
     try {
       if (editing?.id) await api.update(editing.id, { content }, opts);
-      else await api.create({ content }, opts);
+      else {
+        const made = (await api.create({ content }, opts)) as { id?: string } | undefined;
+        if (shares && made?.id) {
+          // Made, and now put in the bucket. A refusal here leaves the document made and says so, and the
+          // panel below shares it on a second try.
+          try {
+            await bucketItemsApi.place(bucketId, typeId, made.id, allowing ?? undefined);
+            revalidateBucketItems(bucketId, typeId);
+          } catch (e) {
+            setEditing(null);
+            await reload();
+            throw e;
+          }
+        }
+      }
       setEditing(null);
       await reload();
     } catch (e) {
@@ -195,6 +226,7 @@ export function MarkdownRowsView({
     setActionError(null);
     try {
       await api.remove(deleting.id, opts);
+      if (bucketId) revalidateBucketItems(bucketId, typeId);
       setDeleting(null);
       await reload();
     } catch (e) {
@@ -205,6 +237,8 @@ export function MarkdownRowsView({
   }
 
   const rows = (items ?? []) as unknown as CrudRow[];
+  // An error with no dialog open to say it in: a document made and not shared.
+  const looseError = editing === null && deleting === null ? actionError : null;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 py-4">
       <CrudTable
@@ -219,6 +253,7 @@ export function MarkdownRowsView({
           setOriginal("");
           setLoaded(true);
           setActionError(null);
+          setAllowing(null);
           setEditing({ id: "" });
         }}
         onEdit={(row) => {
@@ -233,6 +268,20 @@ export function MarkdownRowsView({
           setDeleting(row as unknown as ResearchSummary);
         }}
       />
+
+      <ErrorText error={looseError} />
+      {bucketId && typeId && (
+        <BucketItemsPanel
+          bucketId={bucketId}
+          typeId={typeId}
+          {...(type === "content.markdown"
+            ? {
+                labelOf: (id: string) => items?.find((d) => d.id === id)?.title,
+                candidates: (items ?? []).map((d) => ({ id: d.id, label: d.title })),
+              }
+            : {})}
+        />
+      )}
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && close()}>
         <DialogContent>
@@ -249,6 +298,14 @@ export function MarkdownRowsView({
             // A failed read says so below; "Loading…" would claim it is still coming.
             placeholder={loaded ? "# Title" : actionError ? undefined : "Loading…"}
           />
+          {shares && editing?.id === "" && (
+            <NewItemPermissionChoice
+              most={newItems.value?.permission ?? ""}
+              value={allowing}
+              disabled={busy}
+              onChange={setAllowing}
+            />
+          )}
           <ErrorText error={actionError} />
           <DialogFooter>
             <Button variant="ghost" onClick={close}>

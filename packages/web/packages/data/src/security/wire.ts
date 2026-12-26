@@ -164,3 +164,23 @@ export interface AccessGroupDetailWire extends AccessGroupWire {
   members: AccessGroupMemberWire[];
   grants: AccessGrantWire[];
 }
+
+// --- What people share through a bucket of the hub (/v1/data/{type}/items) ------------------
+
+export interface NewItemPermissionWire {
+  /** comma-separated CRUD subset, or '' for none */
+  permission: string;
+  from: "bucket_type" | "bucket" | "parent" | "unset";
+  own: string | null;
+  yours: string;
+}
+
+export interface BucketItemWire {
+  object?: string;
+  id: string;
+  permission: string;
+  mine: boolean;
+  placed_by_me: boolean;
+  by_kind: boolean;
+  placed_at: string | null;
+}

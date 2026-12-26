@@ -5,7 +5,8 @@
 // ecosystem's buckets, each badged with its bucket); TokensPanel is the user
 // Settings "Tokens" panel (personal API-token create/list/revoke). The detail
 // editor, its members/grants sub-editors, and the access-model helpers are
-// internal — the barrel exposes only the two panes a host mounts, plus the
+// internal — the barrel exposes the two panes a host mounts, what a bucket's rows
+// screen needs of its sharing, and the
 // props AccessPane needs a host to inject (its user/application directories
 // stay host-owned; see AccessPane's prop docs).
 //
@@ -16,6 +17,9 @@
 // surfaces, and only one of them was asked to change.
 export { AccessPane, type AccessDirectoryApp, type AccessDirectoryUser } from "./AccessPane";
 export { TokensPanel } from "./TokensPanel";
+// What people share through a bucket of the hub, for a screen that shows a bucket's rows.
+export { BucketItemsPanel, NewItemPermissionChoice } from "./BucketItemsPanel";
+export { revalidateBucketItems, useNewItemPermission } from "./useNewItemPermission";
 export { TokensFeature } from "./TokensFeature";
 export {
   parseTokensPath,
