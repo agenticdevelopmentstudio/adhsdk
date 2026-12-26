@@ -10,6 +10,7 @@ import {
   type AccessAssignmentRow,
   type AccessRoleRow,
   type EffectiveAccessRow,
+  type PersonaRunRow,
 } from "@adh-sdk/data/access";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
@@ -43,6 +44,11 @@ export interface ItemAccessPanelProps {
 }
 
 const ITEM_VERBS = ["C", "R", "U", "D", "M"] as const;
+
+/** The one feature whose items are run: its explainer has an X (Run), and says who may run the item. */
+const RUN_FEATURE = "personas";
+const itemVerbsOf = (feature: string): readonly string[] =>
+  feature === RUN_FEATURE ? [...ITEM_VERBS, "X"] : ITEM_VERBS;
 
 /** A verb-string ('C,R,U') → its letters. Empty/whitespace tolerated. */
 function splitVerbs(s: string): string[] {
@@ -87,6 +93,132 @@ function describeProvenance(p: Provenance | undefined): string {
   return `direct grant${where} (${role})`;
 }
 
+/** Why a person may or may not run the persona, in one line. The backend decides it; the verbs only say
+ *  who was given Run, which is not enough: an organization's entry counts while they are in it. */
+function describeRun(run: PersonaRunRow): string {
+  const role = run.role ?? "a role";
+  switch (run.why) {
+    case "owner":
+      return "They own it.";
+    case "administrator":
+      return "They administer the organization that owns it.";
+    case "direct":
+      return `They are on its list, as ${role}.`;
+    case "team":
+      return `A team they are on is on its list, as ${role}.`;
+    case "workspace":
+      return `${role} is given for the whole workspace.`;
+    case "default":
+      return `${role}, the role every member has, gives Run.`;
+    case "left":
+      return `They were given Run (${role}), but they are not in the organization.`;
+    case "restricted":
+      return `Their Run (${role}) is for the whole workspace, and this persona is restricted to its list.`;
+    default:
+      return "Nothing gives them Run. Reading, changing or managing the persona does not.";
+  }
+}
+
+/**
+ * The effective-permission explainer for one subject on one item, read while it is shown and cached per
+ * subject, so closing and opening it again is instant. The subject is the cache ID and the item is in the
+ * key, so one subject's answer can never be shown under another's.
+ */
+function SubjectExplainer({
+  workspaceSlug,
+  feature,
+  itemId,
+  subjectKey,
+}: {
+  workspaceSlug: string;
+  feature: string;
+  itemId: string;
+  /** `<kind>:<id>`, a customer or a persona; a team has no single effective set to explain. */
+  subjectKey: string;
+}) {
+  const loadEffective = useCallback(
+    (key: string) => {
+      // The id may itself contain colons, so split on the FIRST one only. The kind is narrowed to the
+      // two the route accepts, which every caller guarantees by refusing a team.
+      const sep = key.indexOf(":");
+      return accessApi.effective(workspaceSlug, {
+        feature,
+        subjectKind: key.slice(0, sep) as "customer" | "persona",
+        subjectId: key.slice(sep + 1),
+        itemId,
+      });
+    },
+    [workspaceSlug, feature, itemId],
+  );
+  const { item: effective, error } = useResourceItemQuery<EffectiveAccessRow>(
+    effectiveAccessCacheKey(workspaceSlug, feature, itemId),
+    subjectKey,
+    loadEffective,
+  );
+  if (error) return <ErrorText error={error} />;
+  if (effective === null) return <p className="text-xs text-apt-text-muted">Loading…</p>;
+  const have = splitVerbs(effective.itemVerbs);
+  const subHave = splitVerbs(effective.subitemVerbs);
+  const shortCircuit = Object.values(effective.decidedBy).find(
+    (p) => p.kind === "owner" || p.kind === "admin-role",
+  );
+  return (
+    <div className="mt-1 flex flex-col gap-2 rounded-md border border-apt-border bg-apt-surface/40 p-3">
+      <div className="flex items-center gap-2">
+        <span className="font-mono text-[0.65rem] uppercase tracking-wider text-apt-text-muted">
+          Why
+        </span>
+        <div className="flex gap-1">
+          {itemVerbsOf(feature).map((v) => {
+            const on = have.includes(v);
+            return (
+              <span
+                key={v}
+                className={
+                  "inline-flex h-5 w-5 items-center justify-center rounded border font-mono text-[0.65rem] " +
+                  (on
+                    ? "border-apt-gold text-apt-gold"
+                    : "border-apt-border text-apt-text-dim opacity-50")
+                }
+              >
+                {v}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      {effective.run && (
+        <p className="text-xs text-apt-text">
+          <span className="font-medium">
+            {effective.run.runs ? "May run this persona." : "May not run this persona."}
+          </span>{" "}
+          {describeRun(effective.run)}
+        </p>
+      )}
+      {shortCircuit ? (
+        <p className="text-xs text-apt-text">{describeProvenance(shortCircuit)}</p>
+      ) : have.length === 0 ? (
+        <p className="text-xs text-apt-text-dim">No access to this item.</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {have.map((v) => (
+            <li key={v} className="text-xs text-apt-text-dim">
+              <span className="font-mono text-apt-text">{v}</span>
+              {" — "}
+              {describeProvenance(effective.decidedBy[v])}
+            </li>
+          ))}
+        </ul>
+      )}
+      {subHave.length > 0 && (
+        <p className="text-xs text-apt-text-dim">
+          Sub-items: <span className="font-mono text-apt-text">{subHave.join(" ")}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * The per-item SHARE PANEL (adh/docs/platform/workspace-roles-permissions.md §UI) — the
  * Drive/Notion-style access panel mounted on ONE top-level item (a project or a
@@ -119,6 +251,8 @@ export function ItemAccessPanel({
   // The open explainer, as a subject key (`<kind>:<id>`) — also the cache id its verbs are read
   // under, so re-opening a row someone already expanded costs no read at all.
   const [explainKey, setExplainKey] = useState<string | null>(null);
+  // Whom the "may they run it?" picker asks about: anybody, on the list or not.
+  const [askKey, setAskKey] = useState("");
 
   // The assignment list, cached per (workspace, feature, item). Re-opening Access on an item you
   // have already looked at paints its rows on the first frame and re-reads behind that paint. The
@@ -187,31 +321,6 @@ export function ItemAccessPanel({
   const { items: subjects } = useResourceList<AccessSubject>(
     `workspace:${workspaceSlug}:access-subjects`,
     loadSubjects,
-  );
-
-  // The per-subject "why" explainer, read only while a row is expanded (`explainKey` null reads
-  // nothing) and cached per subject, so collapsing and re-expanding a row is instant. The subject
-  // is the cache ID and the item is in the key, so one row's answer can never be shown under
-  // another's — the last thing the generation counter guarded.
-  const loadEffective = useCallback(
-    (key: string) => {
-      // The key is `<kind>:<id>` and the id may itself contain colons, so split on the FIRST one
-      // only. The kind is narrowed to the two the route accepts, which `onExplain` guarantees —
-      // it refuses a team row outright, so no team key ever becomes an id here.
-      const sep = key.indexOf(":");
-      return accessApi.effective(workspaceSlug, {
-        feature,
-        subjectKind: key.slice(0, sep) as "customer" | "persona",
-        subjectId: key.slice(sep + 1),
-        itemId,
-      });
-    },
-    [workspaceSlug, feature, itemId],
-  );
-  const { item: effective, error: effectiveError } = useResourceItemQuery<EffectiveAccessRow>(
-    effectiveAccessCacheKey(workspaceSlug, feature, itemId),
-    explainKey,
-    loadEffective,
   );
 
   // Every mutation funnels through here: a single in-flight guard, a cleared error,
@@ -335,63 +444,6 @@ export function ItemAccessPanel({
 
   const heading = title ?? (itemLabel ? `Access · ${itemLabel}` : "Access");
 
-  const renderExplainer = () => {
-    if (effectiveError) return <ErrorText error={effectiveError} />;
-    if (effective === null) return <p className="text-xs text-apt-text-muted">Loading…</p>;
-    const have = splitVerbs(effective.itemVerbs);
-    const subHave = splitVerbs(effective.subitemVerbs);
-    const shortCircuit = Object.values(effective.decidedBy).find(
-      (p) => p.kind === "owner" || p.kind === "admin-role",
-    );
-    return (
-      <div className="mt-1 flex flex-col gap-2 rounded-md border border-apt-border bg-apt-surface/40 p-3">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-apt-text-muted">
-            Why
-          </span>
-          <div className="flex gap-1">
-            {ITEM_VERBS.map((v) => {
-              const on = have.includes(v);
-              return (
-                <span
-                  key={v}
-                  className={
-                    "inline-flex h-5 w-5 items-center justify-center rounded border font-mono text-[0.65rem] " +
-                    (on
-                      ? "border-apt-gold text-apt-gold"
-                      : "border-apt-border text-apt-text-dim opacity-50")
-                  }
-                >
-                  {v}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-        {shortCircuit ? (
-          <p className="text-xs text-apt-text">{describeProvenance(shortCircuit)}</p>
-        ) : have.length === 0 ? (
-          <p className="text-xs text-apt-text-dim">No access to this item.</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {have.map((v) => (
-              <li key={v} className="text-xs text-apt-text-dim">
-                <span className="font-mono text-apt-text">{v}</span>
-                {" — "}
-                {describeProvenance(effective.decidedBy[v])}
-              </li>
-            ))}
-          </ul>
-        )}
-        {subHave.length > 0 && (
-          <p className="text-xs text-apt-text-dim">
-            Sub-items: <span className="font-mono text-apt-text">{subHave.join(" ")}</span>
-          </p>
-        )}
-      </div>
-    );
-  };
-
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FeatureTitle title={heading} />
@@ -483,7 +535,14 @@ export function ItemAccessPanel({
                             <Trash2 data-icon="inline-start" />
                           </Button>
                         </div>
-                        {open && renderExplainer()}
+                        {open && (
+                          <SubjectExplainer
+                            workspaceSlug={workspaceSlug}
+                            feature={feature}
+                            itemId={itemId}
+                            subjectKey={keyOfAssignment(a)}
+                          />
+                        )}
                       </ListItem>
                     );
                   })}
@@ -535,7 +594,46 @@ export function ItemAccessPanel({
                   </Button>
                 </div>
               )}
+              {feature === RUN_FEATURE && (
+                <p className="text-xs text-apt-text-dim">
+                  A role with Run, such as Persona runner, puts them on the list of who may run this
+                  persona: its tokens, tools, model roles and default skills.
+                </p>
+              )}
             </div>
+
+            {/* Who may run it — for anybody in the directory, since the people the list does not name
+                (its owner, an administrator, somebody with nothing) are the ones worth asking about. */}
+            {feature === RUN_FEATURE && (
+              <div className="flex flex-col gap-2">
+                <span className="font-mono text-xs uppercase tracking-wider text-apt-text-muted">
+                  Who may run it
+                </span>
+                <Select
+                  aria-label="Choose someone to ask about"
+                  value={askKey}
+                  onChange={(e) => setAskKey(e.target.value)}
+                  className="w-56"
+                >
+                  <option value="">Choose someone…</option>
+                  {(subjects ?? [])
+                    .filter((s) => s.kind === "customer")
+                    .map((s) => (
+                      <option key={keyOfSubject(s)} value={keyOfSubject(s)}>
+                        {s.label}
+                      </option>
+                    ))}
+                </Select>
+                {askKey && (
+                  <SubjectExplainer
+                    workspaceSlug={workspaceSlug}
+                    feature={feature}
+                    itemId={itemId}
+                    subjectKey={askKey}
+                  />
+                )}
+              </div>
+            )}
           </>
         )}
       </section>

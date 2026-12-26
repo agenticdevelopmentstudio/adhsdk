@@ -314,6 +314,7 @@ export const accessApi = {
       subitemVerbs: w.subitem_verbs,
       restricted: w.restricted,
       decidedBy: w.decided_by,
+      ...(w.run ? { run: w.run } : {}),
     };
   },
 };

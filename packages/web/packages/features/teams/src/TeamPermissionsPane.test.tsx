@@ -542,26 +542,131 @@ describe("TeamPermissionsPane", () => {
   });
 });
 
+describe("Run, on personas (tenant isolation phase 22)", () => {
+  const ALL_FEATURES = [
+    { key: "projects", label: "Projects" },
+    { key: "personas", label: "Personas" },
+    { key: "email-signup", label: "Email Signup" },
+    { key: "audiences", label: "Audiences" },
+    { key: "registries", label: "Registries" },
+    { key: "billing", label: "Billing" },
+    { key: "shipr", label: "Shipr" },
+  ];
+  const RUNNERS = role({
+    id: "r9",
+    slug: "runners",
+    name: "Runners",
+    grants: [
+      { feature: "projects", itemVerbs: "R", subitemVerbs: "" },
+      { feature: "personas", itemVerbs: "R,X", subitemVerbs: "R" },
+    ],
+  });
+  const runIn = (label: string) => within(featureRow(label)).queryByRole("button", { name: "Run" });
+  const open = async (r: AccessRoleRow) => {
+    listFeatures.mockResolvedValue(ALL_FEATURES);
+    listRoles.mockResolvedValue([structuredClone(r)]);
+    updateRole.mockResolvedValue(structuredClone(r));
+    render(<TestHarness />);
+    fireEvent.click(await screen.findByRole("button", { name: r.name }));
+    await screen.findByDisplayValue(r.name);
+  };
+  const saved = async (feature: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateRole).toHaveBeenCalledTimes(1));
+    return updateRole.mock.calls[0]![2].grants!.find((g) => g.feature === feature);
+  };
+
+  it("22.7(a) the Personas row has a Run switch, on its items and not on its sub-items", async () => {
+    await open(RUNNERS);
+    expect(runIn("Personas")?.getAttribute("aria-pressed")).toBe("true");
+    expect(within(itemVerbs("Personas")).getByRole("button", { name: "Run" })).not.toBeNull();
+    expect(within(subitemVerbs("Personas")).queryByRole("button", { name: "Run" })).toBeNull();
+  });
+
+  it("22.7(a) no other row has one", async () => {
+    await open(RUNNERS);
+    for (const f of ALL_FEATURES.filter((x) => x.key !== "personas")) {
+      expect(runIn(f.label), f.label).toBeNull();
+    }
+  });
+
+  it("22.7(a) a product's roles have none, on a feature of the same name", async () => {
+    listFeatures.mockResolvedValue([{ key: "personas", label: "Personas" }]);
+    listRoles.mockResolvedValue([structuredClone(REVIEWER)]);
+    function Product() {
+      const [leafId, setLeafId] = useState<string | null>(null);
+      return (
+        <Harness>
+          <TeamPermissionsPane target={{ ecosystem: "e1" }} leaf={{ leafId, onSelect: setLeafId }} />
+        </Harness>
+      );
+    }
+    render(<Product />);
+    fireEvent.click(await screen.findByRole("button", { name: "Reviewer" }));
+    await screen.findByDisplayValue("Reviewer");
+    expect(runIn("Personas")).toBeNull();
+  });
+
+  it("22.7(a) turning Run on adds X to the personas verbs", async () => {
+    await open(REVIEWER);
+    fireEvent.click(runIn("Personas")!);
+    expect(await saved("personas")).toMatchObject({ itemVerbs: "X", subitemVerbs: "" });
+  });
+
+  it("22.7(a) turning Run off removes it", async () => {
+    await open(RUNNERS);
+    fireEvent.click(runIn("Personas")!);
+    expect(await saved("personas")).toMatchObject({ itemVerbs: "R", subitemVerbs: "R" });
+  });
+
+  it("22.7(a) the switch is disabled on the immutable admin role", async () => {
+    await open(ADMIN);
+    expect((runIn("Personas") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("22.7(c) a role keeps Run when another verb of the same row is changed", async () => {
+    await open(RUNNERS);
+    fireEvent.click(within(itemVerbs("Personas")).getByRole("button", { name: "U" }));
+    expect(await saved("personas")).toMatchObject({ itemVerbs: "R,U,X", subitemVerbs: "R" });
+  });
+
+  it("22.7(c) a role keeps Run when Manage, a sub-item verb or another row is changed", async () => {
+    await open(RUNNERS);
+    fireEvent.click(within(itemVerbs("Personas")).getByRole("button", { name: "M" }));
+    fireEvent.click(within(subitemVerbs("Personas")).getByRole("button", { name: "C" }));
+    fireEvent.click(within(itemVerbs("Projects")).getByRole("button", { name: "U" }));
+    expect(await saved("personas")).toMatchObject({ itemVerbs: "R,M,X", subitemVerbs: "C,R" });
+  });
+
+  it("22.7(c) a stored role with Run opens unchanged, with nothing to save", async () => {
+    await open(RUNNERS);
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
 describe("parseVerbs / formatVerbs", () => {
   it("parses an empty string to no verbs", () => {
     expect(parseVerbs("")).toEqual({
       crud: { create: false, read: false, update: false, delete: false },
       manage: false,
+      run: false,
     });
   });
 
   it("parses a mixed-case string and drops unknown letters", () => {
-    // lowercase accepted, 'x'/'z' are garbage and dropped, M sets manage.
-    expect(parseVerbs("c,r,x,z,M")).toEqual({
+    // lowercase accepted, 'q'/'z' are garbage and dropped, M sets manage.
+    expect(parseVerbs("c,r,q,z,M")).toEqual({
       crud: { create: true, read: true, update: false, delete: false },
       manage: true,
+      run: false,
     });
   });
 
   it("parses the full set", () => {
-    expect(parseVerbs("C,R,U,D,M")).toEqual({
+    expect(parseVerbs("C,R,U,D,M,X")).toEqual({
       crud: { create: true, read: true, update: true, delete: true },
       manage: true,
+      run: true,
     });
   });
 
@@ -582,8 +687,14 @@ describe("parseVerbs / formatVerbs", () => {
     expect(formatVerbs(crud, manage)).toBe("R,M");
   });
 
-  it("drops M from a sub-item format (CRUD-only)", () => {
-    const { crud } = parseVerbs("R,M");
+  it("drops M and X from a sub-item format (CRUD-only)", () => {
+    const { crud } = parseVerbs("R,M,X");
     expect(formatVerbs(crud, false)).toBe("R");
+  });
+
+  it("22.7(c) round-trips Run, last in the canonical order", () => {
+    const { crud, manage, run } = parseVerbs("X,M,R");
+    expect(formatVerbs(crud, manage, run)).toBe("R,M,X");
+    expect(formatVerbs(parseVerbs("X").crud, false, true)).toBe("X");
   });
 });

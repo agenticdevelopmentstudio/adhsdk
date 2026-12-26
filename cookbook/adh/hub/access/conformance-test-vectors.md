@@ -37,5 +37,6 @@ Test names are in `access.test.ts` unless the file is given as `access-target.te
 | hub-domain-access-032 | feature-rows-projected | Features row `{ key: "projects", label: "Projects", extra: 1 }` | Resolves to `[{ key: "projects", label: "Projects" }]`; derived from `listFeatures` (untested) |
 | hub-domain-access-033 | subject-row-projected | Subject row with `email` absent and `kind: "persona"` | Resolves with `kind: "customer"` and `email: null`; derived from `listSubjects` (untested) |
 | hub-domain-access-034 | role-list-cursor-required | Roles page with `has_more: true` whose last row has no `id` | Rejects with a plain `Error` naming the url; derived from `listAllV1` (untested here) |
+| hub-domain-access-036 | effective-run | Response with `item_verbs: "R,X"` and `run: { runs: false, why: "left", role: "Persona runner" }` | `itemVerbs` is `R,X` and `run` equals the wire object |
 | hub-domain-access-035 | effective-request | Effective query with `itemId: ""` | `item_id` absent from the query; derived from `effective` (untested) |
 

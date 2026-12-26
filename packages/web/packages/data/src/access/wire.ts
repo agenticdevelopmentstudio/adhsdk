@@ -16,7 +16,11 @@ export interface AccessFeatureRow {
 
 export interface AccessGrantRow {
   feature: string;
-  /** Comma-letter subset of 'C,R,U,D,M' (M = manage access). */
+  /**
+   * Comma-letter subset of 'C,R,U,D,M' (M = manage access), and on a workspace's `personas` also 'X'
+   * (Run: the persona's tokens, tools, model roles and default skills). The backend refuses 'X' on any
+   * other feature and in a product's roles.
+   */
   itemVerbs: string;
   /** Comma-letter subset of 'C,R,U,D'. */
   subitemVerbs: string;
@@ -47,6 +51,29 @@ export interface AccessAssignmentRow {
   grantedAt?: string;
 }
 
+/**
+ * Whether a person may run a persona, and why. What it rests on: `owner`, `administrator` (of the
+ * organization that owns it), `direct` (a role given on this persona), `team` (a team's, on this
+ * persona), `workspace` (a role for the whole workspace) or `default` (the role every member has). Or
+ * what is missing: `left` (given Run, and not in the organization), `restricted` (their Run is for the
+ * whole workspace, which does not reach a restricted persona) or `none`.
+ */
+export interface PersonaRunRow {
+  runs: boolean;
+  why:
+    | 'owner'
+    | 'administrator'
+    | 'direct'
+    | 'team'
+    | 'workspace'
+    | 'default'
+    | 'left'
+    | 'restricted'
+    | 'none';
+  /** The name of the role that gives them Run, or null when none does. */
+  role: string | null;
+}
+
 export interface EffectiveAccessRow {
   itemVerbs: string;
   subitemVerbs: string;
@@ -56,6 +83,11 @@ export interface EffectiveAccessRow {
     string,
     { kind: 'owner' | 'admin-role' | 'grant'; roleSlug?: string; via?: string; scopeItemId?: string }
   >;
+  /**
+   * Only on the answer for one persona and a person. The verbs say who was GIVEN Run; this says who may
+   * run it. Absent from a backend that predates it.
+   */
+  run?: PersonaRunRow;
 }
 
 /**
@@ -105,4 +137,5 @@ export interface EffectiveAccessWire {
   subitem_verbs: string;
   restricted: boolean;
   decided_by: EffectiveAccessRow['decidedBy'];
+  run?: PersonaRunRow;
 }

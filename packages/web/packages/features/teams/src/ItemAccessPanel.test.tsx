@@ -61,11 +61,11 @@ const DIR: AccessSubject[] = [
 // The host directory seam — a fresh clone per call so tests can't mutate the fixture.
 const directory = () => Promise.resolve(structuredClone(DIR));
 
-function renderPanel() {
+function renderPanel(feature = "projects") {
   return render(
     <ItemAccessPanel
       workspaceSlug="ws"
-      feature="projects"
+      feature={feature}
       itemId="item-1"
       itemLabel="Apollo"
       subjectsDirectory={directory}
@@ -180,5 +180,106 @@ describe("ItemAccessPanel", () => {
         itemId: "item-1",
       }),
     );
+  });
+});
+
+describe("ItemAccessPanel on a persona: who may run it (tenant isolation phase 22)", () => {
+  const RUNNER_ROLE: AccessRoleRow = {
+    id: "role-runner",
+    // A role of the workspace's own has the slug, so the system one took the next. The panel offers
+    // roles by id and name and never looks one up by its slug.
+    slug: "persona-runner-2",
+    name: "Persona runner",
+    description: "",
+    isSystem: true,
+    defaultFor: "",
+    grants: [{ feature: "personas", itemVerbs: "R,X", subitemVerbs: "" }],
+  };
+  const answer = (over: Partial<EffectiveAccessRow>): EffectiveAccessRow => ({
+    itemVerbs: "",
+    subitemVerbs: "",
+    restricted: false,
+    decidedBy: {},
+    ...over,
+  });
+  const ask = async (row: EffectiveAccessRow) => {
+    effective.mockResolvedValue(row);
+    renderPanel("personas");
+    const picker = await screen.findByLabelText("Choose someone to ask about");
+    await waitFor(() => expect(picker.querySelectorAll("option").length).toBeGreaterThan(1));
+    fireEvent.change(picker, { target: { value: "customer:c1" } });
+  };
+
+  it("22.7(b) offers Persona runner among the roles it gives, whatever its slug", async () => {
+    listRoles.mockResolvedValue([...structuredClone(ROLES), RUNNER_ROLE]);
+    renderPanel("personas");
+    fireEvent.change(await screen.findByLabelText("Choose someone to share with"), {
+      target: { value: "customer:c1" },
+    });
+    const roles = screen.getByLabelText(/role to grant/i) as HTMLSelectElement;
+    expect([...roles.options].map((o) => o.text)).toContain("Persona runner");
+    fireEvent.change(roles, { target: { value: "role-runner" } });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() =>
+      expect(putAssignment).toHaveBeenCalledWith("ws", {
+        subjectKind: "customer",
+        subjectId: "c1",
+        feature: "personas",
+        itemId: "item-1",
+        roleId: "role-runner",
+      }),
+    );
+  });
+
+  it.each([
+    ["owner", null, /they own it/i],
+    ["administrator", null, /administer the organization that owns it/i],
+    ["direct", "Persona runner", /on its list, as Persona runner/i],
+    ["team", "Persona runner", /a team they are on is on its list, as Persona runner/i],
+    ["workspace", "Persona runner", /Persona runner is given for the whole workspace/i],
+    ["default", "Everyone", /Everyone, the role every member has, gives Run/i],
+  ] as const)("22.7(b) says why somebody may run it: %s", async (why, role, text) => {
+    await ask(answer({ itemVerbs: "R,X", run: { runs: true, why, role } }));
+    expect(await screen.findByText("May run this persona.")).not.toBeNull();
+    expect(screen.getByText(text)).not.toBeNull();
+  });
+
+  it.each([
+    ["none", null, "", /nothing gives them Run/i],
+    // They read, change and manage it: the verbs are there, and none is Run.
+    ["none", null, "R,U,D,M", /changing or managing the persona does not/i],
+    ["left", "Persona runner", "R,X", /not in the organization/i],
+    ["restricted", "Persona runner", "", /this persona is restricted to its list/i],
+  ] as const)("22.7(b) says why somebody may not: %s (%s, %s)", async (why, role, itemVerbs, text) => {
+    await ask(answer({ itemVerbs, run: { runs: false, why, role } }));
+    expect(await screen.findByText("May not run this persona.")).not.toBeNull();
+    expect(screen.getByText(text)).not.toBeNull();
+  });
+
+  it("22.7(b) explains it on the row of somebody on the list too", async () => {
+    listAssignments.mockResolvedValue({
+      assignments: [{ ...structuredClone(ASSIGN_CUSTOMER), scopeFeature: "personas" }],
+      restricted: false,
+    });
+    effective.mockResolvedValue(
+      answer({
+        itemVerbs: "R,X",
+        decidedBy: { X: { kind: "grant", roleSlug: "persona-runner", via: "direct", scopeItemId: "item-1" } },
+        run: { runs: true, why: "direct", role: "Persona runner" },
+      }),
+    );
+    renderPanel("personas");
+    fireEvent.click(await screen.findByRole("button", { name: "Ada Lovelace" }));
+    expect(await screen.findByText("May run this persona.")).not.toBeNull();
+  });
+
+  it("says nothing about running for another feature, or from a backend that does not say", async () => {
+    await ask(answer({ itemVerbs: "R" }));
+    await screen.findAllByText("R");
+    expect(screen.queryByText(/run this persona\.$/i)).toBeNull();
+    cleanup();
+    renderPanel("projects");
+    await screen.findByText(/Inherited from workspace/i);
+    expect(screen.queryByLabelText("Choose someone to ask about")).toBeNull();
   });
 });

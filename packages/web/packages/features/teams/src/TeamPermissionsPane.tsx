@@ -41,12 +41,18 @@ import { cn } from "@adh-sdk/ui/lib/utils";
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
- * Parse a comma-letter verb string into the CRUD model + the separate `manage`
- * (M) flag. Unknown letters are dropped, so a garbage or reordered server string
- * round-trips to canonical form via {@link formatVerbs}. Sub-item strings (CRUD
- * only) parse the same way — their `manage` is simply ignored by the caller.
+ * The one feature area whose items are RUN: a persona's list of who may run it is the roles with `X`
+ * that reach it. The backend refuses `X` anywhere else, sub-items included.
  */
-export function parseVerbs(s: string): { crud: Crud; manage: boolean } {
+const RUN_FEATURE = "personas";
+
+/**
+ * Parse a comma-letter verb string into the CRUD model + the separate `manage`
+ * (M) and `run` (X) flags. Unknown letters are dropped, so a garbage or reordered server string
+ * round-trips to canonical form via {@link formatVerbs}. Sub-item strings (CRUD
+ * only) parse the same way — their `manage` and `run` are simply ignored by the caller.
+ */
+export function parseVerbs(s: string): { crud: Crud; manage: boolean; run: boolean } {
   const set = new Set(
     s
       .split(",")
@@ -61,26 +67,29 @@ export function parseVerbs(s: string): { crud: Crud; manage: boolean } {
       delete: set.has("D"),
     },
     manage: set.has("M"),
+    run: set.has("X"),
   };
 }
 
-/** Emit the canonical `C,R,U,D,M` order, filtered to the enabled verbs (e.g. R+M ⇒ "R,M").
- *  Sub-item editors pass `manage=false` so the M column can never leak into a CRUD-only string. */
-export function formatVerbs(crud: Crud, manage: boolean): string {
+/** Emit the canonical `C,R,U,D,M,X` order, filtered to the enabled verbs (e.g. R+M ⇒ "R,M").
+ *  Sub-item editors pass neither flag, so M and X can never leak into a CRUD-only string. */
+export function formatVerbs(crud: Crud, manage: boolean, run = false): string {
   const out: string[] = [];
   if (crud.create) out.push("C");
   if (crud.read) out.push("R");
   if (crud.update) out.push("U");
   if (crud.delete) out.push("D");
   if (manage) out.push("M");
+  if (run) out.push("X");
   return out.join(",");
 }
 
 // Canonicalize a stored grant so the draft baseline matches what the toggles emit —
-// otherwise a non-canonical server string (same verb set, different order) reads as dirty.
-const canonItem = (s: string): string => {
-  const { crud, manage } = parseVerbs(s);
-  return formatVerbs(crud, manage);
+// otherwise a non-canonical server string (same verb set, different order) reads as dirty. Run is kept
+// on personas: a save replaces every grant, so a letter dropped here is taken from everybody who holds it.
+const canonItem = (feature: string, s: string): string => {
+  const { crud, manage, run } = parseVerbs(s);
+  return formatVerbs(crud, manage, run && feature === RUN_FEATURE);
 };
 const canonSub = (s: string): string => formatVerbs(parseVerbs(s).crud, false);
 
@@ -121,7 +130,7 @@ const grantsFor = (
     const g = role.grants.find((x) => x.feature === f.key);
     return {
       feature: f.key,
-      itemVerbs: canonItem(g?.itemVerbs ?? ""),
+      itemVerbs: canonItem(f.key, g?.itemVerbs ?? ""),
       subitemVerbs: canonSub(g?.subitemVerbs ?? ""),
     };
   });
@@ -450,13 +459,16 @@ export function TeamPermissionsPane({
     onNew: accessTarget ? () => setNewOpen(true) : undefined,
   });
 
+  // A product's roles have a feature of the same name, and run nothing.
+  const runnable = ecosystemId === undefined;
   const selected = form.selected;
   const adminSelected = isAdminRole(selected);
 
   const help = (
     <p>
       Roles bundle what members can do, per feature area. Item verbs cover top-level items —
-      C/R/U/D plus M (manage access &amp; delegation); sub-item verbs cover their children. System
+      C/R/U/D plus M (manage access &amp; delegation), and on personas Run (its tokens, tools, model
+      roles and default skills); sub-item verbs cover their children. System
       roles are built in; the admin role is always full access.
     </p>
   );
@@ -480,6 +492,7 @@ export function TeamPermissionsPane({
             key={form.detailKey}
             title="Role"
             features={features}
+            runnable={runnable}
             draft={form.draft}
             onChange={form.onChange}
             error={form.error}
@@ -553,6 +566,7 @@ export function TeamPermissionsPane({
 function RoleDetail({
   title,
   features,
+  runnable,
   draft,
   onChange,
   error,
@@ -564,6 +578,8 @@ function RoleDetail({
   /** The rendered feature areas — the same list `draft.grants` was projected onto, so the
    *  label lookup below and the row order agree by construction. */
   features: readonly AccessFeatureRow[];
+  /** Whether these are a workspace's roles, whose Personas row has a Run switch; a product's have none. */
+  runnable: boolean;
   draft: RoleInput;
   onChange: (next: RoleInput) => void;
   error?: string | null;
@@ -648,6 +664,7 @@ function RoleDetail({
             key={grant.feature}
             label={features.find((f) => f.key === grant.feature)?.label ?? grant.feature}
             grant={grant}
+            runnable={runnable && grant.feature === RUN_FEATURE}
             disabled={disabled}
             onChange={(next) =>
               onChange({ ...draft, grants: draft.grants.map((g, j) => (j === i ? next : g)) })
@@ -660,20 +677,22 @@ function RoleDetail({
   );
 }
 
-/** One feature area's two verb editors: item verbs (CRUD via PermissionToggles + the M chip) and
- *  sub-item verbs (CRUD only). Captioned "Items" / "Sub-items". */
+/** One feature area's two verb editors: item verbs (CRUD via PermissionToggles + the M chip, and on a
+ *  workspace's personas the Run chip) and sub-item verbs (CRUD only). Captioned "Items" / "Sub-items". */
 function FeatureGrantRow({
   label,
   grant,
+  runnable,
   disabled,
   onChange,
 }: {
   label: string;
   grant: AccessGrantRow;
+  runnable: boolean;
   disabled: boolean;
   onChange: (next: AccessGrantRow) => void;
 }) {
-  const { crud: itemCrud, manage } = parseVerbs(grant.itemVerbs);
+  const { crud: itemCrud, manage, run } = parseVerbs(grant.itemVerbs);
   const subCrud = parseVerbs(grant.subitemVerbs).crud;
 
   return (
@@ -684,13 +703,24 @@ function FeatureGrantRow({
         <PermissionToggles
           value={itemCrud}
           disabled={disabled}
-          onChange={(crud) => onChange({ ...grant, itemVerbs: formatVerbs(crud, manage) })}
+          onChange={(crud) => onChange({ ...grant, itemVerbs: formatVerbs(crud, manage, run) })}
         />
-        <ManageChip
+        <VerbChip
+          label="M"
+          title="Manage access (delegation)"
           on={manage}
           disabled={disabled}
-          onToggle={() => onChange({ ...grant, itemVerbs: formatVerbs(itemCrud, !manage) })}
+          onToggle={() => onChange({ ...grant, itemVerbs: formatVerbs(itemCrud, !manage, run) })}
         />
+        {runnable && (
+          <VerbChip
+            label="Run"
+            title="Run personas: their tokens, tools, model roles and default skills"
+            on={run}
+            disabled={disabled}
+            onToggle={() => onChange({ ...grant, itemVerbs: formatVerbs(itemCrud, manage, !run) })}
+          />
+        )}
       </div>
       <div className="flex items-center gap-3">
         <span className="w-16 text-xs text-apt-text-muted">Sub-items</span>
@@ -704,13 +734,17 @@ function FeatureGrantRow({
   );
 }
 
-/** The fifth "M" (manage access) chip PermissionToggles doesn't render — styled to match its
- *  CRUD chips (size-7 rounded border, gold when on). M = grant/revoke assignments + restrict items. */
-function ManageChip({
+/** A verb chip PermissionToggles doesn't render — styled to match its CRUD chips (h-7 rounded border,
+ *  gold when on). "M" = grant/revoke assignments + restrict items; "Run" = run a persona. */
+function VerbChip({
+  label,
+  title,
   on,
   disabled,
   onToggle,
 }: {
+  label: string;
+  title: string;
   on: boolean;
   disabled: boolean;
   onToggle: () => void;
@@ -721,16 +755,16 @@ function ManageChip({
       onClick={() => !disabled && onToggle()}
       disabled={disabled}
       aria-pressed={on}
-      title="Manage access (delegation)"
+      title={title}
       className={cn(
-        "flex size-7 items-center justify-center rounded-md border text-xs font-semibold transition-colors",
+        "flex h-7 min-w-7 items-center justify-center rounded-md border px-1 text-xs font-semibold transition-colors",
         on
           ? "border-apt-gold bg-apt-gold/20 text-apt-gold-bright"
           : "border-apt-border bg-apt-bg text-apt-text-muted hover:text-apt-text",
         disabled && "cursor-not-allowed opacity-40 hover:text-apt-text-muted",
       )}
     >
-      M
+      {label}
     </button>
   );
 }

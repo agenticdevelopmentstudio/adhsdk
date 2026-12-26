@@ -2,11 +2,11 @@
 id: 39a7192e-7e1e-4e93-b615-312a5ddf69b0
 title: "Hub Domain Access Client"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-22
+modified: 2026-12-26
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -201,6 +201,7 @@ the runtime contract is carried by Behavioral Requirements.
   restricted, decidedBy }` mapped from `item_verbs`, `subitem_verbs`, `restricted` and
   `decided_by`, with `decidedBy` passed through unchanged. The wire shape documents its keys as
   a verb mapped to a provenance, with sub-item verbs keyed `sub:<verb>`.
+- **effective-run**: When the response carries `run`, `effective` MUST return it unchanged as `run`: `{ runs, why, role }`, whether the person may run the persona, what that rests on or what is missing, and the name of the role that gives Run or null. The backend sends it only for one persona and a person; when it is absent, as from a backend that predates it, the row MUST have no `run` member. The verbs say who was given Run (`X`, on `personas` only) and MUST NOT be read as the answer.
 - **restricted-flag-shared-meaning**: The `restricted` flag on an effective-access row and the
   optional `restricted` flag on an item-scoped assignment listing both describe whether the
   item was restricted; the listing's is present only for an item-scoped query, the effective
@@ -304,6 +305,7 @@ Test names are in `access.test.ts` unless the file is given as `access-target.te
 | hub-domain-access-032 | feature-rows-projected | Features row `{ key: "projects", label: "Projects", extra: 1 }` | Resolves to `[{ key: "projects", label: "Projects" }]`; derived from `listFeatures` (untested) |
 | hub-domain-access-033 | subject-row-projected | Subject row with `email` absent and `kind: "persona"` | Resolves with `kind: "customer"` and `email: null`; derived from `listSubjects` (untested) |
 | hub-domain-access-034 | role-list-cursor-required | Roles page with `has_more: true` whose last row has no `id` | Rejects with a plain `Error` naming the url; derived from `listAllV1` (untested here) |
+| hub-domain-access-036 | effective-run | Response with `item_verbs: "R,X"` and `run: { runs: false, why: "left", role: "Persona runner" }` | `itemVerbs` is `R,X` and `run` equals the wire object |
 | hub-domain-access-035 | effective-request | Effective query with `itemId: ""` | `item_id` absent from the query; derived from `effective` (untested) |
 
 ## Edge Cases
@@ -530,6 +532,7 @@ degradation is opt-in by the caller and no other operation offers a fallback.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-26 | Mike Fullerton | Run (X) on personas, and whether a person may run a persona and why (tenant isolation phase 22). |
 | 1.3.0 | 2026-11-22 | Mike Fullerton | Ecosystem targets, listSubjects, paged listRoles, /v1 features page check; vectors 025 to 035 added |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (access.test.ts, 24 of 24 vectors); unit-test-coverage now passed. Vector text rewritten to match the real /api/v1 routes and snake_case wire shapes. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Design Decisions keep the Decision / Rationale / Approved triple; each decision's platform line is folded into its rationale. |

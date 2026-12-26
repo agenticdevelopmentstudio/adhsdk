@@ -142,6 +142,7 @@
   restricted, decidedBy }` mapped from `item_verbs`, `subitem_verbs`, `restricted` and
   `decided_by`, with `decidedBy` passed through unchanged. The wire shape documents its keys as
   a verb mapped to a provenance, with sub-item verbs keyed `sub:<verb>`.
+- **effective-run**: When the response carries `run`, `effective` MUST return it unchanged as `run`: `{ runs, why, role }`, whether the person may run the persona, what that rests on or what is missing, and the name of the role that gives Run or null. The backend sends it only for one persona and a person; when it is absent, as from a backend that predates it, the row MUST have no `run` member. The verbs say who was given Run (`X`, on `personas` only) and MUST NOT be read as the answer.
 - **restricted-flag-shared-meaning**: The `restricted` flag on an effective-access row and the
   optional `restricted` flag on an item-scoped assignment listing both describe whether the
   item was restricted; the listing's is present only for an item-scoped query, the effective

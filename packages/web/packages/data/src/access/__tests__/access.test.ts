@@ -338,6 +338,19 @@ describe("accessApi conformance vectors (fallback, roles, assignments, items, ef
     expect(c.q.has("item_id")).toBe(false);
   });
 
+  it("hub-domain-access-036 effective carries whether a person may run a persona, and why", async () => {
+    const run = { runs: false, why: "left", role: "Persona runner" };
+    respondWith({ ...effectiveWire, item_verbs: "R,X", run });
+    const out = await accessApi.effective("acme", {
+      feature: "personas",
+      subjectKind: "customer",
+      subjectId: "c1",
+      itemId: "p1",
+    });
+    expect(out.itemVerbs).toBe("R,X");
+    expect(out.run).toEqual(run);
+  });
+
   it("hub-domain-access-021 effective adds item_id when an item is given", async () => {
     respondWith(effectiveWire);
     await accessApi.effective("acme", {
