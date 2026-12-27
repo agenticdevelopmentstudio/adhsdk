@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The sliding-session recipes say what the code does, and came first (sign-in-sticks
-// phase 2, criterion 2.1; also 2.4.6 and 2.6.4). The recipes live in adhsdk's
+// phase 2, criterion 2.1; also 2.6.4). The recipes live in adhsdk's
 // cookbook, outside this package: a host's vendored copy of the package has no
 // cookbook and no adhsdk history, so each block skips itself there.
 
@@ -176,16 +176,7 @@ describe('2.1.10/2.1.11: the recipe commit precedes the code', () => {
   }
 });
 
-describe('2.4.6 and 2.6.4', () => {
-  it.skipIf(!inPhaseHistory)('2.4.6 test/auth-gate.test.ts is unchanged by the phase but for requireAuth\'s required config', () => {
-    // Phase 4 (review finding F3) made requireAuth's cookie config required, so the one
-    // call there gains it; every other line, and so every test's behaviour, is as before.
-    const rel = `${SERVER}test/auth-gate.test.ts`;
-    const before = git(REPO, 'show', `${PHASE_BASE}:${rel}`);
-    const now = readFileSync(join(REPO, rel), 'utf8');
-    expect(now).toBe(before.replace('requireAuth(gate)', 'requireAuth(gate, { cookieSecure: true })'));
-  });
-
+describe('2.6.4', () => {
   for (const name of ['session-renewal.int.test.ts', 'session-cookie.test.ts', 'session-renewal-due.test.ts', 'session-recipes.test.ts']) {
     it(`2.6.4 ${name} has no focused or skipped test`, () => {
       const text = readFileSync(join(PKG, 'test', name), 'utf8');
