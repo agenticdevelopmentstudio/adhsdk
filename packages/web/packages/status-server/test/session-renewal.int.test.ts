@@ -171,7 +171,7 @@ describe('sliding session behind requireAuth', () => {
     expect(set[0]).toMatch(/;\s*Max-Age=2592000(;|$)/);
   });
 
-  it('2.2.8: another route behind requireAuth (/snapshot, /report) renews too', async () => {
+  it('2.2.8: another route behind requireAuth (/snapshot) renews too', async () => {
     const a = await mintSession(db, 'admin', 10 * DAY);
     const res = await app.request('/snapshot', { headers: cookie(a.token) });
     expect(res.status).toBe(200);
