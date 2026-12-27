@@ -25,10 +25,12 @@
   context variables `tier`, `user`, and `token` from the resolved value's
   like-named fields, then MUST call `next()`.
 - **require-auth-resets-session-cookie**: `requireAuth(gate, config)`
-  takes the host's cookie settings (`config.cookieSecure`) as a required
-  parameter, so a gate that reports a session can never be wired
-  without them: the type checker refuses `requireAuth(gate)`, and the
-  middleware has no run-time check for a missing `config`. When the
+  takes the host's cookie settings (`config.cookieSecure`) as an optional
+  parameter that defaults to `{ cookieSecure: true }`, the safe setting:
+  a host that calls `requireAuth(gate)` with one argument still
+  type-checks, and a session its gate reports is re-set with `Secure`.
+  `createApp` always passes its own `config`. There is no run-time check
+  for a missing `config`: the default stands in for it. When the
   gate's resolution carries a `session` (`{ token, expiresAt, renewed? }`: a
   signed-in session use, renewed or not), the middleware MUST re-set
   the `status_auth` cookie to that token by calling
