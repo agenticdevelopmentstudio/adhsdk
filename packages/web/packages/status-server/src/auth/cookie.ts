@@ -50,17 +50,25 @@ export function resetSessionCookie(
   setSessionCookie(c, use.token, config, maxAge);
 }
 
+/** A `Cache-Control` directive's name, lowercased: `max-age=60` → `max-age`. */
+function directiveName(directive: string): string {
+  return directive.split('=', 1)[0].trim().toLowerCase();
+}
+
 /** The `Cache-Control` for a response that carries the re-set session cookie: never
  *  storable by a shared cache, which could replay one user's session token to
- *  others. A value holding the `public` directive has `public` replaced by `private`,
- *  its other directives kept in place; no value becomes `private`; any other value
- *  (`no-store`, `no-cache, no-transform`, `private, ...`) stands. The one home of
- *  this rule: `requireAuth`, `GET /auth/me` and `/mcp` apply it. */
+ *  others. A value that already holds the `private` or `no-store` directive (by
+ *  directive name, case-insensitively) stands. Any other value has every `public`
+ *  directive removed and `private` appended, its other directives kept in order:
+ *  `max-age=60` → `max-age=60, private`, `public, max-age=60` → `max-age=60, private`,
+ *  `no-cache, no-transform` → `no-cache, no-transform, private`; no value becomes
+ *  `private`. The one home of this rule: `requireAuth`, `GET /auth/me` and `/mcp`
+ *  apply it. */
 export function privateCacheControl(value: string | null | undefined): string {
-  if (!value?.trim()) return 'private';
-  const directives = value.split(',').map((d) => d.trim()).filter((d) => d.length > 0);
-  if (!directives.some((d) => d.toLowerCase() === 'public')) return value;
-  return directives.map((d) => (d.toLowerCase() === 'public' ? 'private' : d)).join(', ');
+  const directives = (value ?? '').split(',').map((d) => d.trim()).filter((d) => d.length > 0);
+  const names = directives.map(directiveName);
+  if (names.includes('private') || names.includes('no-store')) return value as string;
+  return [...directives.filter((_, i) => names[i] !== 'public'), 'private'].join(', ');
 }
 
 /** Rewrite `res`'s `Cache-Control` through `privateCacheControl`, in place. */

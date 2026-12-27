@@ -832,8 +832,8 @@ describe('a response that re-sets the session cookie is never shared-cacheable',
       try {
         expect(init.status).toBe(200);
         expect(statusAuthTokenCookies(init)).toHaveLength(1);
-        expect(directives(init)).not.toContain('public');
-        expect(directives(init).length).toBeGreaterThan(0);
+        // The transport's own event-stream value, made private.
+        expect(init.headers.get('Cache-Control')).toBe('no-cache, no-transform, private');
       } finally {
         await init.body?.cancel();
       }

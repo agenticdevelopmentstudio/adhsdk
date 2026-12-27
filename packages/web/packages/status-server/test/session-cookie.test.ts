@@ -128,14 +128,20 @@ describe('resetSessionCookie', () => {
 });
 
 describe('privateCacheControl', () => {
-  it('status-server-middleware-030: public becomes private with the other directives kept; none becomes private; other values stand', () => {
-    expect(privateCacheControl('public, max-age=60')).toBe('private, max-age=60');
-    expect(privateCacheControl('max-age=30, Public')).toBe('max-age=30, private');
+  it('status-server-middleware-030: private is appended and public dropped unless the value holds private or no-store', () => {
+    expect(privateCacheControl('public, max-age=60')).toBe('max-age=60, private');
+    expect(privateCacheControl('max-age=60')).toBe('max-age=60, private');
+    expect(privateCacheControl('s-maxage=60')).toBe('s-maxage=60, private');
+    expect(privateCacheControl('no-cache, no-transform')).toBe('no-cache, no-transform, private');
+    expect(privateCacheControl('Max-Age=30, Public')).toBe('Max-Age=30, private');
     expect(privateCacheControl(null)).toBe('private');
     expect(privateCacheControl(undefined)).toBe('private');
     expect(privateCacheControl('')).toBe('private');
     expect(privateCacheControl('no-store')).toBe('no-store');
-    expect(privateCacheControl('no-cache, no-transform')).toBe('no-cache, no-transform');
     expect(privateCacheControl('private, max-age=5')).toBe('private, max-age=5');
+    expect(privateCacheControl('PRIVATE')).toBe('PRIVATE');
+    expect(privateCacheControl('No-Store, max-age=0')).toBe('No-Store, max-age=0');
+    // A directive whose name only contains "private" is not the private directive.
+    expect(privateCacheControl('x-private-ish, max-age=5')).toBe('x-private-ish, max-age=5, private');
   });
 });

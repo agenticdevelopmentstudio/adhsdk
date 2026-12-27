@@ -27,8 +27,8 @@ export function bearer(c: Context): string | undefined {
  *  `createApp` always passes its own config.
  *
  *  A response carrying that re-set cookie is never shared-cacheable: after `next()`
- *  its `Cache-Control` goes through `privateCacheControl` (`public` → `private`, none
- *  → `private`, anything else stands), whatever the route declared. `/mcp`, which
+ *  its `Cache-Control` goes through `privateCacheControl` (`private` appended and
+ *  `public` dropped unless it already holds `private` or `no-store`), whatever the route declared. `/mcp`, which
  *  writes the raw Node response before this runs, applies the same rule itself. */
 export function requireAuth(
   gate: AuthGate,

@@ -23,9 +23,10 @@ function allowedHosts(config: StatusConfig): string[] {
 /** Append every `Set-Cookie` in `prepared` to the raw Node response, keeping any
  *  it already has, and make that response private (`privateCacheControl`), as
  *  requireAuth does for every response the context builds: a response carrying the
- *  session cookie is never shared-cacheable. A `Cache-Control` the transport writes
- *  itself replaces this one; its event stream's `no-cache, no-transform` holds no
- *  `public`. */
+ *  session cookie is never shared-cacheable. The transport writes its own headers in
+ *  one `writeHead(status, headers)`, whose `Cache-Control` would replace the one set
+ *  here, so that value goes through `privateCacheControl` too: its event stream's
+ *  `no-cache, no-transform` is sent as `no-cache, no-transform, private`. */
 function forwardPreparedCookies(prepared: Headers, outgoing: HttpBindings['outgoing']): void {
   const cookies = prepared.getSetCookie();
   if (cookies.length === 0) return;
@@ -33,6 +34,18 @@ function forwardPreparedCookies(prepared: Headers, outgoing: HttpBindings['outgo
   const kept = existing === undefined ? [] : Array.isArray(existing) ? existing : [String(existing)];
   outgoing.setHeader('Set-Cookie', [...kept, ...cookies]);
   outgoing.setHeader('Cache-Control', privateCacheControl(prepared.get('Cache-Control')));
+  const writeHead = outgoing.writeHead.bind(outgoing) as (...args: unknown[]) => typeof outgoing;
+  outgoing.writeHead = ((...args: unknown[]) => {
+    const i = args.findIndex((a, n) => n > 0 && typeof a === 'object' && a !== null && !Array.isArray(a));
+    if (i > 0) {
+      const headers = { ...(args[i] as Record<string, unknown>) };
+      for (const key of Object.keys(headers)) {
+        if (key.toLowerCase() === 'cache-control') headers[key] = privateCacheControl(String(headers[key]));
+      }
+      args[i] = headers;
+    }
+    return writeHead(...args);
+  }) as typeof outgoing.writeHead;
 }
 
 /**
