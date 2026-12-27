@@ -10,7 +10,10 @@ import { testConfig } from './helpers/config';
 
 function appWith(db: Db) {
   const app = new Hono<{ Variables: AuthVars }>();
-  app.use('*', requireAuth(createDefaultAuthGate(createLibsqlStorage(db), testConfig())));
+  const config = testConfig();
+  // The default gate reports every signed-in session use, so the binding needs the
+  // cookie config to re-set `status_auth` (as `createApp` wires it).
+  app.use('*', requireAuth(createDefaultAuthGate(createLibsqlStorage(db), config), config));
   app.get('/read', (c) => c.json({ ok: true }));
   app.post('/write', requireAdmin, (c) => c.json({ ok: true }));
   app.get('/snapshot', (c) => c.json({ ok: true }));
