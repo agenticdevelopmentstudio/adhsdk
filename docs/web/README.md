@@ -16,6 +16,9 @@
 
 ## Reference
 
+- [`2026-12-27-status-server-sliding-session.md`](2026-12-27-status-server-sliding-session.md) — why the
+  status server's session slides (renewal, cookie on every use, private caching); the behaviour is in
+  the status auth recipe.
 - [`htdv-rail-toolbar-and-filter.md`](htdv-rail-toolbar-and-filter.md) — the
   web HTDV rail's list toolbar, its always-on filter (an autocomplete, with
   controlled and `live` modes), category switching, auto-fit, and the
