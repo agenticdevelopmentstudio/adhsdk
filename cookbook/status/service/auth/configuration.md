@@ -10,7 +10,7 @@
 | `config.github.fetchTimeoutMs` | `number \| null` (StatusConfig field) | `null` (code default `8000`) | Deadline for each outbound GitHub API call in `ghFetch`, via `AbortSignal.timeout`. |
 | `config.adminEmails` | `readonly string[]` (StatusConfig field, consumed via `roleForEmail`, external to these five files but called from `github.ts`) | host-supplied | Lower-cased email allowlist auto-promoted to `role: 'admin'` on first GitHub login. |
 | `SESSION_COOKIE` | module constant (`cookie.ts`) | `'status_auth'` | The one cookie name this package's session logic reads and writes. |
-| `MAX_AGE_SECONDS` | module constant (`cookie.ts`) | `2592000` (30 days) | `maxAge` for the session cookie, `SESSION_TTL_MS / 1000`; the same at sign-in and at renewal; not configurable per call. |
+| `MAX_AGE_SECONDS` | module constant (`cookie.ts`) | `2592000` (30 days) | `setSessionCookie`'s default `maxAge`, `SESSION_TTL_MS / 1000`: the sign-in cookie's. A signed-in session use passes the session's remaining lifetime (`sessionCookieMaxAge`) instead. Not a host setting. |
 | `SESSION_TTL_MS` | exported constant (`storage/ports.ts`) | 30 days | The session lifetime: `createSession`'s default, and where a renewal moves `expires_at` to. |
 | `SESSION_RENEW_BELOW_MS` | exported constant (`storage/ports.ts`) | 15 days (`SESSION_TTL_MS / 2`) | A signed-in session with less than this left is renewed on use. |
 | `STATE_COOKIE` | module constant (`github.ts`) | `'gh_oauth_state'` | CSRF-nonce cookie name for the OAuth start/callback pair; fixed `maxAge: 600`. |

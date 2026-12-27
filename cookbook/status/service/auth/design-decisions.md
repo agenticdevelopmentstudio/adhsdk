@@ -36,12 +36,17 @@
   **Approved**: pending
 - **Decision**: use a long-lived (30-day), revocable session cookie that
   slides: a signed-in use with under 15 days left moves `expires_at` to
-  30 days from now and re-sets the cookie, the token unchanged, with no
-  absolute cap. Not a short-lived token with refresh rotation.
+  30 days from now, the token unchanged, with no absolute cap; every
+  signed-in use re-sets the cookie with `Max-Age` equal to the session's
+  remaining server lifetime. Not a short-lived token with refresh
+  rotation.
   **Rationale**: a user in regular use (Watchdog's dashboard window) must
   stay signed in; a session unused for 30 days still expires. Renewing
   only past the half-life keeps an ordinary request from writing the
-  sessions table. Keeping the token means no cookie race between
-  concurrent requests (see the `token-lifecycle` compliance result).
+  sessions table. Re-setting the cookie on every signed-in use (a
+  header, not a write) means a renewal whose response was lost can
+  never leave the browser's cookie expiring before the server's session.
+  Keeping the token means no cookie race between concurrent requests
+  (see the `token-lifecycle` compliance result).
   **Approved**: pending
 

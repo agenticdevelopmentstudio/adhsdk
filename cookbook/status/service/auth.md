@@ -2,7 +2,7 @@
 id: 735b4e58-bce9-4754-ad3f-bf0344fd4b32
 title: "Status Server Auth"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-24
@@ -82,12 +82,20 @@ files depend on them, and never specifies their internals.
   host.
 - **session-cookie-path-root**: `setSessionCookie` and `clearSessionCookie`
   MUST scope the cookie to `path: '/'`.
-- **session-cookie-max-age**: `setSessionCookie` MUST set `maxAge` to
-  2,592,000 seconds (30 days), the session lifetime `SESSION_TTL_MS`
-  (`storage/ports.ts`) in seconds, so the cookie and the server-side
-  `expires_at` share one lifetime. Every write of the session cookie,
-  at sign-in and at renewal, goes through `setSessionCookie`; no other
-  code writes the cookie's attributes.
+- **session-cookie-max-age**: `setSessionCookie(c, token, config,
+  maxAgeSeconds?)` MUST set `maxAge` to the caller's `maxAgeSeconds`,
+  defaulting to 2,592,000 seconds (30 days, `MAX_AGE_SECONDS`), the
+  session lifetime `SESSION_TTL_MS` (`storage/ports.ts`) in seconds.
+  Sign-in passes none, so a new session's cookie lives the full 30 days;
+  a signed-in session use passes the session's remaining server lifetime
+  (`sessionCookieMaxAge(expiresAt)`), so the cookie never outlives or
+  lags the server-side `expires_at`. Every write of the session cookie,
+  at sign-in and on a session use, goes through `setSessionCookie`; no
+  other code writes the cookie's attributes.
+- **session-cookie-max-age-remaining**: `sessionCookieMaxAge(expiresAt,
+  now?)` (`cookie.ts`) MUST return the whole seconds from `now` to
+  `expiresAt`, rounded up and never below 1, so right after a renewal
+  (`expires_at` 30 days from now) it is 2,592,000.
 - **session-cookie-clear**: `clearSessionCookie` MUST delete the
   `status_auth` cookie at `path: '/'`.
 - **session-cookie-read-returns-undefined**: `readSessionCookie` MUST return
@@ -117,23 +125,34 @@ files depend on them, and never specifies their internals.
   `expires_at`,
   the gate MUST renew it: `storage.auth.renewSession(token)` sets the
   session's `expires_at` to 30 days from now (`SESSION_TTL_MS`), and the
-  gate MUST report the renewal by returning the session token in the
-  resolution's `renewedSession` field, so `requireAuth` re-sets the
-  `status_auth` cookie with the full `maxAge` of 2,592,000 seconds
-  (`Max-Age=2592000`). The
+  resolution's `session` (see session-use-resets-cookie) carries that new
+  expiry, so `requireAuth` re-sets the `status_auth` cookie with the
+  full `maxAge` of 2,592,000 seconds (`Max-Age=2592000`). The
   token is unchanged: renewal never rotates or re-mints it. There is no
   absolute cap: a session used at least once in every 30 days never
   expires.
 - **session-renewal-throttled**: A session with 15 days or more left
-  MUST NOT be renewed: its `expires_at` is not written and the
-  resolution carries no `renewedSession`, so an ordinary request does not
-  write the sessions table. Right after a renewal the session has 30 days
-  left, so the next request renews nothing.
+  MUST NOT be renewed: its `expires_at` is not written, so an ordinary
+  request does not write the sessions table. Right after a renewal the
+  session has 30 days left, so the next request renews nothing. The
+  throttle covers the table write only: the cookie is still re-set on
+  every signed-in use (session-use-resets-cookie).
+- **session-use-resets-cookie**: Every request the gate resolves to a
+  signed-in `admin` or `viewer` session, renewed or not, MUST report it
+  in the resolution's `session` field: `{ token, expiresAt }`, the
+  session token sent and the session's server-side expiry after any
+  renewal. `requireAuth` re-sets the `status_auth` cookie from it with
+  `Max-Age` equal to the session's remaining server lifetime
+  (2,592,000 right after a renewal; about 20 days for a session with 20
+  days left). This is a response header only, never a table write, and
+  it means a lost renewal response can never leave the browser's cookie
+  behind the server's `expires_at`: the next signed-in use corrects it.
 - **session-renewal-signed-in-only**: Only a session that resolves to an
-  `admin` or `viewer` user renews. A `pending` user's session, an expired
-  session (refused and its row removed, as before), an `sts_` API bearer,
-  the peer token and `AUTH_DISABLED` renew nothing and report no
-  `renewedSession`.
+  `admin` or `viewer` user renews or re-sets the cookie. A `pending`
+  user's session, an expired session (refused and its row removed, as
+  before), an `sts_` API bearer, the peer token and `AUTH_DISABLED`
+  renew nothing and report no `session`, so no `status_auth` cookie is
+  set.
 - **bearer-token-prefix-gate**: `authenticate` MUST attempt an API-token
   lookup (`storage.tokens.validateApiToken`) only when the request's
   `Authorization: Bearer` value starts with the literal prefix `sts_`; MUST
@@ -273,11 +292,12 @@ files depend on them, and never specifies their internals.
   `path: string` and a `header(name: string): string | undefined` method;
   Hono's `c.req` satisfies this directly, so a Hono host constructs no
   adapter.
-- **auth-resolution-renewal-optional**: `AuthGate.authenticate` resolves
-  an `AuthResolution`: the `AuthVars` fields plus an optional
-  `renewedSession` (the session token whose cookie is to be re-set). A
-  host's own gate that returns plain `{ tier, user, token }` reports no
-  renewal and behaves exactly as before.
+- **auth-resolution-session-optional**: `AuthGate.authenticate` resolves
+  an `AuthResolution`: the `AuthVars` fields plus an optional `session`
+  (`{ token, expiresAt }`, the signed-in session whose cookie is to be
+  re-set). A host's own gate that returns plain `{ tier, user, token }`
+  reports no session use, gets no cookie, and behaves exactly as
+  before.
 - **auth-vars-shape**: An `AuthVars` value MUST carry exactly three fields:
   `tier: 'view' | 'admin'`, `user: AuthUser | null`, and
   `token: TokenPrincipal | null`.
@@ -398,10 +418,12 @@ Not applicable — this is a server-side authentication module, not a visual com
 | status-server-auth-039 | credential-never-logged | Full GitHub login round-trip (start → callback) with `console.log`/`console.error` spied | No spy call includes the GitHub `client_secret`, the exchanged access token, or the session token's raw value — none of these five files contains a logging statement to begin with |
 | status-server-auth-040 | violation-resolves-to-an-explicit-outcome | Every failure path exercised above (016, 017, 019, 025, 026, 027, 028) | Each resolves one specific status (`500`, `500`, `400`, `502`, `502`, `401`, `502`) — none resolves `200`/`302` |
 | status-server-auth-041 | session-sliding-renewal, session-cookie-max-age | A viewer session minted with `createSession(id, 10 days)`; `GET /status` with its `status_auth` cookie | `200`; the session's `expires_at` is within one minute of 30 days from now; the response sets `status_auth=<the same token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax` (plus `Secure` when `config.cookieSecure`) — `session-renewal.int.test.ts` |
-| status-server-auth-042 | session-renewal-throttled | A session minted with 20 days left; `GET /status` | `200`; `expires_at` unchanged; no `Set-Cookie` for `status_auth` — `session-renewal.int.test.ts` |
-| status-server-auth-043 | session-renewal-throttled | The renewed session of 041; a second `GET /status` straight after | `expires_at` unchanged by the second request; no `Set-Cookie` — `session-renewal.int.test.ts` |
+| status-server-auth-042 | session-renewal-throttled, session-use-resets-cookie | A session minted with 20 days left; `GET /status` | `200`; `expires_at` unchanged (no table write); the response sets `status_auth=<the same token>` with `Max-Age` within one minute of 20 days (1,728,000 seconds) — `session-renewal.int.test.ts` |
+| status-server-auth-043 | session-renewal-throttled, session-use-resets-cookie | The renewed session of 041; a second `GET /status` straight after | `expires_at` unchanged by the second request; its `Set-Cookie` re-sets `status_auth` with `Max-Age` within one minute of 30 days (the remaining lifetime) — `session-renewal.int.test.ts` |
 | status-server-auth-044 | session-renewal-signed-in-only | A `pending` user's session with 10 days left; an `sts_` bearer; `AUTH_DISABLED`; the peer token on `/snapshot` | No renewal and no `Set-Cookie` for `status_auth` in each case (`pending` is `401`) — `session-renewal.int.test.ts` |
-| status-server-auth-045 | auth-resolution-renewal-optional | A custom `AuthGate` that returns plain `{ tier, user, token }` | `200`, no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.8 (the same header gate as `auth-gate.test.ts`) |
+| status-server-auth-045 | auth-resolution-session-optional | A custom `AuthGate` that returns plain `{ tier, user, token }` | `200`, no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.5 (the same header gate as `auth-gate.test.ts`) |
+| status-server-auth-046 | session-cookie-max-age-remaining | `sessionCookieMaxAge(now + 30 days, now)`; `sessionCookieMaxAge(now + 20 days, now)`; `sessionCookieMaxAge(now + 500 ms, now)`; `sessionCookieMaxAge(now - 1 s, now)` | `2592000`; `1728000`; `1`; `1` — `session-cookie.test.ts` |
+| status-server-auth-047 | session-cookie-max-age | `setSessionCookie(c, token, config)` with no Max-Age (the sign-in path) | `Set-Cookie` with `Max-Age=2592000` — `session-cookie.test.ts` |
 ## Edge Cases
 
 - **Null and empty input**: a missing `code`, missing `state`, missing
@@ -418,6 +440,13 @@ Not applicable — this is a server-side authentication module, not a visual com
   treated as unset (peer-token-requires-config) even though it is a valid
   JavaScript string, not `null`/`undefined` — the check is a truthiness
   test, not a null check.
+- **Concurrent access — two requests renewing one session**: both find
+  it due; `renewSession`'s conditional UPDATE extends it once, so one
+  request reports the renewal (`Max-Age=2592000`) and the other the
+  expiry it read (its remaining lifetime). Whichever cookie the browser
+  keeps, it never outlives the server's `expires_at`, and the next
+  signed-in use re-sets it from the renewed expiry
+  (session-use-resets-cookie).
 - **Concurrent access — the GitHub callback race**: two callbacks racing to
   create the first `UserRecord` for the same new GitHub identity are
   resolved deterministically by github-callback-race-recovers: the loser's
@@ -473,7 +502,7 @@ Not applicable — this is a server-side authentication module, not a visual com
 | `config.github.fetchTimeoutMs` | `number \| null` (StatusConfig field) | `null` (code default `8000`) | Deadline for each outbound GitHub API call in `ghFetch`, via `AbortSignal.timeout`. |
 | `config.adminEmails` | `readonly string[]` (StatusConfig field, consumed via `roleForEmail`, external to these five files but called from `github.ts`) | host-supplied | Lower-cased email allowlist auto-promoted to `role: 'admin'` on first GitHub login. |
 | `SESSION_COOKIE` | module constant (`cookie.ts`) | `'status_auth'` | The one cookie name this package's session logic reads and writes. |
-| `MAX_AGE_SECONDS` | module constant (`cookie.ts`) | `2592000` (30 days) | `maxAge` for the session cookie, `SESSION_TTL_MS / 1000`; the same at sign-in and at renewal; not configurable per call. |
+| `MAX_AGE_SECONDS` | module constant (`cookie.ts`) | `2592000` (30 days) | `setSessionCookie`'s default `maxAge`, `SESSION_TTL_MS / 1000`: the sign-in cookie's. A signed-in session use passes the session's remaining lifetime (`sessionCookieMaxAge`) instead. Not a host setting. |
 | `SESSION_TTL_MS` | exported constant (`storage/ports.ts`) | 30 days | The session lifetime: `createSession`'s default, and where a renewal moves `expires_at` to. |
 | `SESSION_RENEW_BELOW_MS` | exported constant (`storage/ports.ts`) | 15 days (`SESSION_TTL_MS / 2`) | A signed-in session with less than this left is renewed on use. |
 | `STATE_COOKIE` | module constant (`github.ts`) | `'gh_oauth_state'` | CSRF-nonce cookie name for the OAuth start/callback pair; fixed `maxAge: 600`. |
@@ -536,8 +565,11 @@ Not applicable: none of these five files emits an analytics or telemetry event o
   session cookie is set with a 30-day `maxAge` (2,592,000 seconds,
   `SESSION_TTL_MS` in seconds) at sign-in, and a signed-in session used
   with under 15 days left is renewed: its server-side `expires_at` moves
-  to 30 days from that use and the cookie is re-set with the full
-  `maxAge`, the token unchanged. A session unused for 30 days expires.
+  to 30 days from that use, the token unchanged. Every signed-in use
+  re-sets the cookie with `maxAge` equal to the session's remaining
+  server lifetime (the full 30 days right after a renewal), so the
+  browser's cookie tracks the server's expiry. A session unused for 30
+  days expires.
   The OAuth-state cookie has a fixed 600-second `maxAge`. Neither
   lifetime has a configurable override. Server-side session/token expiry and revocation
   (`revokeSession`, `revokeApiToken`) are the `Storage` ports' job, called
@@ -636,13 +668,18 @@ Not applicable: none of `cookie.ts`, `default-adapter.ts`, `github.ts`, `passwor
   **Approved**: pending
 - **Decision**: use a long-lived (30-day), revocable session cookie that
   slides: a signed-in use with under 15 days left moves `expires_at` to
-  30 days from now and re-sets the cookie, the token unchanged, with no
-  absolute cap. Not a short-lived token with refresh rotation.
+  30 days from now, the token unchanged, with no absolute cap; every
+  signed-in use re-sets the cookie with `Max-Age` equal to the session's
+  remaining server lifetime. Not a short-lived token with refresh
+  rotation.
   **Rationale**: a user in regular use (Watchdog's dashboard window) must
   stay signed in; a session unused for 30 days still expires. Renewing
   only past the half-life keeps an ordinary request from writing the
-  sessions table. Keeping the token means no cookie race between
-  concurrent requests (see the `token-lifecycle` compliance result).
+  sessions table. Re-setting the cookie on every signed-in use (a
+  header, not a write) means a renewal whose response was lost can
+  never leave the browser's cookie expiring before the server's session.
+  Keeping the token means no cookie race between concurrent requests
+  (see the `token-lifecycle` compliance result).
   **Approved**: pending
 
 ## Compliance
@@ -683,7 +720,8 @@ targets a hardcoded `https://` origin. `secure-log-output` passes trivially
 — per Logging, there is no log output to leak anything into.
 `token-lifecycle` fails as written: the session is a sliding 30-day
 session (renewed, token unchanged, when a signed-in use finds under 15
-days left) and the `sts_` API token has no rotation either — both are
+days left; every signed-in use re-sets the cookie to the remaining
+lifetime) and the `sts_` API token has no rotation either — both are
 long-lived, revocable credentials, not the short-lived-with-rotation
 shape this check requires; see the Design Decisions entry above for the
 tradeoff, recorded as fact rather than defended. `separation-of-concerns` passes: `port.ts`
@@ -710,6 +748,7 @@ files to carry PII.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |

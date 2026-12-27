@@ -21,8 +21,11 @@
   session cookie is set with a 30-day `maxAge` (2,592,000 seconds,
   `SESSION_TTL_MS` in seconds) at sign-in, and a signed-in session used
   with under 15 days left is renewed: its server-side `expires_at` moves
-  to 30 days from that use and the cookie is re-set with the full
-  `maxAge`, the token unchanged. A session unused for 30 days expires.
+  to 30 days from that use, the token unchanged. Every signed-in use
+  re-sets the cookie with `maxAge` equal to the session's remaining
+  server lifetime (the full 30 days right after a renewal), so the
+  browser's cookie tracks the server's expiry. A session unused for 30
+  days expires.
   The OAuth-state cookie has a fixed 600-second `maxAge`. Neither
   lifetime has a configurable override. Server-side session/token expiry and revocation
   (`revokeSession`, `revokeApiToken`) are the `Storage` ports' job, called

@@ -50,9 +50,12 @@
 - **auth-me-renews-session**: `GET /auth/me` MUST renew a signed-in
   (`admin` or `viewer`) session by the same rule as the auth gate
   (`resolveUserSession`, `auth/session.ts`): under 15 days left moves
-  `expires_at` to 30 days from now and re-sets the `status_auth` cookie
-  through `setSessionCookie`, the token unchanged; otherwise it sets no
-  cookie.
+  `expires_at` to 30 days from now, the token unchanged. For every
+  signed-in session, renewed or not, it re-sets the `status_auth` cookie
+  through `setSessionCookie` with `Max-Age` equal to the session's
+  remaining server lifetime (`sessionCookieMaxAge`; 2,592,000 right
+  after a renewal). No session, an expired one, or a `pending` user's
+  sets no cookie.
 - **auth-rate-limits**: `/auth/login` MUST be rate-limited (max 10 per
   window) and `/auth/signup` MUST be rate-limited (max 5 per window),
   independently of each other.

@@ -13,6 +13,13 @@
   treated as unset (peer-token-requires-config) even though it is a valid
   JavaScript string, not `null`/`undefined` — the check is a truthiness
   test, not a null check.
+- **Concurrent access — two requests renewing one session**: both find
+  it due; `renewSession`'s conditional UPDATE extends it once, so one
+  request reports the renewal (`Max-Age=2592000`) and the other the
+  expiry it read (its remaining lifetime). Whichever cookie the browser
+  keeps, it never outlives the server's `expires_at`, and the next
+  signed-in use re-sets it from the renewed expiry
+  (session-use-resets-cookie).
 - **Concurrent access — the GitHub callback race**: two callbacks racing to
   create the first `UserRecord` for the same new GitHub identity are
   resolved deterministically by github-callback-race-recovers: the loser's

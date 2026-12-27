@@ -35,7 +35,8 @@ targets a hardcoded `https://` origin. `secure-log-output` passes trivially
 — per Logging, there is no log output to leak anything into.
 `token-lifecycle` fails as written: the session is a sliding 30-day
 session (renewed, token unchanged, when a signed-in use finds under 15
-days left) and the `sts_` API token has no rotation either — both are
+days left; every signed-in use re-sets the cookie to the remaining
+lifetime) and the `sts_` API token has no rotation either — both are
 long-lived, revocable credentials, not the short-lived-with-rotation
 shape this check requires; see the Design Decisions entry above for the
 tradeoff, recorded as fact rather than defended. `separation-of-concerns` passes: `port.ts`

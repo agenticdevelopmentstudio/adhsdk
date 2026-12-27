@@ -4,7 +4,7 @@
     "id": "ae44bde0-fcb3-49ff-9c8e-83ca6d3c5f69",
     "title": "Status Server",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b313a6893977924a",
+  "synced": "1c2bd115a41d54b8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
