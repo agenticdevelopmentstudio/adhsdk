@@ -2,11 +2,11 @@
 id: c5703986-6d14-4341-8719-b89e44f2ab80
 title: "Label"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -39,6 +39,7 @@ The Label component is a reusable HTML `label` element wrapper that applies defa
 - **renders-label-element**: Component MUST render as an HTML `label` element.
 - **forwards-label-props**: Component MUST accept and forward all standard HTML label attributes (`htmlFor`, `id`, event handlers, etc.) via prop spreading.
 - **default-typography**: Component MUST render its text at medium weight, small size, with a line-height of 1 (no extra leading), and MUST NOT allow that text to be user-selected.
+- **exports-its-look**: The module MUST export the default styling as `labelClass`, for a caption that names a group of controls and so is no `label` element (the field block's `group`).
 - **row-layout**: Component MUST lay its children out in a horizontal row, vertically centered on the cross-axis, with an 8px gap between children.
 - **default-text-color**: Component MUST render its text in the design system's primary text color token.
 - **merges-classname**: Component MUST accept a `className` prop and merge it with its default styling using a class merging utility, such that a consumer-supplied class overrides the corresponding default class.
@@ -143,7 +144,7 @@ Not applicable: Label does not perform any logging.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/components/label.tsx` | confirmed (1.1.2) |
+| web | `packages/web/packages/ui/src/components/label.tsx` | confirmed (1.1.3) |
 
 ## Design Decisions
 
@@ -190,3 +191,4 @@ The source renders a native `label` element with `htmlFor`/nesting-based focus-f
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-based names and updated all citations; restated styling/disabled requirements and test vectors as behavior, moving Tailwind class names into the React/Web platform note; corrected inaccurate SwiftUI, Compose, AppKit, and WinUI 3 platform APIs and reordered Platform Notes to convention order; added peer-disabled-style sibling-order preconditions, a nested/after-label edge case, and a focuses-associated-control requirement with test vector; reformatted Design Decisions into Decision/Rationale/Approved form and added a Compliance table; corrected the className-collision edge case to override semantics, linked the text-apt-text token to its source, fixed the ESLint provenance reference, rewrote the summary to drop implementation detail, and added sibling recipes to related |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Corrected --color-apt-text source path to packages/web/packages/themes/src/tailwind.css. |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Moved Tailwind class names out of Appearance and Overview into neutral values, added row-layout and default-text-color requirements with vectors, fixed the analytics wording and the child-alignment label, stated Dynamic Type and Increase Contrast expectations, and added a nested-control disabled design decision. |
+| 1.1.3 | 2026-12-27 | Mike Fullerton | The default look is exported for a caption that is no label |

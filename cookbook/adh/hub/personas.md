@@ -2,11 +2,11 @@
 id: 4af83bb1-0178-462a-b0fc-ae009b63133f
 title: "Personas"
 type: ingredient
-version: 1.4.0
+version: 1.5.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-26
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -364,6 +364,13 @@ re-exporting it until a later cleanup, and filters its model select by availabil
 - **interest-documents-act-as-persona**: every interest-document operation MUST include
   `?asType=persona&asId=<personaId>`, since the research-corpus bucket's access grant is held by
   the persona, not the calling user.
+- **interest-documents-permission**: creating an interest document MUST send `permission`, the letters the
+  document allows the others on the corpus's bucket, as a query parameter when the caller chose one, the empty
+  set included, and MUST send none otherwise, so that the backend gives the document what new items get there.
+- **interest-documents-choice**: in the hub, the pane of an interest's documents MUST offer that choice on a
+  new document, what new items get there or less and no more, MUST hold Save until it is known what they get
+  and say when that could not be read, and MUST show what each document allows, which its owner alone changes.
+  A corpus in an ecosystem somebody owns holds no items, and the pane MUST draw nothing of this there.
 - **interest-documents-list-unpaginated**: listing interest documents MUST NOT send
   `limit`/`offset`; callers MUST understand this returns only the server-capped first page (500
   rows) of an interest's document corpus.
@@ -615,9 +622,9 @@ confirmed by inspection of every given source file in this domain.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/data/src/personas/` | confirmed (1.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Personas/` | confirmed (1.2.0) |
-| web | `packages/web/packages/features/personas/` | confirmed (1.2.0) |
+| web | `packages/web/packages/data/src/personas/` | confirmed (1.5.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Personas/` | confirmed (1.5.0) |
+| web | `packages/web/packages/features/personas/` | confirmed (1.5.0) |
 
 ## Design Decisions
 
@@ -761,6 +768,7 @@ with what these sources provide.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-27 | Mike Fullerton | A document added to an interest's corpus can allow the others who read it less than new items get there |
 | 1.4.0 | 2026-12-26 | Mike Fullerton | A persona somebody runs and does not control is in the list and opens to read, its prompt included. |
 | 1.3.0 | 2026-12-03 | Mike Fullerton | Idle warmer: the persona list's read becomes personasListQuery, and warmPersonas warms it and the services list, reporting no failed warm read. |
 | 1.2.1 | 2026-11-23 | Mike Fullerton | Cite the planning checklist by name, not by a path outside this repo |

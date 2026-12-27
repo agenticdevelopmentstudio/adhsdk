@@ -2,11 +2,11 @@
 id: 0c199036-81c3-47c3-9e79-e4b8187ca69a
 title: "Field"
 type: ingredient
-version: 1.2.2
+version: 1.3.0
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-11-14
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -56,7 +56,10 @@ layout and which supporting line to show.
   when inline — see **render-inline-layout**).
 - **associate-label-implicitly**: The field MUST wrap the caption and the
   control in a single shared `Label` so activating the caption focuses the control,
-  without the caller supplying `htmlFor`/`id`.
+  without the caller supplying `htmlFor`/`id`, but with `group` (see **name-a-group**).
+- **name-a-group**: With `group`, for a control that is several controls such as a row of toggles, the root MUST be a
+  `role="group"` named by the caption alone and MUST NOT be a `Label`: a press on the caption or on the supporting
+  line MUST NOT press any of the controls, and each keeps its own accessible name. It MUST look as the `Label` does.
 - **render-control**: The field MUST render its `children` (the control)
   between the caption and the supporting line.
 - **show-hint-when-no-error**: When `error` is unset and `hint` is provided,
@@ -187,6 +190,7 @@ helper text below         ← hint: dim mono (apt-text-dim)
 | `error` | `ReactNode` | — | Red-mono inline error; when set, replaces `hint` in the same slot. |
 | `errorId` | `string` | — | Names the error line for a control that points `aria-describedby` at it. |
 | `layout` | `"stacked" \| "inline"` | `"stacked"` | Caption above the control (default) or beside it in a fixed-width right-aligned column for grouped rows. |
+| `group` | `boolean` | `false` | The control is several controls: the caption names the group of them and is no `<label>`. |
 | `className` | `string` | — | Extra classes merged onto the root `Label` via `cn()`. |
 | `FIELD_LABEL_GROUP_CLASS` | exported `string` constant | `"[--apt-field-label-w:6.5rem]"` | Public export. A wrapper applies it to set `--apt-field-label-w` to the one label-column width every inline group in the family shares. See Appearance. |
 ## Deep Linking
@@ -244,7 +248,7 @@ any telemetry belong to the control and the owning form, not to `Field`.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/blocks/field.tsx` | confirmed (1.2.2) |
+| web | `packages/web/packages/ui/src/blocks/field.tsx` | confirmed (1.3.0) |
 
 ## Design Decisions
 
@@ -306,6 +310,7 @@ default, and the CSS-driven uppercase caption.
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.3.0 | 2026-12-27 | Mike Fullerton | group: a control that is several controls is named by its caption, and a click on it presses none |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Clarified caption placement, disabled-dimming, accessible-name and locale rules; added requirements, a FIELD_LABEL_GROUP_CLASS entry and test vectors T9-T11; fixed platform notes; downgraded unit-test-coverage to partial. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | Restored on-main 1.0.0 Change History row (authorized); added missing separation-of-concerns/unit-test-coverage Compliance rows. |
 | 1.2.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename requirements to subject-only kebab-case and add requirements/test vectors for `errorId` and inline layout, correct the disabled-state and row-height claims to what the source does, fix platform notes (label-association mechanism, SwiftUI casing, Compose error color, WinUI width/font, no tappable AppKit/UIKit caption), rebuild Compliance from the catalog, and complete Design Decisions' Approved lines. |

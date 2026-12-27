@@ -273,6 +273,13 @@
 - **interest-documents-act-as-persona**: every interest-document operation MUST include
   `?asType=persona&asId=<personaId>`, since the research-corpus bucket's access grant is held by
   the persona, not the calling user.
+- **interest-documents-permission**: creating an interest document MUST send `permission`, the letters the
+  document allows the others on the corpus's bucket, as a query parameter when the caller chose one, the empty
+  set included, and MUST send none otherwise, so that the backend gives the document what new items get there.
+- **interest-documents-choice**: in the hub, the pane of an interest's documents MUST offer that choice on a
+  new document, what new items get there or less and no more, MUST hold Save until it is known what they get
+  and say when that could not be read, and MUST show what each document allows, which its owner alone changes.
+  A corpus in an ecosystem somebody owns holds no items, and the pane MUST draw nothing of this there.
 - **interest-documents-list-unpaginated**: listing interest documents MUST NOT send
   `limit`/`offset`; callers MUST understand this returns only the server-capped first page (500
   rows) of an interest's document corpus.

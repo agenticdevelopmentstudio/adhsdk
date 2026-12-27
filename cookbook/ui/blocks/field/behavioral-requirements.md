@@ -4,7 +4,10 @@
   when inline — see **render-inline-layout**).
 - **associate-label-implicitly**: The field MUST wrap the caption and the
   control in a single shared `Label` so activating the caption focuses the control,
-  without the caller supplying `htmlFor`/`id`.
+  without the caller supplying `htmlFor`/`id`, but with `group` (see **name-a-group**).
+- **name-a-group**: With `group`, for a control that is several controls such as a row of toggles, the root MUST be a
+  `role="group"` named by the caption alone and MUST NOT be a `Label`: a press on the caption or on the supporting
+  line MUST NOT press any of the controls, and each keeps its own accessible name. It MUST look as the `Label` does.
 - **render-control**: The field MUST render its `children` (the control)
   between the caption and the supporting line.
 - **show-hint-when-no-error**: When `error` is unset and `hint` is provided,

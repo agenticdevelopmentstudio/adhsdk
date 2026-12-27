@@ -1148,9 +1148,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:5886469bc5ec49e9292f2d689c2671b93db0d28cc5424b20419da4c653bb2396",
+            "hash": "sha256:591a40e7295bcdd7583beb4283784267232abb8408a878dac1bce06e964bd189",
             "state": "confirmed",
-            "version": "1.2.2"
+            "version": "1.3.0"
           },
           "location": "packages/web/packages/ui/src/blocks/field.tsx",
           "platform": "web"
@@ -19423,9 +19423,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:890f138a8a1da5a5e88b60b01f682c982c8df24fabb6e5f0855243efafc3ebb3",
+            "hash": "sha256:bd7e006295c46ea025eba2ec3bee00bcdd02461683d21ddd2dde583a2ad0b6a8",
             "state": "confirmed",
-            "version": "1.1.2"
+            "version": "1.1.3"
           },
           "location": "packages/web/packages/ui/src/components/label.tsx",
           "platform": "web"
