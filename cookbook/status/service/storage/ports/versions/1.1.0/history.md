@@ -1,0 +1,7 @@
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
+| 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
+| 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
+| 1.0.0 | 2026-09-24 | Claude Haiku 4.5 | Initial creation from ports.ts |

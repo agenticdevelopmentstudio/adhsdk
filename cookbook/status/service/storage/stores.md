@@ -2,7 +2,7 @@
 id: 82524881-6da8-42fe-85a9-388651ee085d
 title: "Status Server Stores"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
@@ -152,9 +152,14 @@ open forever.
   `expiresAt`; `resolveSession` is its `user`. `renewSession(token)` MUST
   be one conditional `UPDATE` (matching the token hash, `expires_at`
   after now and before now plus `SESSION_RENEW_BELOW_MS`) that sets
-  `expires_at` to now plus `SESSION_TTL_MS` and returns the `expires_at`
-  as the row stores it (read back with `RETURNING`: the column keeps
-  whole seconds), or null when no row changed; the token hash is never rewritten.
+  `expires_at` to now plus `SESSION_TTL_MS` and returns
+  `{ expiresAt, renewed: true }` with the `expires_at` as the row stores
+  it (read back with `RETURNING`: the column keeps whole seconds). When
+  no row changed it MUST read the row's stored `expires_at` back and
+  return `{ expiresAt, renewed: false }` while the session is live (a
+  concurrent renewal's expiry, or the unchanged one of a session that is
+  not due), or null when the session is unknown or expired; the token
+  hash is never rewritten.
 
 ### API tokens (token-store.ts)
 
@@ -905,6 +910,7 @@ hash, or a `tokenRaw` value.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2026-12-27 | Mike Fullerton | renewSession returns { expiresAt, renewed } for a live session: the stored expires_at after the call, whether this call or a concurrent one wrote it; null only for a gone or expired session |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

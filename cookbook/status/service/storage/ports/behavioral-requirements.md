@@ -49,11 +49,16 @@
   deleted when encountered.
 - **renew-session**: MUST accept a token and, for a live session with
   less than `SESSION_RENEW_BELOW_MS` (15 days) left, set its `expires_at`
-  to now plus `SESSION_TTL_MS` (30 days) and return that new
-  `expires_at` (a `Date`, the value as stored); return null and write
-  nothing for an unknown, expired, or not-yet-due session. The token is
+  to now plus `SESSION_TTL_MS` (30 days); it writes nothing for a
+  not-yet-due session. It MUST return `{ expiresAt, renewed }` for a
+  live session, whether or not this call wrote: `expiresAt` is the
+  session's `expires_at` as stored after the call (a `Date`; the one this
+  call wrote, or the one another call wrote, or the unchanged one), and
+  `renewed` is true only when this call wrote it. It MUST return null,
+  writing nothing, for an unknown or expired session (gone). The token is
   never changed. The due check is part of the write, so two
-  concurrent renewals extend once.
+  concurrent renewals extend once, and the one that wrote nothing still
+  reports the expiry the other stored, never the stale one it read.
 - **session-renewal-due**: `sessionRenewalDue(expiresAt, now)` MUST be
   true exactly when `expiresAt - now < SESSION_RENEW_BELOW_MS`.
 - **revoke-session**: MUST accept an optional token, MUST delete the session row so `resolveSession` returns null thereafter; a no-op on an undefined or empty token.

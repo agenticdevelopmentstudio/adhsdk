@@ -15,8 +15,10 @@
   test, not a null check.
 - **Concurrent access — two requests renewing one session**: both find
   it due; `renewSession`'s conditional UPDATE extends it once, so one
-  request reports the renewal (`Max-Age=2592000`) and the other the
-  expiry it read (its remaining lifetime). Whichever cookie the browser
+  request reports the renewal (`renewed`, `Max-Age=2592000`) and the
+  other the stored expiry the renewal wrote (`renewSession` reads it
+  back, never the stale expiry read before the renewal), whose remaining
+  lifetime is within a second of 2,592,000. Whichever cookie the browser
   keeps, it matches the server's `expires_at` to within a second, and
   the next
   signed-in use re-sets it from the renewed expiry
@@ -62,8 +64,8 @@
   No `status_auth` cookie is re-set on that response, and the session
   keeps the `expires_at` it had; the next signed-in use tries the renewal
   again. A renewal that writes nothing because a concurrent request
-  already renewed is not a rejection: it resolves to null and the use
-  keeps the expiry it read.
+  already renewed is not a rejection: it resolves to the stored expiry
+  that request wrote, with `renewed` false.
 - **Offline / disconnected state**: this package has no client-side
   connectivity to lose; its analogue is GitHub becoming unreachable
   mid-login, which is the Error states case above. There is no retry: each

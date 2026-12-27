@@ -4,7 +4,7 @@
     "id": "82524881-6da8-42fe-85a9-388651ee085d",
     "title": "Status Server Stores",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -64,7 +64,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d1c676d4cbfe8764",
+  "synced": "8ad478b85df376e1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
