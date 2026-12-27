@@ -45,4 +45,4 @@
 | status-server-auth-042 | session-renewal-throttled | A session minted with 20 days left; `GET /status` | `200`; `expires_at` unchanged; no `Set-Cookie` for `status_auth` — `session-renewal.int.test.ts` |
 | status-server-auth-043 | session-renewal-throttled | The renewed session of 041; a second `GET /status` straight after | `expires_at` unchanged by the second request; no `Set-Cookie` — `session-renewal.int.test.ts` |
 | status-server-auth-044 | session-renewal-signed-in-only | A `pending` user's session with 10 days left; an `sts_` bearer; `AUTH_DISABLED`; the peer token on `/snapshot` | No renewal and no `Set-Cookie` for `status_auth` in each case (`pending` is `401`) — `session-renewal.int.test.ts` |
-| status-server-auth-045 | auth-resolution-renewal-optional | A custom `AuthGate` that returns plain `{ tier, user, token }` | `200`, no `Set-Cookie` — `auth-gate.test.ts` |
+| status-server-auth-045 | auth-resolution-renewal-optional | A custom `AuthGate` that returns plain `{ tier, user, token }` | `200`, no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.8 (the same header gate as `auth-gate.test.ts`) |
