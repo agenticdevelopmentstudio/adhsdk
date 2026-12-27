@@ -9,6 +9,7 @@ import {
   type AuthStore,
   type AuthUser,
   type LiveSession,
+  type SessionRenewal,
   type UserRecord,
   type UserRole,
 } from "../../storage/ports";
@@ -168,23 +169,31 @@ export function createAuthStore(db: Db): AuthStore {
 
     /** Slide a due session forward. The due check lives in the WHERE of the one
      *  UPDATE (not a read before it), so concurrent requests renew it once and a
-     *  session that is not due is never written. Returns the expiresAt as the row
-     *  stores it (read back through RETURNING: the column keeps whole seconds), or null
-     *  when no row changed. */
-    async renewSession(token: string): Promise<Date | null> {
+     *  session that is not due is never written. Reports the expiresAt as the row
+     *  stores it (the column keeps whole seconds): read back through RETURNING when
+     *  this call wrote it, otherwise re-read (a concurrent renewal's, or the unchanged
+     *  one); null when the session is unknown or expired. */
+    async renewSession(token: string): Promise<SessionRenewal | null> {
       const now = Date.now();
-      const rows = await db
+      const tokenHash = sha256(token);
+      const written = await db
         .update(sessions)
         .set({ expiresAt: new Date(now + SESSION_TTL_MS) })
         .where(
           and(
-            eq(sessions.tokenHash, sha256(token)),
+            eq(sessions.tokenHash, tokenHash),
             gt(sessions.expiresAt, new Date(now)),
             lt(sessions.expiresAt, new Date(now + SESSION_RENEW_BELOW_MS)),
           ),
         )
         .returning({ expiresAt: sessions.expiresAt });
-      return rows[0]?.expiresAt ?? null;
+      if (written[0]) return { expiresAt: written[0].expiresAt, renewed: true };
+      const [stored] = await db
+        .select({ expiresAt: sessions.expiresAt })
+        .from(sessions)
+        .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date(now))))
+        .limit(1);
+      return stored ? { expiresAt: stored.expiresAt, renewed: false } : null;
     },
 
     async revokeSession(token: string | undefined): Promise<void> {

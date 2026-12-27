@@ -645,24 +645,43 @@ describe('2.5 GET /auth/me renews and re-sets by the same rule', () => {
   });
 });
 
+describe('two due requests at once', () => {
+  it('status-server-auth-050: two concurrent due requests both set status_auth with Max-Age within a second of 2592000', async () => {
+    const s = await mintSession(db, 'viewer', 10 * DAY);
+    const responses = await Promise.all([
+      app.request('/status', { headers: cookie(s.token) }),
+      app.request('/auth/me', { headers: cookie(s.token) }),
+    ]);
+    for (const res of responses) {
+      expect(res.status).toBe(200);
+      expect(Math.abs(maxAgeOf(theStatusAuthCookie(res)) - THIRTY_DAYS_S)).toBeLessThanOrEqual(1);
+    }
+    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+  });
+});
+
 describe('the auth store renewal', () => {
-  it('renewSession is null and writes nothing for a session that is not due, unknown, or expired', async () => {
+  it('renewSession writes nothing for a session that is not due (reporting its stored expiry, not renewed) and is null for one unknown or expired', async () => {
     const auth = createLibsqlStorage(db).auth;
     const fresh = await mintSession(db, 'admin', 20 * DAY);
     const before = await expiresAtMs(db, fresh.token);
-    expect(await auth.renewSession(fresh.token)).toBeNull();
+    const notDue = await auth.renewSession(fresh.token);
+    expect(notDue?.renewed).toBe(false);
+    expect(notDue?.expiresAt.getTime()).toBe(before);
     expect(await expiresAtMs(db, fresh.token)).toBe(before);
     expect(await auth.renewSession('unknown-token')).toBeNull();
     const expired = await mintSession(db, 'admin', -1000);
     expect(await auth.renewSession(expired.token)).toBeNull();
   });
 
-  it('two concurrent renewals of a due session extend it once and both report no error', async () => {
+  it('two concurrent renewals of a due session extend it once and both report the stored expiry', async () => {
     const auth = createLibsqlStorage(db).auth;
     const s = await mintSession(db, 'admin', 10 * DAY);
     const results = await Promise.all([auth.renewSession(s.token), auth.renewSession(s.token)]);
-    expect(results.filter(Boolean)).toHaveLength(1);
-    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+    expect(results.filter((r) => r?.renewed)).toHaveLength(1);
+    const stored = await expiresAtMs(db, s.token);
+    expectNear(stored, Date.now() + THIRTY_DAYS);
+    for (const r of results) expect(r?.expiresAt.getTime()).toBe(stored);
   });
 });
 
@@ -671,8 +690,9 @@ describe('the renewed expiry has one clock', () => {
     const auth = createLibsqlStorage(db).auth;
     const s = await mintSession(db, 'admin', 10 * DAY);
     const written = await auth.renewSession(s.token);
-    expect(written).toBeInstanceOf(Date);
-    expect(written!.getTime()).toBe(await expiresAtMs(db, s.token));
+    expect(written?.renewed).toBe(true);
+    expect(written!.expiresAt).toBeInstanceOf(Date);
+    expect(written!.expiresAt.getTime()).toBe(await expiresAtMs(db, s.token));
   });
 
   it('resolveUserSession reports the stored expires_at after a renewal, never a later one', async () => {

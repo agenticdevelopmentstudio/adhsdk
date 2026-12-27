@@ -6,9 +6,9 @@ import type { SessionUse } from './port';
 export interface UserSession {
   user: AuthUser;
   /** The signed-in session use whose cookie is re-set (`resetSessionCookie`): the
-   *  token, the session's expiry after this use (the `expires_at` the renewal wrote
-   *  when it renewed, otherwise the stored one) and `renewed`, true when this use slid
-   *  the session forward (wrote the sessions table). Null for a user who is not signed
+   *  token, the session's stored expiry after this use (the `expires_at` a renewal
+   *  wrote, this use's or a concurrent one's, otherwise the unchanged one) and
+   *  `renewed`, true only when this use slid the session forward (wrote the table). Null for a user who is not signed
    *  in (`pending`), whose session renews nothing and sets no cookie. */
   signedIn: Required<SessionUse> | null;
 }
@@ -28,11 +28,13 @@ export async function resolveUserSession(auth: AuthStore, token: string | undefi
   const live = await auth.resolveLiveSession(token);
   if (!live || !token) return null;
   if (!isSignedIn(live.user)) return { user: live.user, signedIn: null };
-  // A renewal reports the expires_at the store wrote. A renewal lost to a concurrent
-  // request keeps the expiry read here: never later than the server's.
-  const renewedTo = sessionRenewalDue(live.expiresAt) ? await auth.renewSession(token) : null;
-  return {
-    user: live.user,
-    signedIn: { token, expiresAt: renewedTo ?? live.expiresAt, renewed: renewedTo !== null },
-  };
+  if (!sessionRenewalDue(live.expiresAt)) {
+    return { user: live.user, signedIn: { token, expiresAt: live.expiresAt, renewed: false } };
+  }
+  // A due session reports the expires_at the store holds after the renewal, whether
+  // this request wrote it or a concurrent one did: never the stale expiry read above.
+  // A session gone before the renewal (revoked, expired) resolves to null.
+  const renewal = await auth.renewSession(token);
+  if (!renewal) return null;
+  return { user: live.user, signedIn: { token, ...renewal } };
 }

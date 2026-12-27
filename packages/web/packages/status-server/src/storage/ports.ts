@@ -289,10 +289,12 @@ export interface AuthStore {
    *  (unknown/expired; an expired row is reaped). */
   resolveLiveSession(token: string | undefined): Promise<LiveSession | null>;
   /** Slide a live session that has less than `SESSION_RENEW_BELOW_MS` left: set its
-   *  `expiresAt` to now + `SESSION_TTL_MS` and return that new `expiresAt`, the value
-   *  written. Returns null, writing nothing, for an unknown, expired or not-yet-due
-   *  session. The token is unchanged. */
-  renewSession(token: string): Promise<Date | null>;
+   *  `expiresAt` to now + `SESSION_TTL_MS` (a not-yet-due session is not written).
+   *  Returns the session's `expiresAt` as stored after the call, whoever wrote it, with
+   *  `renewed` true only when this call wrote it: a renewal lost to a concurrent one
+   *  reports the winner's stored expiry, never the stale one read before it. Null,
+   *  writing nothing, only for an unknown or expired session. The token is unchanged. */
+  renewSession(token: string): Promise<SessionRenewal | null>;
   revokeSession(token: string | undefined): Promise<void>;
 }
 
@@ -342,6 +344,13 @@ export const SESSION_RENEW_BELOW_MS = SESSION_TTL_MS / 2; // 15 days
 export interface LiveSession {
   user: AuthUser;
   expiresAt: Date;
+}
+
+/** What `renewSession` reports for a live session: its stored expiry after the call,
+ *  and whether this call is the one that wrote it. */
+export interface SessionRenewal {
+  expiresAt: Date;
+  renewed: boolean;
 }
 
 /** Whether a session expiring at `expiresAt` is due for renewal at `now`. */
