@@ -747,3 +747,113 @@ describe('the renewed expiry has one clock', () => {
     }
   });
 });
+
+// A response carrying the re-set session cookie is never shared-cacheable (cookbook
+// status/service/middleware: require-auth-cookie-response-private, vectors 028-029;
+// routes: auth-me-renews-session, vector 8c; mcp: mcp-forwards-prepared-cookies,
+// vector status-server-mcp-022). Phase 4 review finding phase4-review-h/F1.
+describe('a response that re-sets the session cookie is never shared-cacheable', () => {
+  /** The response's Cache-Control directives, lowercased. */
+  function directives(res: Response): string[] {
+    return (res.headers.get('Cache-Control') ?? '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean);
+  }
+
+  it('status-server-middleware-028: a signed-in response that re-sets the cookie is never shared-cacheable (badge.svg, /errors, /analytics)', async () => {
+    const s = await mintSession(db, 'admin', 20 * DAY);
+    for (const [path, maxAge] of [['/status/badge.svg', 'max-age=60'], ['/errors', 'max-age=30'], ['/analytics', 'max-age=30']] as const) {
+      const res = await app.request(path, { headers: cookie(s.token) });
+      expect(res.status, path).toBe(200);
+      expect(statusAuthTokenCookies(res), path).toHaveLength(1);
+      expect(directives(res), path).toContain('private');
+      expect(directives(res), path).toContain(maxAge);
+      expect(directives(res), path).not.toContain('public');
+    }
+  });
+
+  it('status-server-middleware-028: a signed-in response whose route declares no Cache-Control gets private; no-store stays', async () => {
+    const s = await mintSession(db, 'admin', 20 * DAY);
+    const status = await app.request('/status', { headers: cookie(s.token) });
+    expect(status.status).toBe(200);
+    expect(status.headers.get('Cache-Control')).toBe('private');
+    const tokens = await app.request('/tokens', { headers: cookie(s.token) });
+    expect(tokens.status).toBe(200);
+    expect(tokens.headers.get('Cache-Control')).toBe('no-store');
+  });
+
+  it('status-server-middleware-029: a response that sets no cookie keeps its own Cache-Control', async () => {
+    const admin = await mintSession(db, 'admin', THIRTY_DAYS);
+    const minted = await app.request('/tokens', {
+      method: 'POST',
+      headers: { ...cookie(admin.token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 't-cache', role: 'user' }),
+    });
+    expect(minted.status).toBe(201);
+    const raw = ((await minted.json()) as { token: string }).token;
+    const badge = await app.request('/status/badge.svg', { headers: { Authorization: `Bearer ${raw}` } });
+    expect(badge.status).toBe(200);
+    expect(statusAuthCookies(badge)).toHaveLength(0);
+    expect(badge.headers.get('Cache-Control')).toBe('public, max-age=60');
+    const health = await app.request('/health');
+    expect(health.status).toBe(200);
+    expect(statusAuthCookies(health)).toHaveLength(0);
+    expect(health.headers.get('Cache-Control')).toBeNull();
+  });
+
+  it('routes 8c: GET /auth/me that re-sets the cookie carries Cache-Control private; with no cookie it sets neither', async () => {
+    const s = await mintSession(db, 'viewer', 20 * DAY);
+    const signed = await app.request('/auth/me', { headers: cookie(s.token) });
+    expect(statusAuthTokenCookies(signed)).toHaveLength(1);
+    expect(signed.headers.get('Cache-Control')).toBe('private');
+    const anon = await app.request('/auth/me');
+    expect(statusAuthCookies(anon)).toHaveLength(0);
+    expect(anon.headers.get('Cache-Control')).toBeNull();
+  });
+
+  it('status-server-mcp-022: /mcp responses that carry the session cookie are never shared-cacheable', async () => {
+    let server: ServerType | undefined;
+    try {
+      const baseUrl = await new Promise<string>((resolve) => {
+        server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, (info) => {
+          process.env.MCP_ALLOWED_HOSTS = `127.0.0.1:${info.port}`;
+          resolve(`http://127.0.0.1:${info.port}`);
+        });
+      });
+      const s = await mintSession(db, 'admin', 20 * DAY);
+      const init = await fetch(`${baseUrl}/mcp`, {
+        method: 'POST',
+        headers: { ...cookie(s.token), 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'cache-test', version: '1.0.0' } },
+        }),
+      });
+      try {
+        expect(init.status).toBe(200);
+        expect(statusAuthTokenCookies(init)).toHaveLength(1);
+        expect(directives(init)).not.toContain('public');
+        expect(directives(init).length).toBeGreaterThan(0);
+      } finally {
+        await init.body?.cancel();
+      }
+      // A POST that does not accept the event stream: the transport refuses it with
+      // a JSON error and writes no Cache-Control of its own.
+      const refused = await fetch(`${baseUrl}/mcp`, {
+        method: 'POST',
+        headers: { ...cookie(s.token), 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+      });
+      try {
+        expect(refused.status).toBe(406);
+        expect(statusAuthTokenCookies(refused)).toHaveLength(1);
+        expect(refused.headers.get('Cache-Control'), `status ${refused.status}`).toBe('private');
+      } finally {
+        await refused.body?.cancel();
+      }
+    } finally {
+      delete process.env.MCP_ALLOWED_HOSTS;
+      await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
+    }
+  });
+});

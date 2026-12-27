@@ -7,6 +7,7 @@ import type { AuthVars } from '../middleware/auth';
 import type { Storage } from '../storage/ports';
 import type { ReportSources } from '../report/report-gather';
 import { buildMcpServer } from './server';
+import { privateCacheControl } from '../auth/cookie';
 
 const MCP_PATH = '/mcp';
 
@@ -20,13 +21,18 @@ function allowedHosts(config: StatusConfig): string[] {
 }
 
 /** Append every `Set-Cookie` in `prepared` to the raw Node response, keeping any
- *  it already has. */
+ *  it already has, and make that response private (`privateCacheControl`), as
+ *  requireAuth does for every response the context builds: a response carrying the
+ *  session cookie is never shared-cacheable. A `Cache-Control` the transport writes
+ *  itself replaces this one; its event stream's `no-cache, no-transform` holds no
+ *  `public`. */
 function forwardPreparedCookies(prepared: Headers, outgoing: HttpBindings['outgoing']): void {
   const cookies = prepared.getSetCookie();
   if (cookies.length === 0) return;
   const existing = outgoing.getHeader('Set-Cookie');
   const kept = existing === undefined ? [] : Array.isArray(existing) ? existing : [String(existing)];
   outgoing.setHeader('Set-Cookie', [...kept, ...cookies]);
+  outgoing.setHeader('Cache-Control', privateCacheControl(prepared.get('Cache-Control')));
 }
 
 /**

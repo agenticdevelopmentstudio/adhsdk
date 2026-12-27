@@ -6,7 +6,7 @@ import type { AuthVars } from '../middleware/auth';
 import type { Storage } from '../storage/ports';
 import { roleForEmail, toAuthUser, isUniqueViolation, TOKEN_PREFIX } from '../storage/ports';
 import { hashPassword, verifyPassword, DUMMY_PASSWORD_HASH } from '../auth/password';
-import { setSessionCookie, clearSessionCookie, readSessionCookie, resetSessionCookie } from '../auth/cookie';
+import { setSessionCookie, clearSessionCookie, readSessionCookie, resetSessionCookie, privateCacheControl } from '../auth/cookie';
 import { githubRoutes } from '../auth/github';
 import { resolveUserSession } from '../auth/session';
 import { rateLimit } from '../middleware/rate-limit';
@@ -110,7 +110,11 @@ export function authRoutes(storage: Storage, config: StatusConfig): Hono<{ Varia
   // its cookie re-set (renewed or not) through resetSessionCookie.
   app.get('/auth/me', async (c) => {
     const session = await resolveUserSession(storage.auth, readSessionCookie(c));
-    if (session?.signedIn) resetSessionCookie(c, session.signedIn, config);
+    if (session?.signedIn) {
+      resetSessionCookie(c, session.signedIn, config);
+      // A response carrying the re-set cookie is never shared-cacheable.
+      c.header('Cache-Control', privateCacheControl(null));
+    }
     const user = session?.user ?? null;
     if (!user) {
       const raw = bearer(c);

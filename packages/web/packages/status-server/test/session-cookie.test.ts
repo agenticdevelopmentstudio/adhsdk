@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Hono, type Context } from 'hono';
-import { MAX_AGE_SECONDS, SESSION_COOKIE, resetSessionCookie, sessionCookieMaxAge, setSessionCookie } from '../src/auth/cookie';
+import { MAX_AGE_SECONDS, SESSION_COOKIE, privateCacheControl, resetSessionCookie, sessionCookieMaxAge, setSessionCookie } from '../src/auth/cookie';
 import { SESSION_TTL_MS } from '../src/storage/ports';
 
 // The session cookie's one writer and its Max-Age (cookbook status/service/auth:
@@ -124,5 +124,18 @@ describe('resetSessionCookie', () => {
     expect(c).toMatch(/;\s*SameSite=Lax(;|$)/);
     expect(c).toMatch(/;\s*Path=\/(;|$)/);
     expect(c).not.toMatch(/;\s*Secure(;|$)/);
+  });
+});
+
+describe('privateCacheControl', () => {
+  it('status-server-middleware-030: public becomes private with the other directives kept; none becomes private; other values stand', () => {
+    expect(privateCacheControl('public, max-age=60')).toBe('private, max-age=60');
+    expect(privateCacheControl('max-age=30, Public')).toBe('max-age=30, private');
+    expect(privateCacheControl(null)).toBe('private');
+    expect(privateCacheControl(undefined)).toBe('private');
+    expect(privateCacheControl('')).toBe('private');
+    expect(privateCacheControl('no-store')).toBe('no-store');
+    expect(privateCacheControl('no-cache, no-transform')).toBe('no-cache, no-transform');
+    expect(privateCacheControl('private, max-age=5')).toBe('private, max-age=5');
   });
 });

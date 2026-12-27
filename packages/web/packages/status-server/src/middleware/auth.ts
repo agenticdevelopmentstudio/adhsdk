@@ -3,7 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { StatusConfig } from '../config/port';
 import type { AuthGate, AuthVars, Tier } from '../auth/port';
-import { resetSessionCookie } from '../auth/cookie';
+import { makeResponsePrivate, resetSessionCookie } from '../auth/cookie';
 
 export type { Tier, AuthVars } from '../auth/port';
 
@@ -24,7 +24,12 @@ export function bearer(c: Context): string | undefined {
  *  otherwise), so the browser's copy matches the server's `expiresAt` to within a
  *  second. `config` is optional and defaults to `{ cookieSecure: true }`, the safe
  *  setting, so a host's one-argument `requireAuth(gate)` still type-checks;
- *  `createApp` always passes its own config. */
+ *  `createApp` always passes its own config.
+ *
+ *  A response carrying that re-set cookie is never shared-cacheable: after `next()`
+ *  its `Cache-Control` goes through `privateCacheControl` (`public` → `private`, none
+ *  → `private`, anything else stands), whatever the route declared. `/mcp`, which
+ *  writes the raw Node response before this runs, applies the same rule itself. */
 export function requireAuth(
   gate: AuthGate,
   config: Pick<StatusConfig, 'cookieSecure'> = { cookieSecure: true },
@@ -36,7 +41,8 @@ export function requireAuth(
     c.set('tier', resolved.tier);
     c.set('user', resolved.user);
     c.set('token', resolved.token);
-    return next();
+    await next();
+    if (resolved.session) makeResponsePrivate(c.res);
   });
 }
 
