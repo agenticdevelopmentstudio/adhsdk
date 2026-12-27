@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Hono, type Context } from 'hono';
 import { MAX_AGE_SECONDS, SESSION_COOKIE, resetSessionCookie, sessionCookieMaxAge, setSessionCookie } from '../src/auth/cookie';
+import { SESSION_TTL_MS } from '../src/storage/ports';
 
 // The session cookie's one writer and its Max-Age (cookbook status/service/auth:
-// session-cookie-max-age, session-cookie-max-age-remaining; middleware:
+// session-cookie-max-age, session-cookie-max-age-remaining, session-cookie-reset-on-use; middleware:
 // require-auth-resets-session-cookie; routes: auth-me-renews-session). The re-set on a
 // signed-in use (requireAuth, GET /auth/me) is asserted on responses in
 // session-renewal.int.test.ts. Test names carry the sign-in-sticks phase 2 case ids.
@@ -29,7 +30,7 @@ describe('sessionCookieMaxAge', () => {
     expect(sessionCookieMaxAge(new Date(now + 20 * DAY), now)).toBe(1_728_000);
   });
 
-  it('rounds a part second up, so a just-renewed session a few ms later is still 2592000', () => {
+  it('rounds a part second up', () => {
     expect(sessionCookieMaxAge(new Date(now + 30 * DAY), now + 5)).toBe(2_592_000);
   });
 
@@ -69,6 +70,37 @@ describe('setSessionCookie', () => {
 });
 
 describe('resetSessionCookie', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** The Max-Age of a Set-Cookie header, in seconds. */
+  function maxAgeOf(c: string): number {
+    return Number(/;\s*Max-Age=(\d+)(;|$)/.exec(c)?.[1]);
+  }
+
+  it('status-server-auth-048: a renewing use is exactly 2592000 even when the stored second is more than a second behind the clock', async () => {
+    // A renewal at 12:00:00.900 stores expires_at as the whole second below
+    // renewal time + 30 days (the column keeps seconds); the cookie is set at
+    // 12:00:01.200, so the remaining lifetime is 30 days less 1.2 s.
+    const renewedAt = Date.UTC(2026, 11, 27, 12, 0, 0, 900);
+    const stored = new Date(Math.floor((renewedAt + SESSION_TTL_MS) / 1000) * 1000);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(renewedAt + 300);
+    const renewed = await cookieFrom((ctx) => {
+      resetSessionCookie(ctx, { token: 'tok', expiresAt: stored, renewed: true }, { cookieSecure: true });
+      return ctx.text('ok');
+    });
+    expect(maxAgeOf(renewed)).toBe(2_592_000);
+    // The same use not marked renewed gets its remaining lifetime: one second short,
+    // what the renewal used to send.
+    const remaining = await cookieFrom((ctx) => {
+      resetSessionCookie(ctx, { token: 'tok', expiresAt: stored }, { cookieSecure: true });
+      return ctx.text('ok');
+    });
+    expect(maxAgeOf(remaining)).toBe(2_591_999);
+  });
+
   it('re-sets the same token with Max-Age equal to the remaining lifetime, the sign-in attributes kept', async () => {
     const c = await cookieFrom((ctx) => {
       resetSessionCookie(ctx, { token: 'tok', expiresAt: new Date(Date.now() + 20 * DAY) }, { cookieSecure: true });

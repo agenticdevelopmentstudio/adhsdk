@@ -8,8 +8,8 @@ export const SESSION_COOKIE = 'status_auth';
 export const MAX_AGE_SECONDS = SESSION_TTL_MS / 1000; // 30 days, the session's lifetime
 
 /** The cookie Max-Age for a session expiring at `expiresAt`: its remaining server
- *  lifetime in whole seconds, rounded up and never below 1 (2592000 right after a
- *  renewal), so the browser's cookie neither outlives nor lags the server's session. */
+ *  lifetime in whole seconds, rounded up and never below 1, so the browser's cookie
+ *  matches the server's session to within a second. */
 export function sessionCookieMaxAge(expiresAt: Date, now: number = Date.now()): number {
   return Math.max(1, Math.ceil((expiresAt.getTime() - now) / 1000));
 }
@@ -35,14 +35,19 @@ export function setSessionCookie(
 }
 
 /** Re-set the cookie for a signed-in session use, renewed or not: the same token,
- *  Max-Age the session's remaining server lifetime. The one re-set of a session use's
- *  cookie: `requireAuth` and `GET /auth/me` both call it. */
+ *  Max-Age exactly `MAX_AGE_SECONDS` on the use that renewed the session, otherwise
+ *  its remaining server lifetime. A renewal's Max-Age is never recomputed from the
+ *  stored expiry: the store keeps whole seconds and the clock moves on after its
+ *  write, so that would sometimes give 2591999. Either way the cookie matches the
+ *  server's session to within a second. The one re-set of a session use's cookie and
+ *  the one home of this rule: `requireAuth` and `GET /auth/me` both call it. */
 export function resetSessionCookie(
   c: Context,
   use: SessionUse,
   config: Pick<StatusConfig, 'cookieSecure'>,
 ): void {
-  setSessionCookie(c, use.token, config, sessionCookieMaxAge(use.expiresAt));
+  const maxAge = use.renewed ? MAX_AGE_SECONDS : sessionCookieMaxAge(use.expiresAt);
+  setSessionCookie(c, use.token, config, maxAge);
 }
 
 export function clearSessionCookie(c: Context): void {

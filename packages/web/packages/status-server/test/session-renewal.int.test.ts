@@ -1,4 +1,4 @@
-import { describe, it, expect, expectTypeOf, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, expectTypeOf, beforeEach, afterEach, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import { serve, type ServerType } from '@hono/node-server';
@@ -8,6 +8,7 @@ import { streamRoutes } from '../src/routes/stream';
 import { createLibsqlStorage } from '../src/libsql';
 import { sessions } from '../src/libsql/schema';
 import { requireAuth, type AuthVars } from '../src/middleware/auth';
+import { resetSessionCookie } from '../src/auth/cookie';
 import type { AuthGate } from '../src/auth/port';
 import { resolveUserSession } from '../src/auth/session';
 import type { StatusConfig } from '../src/config/port';
@@ -21,8 +22,9 @@ import { testDeps } from './helpers/storage';
 // Every signed-in session use re-sets the `status_auth` cookie with Max-Age equal to
 // the session's remaining server lifetime; only a use with under 15 days left writes
 // the table. Sessions are minted with a chosen lifetime through
-// `createSession(userId, ttlMs)`; there is no fake clock. Test names carry the
-// sign-in-sticks phase 2 case ids.
+// `createSession(userId, ttlMs)`; only the renewal's cookie test fakes the clock (Date
+// alone), to cross a second between the store's write and the cookie. Test names carry
+// the sign-in-sticks phase 2 case ids.
 
 const DAY = 24 * 60 * 60 * 1000;
 const THIRTY_DAYS = 30 * DAY;
@@ -677,7 +679,39 @@ describe('the renewed expiry has one clock', () => {
     const auth = createLibsqlStorage(db).auth;
     const s = await mintSession(db, 'viewer', 10 * DAY);
     const session = await resolveUserSession(auth, s.token);
-    expect(session?.renewed).toBe(true);
+    expect(session?.signedIn?.renewed).toBe(true);
     expect(session!.signedIn!.expiresAt.getTime()).toBe(await expiresAtMs(db, s.token));
+  });
+
+  it('status-server-auth-049: the renewing use sets Max-Age exactly 2592000 when the clock crosses a second after the store write', async () => {
+    const base = createLibsqlStorage(db).auth;
+    const s = await mintSession(db, 'viewer', 10 * DAY);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      // 900 ms past a second: the store keeps the second below renewal time + 30 days,
+      // then the clock moves 300 ms on, across the next second, before the cookie.
+      const renewedAt = Math.floor(Date.now() / 1000) * 1000 + 900;
+      vi.setSystemTime(renewedAt);
+      const auth = {
+        ...base,
+        async renewSession(token: string) {
+          const written = await base.renewSession(token);
+          vi.setSystemTime(renewedAt + 300);
+          return written;
+        },
+      };
+      const session = await resolveUserSession(auth, s.token);
+      expect(session?.signedIn?.renewed).toBe(true);
+      expect(session!.signedIn!.expiresAt.getTime()).toBe(Math.floor((renewedAt + THIRTY_DAYS) / 1000) * 1000);
+      const probe = new Hono();
+      probe.get('/', (c) => {
+        resetSessionCookie(c, session!.signedIn!, { cookieSecure: true });
+        return c.text('ok');
+      });
+      const res = await probe.request('/');
+      expect(maxAgeOf(theStatusAuthCookie(res))).toBe(THIRTY_DAYS_S);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

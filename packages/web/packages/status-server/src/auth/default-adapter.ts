@@ -49,7 +49,7 @@ export function createDefaultAuthGate(storage: Storage, config: StatusConfig): A
 
       // A signed-in session within its last 15 days is slid forward here. Every
       // signed-in use is reported (`session`) so `requireAuth` re-sets the cookie,
-      // same token, Max-Age the session's remaining lifetime.
+      // same token, Max-Age chosen by `resetSessionCookie`.
       const session = await resolveUserSession(storage.auth, sessionTokenOf(req));
       if (session?.signedIn) {
         return {

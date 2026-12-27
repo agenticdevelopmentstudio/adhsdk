@@ -16,17 +16,19 @@ export interface AuthRequest {
   header(name: string): string | undefined;
 }
 
-/** A signed-in browser session this request used: the token sent and the session's
- *  server-side expiry after any renewal. */
+/** A signed-in browser session this request used: the token sent, the session's
+ *  server-side expiry after any renewal, and whether this use renewed it (absent
+ *  means not renewed: its cookie gets the remaining lifetime). */
 export interface SessionUse {
   token: string;
   expiresAt: Date;
+  renewed?: boolean;
 }
 
 /** What a gate resolves a request to: the {tier, user, token} context, plus — when
  *  it resolved to a signed-in browser session, renewed or not (the sliding session) —
- *  that `session`, whose `status_auth` cookie the Hono binding re-sets with Max-Age
- *  equal to its remaining lifetime. A gate that resolves no session (a host's own, an
+ *  that `session`, whose `status_auth` cookie the Hono binding re-sets with a Max-Age
+ *  matching its server lifetime to within a second (`resetSessionCookie`). A gate that resolves no session (a host's own, an
  *  `sts_`/peer/AUTH_DISABLED resolution) leaves it out and no cookie is set. */
 export interface AuthResolution extends AuthVars {
   session?: SessionUse;

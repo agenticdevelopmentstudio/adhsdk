@@ -107,7 +107,7 @@ export function authRoutes(storage: Storage, config: StatusConfig): Hono<{ Varia
   // This route sits BEFORE the requireAuth seam, so a bearer token isn't yet
   // resolved on the context — validate it inline to answer for a token principal.
   // A signed-in session is slid forward here by the same rule as the auth gate, and
-  // its cookie re-set (renewed or not) with Max-Age the session's remaining lifetime.
+  // its cookie re-set (renewed or not) through resetSessionCookie.
   app.get('/auth/me', async (c) => {
     const session = await resolveUserSession(storage.auth, readSessionCookie(c));
     if (session?.signedIn) resetSessionCookie(c, session.signedIn, config);
