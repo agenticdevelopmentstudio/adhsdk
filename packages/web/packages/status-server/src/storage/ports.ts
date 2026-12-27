@@ -289,9 +289,10 @@ export interface AuthStore {
    *  (unknown/expired; an expired row is reaped). */
   resolveLiveSession(token: string | undefined): Promise<LiveSession | null>;
   /** Slide a live session that has less than `SESSION_RENEW_BELOW_MS` left: set its
-   *  `expiresAt` to now + `SESSION_TTL_MS` and return true. Returns false, writing
-   *  nothing, for an unknown, expired or not-yet-due session. The token is unchanged. */
-  renewSession(token: string): Promise<boolean>;
+   *  `expiresAt` to now + `SESSION_TTL_MS` and return that new `expiresAt`, the value
+   *  written. Returns null, writing nothing, for an unknown, expired or not-yet-due
+   *  session. The token is unchanged. */
+  renewSession(token: string): Promise<Date | null>;
   revokeSession(token: string | undefined): Promise<void>;
 }
 

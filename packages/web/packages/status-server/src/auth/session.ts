@@ -1,12 +1,12 @@
 import type { AuthStore, AuthUser } from '../storage/ports';
-import { SESSION_TTL_MS, sessionRenewalDue } from '../storage/ports';
+import { sessionRenewalDue } from '../storage/ports';
 
 /** A session cookie resolved to its user, its expiry after this use, and whether
  *  this use renewed it. */
 export interface UserSession {
   user: AuthUser;
-  /** When the session expires after this use: 30 days from now when it renewed,
-   *  otherwise the stored `expires_at`. The cookie's Max-Age is taken from it. */
+  /** When the session expires after this use: the `expires_at` the renewal wrote when
+   *  it renewed, otherwise the stored one. The cookie's Max-Age is taken from it. */
   expiresAt: Date;
   /** True when this use slid the session forward (wrote the sessions table). */
   renewed: boolean;
@@ -24,9 +24,9 @@ export function isSignedIn(user: AuthUser): boolean {
 export async function resolveUserSession(auth: AuthStore, token: string | undefined): Promise<UserSession | null> {
   const live = await auth.resolveLiveSession(token);
   if (!live || !token) return null;
-  const renewed = isSignedIn(live.user) && sessionRenewalDue(live.expiresAt) && (await auth.renewSession(token));
-  // After a renewal the store set expires_at to now + SESSION_TTL_MS. A renewal lost
-  // to a concurrent request keeps the expiry read here: never later than the server's.
-  const expiresAt = renewed ? new Date(Date.now() + SESSION_TTL_MS) : live.expiresAt;
-  return { user: live.user, expiresAt, renewed };
+  // A renewal reports the expires_at the store wrote. A renewal lost to a concurrent
+  // request keeps the expiry read here: never later than the server's.
+  const renewedTo =
+    isSignedIn(live.user) && sessionRenewalDue(live.expiresAt) ? await auth.renewSession(token) : null;
+  return { user: live.user, expiresAt: renewedTo ?? live.expiresAt, renewed: renewedTo !== null };
 }

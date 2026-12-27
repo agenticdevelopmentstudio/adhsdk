@@ -168,8 +168,10 @@ export function createAuthStore(db: Db): AuthStore {
 
     /** Slide a due session forward. The due check lives in the WHERE of the one
      *  UPDATE (not a read before it), so concurrent requests renew it once and a
-     *  session that is not due is never written. */
-    async renewSession(token: string): Promise<boolean> {
+     *  session that is not due is never written. Returns the expiresAt as the row
+     *  stores it (read back through RETURNING: the column keeps whole seconds), or null
+     *  when no row changed. */
+    async renewSession(token: string): Promise<Date | null> {
       const now = Date.now();
       const rows = await db
         .update(sessions)
@@ -181,8 +183,8 @@ export function createAuthStore(db: Db): AuthStore {
             lt(sessions.expiresAt, new Date(now + SESSION_RENEW_BELOW_MS)),
           ),
         )
-        .returning({ id: sessions.id });
-      return rows.length > 0;
+        .returning({ expiresAt: sessions.expiresAt });
+      return rows[0]?.expiresAt ?? null;
     },
 
     async revokeSession(token: string | undefined): Promise<void> {
