@@ -22,11 +22,12 @@ export function bearer(c: Context): string | undefined {
  *  cookie is re-set through `resetSessionCookie` with `config`'s cookie settings and
  *  the Max-Age it chooses (the full lifetime on a renewal, the remaining lifetime
  *  otherwise), so the browser's copy matches the server's `expiresAt` to within a
- *  second. `config` is required, so a gate that reports a session can
- *  never be wired without the cookie settings it needs. */
+ *  second. `config` is optional and defaults to `{ cookieSecure: true }`, the safe
+ *  setting, so a host's one-argument `requireAuth(gate)` still type-checks;
+ *  `createApp` always passes its own config. */
 export function requireAuth(
   gate: AuthGate,
-  config: Pick<StatusConfig, 'cookieSecure'>,
+  config: Pick<StatusConfig, 'cookieSecure'> = { cookieSecure: true },
 ): MiddlewareHandler<{ Variables: AuthVars }> {
   return createMiddleware<{ Variables: AuthVars }>(async (c, next) => {
     const resolved = await gate.authenticate(c.req);

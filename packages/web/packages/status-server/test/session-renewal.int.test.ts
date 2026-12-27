@@ -1,4 +1,4 @@
-import { describe, it, expect, expectTypeOf, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import { serve, type ServerType } from '@hono/node-server';
@@ -11,7 +11,6 @@ import { requireAuth, type AuthVars } from '../src/middleware/auth';
 import { resetSessionCookie } from '../src/auth/cookie';
 import type { AuthGate } from '../src/auth/port';
 import { resolveUserSession } from '../src/auth/session';
-import type { StatusConfig } from '../src/config/port';
 import type { UserRole } from '../src/storage/ports';
 import { freshDb, type Db } from './helpers/db';
 import { testDeps } from './helpers/storage';
@@ -475,8 +474,8 @@ describe('2.4 requests that are not a signed-in session renew nothing and get no
   });
 
   it("2.4.5: a host's own AuthGate returning plain { tier, user, token } (auth-gate.test.ts's header gate): 200, no Set-Cookie", async () => {
-    // The same header gate as test/auth-gate.test.ts, whose only change since the phase
-    // began is requireAuth's required cookie config (2.4.6).
+    // The same header gate as test/auth-gate.test.ts, which is unchanged since the phase
+    // began: it still wires requireAuth(gate) with one argument.
     const headerGate: AuthGate = {
       async authenticate(req) {
         return req.header('X-Test-User') === 'admin' ? { tier: 'admin', user: null, token: null } : null;
@@ -530,15 +529,28 @@ describe('2.4 requests that are not a signed-in session renew nothing and get no
     expect(setCookies(res)).toHaveLength(0);
   });
 
-  it('requireAuth without its cookie config does not type-check', () => {
-    // Checked by the package's typecheck (tsc --noEmit), not at run time: the config
-    // is a required parameter, so a gate that reports a session can never be wired
-    // without the cookie settings it needs.
-    expectTypeOf(requireAuth).parameters.toEqualTypeOf<[AuthGate, Pick<StatusConfig, 'cookieSecure'>]>();
-    const gate: AuthGate = { authenticate: async () => null };
-    // @ts-expect-error requireAuth requires its cookie config
-    const unwired = () => requireAuth(gate);
-    expect(typeof unwired).toBe('function');
+  it('requireAuth without its cookie config defaults to cookieSecure true: a signed-in use sets status_auth with Secure', async () => {
+    // A one-argument requireAuth(gate), as a host wired it before the sliding session,
+    // still type-checks; a session its gate reports is re-set with the safe default.
+    const token = 'one-argument-session-token';
+    const gate: AuthGate = {
+      async authenticate() {
+        return {
+          tier: 'view',
+          user: null,
+          token: null,
+          session: { token, expiresAt: new Date(Date.now() + 10 * DAY), renewed: true },
+        };
+      },
+    };
+    const host = new Hono<{ Variables: AuthVars }>();
+    host.use('*', requireAuth(gate));
+    host.get('/read', (c) => c.json({ ok: true }));
+    const res = await host.request('/read');
+    expect(res.status).toBe(200);
+    const c = theStatusAuthCookie(res);
+    expect(c.startsWith(`status_auth=${token};`)).toBe(true);
+    expect(c).toMatch(/;\s*Secure(;|$)/i);
   });
 });
 
