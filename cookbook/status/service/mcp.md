@@ -2,11 +2,11 @@
 id: ce157d5a-c145-4348-b58f-6a76c9fda1d6
 title: "Status Server MCP"
 type: ingredient
-version: 1.0.2
+version: 1.1.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -96,6 +96,15 @@ their internals.
   `transport.handleRequest`'s third argument, per the source comment,
   because Hono's own body-parsing has already consumed the request stream
   by the time the SDK transport would otherwise try to read it.
+- **mcp-forwards-prepared-cookies**: before `transport.handleRequest`
+  writes the raw Node response, the handler MUST append every
+  `Set-Cookie` header the Hono context has prepared
+  (`c.res.headers.getSetCookie()`, such as the `status_auth` cookie
+  `requireAuth` re-sets on every signed-in session use, renewed or not)
+  to that response, adding to any it already holds rather than replacing
+  them. Hono never merges prepared headers into a response it does not
+  build, so without this a cookie session's cookie would be lost on
+  `/mcp`.
 - **mcp-response-already-sent**: after `transport.handleRequest` completes
   (having written directly to the raw Node `req`/`res` exposed as `c.env`
   `HttpBindings`), the handler MUST return `RESPONSE_ALREADY_SENT` so Hono
@@ -345,7 +354,7 @@ Not applicable — this is a server-side MCP tool surface, not a visual componen
 | status-server-mcp-018 | query-history-clamps-hours | `query_history.execute(storage, { slug: 'no-such-endpoint', hours: 24 }, config)` | Resolves normally (no thrown error) with an empty/no-match result for that slug — `queryHistory` performs no existence check |
 | status-server-mcp-019 | add-peer-self-guard | `add_peer.execute(storage, { baseUrl: <this monitor's own publicBaseUrl>, ... }, config)` | Throws `Error('baseUrl is this monitor’s own URL — a monitor is already in its own fleet view')`; no store insert attempted |
 | status-server-mcp-020 | add-peer-duplicate-mapping, add-peer-redacts-result | `add_peer.execute` twice with the same `baseUrl` | Second call throws `Error(DUPLICATE_PEER_MESSAGE)`; a successful first call's returned row carries `hasToken` but never `token` |
-
+| status-server-mcp-021 | mcp-forwards-prepared-cookies | An admin session cookie with 10 days left, then one with 20 days left; an MCP `initialize` `POST /mcp` through a real Node server | `200`; the raw Node response carries one `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days), then `Max-Age` within one minute of 20 days (20 days) — `session-renewal.int.test.ts` › "/mcp carries the session cookie through the raw Node response on every signed-in use" |
 ## Edge Cases
 
 - **Null and empty input**: a `target` argument to `get_issue` that matches
@@ -630,6 +639,7 @@ produces no error of its own at this layer (see Edge Cases).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-27 | Mike Fullerton | /mcp forwards the Set-Cookie headers the Hono context prepared (the status_auth cookie re-set on every signed-in session use) onto the raw Node response |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation |

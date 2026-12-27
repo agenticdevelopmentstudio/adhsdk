@@ -2,7 +2,7 @@
 id: 77587f0b-5a27-44d9-a507-46bb90c9046a
 title: "Status Server Routes"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-24
@@ -475,6 +475,12 @@ where its error/edge-case behavior is and isn't defined.
   timers) MUST run exactly once per connection regardless of which of
   `cancel()`, an `enqueue` failure, or the request's `abort` signal triggers
   it first.
+- **stream-carries-session-cookie**: `GET /live/stream` MUST return its
+  stream through the Hono context (`c.body(stream, 200, headers)`), never
+  a raw `new Response`, so the `status_auth` cookie `requireAuth` prepares
+  on every signed-in session use, renewed or not (`status-server-middleware`:
+  require-auth-cookie-reaches-every-route), is merged into the stream's
+  response like every other route behind the seam.
 - **stream-check-requires-scheduler**: `POST /live/check` MUST respond 503 if
   no scheduler is configured.
 - **stream-check-debounce**: `POST /live/check` MUST debounce per caller
@@ -586,6 +592,7 @@ Not applicable — this is a set of HTTP route handlers, not a visual component.
 | 8 | `GET /auth/me` with no cookie and no bearer token | 200 `{ user: null }`, never 401 | auth-me-never-unauthenticated |
 | 8a | `GET /auth/me` with a viewer session that has 10 days left | 200 with the user; `expires_at` 30 days from now; `Set-Cookie: status_auth=<same token>; Max-Age=2592000` | auth-me-renews-session |
 | 8b | `GET /auth/me` with a session that has 20 days left | 200 with the user; `expires_at` unchanged; `Set-Cookie: status_auth=<same token>` with `Max-Age` within one minute of 20 days | auth-me-renews-session |
+| 8c | `GET /live/stream` with an admin session that has 10 days left, then one with 20 days left | 200 `text/event-stream`; `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days), then `Max-Age` within one minute of 20 days and `expires_at` unchanged (20 days); the same in a bare host (`requireAuth` and `streamRoutes` only, no CORS middleware reading `c.res` first) | stream-carries-session-cookie |
 | 9 | `POST /auto-configure` whose `create.groupId` is missing | 400 | auto-configure-create-target-validation |
 | 10 | Auto-configure creates a site whose paired endpoint creation then throws | engine rolls back the just-created site (per `auto-configure.int.test.ts`'s "rolls back the just-created site when its endpoint fails to create (no orphan)"); `listSites()`/`listEndpoints()` both empty afterward | auto-configure-lite-adapter |
 | 11 | `buildSnapshot` throws while assembling `/status/badge.svg` | 200 SVG rendered with `overall: 'unknown'`, no error response | badge-error-fallback |
@@ -901,6 +908,7 @@ Several routes log on failure via `console.error`, and one notably does not:
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not |
 | 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |

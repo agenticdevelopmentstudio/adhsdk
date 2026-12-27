@@ -28,6 +28,15 @@
   `transport.handleRequest`'s third argument, per the source comment,
   because Hono's own body-parsing has already consumed the request stream
   by the time the SDK transport would otherwise try to read it.
+- **mcp-forwards-prepared-cookies**: before `transport.handleRequest`
+  writes the raw Node response, the handler MUST append every
+  `Set-Cookie` header the Hono context has prepared
+  (`c.res.headers.getSetCookie()`, such as the `status_auth` cookie
+  `requireAuth` re-sets on every signed-in session use, renewed or not)
+  to that response, adding to any it already holds rather than replacing
+  them. Hono never merges prepared headers into a response it does not
+  build, so without this a cookie session's cookie would be lost on
+  `/mcp`.
 - **mcp-response-already-sent**: after `transport.handleRequest` completes
   (having written directly to the raw Node `req`/`res` exposed as `c.env`
   `HttpBindings`), the handler MUST return `RESPONSE_ALREADY_SENT` so Hono

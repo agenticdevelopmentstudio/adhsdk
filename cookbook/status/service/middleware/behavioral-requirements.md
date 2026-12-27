@@ -39,6 +39,17 @@
   reports a session to a `requireAuth` given no `config` is a wiring
   error: the middleware MUST throw rather than drop the cookie in
   silence.
+- **require-auth-cookie-reaches-every-route**: the session cookie is
+  prepared on the Hono context before `next()`, on every signed-in
+  session use, renewed or not, so it reaches the browser only through a
+  response the context builds. Every route behind `requireAuth` MUST
+  carry it: a route MUST answer through the context (`c.json`, `c.text`,
+  `c.body`, ...), never a raw `new Response`, which Hono does not merge
+  the prepared headers into. The SSE stream (`GET /live/stream`) returns
+  its stream through `c.body`; `/mcp`, whose transport writes the raw
+  Node response, appends the context's prepared `Set-Cookie` headers to
+  that response before the transport writes it (`status-server-mcp`:
+  mcp-forwards-prepared-cookies).
 - **require-admin-reads-context-only**: `requireAdmin` MUST read the
   caller's tier only from the Hono context (`c.get('tier')`); it MUST NOT
   accept a gate argument, call `gate.authenticate`, or perform any

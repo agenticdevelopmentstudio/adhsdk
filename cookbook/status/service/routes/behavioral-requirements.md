@@ -405,6 +405,12 @@
   timers) MUST run exactly once per connection regardless of which of
   `cancel()`, an `enqueue` failure, or the request's `abort` signal triggers
   it first.
+- **stream-carries-session-cookie**: `GET /live/stream` MUST return its
+  stream through the Hono context (`c.body(stream, 200, headers)`), never
+  a raw `new Response`, so the `status_auth` cookie `requireAuth` prepares
+  on every signed-in session use, renewed or not (`status-server-middleware`:
+  require-auth-cookie-reaches-every-route), is merged into the stream's
+  response like every other route behind the seam.
 - **stream-check-requires-scheduler**: `POST /live/check` MUST respond 503 if
   no scheduler is configured.
 - **stream-check-debounce**: `POST /live/check` MUST debounce per caller

@@ -2,7 +2,7 @@
 id: d1098650-e0d0-4d4b-9bbc-3ceeac8635fe
 title: "Status Server Middleware"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-24
@@ -106,6 +106,17 @@ with no knowledge of what a request is trying to do.
   reports a session to a `requireAuth` given no `config` is a wiring
   error: the middleware MUST throw rather than drop the cookie in
   silence.
+- **require-auth-cookie-reaches-every-route**: the session cookie is
+  prepared on the Hono context before `next()`, on every signed-in
+  session use, renewed or not, so it reaches the browser only through a
+  response the context builds. Every route behind `requireAuth` MUST
+  carry it: a route MUST answer through the context (`c.json`, `c.text`,
+  `c.body`, ...), never a raw `new Response`, which Hono does not merge
+  the prepared headers into. The SSE stream (`GET /live/stream`) returns
+  its stream through `c.body`; `/mcp`, whose transport writes the raw
+  Node response, appends the context's prepared `Set-Cookie` headers to
+  that response before the transport writes it (`status-server-mcp`:
+  mcp-forwards-prepared-cookies).
 - **require-admin-reads-context-only**: `requireAdmin` MUST read the
   caller's tier only from the Hono context (`c.get('tier')`); it MUST NOT
   accept a gate argument, call `gate.authenticate`, or perform any
@@ -248,6 +259,8 @@ Not applicable — this is server-side HTTP middleware, not a visual component.
 | status-server-middleware-011 | require-auth-resets-session-cookie | `requireAuth(gate)` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }` | `200` and no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.5 |
 | status-server-middleware-012 | require-auth-resets-session-cookie | `requireAuth(defaultGate, config)`; a session cookie with 20 days left; `GET /status` | `200`; `expires_at` unchanged; one `Set-Cookie: status_auth=<same token>` with `Max-Age` within one minute of 20 days — `session-renewal.int.test.ts` |
 | status-server-middleware-013 | require-auth-resets-session-cookie | `requireAuth(gate)` with no config, wrapping a gate that reports a `session` | `500`, no `Set-Cookie` — `session-renewal.int.test.ts` |
+| status-server-middleware-022 | require-auth-cookie-reaches-every-route | An admin session cookie with 10 days left, then one with 20 days left; `GET /live/stream` | `200` `text/event-stream`; one `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days: renewed), then `Max-Age` within one minute of 20 days and `expires_at` unchanged (20 days: not renewed) — `session-renewal.int.test.ts` › "the SSE stream (GET /live/stream) carries the session cookie on every signed-in use", and the same in a bare host with no middleware that reads `c.res` first › "the SSE stream carries the session cookie in a host whose middleware never touches c.res first" |
+| status-server-middleware-023 | require-auth-cookie-reaches-every-route | An admin session cookie with 10 days left, then one with 20 days left; an MCP `initialize` `POST /mcp` through a real Node server | `200`; one `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days), then `Max-Age` within one minute of 20 days (20 days) — `session-renewal.int.test.ts` › "/mcp carries the session cookie through the raw Node response on every signed-in use" |
 ## Edge Cases
 
 - **Null and empty input**: a missing `Authorization` header resolves
@@ -507,6 +520,7 @@ returns a substring of one header with no further extraction.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not |
 | 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Restored inverted prohibitions: a 'Neither … MUST' rule now reads 'MUST NOT'. |
