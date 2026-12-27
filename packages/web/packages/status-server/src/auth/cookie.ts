@@ -55,10 +55,19 @@ function directiveName(directive: string): string {
   return directive.split('=', 1)[0].trim().toLowerCase();
 }
 
+/** True when `directive` already keeps the whole response out of a shared cache:
+ *  `no-store`, or an unqualified `private`. A field-qualified `private="X-Foo"`
+ *  keeps only the listed fields private (RFC 9111 §5.2.2.7), so it does not count. */
+function isWholeResponsePrivate(directive: string): boolean {
+  const d = directive.trim().toLowerCase();
+  return d === 'private' || directiveName(d) === 'no-store';
+}
+
 /** The `Cache-Control` for a response that carries the re-set session cookie: never
  *  storable by a shared cache, which could replay one user's session token to
- *  others. A value that already holds the `private` or `no-store` directive (by
- *  directive name, case-insensitively) stands. Any other value has every `public`
+ *  others. A value that already holds an unqualified `private` or a `no-store`
+ *  directive (case-insensitively, as a whole directive) stands; a field-qualified
+ *  `private="..."` does not count and is kept, with `private` appended. Any other value has every `public`
  *  directive removed and `private` appended, its other directives kept in order:
  *  `max-age=60` → `max-age=60, private`, `public, max-age=60` → `max-age=60, private`,
  *  `no-cache, no-transform` → `no-cache, no-transform, private`; no value becomes
@@ -66,9 +75,8 @@ function directiveName(directive: string): string {
  *  apply it. */
 export function privateCacheControl(value: string | null | undefined): string {
   const directives = (value ?? '').split(',').map((d) => d.trim()).filter((d) => d.length > 0);
-  const names = directives.map(directiveName);
-  if (names.includes('private') || names.includes('no-store')) return value as string;
-  return [...directives.filter((_, i) => names[i] !== 'public'), 'private'].join(', ');
+  if (directives.some(isWholeResponsePrivate)) return value as string;
+  return [...directives.filter((d) => directiveName(d) !== 'public'), 'private'].join(', ');
 }
 
 /** Rewrite `res`'s `Cache-Control` through `privateCacheControl`, in place. */

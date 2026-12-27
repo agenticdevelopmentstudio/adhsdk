@@ -143,5 +143,7 @@ describe('privateCacheControl', () => {
     expect(privateCacheControl('No-Store, max-age=0')).toBe('No-Store, max-age=0');
     // A directive whose name only contains "private" is not the private directive.
     expect(privateCacheControl('x-private-ish, max-age=5')).toBe('x-private-ish, max-age=5, private');
+    // A field-qualified private keeps only the listed fields private (RFC 9111 §5.2.2.7).
+    expect(privateCacheControl('private="X-Foo", max-age=5')).toBe('private="X-Foo", max-age=5, private');
   });
 });
