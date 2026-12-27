@@ -763,7 +763,7 @@ hash comparison's success or failure never appears in a log line.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/libsql/stores/` | confirmed (1.1.0) |
+| web | `packages/web/packages/status-server/src/libsql/stores/` | confirmed (1.1.1) |
 
 ## Design Decisions
 

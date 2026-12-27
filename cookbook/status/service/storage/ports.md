@@ -303,7 +303,7 @@ Not applicable — this interface does not emit analytics events.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/storage/ports.ts` | confirmed (1.1.0) |
+| web | `packages/web/packages/status-server/src/storage/ports.ts` | confirmed (1.1.1) |
 
 ## Design Decisions
 

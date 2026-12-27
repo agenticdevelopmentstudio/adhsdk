@@ -450,7 +450,7 @@ fixed `50_000` threshold — never a key, an IP address, or a credential.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.3.2) |
+| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.4.0) |
 
 ## Design Decisions
 
