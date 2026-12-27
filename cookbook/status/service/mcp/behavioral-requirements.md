@@ -36,7 +36,13 @@
   to that response, adding to any it already holds rather than replacing
   them. Hono never merges prepared headers into a response it does not
   build, so without this a cookie session's cookie would be lost on
-  `/mcp`.
+  `/mcp`. When it forwards any cookie it MUST also set the raw
+  response's `Cache-Control` to `privateCacheControl` of the context's
+  prepared value (`private` when none), so the response carrying the
+  cookie is never shared-cacheable (`status-server-middleware`:
+  require-auth-cookie-response-private); a value the transport writes
+  itself (`no-cache, no-transform` on its event stream) holds no
+  `public` and stands.
 - **mcp-response-already-sent**: after `transport.handleRequest` completes
   (having written directly to the raw Node `req`/`res` exposed as `c.env`
   `HttpBindings`), the handler MUST return `RESPONSE_ALREADY_SENT` so Hono

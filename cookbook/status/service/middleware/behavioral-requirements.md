@@ -53,6 +53,25 @@
   Node response, appends the context's prepared `Set-Cookie` headers to
   that response before the transport writes it (`status-server-mcp`:
   mcp-forwards-prepared-cookies).
+- **require-auth-cookie-response-private**: a response that carries the
+  `status_auth` cookie `requireAuth` re-set MUST NOT be storable by a
+  shared cache, since a shared cache could replay one user's session
+  token to other clients. After `next()` returns, on a request whose
+  gate resolution carried a `session`, `requireAuth` MUST rewrite the
+  response's `Cache-Control` through `privateCacheControl`
+  (`auth/cookie.ts`), the one home of the rule: a value holding the
+  `public` directive has `public` replaced by `private`, every other
+  directive (`max-age=60`, ...) kept in its place; a response with no
+  `Cache-Control` gets `private`; any other value (`no-store`,
+  `no-cache, no-transform`, `private, ...`) stays as it is. Routes keep
+  declaring their own caching (`GET /status/badge.svg` and
+  `GET /errors` / `GET /analytics` stay `public, max-age=...` for a
+  request that set no cookie); the middleware is the single choke point.
+  `/mcp`, whose transport writes the raw Node response, carries the
+  rewritten value across with the prepared `Set-Cookie` headers
+  (`status-server-mcp`: mcp-forwards-prepared-cookies). A request whose
+  resolution has no `session` gets no rewrite, and a public path mounted
+  before `requireAuth` (`/health`, `/version`, `/public/*`) is untouched.
 - **require-admin-reads-context-only**: `requireAdmin` MUST read the
   caller's tier only from the Hono context (`c.get('tier')`); it MUST NOT
   accept a gate argument, call `gate.authenticate`, or perform any

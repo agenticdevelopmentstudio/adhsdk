@@ -2,7 +2,7 @@
 id: 77587f0b-5a27-44d9-a507-46bb90c9046a
 title: "Status Server Routes"
 type: ingredient
-version: 1.3.1
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-24
@@ -126,7 +126,11 @@ where its error/edge-case behavior is and isn't defined.
   over `setSessionCookie`) with a `Max-Age` that matches the session's
   server lifetime to within a second (exactly 2,592,000 on the use that
   renews it, otherwise the remaining lifetime, `sessionCookieMaxAge`). No session, an expired one, or a `pending` user's
-  sets no cookie.
+  sets no cookie. A response that re-sets the cookie MUST NOT be
+  storable by a shared cache: its `Cache-Control` goes through
+  `privateCacheControl` (`auth/cookie.ts`, the rule
+  `status-server-middleware`'s require-auth-cookie-response-private
+  states), so it carries `private`.
 - **auth-rate-limits**: `/auth/login` MUST be rate-limited (max 10 per
   window) and `/auth/signup` MUST be rate-limited (max 5 per window),
   independently of each other.
@@ -593,6 +597,7 @@ Not applicable — this is a set of HTTP route handlers, not a visual component.
 | 8 | `GET /auth/me` with no cookie and no bearer token | 200 `{ user: null }`, never 401 | auth-me-never-unauthenticated |
 | 8a | `GET /auth/me` with a viewer session that has 10 days left | 200 with the user; `expires_at` 30 days from now; `Set-Cookie: status_auth=<same token>; Max-Age=2592000` | auth-me-renews-session |
 | 8b | `GET /auth/me` with a session that has 20 days left | 200 with the user; `expires_at` unchanged; `Set-Cookie: status_auth=<same token>` with `Max-Age` within one minute of 20 days | auth-me-renews-session |
+| 8c | `GET /auth/me` with a signed-in session; then with no cookie | With the session: `Set-Cookie: status_auth=<same token>` and `Cache-Control: private`; with no cookie: no `Set-Cookie` and no `Cache-Control` | auth-me-renews-session |
 | 8c | `GET /live/stream` with an admin session that has 10 days left, then one with 20 days left | 200 `text/event-stream`; `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days), then `Max-Age` within one minute of 20 days and `expires_at` unchanged (20 days); the same in a bare host (`requireAuth` and `streamRoutes` only, no CORS middleware reading `c.res` first) | stream-carries-session-cookie |
 | 9 | `POST /auto-configure` whose `create.groupId` is missing | 400 | auto-configure-create-target-validation |
 | 10 | Auto-configure creates a site whose paired endpoint creation then throws | engine rolls back the just-created site (per `auto-configure.int.test.ts`'s "rolls back the just-created site when its endpoint fails to create (no orphan)"); `listSites()`/`listEndpoints()` both empty afterward | auto-configure-lite-adapter |
@@ -909,6 +914,7 @@ Several routes log on failure via `console.error`, and one notably does not:
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.0 | 2026-12-27 | Mike Fullerton | GET /auth/me's response that re-sets the status_auth cookie carries Cache-Control private (privateCacheControl), never shared-cacheable |
 | 1.3.1 | 2026-12-27 | Mike Fullerton | A renewal's cookie Max-Age is exactly 2592000, carried by the session use's renewed flag (resetSessionCookie), never recomputed from the whole-second stored expiry; the cookie matches the server session to within a second |
 | 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not |
 | 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |

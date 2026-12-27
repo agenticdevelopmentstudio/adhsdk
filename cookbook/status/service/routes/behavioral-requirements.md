@@ -56,7 +56,11 @@
   over `setSessionCookie`) with a `Max-Age` that matches the session's
   server lifetime to within a second (exactly 2,592,000 on the use that
   renews it, otherwise the remaining lifetime, `sessionCookieMaxAge`). No session, an expired one, or a `pending` user's
-  sets no cookie.
+  sets no cookie. A response that re-sets the cookie MUST NOT be
+  storable by a shared cache: its `Cache-Control` goes through
+  `privateCacheControl` (`auth/cookie.ts`, the rule
+  `status-server-middleware`'s require-auth-cookie-response-private
+  states), so it carries `private`.
 - **auth-rate-limits**: `/auth/login` MUST be rate-limited (max 10 per
   window) and `/auth/signup` MUST be rate-limited (max 5 per window),
   independently of each other.

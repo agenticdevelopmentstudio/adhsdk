@@ -2,7 +2,7 @@
 id: d1098650-e0d0-4d4b-9bbc-3ceeac8635fe
 title: "Status Server Middleware"
 type: ingredient
-version: 1.3.2
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-24
@@ -120,6 +120,25 @@ with no knowledge of what a request is trying to do.
   Node response, appends the context's prepared `Set-Cookie` headers to
   that response before the transport writes it (`status-server-mcp`:
   mcp-forwards-prepared-cookies).
+- **require-auth-cookie-response-private**: a response that carries the
+  `status_auth` cookie `requireAuth` re-set MUST NOT be storable by a
+  shared cache, since a shared cache could replay one user's session
+  token to other clients. After `next()` returns, on a request whose
+  gate resolution carried a `session`, `requireAuth` MUST rewrite the
+  response's `Cache-Control` through `privateCacheControl`
+  (`auth/cookie.ts`), the one home of the rule: a value holding the
+  `public` directive has `public` replaced by `private`, every other
+  directive (`max-age=60`, ...) kept in its place; a response with no
+  `Cache-Control` gets `private`; any other value (`no-store`,
+  `no-cache, no-transform`, `private, ...`) stays as it is. Routes keep
+  declaring their own caching (`GET /status/badge.svg` and
+  `GET /errors` / `GET /analytics` stay `public, max-age=...` for a
+  request that set no cookie); the middleware is the single choke point.
+  `/mcp`, whose transport writes the raw Node response, carries the
+  rewritten value across with the prepared `Set-Cookie` headers
+  (`status-server-mcp`: mcp-forwards-prepared-cookies). A request whose
+  resolution has no `session` gets no rewrite, and a public path mounted
+  before `requireAuth` (`/health`, `/version`, `/public/*`) is untouched.
 - **require-admin-reads-context-only**: `requireAdmin` MUST read the
   caller's tier only from the Hono context (`c.get('tier')`); it MUST NOT
   accept a gate argument, call `gate.authenticate`, or perform any
@@ -264,6 +283,9 @@ Not applicable — this is server-side HTTP middleware, not a visual component.
 | status-server-middleware-025 | require-auth-resets-session-cookie | `requireAuth(gate, { cookieSecure: true })` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }` | `200` and no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.5 |
 | status-server-middleware-026 | require-auth-resets-session-cookie | `requireAuth(defaultGate, config)`; a session cookie with 20 days left; `GET /status` | `200`; `expires_at` unchanged; one `Set-Cookie: status_auth=<same token>` with `Max-Age` within one minute of 20 days — `session-renewal.int.test.ts` |
 | status-server-middleware-027 | require-auth-resets-session-cookie | `requireAuth(gate)` with no config, wrapping a gate that reports a signed-in session use | `200`; one `Set-Cookie: status_auth=<same token>` carrying `Secure` (the default `{ cookieSecure: true }`) — `session-renewal.int.test.ts` › "requireAuth without its cookie config defaults to cookieSecure true" |
+| status-server-middleware-028 | require-auth-cookie-response-private | `createApp`; an admin session cookie; `GET /status/badge.svg`, `GET /errors`, `GET /analytics` (each route declares `Cache-Control: public, max-age=...`) | `200`; one `Set-Cookie: status_auth=<same token>`; `Cache-Control` holds `private` and the route's `max-age`, and not `public` — `session-renewal.int.test.ts` › "a signed-in response that re-sets the cookie is never shared-cacheable" |
+| status-server-middleware-029 | require-auth-cookie-response-private | `createApp`; an `sts_` view token as `Authorization: Bearer`; `GET /status/badge.svg`; and an unauthenticated `GET /health` | No `Set-Cookie`; the badge keeps `Cache-Control: public, max-age=60`; `/health` keeps the `Cache-Control` it had (none) — `session-renewal.int.test.ts` › "a response that sets no cookie keeps its own Cache-Control" |
+| status-server-middleware-030 | require-auth-cookie-response-private | `privateCacheControl` on `public, max-age=60`, on no value, on `no-store`, on `no-cache, no-transform` | `private, max-age=60`; `private`; `no-store`; `no-cache, no-transform` — `session-cookie.test.ts` |
 ## Edge Cases
 
 - **Null and empty input**: a missing `Authorization` header resolves
@@ -524,6 +546,7 @@ returns a substring of one header with no further extraction.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-27 | Mike Fullerton | A response carrying the status_auth cookie requireAuth re-set is never shared-cacheable: after next(), a Cache-Control holding public has public replaced by private (other directives kept), none becomes private, any other value stands; privateCacheControl (auth/cookie.ts) holds the rule |
 | 1.3.2 | 2026-12-27 | Mike Fullerton | requireAuth's cookie config is optional, defaulting to { cookieSecure: true }, so a one-argument requireAuth(gate) type-checks and re-sets a session's cookie with Secure; the sliding-session vectors take IDs 024-027, no longer reusing 010-013 |
 | 1.3.1 | 2026-12-27 | Mike Fullerton | A renewal's cookie Max-Age is exactly 2592000, carried by the session use's renewed flag (resetSessionCookie), never recomputed from the whole-second stored expiry; the cookie matches the server session to within a second |
 | 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not; requireAuth's cookie config is a required parameter, checked by the type checker, not at run time |

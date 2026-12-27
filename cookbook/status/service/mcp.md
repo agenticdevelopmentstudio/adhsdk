@@ -2,7 +2,7 @@
 id: ce157d5a-c145-4348-b58f-6a76c9fda1d6
 title: "Status Server MCP"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-24
@@ -104,7 +104,13 @@ their internals.
   to that response, adding to any it already holds rather than replacing
   them. Hono never merges prepared headers into a response it does not
   build, so without this a cookie session's cookie would be lost on
-  `/mcp`.
+  `/mcp`. When it forwards any cookie it MUST also set the raw
+  response's `Cache-Control` to `privateCacheControl` of the context's
+  prepared value (`private` when none), so the response carrying the
+  cookie is never shared-cacheable (`status-server-middleware`:
+  require-auth-cookie-response-private); a value the transport writes
+  itself (`no-cache, no-transform` on its event stream) holds no
+  `public` and stands.
 - **mcp-response-already-sent**: after `transport.handleRequest` completes
   (having written directly to the raw Node `req`/`res` exposed as `c.env`
   `HttpBindings`), the handler MUST return `RESPONSE_ALREADY_SENT` so Hono
@@ -355,6 +361,7 @@ Not applicable — this is a server-side MCP tool surface, not a visual componen
 | status-server-mcp-019 | add-peer-self-guard | `add_peer.execute(storage, { baseUrl: <this monitor's own publicBaseUrl>, ... }, config)` | Throws `Error('baseUrl is this monitor’s own URL — a monitor is already in its own fleet view')`; no store insert attempted |
 | status-server-mcp-020 | add-peer-duplicate-mapping, add-peer-redacts-result | `add_peer.execute` twice with the same `baseUrl` | Second call throws `Error(DUPLICATE_PEER_MESSAGE)`; a successful first call's returned row carries `hasToken` but never `token` |
 | status-server-mcp-021 | mcp-forwards-prepared-cookies | An admin session cookie with 10 days left, then one with 20 days left; an MCP `initialize` `POST /mcp` through a real Node server | `200`; the raw Node response carries one `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days), then `Max-Age` within one minute of 20 days (20 days) — `session-renewal.int.test.ts` › "/mcp carries the session cookie through the raw Node response on every signed-in use" |
+| status-server-mcp-022 | mcp-forwards-prepared-cookies | An admin session cookie; through a real Node server, an MCP `initialize` `POST /mcp` and a `GET /mcp` the stateless transport refuses | Both carry `Set-Cookie: status_auth=<same token>` and a `Cache-Control` without `public`: the event stream's own `no-cache, no-transform`, and `private` on the refusal, which writes none of its own — `session-renewal.int.test.ts` › "/mcp responses that carry the session cookie are never shared-cacheable" |
 ## Edge Cases
 
 - **Null and empty input**: a `target` argument to `get_issue` that matches
@@ -639,6 +646,7 @@ produces no error of its own at this layer (see Edge Cases).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-27 | Mike Fullerton | /mcp, when it forwards the prepared Set-Cookie, also sets the raw response's Cache-Control through privateCacheControl, so a response carrying the session cookie is never shared-cacheable |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | /mcp forwards the Set-Cookie headers the Hono context prepared (the status_auth cookie re-set on every signed-in session use) onto the raw Node response |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
