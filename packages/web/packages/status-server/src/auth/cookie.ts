@@ -2,6 +2,7 @@ import { setCookie, deleteCookie, getCookie } from 'hono/cookie';
 import type { Context } from 'hono';
 import type { StatusConfig } from '../config/port';
 import { SESSION_TTL_MS } from '../storage/ports';
+import type { SessionUse } from './port';
 
 export const SESSION_COOKIE = 'status_auth';
 export const MAX_AGE_SECONDS = SESSION_TTL_MS / 1000; // 30 days, the session's lifetime
@@ -31,6 +32,17 @@ export function setSessionCookie(
     path: '/',
     maxAge: maxAgeSeconds,
   });
+}
+
+/** Re-set the cookie for a signed-in session use, renewed or not: the same token,
+ *  Max-Age the session's remaining server lifetime. The one re-set of a session use's
+ *  cookie: `requireAuth` and `GET /auth/me` both call it. */
+export function resetSessionCookie(
+  c: Context,
+  use: SessionUse,
+  config: Pick<StatusConfig, 'cookieSecure'>,
+): void {
+  setSessionCookie(c, use.token, config, sessionCookieMaxAge(use.expiresAt));
 }
 
 export function clearSessionCookie(c: Context): void {

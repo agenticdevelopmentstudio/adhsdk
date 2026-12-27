@@ -660,6 +660,6 @@ describe('the renewed expiry has one clock', () => {
     const s = await mintSession(db, 'viewer', 10 * DAY);
     const session = await resolveUserSession(auth, s.token);
     expect(session?.renewed).toBe(true);
-    expect(session!.expiresAt.getTime()).toBe(await expiresAtMs(db, s.token));
+    expect(session!.signedIn!.expiresAt.getTime()).toBe(await expiresAtMs(db, s.token));
   });
 });

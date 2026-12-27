@@ -5,7 +5,7 @@ import type { Storage } from '../storage/ports';
 import { TOKEN_PREFIX } from '../storage/ports';
 import { SESSION_COOKIE } from './cookie';
 import type { AuthGate, AuthRequest, AuthResolution } from './port';
-import { isSignedIn, resolveUserSession } from './session';
+import { resolveUserSession } from './session';
 
 function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);
@@ -50,15 +50,13 @@ export function createDefaultAuthGate(storage: Storage, config: StatusConfig): A
       // A signed-in session within its last 15 days is slid forward here. Every
       // signed-in use is reported (`session`) so `requireAuth` re-sets the cookie,
       // same token, Max-Age the session's remaining lifetime.
-      const sessionToken = sessionTokenOf(req);
-      const session = await resolveUserSession(storage.auth, sessionToken);
-      if (session && sessionToken && isSignedIn(session.user)) {
-        const { user, expiresAt } = session;
+      const session = await resolveUserSession(storage.auth, sessionTokenOf(req));
+      if (session?.signedIn) {
         return {
-          tier: user.role === 'admin' ? 'admin' : 'view',
-          user,
+          tier: session.user.role === 'admin' ? 'admin' : 'view',
+          user: session.user,
           token: null,
-          session: { token: sessionToken, expiresAt },
+          session: session.signedIn,
         };
       }
 

@@ -3,7 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { StatusConfig } from '../config/port';
 import type { AuthGate, AuthVars, Tier } from '../auth/port';
-import { sessionCookieMaxAge, setSessionCookie } from '../auth/cookie';
+import { resetSessionCookie } from '../auth/cookie';
 
 export type { Tier, AuthVars } from '../auth/port';
 
@@ -19,7 +19,7 @@ export function bearer(c: Context): string | undefined {
  *  `../auth/default-adapter`) — this function only translates gate → HTTP.
  *
  *  When the gate reports a signed-in session use (`session`, renewed or not), the
- *  cookie is re-set through `setSessionCookie` with `config`'s cookie settings and
+ *  cookie is re-set through `resetSessionCookie` with `config`'s cookie settings and
  *  Max-Age the session's remaining lifetime, so the browser's copy always tracks the
  *  server's `expiresAt`. `config` is required, so a gate that reports a session can
  *  never be wired without the cookie settings it needs. */
@@ -30,9 +30,7 @@ export function requireAuth(
   return createMiddleware<{ Variables: AuthVars }>(async (c, next) => {
     const resolved = await gate.authenticate(c.req);
     if (!resolved) throw new HTTPException(401, { message: 'Unauthorized' });
-    if (resolved.session) {
-      setSessionCookie(c, resolved.session.token, config, sessionCookieMaxAge(resolved.session.expiresAt));
-    }
+    if (resolved.session) resetSessionCookie(c, resolved.session, config);
     c.set('tier', resolved.tier);
     c.set('user', resolved.user);
     c.set('token', resolved.token);

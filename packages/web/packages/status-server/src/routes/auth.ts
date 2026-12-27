@@ -6,9 +6,9 @@ import type { AuthVars } from '../middleware/auth';
 import type { Storage } from '../storage/ports';
 import { roleForEmail, toAuthUser, isUniqueViolation, TOKEN_PREFIX } from '../storage/ports';
 import { hashPassword, verifyPassword, DUMMY_PASSWORD_HASH } from '../auth/password';
-import { setSessionCookie, clearSessionCookie, readSessionCookie, sessionCookieMaxAge } from '../auth/cookie';
+import { setSessionCookie, clearSessionCookie, readSessionCookie, resetSessionCookie } from '../auth/cookie';
 import { githubRoutes } from '../auth/github';
-import { isSignedIn, resolveUserSession } from '../auth/session';
+import { resolveUserSession } from '../auth/session';
 import { rateLimit } from '../middleware/rate-limit';
 import { bearer } from '../middleware/auth';
 
@@ -109,11 +109,8 @@ export function authRoutes(storage: Storage, config: StatusConfig): Hono<{ Varia
   // A signed-in session is slid forward here by the same rule as the auth gate, and
   // its cookie re-set (renewed or not) with Max-Age the session's remaining lifetime.
   app.get('/auth/me', async (c) => {
-    const sessionToken = readSessionCookie(c);
-    const session = await resolveUserSession(storage.auth, sessionToken);
-    if (session && sessionToken && isSignedIn(session.user)) {
-      setSessionCookie(c, sessionToken, config, sessionCookieMaxAge(session.expiresAt));
-    }
+    const session = await resolveUserSession(storage.auth, readSessionCookie(c));
+    if (session?.signedIn) resetSessionCookie(c, session.signedIn, config);
     const user = session?.user ?? null;
     if (!user) {
       const raw = bearer(c);

@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Hono, type Context } from 'hono';
-import { MAX_AGE_SECONDS, SESSION_COOKIE, sessionCookieMaxAge, setSessionCookie } from '../src/auth/cookie';
+import { MAX_AGE_SECONDS, SESSION_COOKIE, resetSessionCookie, sessionCookieMaxAge, setSessionCookie } from '../src/auth/cookie';
 
 // The session cookie's one writer and its Max-Age (cookbook status/service/auth:
 // session-cookie-max-age, session-cookie-max-age-remaining; middleware:
@@ -84,15 +84,29 @@ describe('setSessionCookie', () => {
 });
 
 describe('the cookie is re-set through setSessionCookie, its attributes written once', () => {
-  it('2.3.8: src/middleware/auth.ts re-sets the cookie by calling setSessionCookie with the remaining lifetime', () => {
+  it('2.3.8: src/middleware/auth.ts re-sets the cookie through resetSessionCookie', () => {
     const mw = source('middleware/auth.ts');
-    expect(mw).toMatch(/import \{[^}]*\bsetSessionCookie\b[^}]*\} from '\.\.\/auth\/cookie'/);
-    expect(mw).toMatch(/setSessionCookie\(c, resolved\.session\.token, config, sessionCookieMaxAge\(resolved\.session\.expiresAt\)\)/);
+    expect(mw).toMatch(/import \{[^}]*\bresetSessionCookie\b[^}]*\} from '\.\.\/auth\/cookie'/);
+    expect(mw).toMatch(/resetSessionCookie\(c, resolved\.session, config\)/);
   });
 
-  it('2.5.8: GET /auth/me re-sets the cookie through setSessionCookie with the remaining lifetime', () => {
+  it('2.5.8: GET /auth/me re-sets the cookie through resetSessionCookie', () => {
     const routes = source('routes/auth.ts');
-    expect(routes).toMatch(/setSessionCookie\(c, sessionToken, config, sessionCookieMaxAge\(session\.expiresAt\)\)/);
+    expect(routes).toMatch(/resetSessionCookie\(c, session\.signedIn, config\)/);
+  });
+
+  it('resetSessionCookie re-sets the same token with the remaining lifetime, through setSessionCookie', async () => {
+    const cookie = source('auth/cookie.ts');
+    expect(cookie).toMatch(/setSessionCookie\(c, use\.token, config, sessionCookieMaxAge\(use\.expiresAt\)\)/);
+    const c = await cookieFrom((ctx) => {
+      resetSessionCookie(ctx, { token: 'tok', expiresAt: new Date(Date.now() + 20 * 86_400_000) }, { cookieSecure: true });
+      return ctx.text('ok');
+    });
+    expect(c.startsWith(`${SESSION_COOKIE}=tok;`)).toBe(true);
+    const maxAge = Number(/Max-Age=(\d+)/.exec(c)?.[1]);
+    expect(Math.abs(maxAge - 1_728_000)).toBeLessThanOrEqual(60);
+    expect(c).toMatch(/;\s*HttpOnly(;|$)/);
+    expect(c).toMatch(/;\s*Secure(;|$)/);
   });
 
   it("2.3.9 / 2.5.8: the cookie's attributes (HttpOnly, SameSite, Path, Max-Age, Secure) are written only in src/auth/cookie.ts", () => {
