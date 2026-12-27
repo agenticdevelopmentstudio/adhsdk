@@ -460,7 +460,7 @@ fixed `50_000` threshold — never a key, an IP address, or a credential.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.4.1) |
+| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.4.2) |
 
 ## Design Decisions
 

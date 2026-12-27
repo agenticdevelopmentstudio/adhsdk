@@ -11080,7 +11080,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:9b71185c1f294965fcc651569612513bb66ed49194bd09c4f631e10d5a77debc",
+            "hash": "sha256:bc4bd6dcada2f41a2a35a710fcbaeb92dfac8a557598dd17058bf970998a919e",
             "state": "confirmed",
             "version": "1.2.2"
           },
@@ -20498,7 +20498,7 @@
           "conformance": {
             "hash": "sha256:af6ab70b5d18223b187e486987abf21bdf1e32185a3822052762b2c8fc4c347f",
             "state": "confirmed",
-            "version": "1.4.1"
+            "version": "1.4.2"
           },
           "location": "packages/web/packages/status-server/src/middleware/",
           "platform": "web"
