@@ -2586,9 +2586,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:ba2aa3d253ed9ab430b063ac7879048e0b76f04759c0f3c3154db394e38e1d5b",
+            "hash": "sha256:f922f0410c2c44aa62f9eae0b27dfdc65c3edc070f2fd76632ab29aa70625048",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/status-server/src/storage/ports.ts",
           "platform": "web"
@@ -11080,9 +11080,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:89ab2313f36c68442b13bb0e4c776e6c3a3923cedeadcbfac58d32b4e35f5d80",
+            "hash": "sha256:c9091f71f0accaba1be58c8a2dc6d3051e97dd43d5b23bf224768ce2c6b567e0",
             "state": "confirmed",
-            "version": "1.0.3"
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/status-server/src/auth/",
           "platform": "web"
@@ -11301,9 +11301,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:2b6e738134d513c459e88e69e08b51a318031c9f1f6c1d1187a323553c9ecbbe",
+            "hash": "sha256:09b3109435e8f6f9522961ff620a9c947ac99f35a722a636b7c762fb59201864",
             "state": "confirmed",
-            "version": "1.0.3"
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/status-server/src/routes/",
           "platform": "web"
@@ -12655,9 +12655,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:74798471b0dbfdda54e275796ac610c89db81cfdc4ee78c347637f7fadac779d",
+            "hash": "sha256:691317314618e74fa07dc70598ebe77980b094f6186bbca09272589c7106be57",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/status-server/src/libsql/stores/",
           "platform": "web"
@@ -17429,9 +17429,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:4b72c9a77a3f07b3747ed34f624eaf44d641db653a27bfd3bd0c43015c32f01c",
+            "hash": "sha256:6f7369b49e660f1b87cba43aac7313d8031563b097e09869791c75b5460e0b2b",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/web/packages/status-server/src/app.ts",
           "platform": "web"
@@ -17440,7 +17440,7 @@
           "conformance": {
             "hash": "sha256:a3925f73063d812f6d9274bfcf482af77af5b019343909bca939ee10335916e1",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/web/packages/status-server/src/scheduler.ts",
           "platform": "web"
@@ -17449,7 +17449,7 @@
           "conformance": {
             "hash": "sha256:d09a5bdaabcf360a284e7d375cc8bf691890c58c4034b2ec6632d899609fe382",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/web/packages/status-server/src/types.ts",
           "platform": "web"
@@ -20496,9 +20496,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:2b79402883771b6ec15c74f8b3b7a85d52f0b52864a2fcfa45d1846ea67f09dc",
+            "hash": "sha256:3580c8021b97282a18e6dc37f37827fe4c58b6ae5ef16de618e072213018a7c6",
             "state": "confirmed",
-            "version": "1.0.3"
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/status-server/src/middleware/",
           "platform": "web"
