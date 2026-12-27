@@ -2,7 +2,7 @@
 id: 735b4e58-bce9-4754-ad3f-bf0344fd4b32
 title: "Status Server Auth"
 type: ingredient
-version: 1.2.0
+version: 1.2.1
 status: review
 language: en
 created: 2026-09-24
@@ -129,12 +129,15 @@ files depend on them, and never specifies their internals.
   bearer-token or peer-token checks, so a request carrying both a valid
   session cookie and an `Authorization` header authenticates from the
   cookie.
-- **session-role-gate**: When `storage.auth.resolveSession` resolves a user
-  whose `role` is `admin` or `viewer`, `authenticate` MUST resolve to
-  `{ tier: 'admin' | 'view', user, token: null }` (`admin` role maps to tier
-  `admin`, `viewer` role maps to tier `view`). MUST NOT resolve any tier for
-  a `pending` role or any other role value; such a request falls through to
-  the bearer-token check exactly as if no session existed.
+- **session-role-gate**: When `resolveUserSession` resolves the session
+  cookie to a signed-in use (its `signedIn` is not null, so the user's
+  `role` is `admin` or `viewer`), `authenticate` MUST resolve to
+  `{ tier: 'admin' | 'view', user, token: null, session }` (`admin` role
+  maps to tier `admin`, `viewer` role maps to tier `view`; `session` is
+  that `signedIn` use, see session-use-resets-cookie). MUST NOT resolve
+  any tier for a `pending` role or any other role value (`signedIn` is
+  null); such a request falls through to the bearer-token check exactly
+  as if no session existed.
 - **session-sliding-renewal**: When the session cookie resolves a signed-in `admin` or `viewer` session with under 15 days
   (`SESSION_RENEW_BELOW_MS`, half of `SESSION_TTL_MS`) left before its
   `expires_at`,
@@ -342,7 +345,9 @@ best practices."
   `github.ts` MUST treat the session token carried in the `status_auth`
   cookie as an opaque string; none of them decodes, parses, or derives
   meaning from its bytes — its meaning is resolved entirely by
-  `storage.auth.resolveSession`, external to these five files and not
+  `storage.auth.resolveLiveSession` (and, for a renewal,
+  `storage.auth.renewSession`), reached through `resolveUserSession`
+  (`session.ts`), the store external to these five files and not
   specified here.
 - **credential-never-logged**: The functions in these five files MUST NOT log a
   raw bearer value, `PEER_TOKEN`, GitHub OAuth `client_secret`, GitHub
@@ -399,7 +404,7 @@ Not applicable — this is a server-side authentication module, not a visual com
 | status-server-auth-003 | session-cookie-clear | `clearSessionCookie(c)` | `deleteCookie(c, 'status_auth', { path: '/' })` is invoked |
 | status-server-auth-004 | session-cookie-read-returns-undefined | `readSessionCookie(c)` on a request with no `status_auth` cookie | Returns `undefined` |
 | status-server-auth-005 | auth-disabled-short-circuit | `authenticate(req)` with `config.authDisabled = true`, no cookie, no header | Resolves `{ tier: 'admin', user: null, token: null }` — `auth.int.test.ts` › "AUTH_DISABLED=1 runs everyone as admin" |
-| status-server-auth-006 | session-checked-first, session-role-gate | `authenticate(req)` where `req` carries a valid `viewer` session cookie | Resolves `{ tier: 'view', user, token: null }` — `auth.int.test.ts` › "lets a viewer read but 403s on an admin route" |
+| status-server-auth-006 | session-checked-first, session-role-gate | `authenticate(req)` where `req` carries a valid `viewer` session cookie | Resolves `{ tier: 'view', user, token: null, session }` (`session` the signed-in use, `{ token, expiresAt }`) — `auth.int.test.ts` › "lets a viewer read but 403s on an admin route" |
 | status-server-auth-007 | session-role-gate | `authenticate(req)` where `req` carries a valid session cookie for a `pending` user, no other credential | Resolves `null` — `auth.int.test.ts` › "rejects a pending user with 401" |
 | status-server-auth-008 | bearer-token-prefix-gate, bearer-token-role-mapping | `authenticate(req)` where `req` carries `Authorization: Bearer sts_validAdminToken` and `validateApiToken` resolves `{ role: 'admin', ... }` | Resolves `{ tier: 'admin', user: null, token }` |
 | status-server-auth-009 | bearer-token-prefix-gate | `authenticate(req)` where `req` carries `Authorization: Bearer someOtherToken` (no `sts_` prefix) | `validateApiToken` is never called; resolves `null` when no session/peer credential also matches |
@@ -484,15 +489,29 @@ Not applicable — this is a server-side authentication module, not a visual com
   exchange or profile fetch, `401` for a token exchange that yields no
   token, `502` for a profile with no numeric id). None of these silently
   succeeds or logs a user in with partial data.
-- **Error states — `storage.auth.resolveSession` or
-  `storage.tokens.validateApiToken` rejects**: neither call in
-  `default-adapter.ts` is wrapped in `try`/`catch`; a rejected promise
-  propagates out of `authenticate` uncaught. The `AuthGate` interface's own
+- **Error states — `storage.auth.resolveLiveSession` or
+  `storage.tokens.validateApiToken` rejects**: neither the
+  `resolveUserSession` call (`session.ts`, over `resolveLiveSession`) nor
+  the `validateApiToken` call in `default-adapter.ts` is wrapped in
+  `try`/`catch`; a rejected promise propagates out of `authenticate`
+  uncaught. The `AuthGate` interface's own
   doc comment scopes the "never throws" guarantee to an *unauthenticated*
   caller, not to a failed dependency, so this is consistent with the
   contract as documented, not a swallowed error — the Hono binding
   (`requireAuth`, external to this source) and its surrounding framework
   error handling own turning that rejection into an HTTP response.
+- **Error states — `storage.auth.renewSession` rejects**: the renewal is a
+  database write on the request path (a signed-in session with under 15
+  days left). `resolveUserSession` does not wrap it in `try`/`catch`, so a
+  rejected renewal rejects the request exactly as a rejected
+  `resolveLiveSession` does: in the gate it propagates out of
+  `authenticate` uncaught (to `requireAuth` and the framework's error
+  handler), and in `GET /auth/me` out of the route handler the same way.
+  No `status_auth` cookie is re-set on that response, and the session
+  keeps the `expires_at` it had; the next signed-in use tries the renewal
+  again. A renewal that writes nothing because a concurrent request
+  already renewed is not a rejection: it resolves to null and the use
+  keeps the expiry it read.
 - **Offline / disconnected state**: this package has no client-side
   connectivity to lose; its analogue is GitHub becoming unreachable
   mid-login, which is the Error states case above. There is no retry: each
@@ -765,6 +784,7 @@ files to carry PII.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.1 | 2026-12-27 | Mike Fullerton | The gate's text names what it calls since the sliding session: session-role-gate and session-token-opaque go through resolveUserSession (resolveLiveSession, renewSession) and the resolution carries session; the Error states name resolveLiveSession and add a rejected renewSession, which rejects the request as a rejected resolveLiveSession does |
 | 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |

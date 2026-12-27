@@ -40,15 +40,29 @@
   exchange or profile fetch, `401` for a token exchange that yields no
   token, `502` for a profile with no numeric id). None of these silently
   succeeds or logs a user in with partial data.
-- **Error states — `storage.auth.resolveSession` or
-  `storage.tokens.validateApiToken` rejects**: neither call in
-  `default-adapter.ts` is wrapped in `try`/`catch`; a rejected promise
-  propagates out of `authenticate` uncaught. The `AuthGate` interface's own
+- **Error states — `storage.auth.resolveLiveSession` or
+  `storage.tokens.validateApiToken` rejects**: neither the
+  `resolveUserSession` call (`session.ts`, over `resolveLiveSession`) nor
+  the `validateApiToken` call in `default-adapter.ts` is wrapped in
+  `try`/`catch`; a rejected promise propagates out of `authenticate`
+  uncaught. The `AuthGate` interface's own
   doc comment scopes the "never throws" guarantee to an *unauthenticated*
   caller, not to a failed dependency, so this is consistent with the
   contract as documented, not a swallowed error — the Hono binding
   (`requireAuth`, external to this source) and its surrounding framework
   error handling own turning that rejection into an HTTP response.
+- **Error states — `storage.auth.renewSession` rejects**: the renewal is a
+  database write on the request path (a signed-in session with under 15
+  days left). `resolveUserSession` does not wrap it in `try`/`catch`, so a
+  rejected renewal rejects the request exactly as a rejected
+  `resolveLiveSession` does: in the gate it propagates out of
+  `authenticate` uncaught (to `requireAuth` and the framework's error
+  handler), and in `GET /auth/me` out of the route handler the same way.
+  No `status_auth` cookie is re-set on that response, and the session
+  keeps the `expires_at` it had; the next signed-in use tries the renewal
+  again. A renewal that writes nothing because a concurrent request
+  already renewed is not a rejection: it resolves to null and the use
+  keeps the expiry it read.
 - **Offline / disconnected state**: this package has no client-side
   connectivity to lose; its analogue is GitHub becoming unreachable
   mid-login, which is the Error states case above. There is no retry: each

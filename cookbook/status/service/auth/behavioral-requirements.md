@@ -62,12 +62,15 @@
   bearer-token or peer-token checks, so a request carrying both a valid
   session cookie and an `Authorization` header authenticates from the
   cookie.
-- **session-role-gate**: When `storage.auth.resolveSession` resolves a user
-  whose `role` is `admin` or `viewer`, `authenticate` MUST resolve to
-  `{ tier: 'admin' | 'view', user, token: null }` (`admin` role maps to tier
-  `admin`, `viewer` role maps to tier `view`). MUST NOT resolve any tier for
-  a `pending` role or any other role value; such a request falls through to
-  the bearer-token check exactly as if no session existed.
+- **session-role-gate**: When `resolveUserSession` resolves the session
+  cookie to a signed-in use (its `signedIn` is not null, so the user's
+  `role` is `admin` or `viewer`), `authenticate` MUST resolve to
+  `{ tier: 'admin' | 'view', user, token: null, session }` (`admin` role
+  maps to tier `admin`, `viewer` role maps to tier `view`; `session` is
+  that `signedIn` use, see session-use-resets-cookie). MUST NOT resolve
+  any tier for a `pending` role or any other role value (`signedIn` is
+  null); such a request falls through to the bearer-token check exactly
+  as if no session existed.
 - **session-sliding-renewal**: When the session cookie resolves a signed-in `admin` or `viewer` session with under 15 days
   (`SESSION_RENEW_BELOW_MS`, half of `SESSION_TTL_MS`) left before its
   `expires_at`,
@@ -275,7 +278,9 @@ best practices."
   `github.ts` MUST treat the session token carried in the `status_auth`
   cookie as an opaque string; none of them decodes, parses, or derives
   meaning from its bytes — its meaning is resolved entirely by
-  `storage.auth.resolveSession`, external to these five files and not
+  `storage.auth.resolveLiveSession` (and, for a renewal,
+  `storage.auth.renewSession`), reached through `resolveUserSession`
+  (`session.ts`), the store external to these five files and not
   specified here.
 - **credential-never-logged**: The functions in these five files MUST NOT log a
   raw bearer value, `PEER_TOKEN`, GitHub OAuth `client_secret`, GitHub
