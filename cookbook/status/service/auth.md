@@ -124,9 +124,11 @@ files depend on them, and never specifies their internals.
   (`SESSION_RENEW_BELOW_MS`, half of `SESSION_TTL_MS`) left before its
   `expires_at`,
   the gate MUST renew it: `storage.auth.renewSession(token)` sets the
-  session's `expires_at` to 30 days from now (`SESSION_TTL_MS`), and the
-  resolution's `session` (see session-use-resets-cookie) carries that new
-  expiry, so `requireAuth` re-sets the `status_auth` cookie with the
+  session's `expires_at` to 30 days from now (`SESSION_TTL_MS`) and
+  returns the `expires_at` it wrote, and the resolution's `session` (see
+  session-use-resets-cookie) carries that returned expiry, never one
+  recomputed from a second clock reading, so the cookie cannot outlive
+  the stored session, so `requireAuth` re-sets the `status_auth` cookie with the
   full `maxAge` of 2,592,000 seconds (`Max-Age=2592000`). The
   token is unchanged: renewal never rotates or re-mints it. There is no
   absolute cap: a session used at least once in every 30 days never

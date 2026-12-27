@@ -49,9 +49,10 @@
   deleted when encountered.
 - **renew-session**: MUST accept a token and, for a live session with
   less than `SESSION_RENEW_BELOW_MS` (15 days) left, set its `expires_at`
-  to now plus `SESSION_TTL_MS` (30 days) and return true; return false
-  and write nothing for an unknown, expired, or not-yet-due session. The
-  token is never changed. The due check is part of the write, so two
+  to now plus `SESSION_TTL_MS` (30 days) and return that new
+  `expires_at` (a `Date`, the value as stored); return null and write
+  nothing for an unknown, expired, or not-yet-due session. The token is
+  never changed. The due check is part of the write, so two
   concurrent renewals extend once.
 - **session-renewal-due**: `sessionRenewalDue(expiresAt, now)` MUST be
   true exactly when `expiresAt - now < SESSION_RENEW_BELOW_MS`.

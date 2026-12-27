@@ -52,8 +52,9 @@
   `expiresAt`; `resolveSession` is its `user`. `renewSession(token)` MUST
   be one conditional `UPDATE` (matching the token hash, `expires_at`
   after now and before now plus `SESSION_RENEW_BELOW_MS`) that sets
-  `expires_at` to now plus `SESSION_TTL_MS` and reports whether a row
-  changed; the token hash is never rewritten.
+  `expires_at` to now plus `SESSION_TTL_MS` and returns the `expires_at`
+  as the row stores it (read back with `RETURNING`: the column keeps
+  whole seconds), or null when no row changed; the token hash is never rewritten.
 
 ### API tokens (token-store.ts)
 
