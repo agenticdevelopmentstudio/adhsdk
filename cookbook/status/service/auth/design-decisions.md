@@ -34,10 +34,14 @@
   it once at module load (rather than per request) avoids paying bcrypt's
   cost repeatedly for a value that never changes.
   **Approved**: pending
-- **Decision**: use a long-lived (30-day), revocable session cookie rather
-  than a short-lived token with refresh rotation.
-  **Rationale**: not stated in source; this is a plain fact about the
-  code's actual behavior (see the `token-lifecycle` compliance result
-  below), not an idealized rationale invented for this recipe.
+- **Decision**: use a long-lived (30-day), revocable session cookie that
+  slides: a signed-in use with under 15 days left moves `expires_at` to
+  30 days from now and re-sets the cookie, the token unchanged, with no
+  absolute cap. Not a short-lived token with refresh rotation.
+  **Rationale**: a user in regular use (Watchdog's dashboard window) must
+  stay signed in; a session unused for 30 days still expires. Renewing
+  only past the half-life keeps an ordinary request from writing the
+  sessions table. Keeping the token means no cookie race between
+  concurrent requests (see the `token-lifecycle` compliance result).
   **Approved**: pending
 

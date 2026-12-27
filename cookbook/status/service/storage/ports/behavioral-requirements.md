@@ -43,6 +43,18 @@
 - **count-admins**: MUST return the number of users with role 'admin'.
 - **create-session**: MUST accept `userId` and optional `ttlMs` (time-to-live milliseconds, default 30 days in the adapter), MUST return the raw opaque cookie token (32 random bytes as hex), MUST persist only its SHA256 hash.
 - **resolve-session**: MUST accept an optional token string, MUST return the live `AuthUser` if valid and not expired, or null if the token is undefined/empty, unknown, expired, or its user no longer exists; an expired session row is deleted when encountered.
+- **resolve-live-session**: MUST accept an optional token string and
+  return `{ user, expiresAt }` for a live session (the same rules as
+  `resolveSession`, which returns its `user`), or null; an expired row is
+  deleted when encountered.
+- **renew-session**: MUST accept a token and, for a live session with
+  less than `SESSION_RENEW_BELOW_MS` (15 days) left, set its `expires_at`
+  to now plus `SESSION_TTL_MS` (30 days) and return true; return false
+  and write nothing for an unknown, expired, or not-yet-due session. The
+  token is never changed. The due check is part of the write, so two
+  concurrent renewals extend once.
+- **session-renewal-due**: `sessionRenewalDue(expiresAt, now)` MUST be
+  true exactly when `expiresAt - now < SESSION_RENEW_BELOW_MS`.
 - **revoke-session**: MUST accept an optional token, MUST delete the session row so `resolveSession` returns null thereafter; a no-op on an undefined or empty token.
 
 ### Token Store

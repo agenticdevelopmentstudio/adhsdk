@@ -47,6 +47,12 @@
   under any input; it MUST resolve a session first, fall back to a bearer
   token's principal shape second, and otherwise respond 200 with
   `{ user: null }`.
+- **auth-me-renews-session**: `GET /auth/me` MUST renew a signed-in
+  (`admin` or `viewer`) session by the same rule as the auth gate
+  (`resolveUserSession`, `auth/session.ts`): under 15 days left moves
+  `expires_at` to 30 days from now and re-sets the `status_auth` cookie
+  through `setSessionCookie`, the token unchanged; otherwise it sets no
+  cookie.
 - **auth-rate-limits**: `/auth/login` MUST be rate-limited (max 10 per
   window) and `/auth/signup` MUST be rate-limited (max 5 per window),
   independently of each other.

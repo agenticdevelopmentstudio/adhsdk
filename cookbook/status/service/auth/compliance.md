@@ -33,12 +33,12 @@ GitHub profile fields) are never interpolated into a query, shell command,
 or rendered markup. `secure-transport` passes: every outbound GitHub call
 targets a hardcoded `https://` origin. `secure-log-output` passes trivially
 — per Logging, there is no log output to leak anything into.
-`token-lifecycle` fails as written: the session cookie's `maxAge` is a
-fixed 30 days, and neither the session cookie nor the `sts_` API token has
-a refresh-rotation mechanism in these files — both are long-lived,
-revocable credentials, not the short-lived-with-rotation shape this check
-requires; see the Design Decisions entry above for the tradeoff, recorded
-as fact rather than defended. `separation-of-concerns` passes: `port.ts`
+`token-lifecycle` fails as written: the session is a sliding 30-day
+session (renewed, token unchanged, when a signed-in use finds under 15
+days left) and the `sts_` API token has no rotation either — both are
+long-lived, revocable credentials, not the short-lived-with-rotation
+shape this check requires; see the Design Decisions entry above for the
+tradeoff, recorded as fact rather than defended. `separation-of-concerns` passes: `port.ts`
 defines the contract, `default-adapter.ts` the one implementation,
 `github.ts` and `password.ts` are independent concerns the adapter and
 external routes call into, and the Hono-status-code translation lives one

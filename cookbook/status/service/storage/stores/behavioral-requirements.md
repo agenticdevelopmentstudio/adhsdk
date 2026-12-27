@@ -48,6 +48,12 @@
   owning user's `AuthUser` or `null` for a missing/expired/`undefined`
   token; `revokeSession(token)` MUST delete the matching row and MUST
   resolve without error when `token` is `undefined` or matches no row.
+  `resolveLiveSession(token)` MUST return the same user with the row's
+  `expiresAt`; `resolveSession` is its `user`. `renewSession(token)` MUST
+  be one conditional `UPDATE` (matching the token hash, `expires_at`
+  after now and before now plus `SESSION_RENEW_BELOW_MS`) that sets
+  `expires_at` to now plus `SESSION_TTL_MS` and reports whether a row
+  changed; the token hash is never rewritten.
 
 ### API tokens (token-store.ts)
 

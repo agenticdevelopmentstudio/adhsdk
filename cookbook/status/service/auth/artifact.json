@@ -4,11 +4,11 @@
     "id": "735b4e58-bce9-4754-ad3f-bf0344fd4b32",
     "title": "Status Server Auth",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2026-12-27",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -43,7 +43,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b63deaeea89ddfc5",
+  "synced": "82e0e75d0c68a9fe",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

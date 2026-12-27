@@ -24,6 +24,18 @@
   non-null value, `requireAuth`'s middleware MUST set exactly the three Hono
   context variables `tier`, `user`, and `token` from the resolved value's
   like-named fields, then MUST call `next()`.
+- **require-auth-resets-renewed-cookie**: `requireAuth(gate, config)`
+  takes the host's cookie settings (`config.cookieSecure`). When the
+  gate's resolution carries a `renewedSession` token (the gate renewed
+  a sliding session), the middleware MUST re-set the `status_auth`
+  cookie to that token by calling `setSessionCookie(c, renewedSession,
+  config)` (`auth/cookie.ts`), so the response carries the full 30-day
+  `Max-Age` and the cookie's attributes are written in one place only.
+  A resolution with no `renewedSession` (no renewal due, a token, the
+  peer, `AUTH_DISABLED`, or a host's own gate that never reports one)
+  MUST set no cookie. A gate that reports a renewal to a `requireAuth`
+  given no `config` is a wiring error: the middleware MUST throw rather
+  than drop the renewal in silence.
 - **require-admin-reads-context-only**: `requireAdmin` MUST read the
   caller's tier only from the Hono context (`c.get('tier')`); it MUST NOT
   accept a gate argument, call `gate.authenticate`, or perform any

@@ -2,11 +2,11 @@
 id: 1c240b7a-21b3-4a89-b24f-a5bf5cf5f37b
 title: "Status Server Storage Boundary"
 type: ingredient
-version: 1.0.2
+version: 1.1.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -74,6 +74,18 @@ The storage boundary defines plain-domain-type interfaces through which every co
 - **count-admins**: MUST return the number of users with role 'admin'.
 - **create-session**: MUST accept `userId` and optional `ttlMs` (time-to-live milliseconds, default 30 days in the adapter), MUST return the raw opaque cookie token (32 random bytes as hex), MUST persist only its SHA256 hash.
 - **resolve-session**: MUST accept an optional token string, MUST return the live `AuthUser` if valid and not expired, or null if the token is undefined/empty, unknown, expired, or its user no longer exists; an expired session row is deleted when encountered.
+- **resolve-live-session**: MUST accept an optional token string and
+  return `{ user, expiresAt }` for a live session (the same rules as
+  `resolveSession`, which returns its `user`), or null; an expired row is
+  deleted when encountered.
+- **renew-session**: MUST accept a token and, for a live session with
+  less than `SESSION_RENEW_BELOW_MS` (15 days) left, set its `expires_at`
+  to now plus `SESSION_TTL_MS` (30 days) and return true; return false
+  and write nothing for an unknown, expired, or not-yet-due session. The
+  token is never changed. The due check is part of the write, so two
+  concurrent renewals extend once.
+- **session-renewal-due**: `sessionRenewalDue(expiresAt, now)` MUST be
+  true exactly when `expiresAt - now < SESSION_RENEW_BELOW_MS`.
 - **revoke-session**: MUST accept an optional token, MUST delete the session row so `resolveSession` returns null thereafter; a no-op on an undefined or empty token.
 
 ### Token Store
@@ -238,7 +250,8 @@ Not applicable — this is a storage interface, not a visual component.
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | db connection url | string | (required) | libSQL connection string held by the adapter; only `SnapshotOptions.dbUrl` (tests) overrides it |
-| session TTL | number (ms) | 30 days | `createSession` default when `ttlMs` is omitted |
+| session TTL (`SESSION_TTL_MS`) | number (ms) | 30 days | `createSession` default when `ttlMs` is omitted; a renewal sets `expires_at` to now plus this |
+| renewal window (`SESSION_RENEW_BELOW_MS`) | number (ms) | 15 days | A signed-in session with less than this left is renewed on use |
 | `TOKEN_PREFIX` | string | 'sts_' | Prefix of every raw API token |
 | `PREFIX_LEN` | number | 12 | Leading characters stored as the token display prefix |
 | admin emails | string[] | from ADMIN_EMAILS | `StatusConfig.adminEmails`; `roleForEmail` makes a matching email 'admin' on first account |
@@ -341,6 +354,7 @@ Not applicable — this interface does not emit analytics events.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Claude Haiku 4.5 | Initial creation from ports.ts |

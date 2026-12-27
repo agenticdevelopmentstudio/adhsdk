@@ -4,11 +4,11 @@
     "id": "d1098650-e0d0-4d4b-9bbc-3ceeac8635fe",
     "title": "Status Server Middleware",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2026-12-27",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -44,7 +44,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "699c29ad0966b54f",
+  "synced": "7d1fd8c79c85d722",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

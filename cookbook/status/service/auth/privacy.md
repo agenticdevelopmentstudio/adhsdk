@@ -17,10 +17,14 @@
   `COOKIE_INSECURE` escape hatch (read by the external env adapter, not
   these files). GitHub API calls in `github.ts` are made to hardcoded
   `https://` origins.
-- **Retention**: the session cookie has a fixed 30-day `maxAge`
-  (`MAX_AGE_SECONDS`) and the OAuth-state cookie a fixed 600-second
-  `maxAge`; both are set unconditionally by these files with no
-  configurable override. Server-side session/token expiry and revocation
+- **Retention**: the session is a sliding 30-day session. The
+  session cookie is set with a 30-day `maxAge` (2,592,000 seconds,
+  `SESSION_TTL_MS` in seconds) at sign-in, and a signed-in session used
+  with under 15 days left is renewed: its server-side `expires_at` moves
+  to 30 days from that use and the cookie is re-set with the full
+  `maxAge`, the token unchanged. A session unused for 30 days expires.
+  The OAuth-state cookie has a fixed 600-second `maxAge`. Neither
+  lifetime has a configurable override. Server-side session/token expiry and revocation
   (`revokeSession`, `revokeApiToken`) are the `Storage` ports' job, called
   from outside these five files.
 

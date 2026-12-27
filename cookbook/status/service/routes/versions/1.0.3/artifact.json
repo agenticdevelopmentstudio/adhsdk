@@ -1,0 +1,70 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "77587f0b-5a27-44d9-a507-46bb90c9046a",
+    "title": "Status Server Routes",
+    "type": "ingredient",
+    "version": "1.0.3",
+    "status": "review",
+    "language": "en",
+    "created": "2026-09-24",
+    "modified": "2026-10-04",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "The 17 Hono/OpenAPIHono route modules under status-server/src/routes — activity feed, auth, auto-configure, badge, board, config, cron, deploy-logs, device authorization, fleet, deploy webhooks, the shared body-validation helper, the read-side snapshot/live/history API, SSE streaming, telemetry, API tokens, and user administration.",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "routing",
+      "http-api",
+      "authentication",
+      "authorization",
+      "webhooks",
+      "server-sent-events",
+      "rate-limiting",
+      "validation",
+      "device-flow",
+      "pagination"
+    ],
+    "depends-on": [
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49acdf9f-e4cb-4492-a620-809438eefb37",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2e317c68-384d-46b8-b3b3-0bcc6602e545",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c84400d9-83b3-4c4c-83d4-325dfa989202",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/aec38334-67fa-4c7e-bca2-607932af3f22",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2598f495-1820-47e7-b7e7-ce548d390148",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd"
+    ],
+    "related": [
+      "7984f592-a12d-49da-806c-ff39d9557998"
+    ],
+    "approved-by": "",
+    "approved-date": "",
+    "references": []
+  },
+  "synced": "3a3f2df8c2361502",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

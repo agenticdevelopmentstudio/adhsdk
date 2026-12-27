@@ -16,7 +16,11 @@
 - **session-cookie-path-root**: `setSessionCookie` and `clearSessionCookie`
   MUST scope the cookie to `path: '/'`.
 - **session-cookie-max-age**: `setSessionCookie` MUST set `maxAge` to
-  2,592,000 seconds (30 days), traced to `MAX_AGE_SECONDS = 30 * 24 * 60 * 60`.
+  2,592,000 seconds (30 days), the session lifetime `SESSION_TTL_MS`
+  (`storage/ports.ts`) in seconds, so the cookie and the server-side
+  `expires_at` share one lifetime. Every write of the session cookie,
+  at sign-in and at renewal, goes through `setSessionCookie`; no other
+  code writes the cookie's attributes.
 - **session-cookie-clear**: `clearSessionCookie` MUST delete the
   `status_auth` cookie at `path: '/'`.
 - **session-cookie-read-returns-undefined**: `readSessionCookie` MUST return
@@ -30,7 +34,8 @@
   `{ tier: 'admin', user: null, token: null }` without evaluating the
   session, bearer-token, or peer-token checks.
 - **session-checked-first**: `authenticate` MUST resolve the request's
-  session cookie (via `storage.auth.resolveSession`) before attempting the
+  session cookie (via `resolveUserSession`, `session.ts`, over
+  `storage.auth.resolveLiveSession`) before attempting the
   bearer-token or peer-token checks, so a request carrying both a valid
   session cookie and an `Authorization` header authenticates from the
   cookie.
@@ -40,6 +45,28 @@
   `admin`, `viewer` role maps to tier `view`). MUST NOT resolve any tier for
   a `pending` role or any other role value; such a request falls through to
   the bearer-token check exactly as if no session existed.
+- **session-sliding-renewal**: When the session cookie resolves a signed-in `admin` or `viewer` session with under 15 days
+  (`SESSION_RENEW_BELOW_MS`, half of `SESSION_TTL_MS`) left before its
+  `expires_at`,
+  the gate MUST renew it: `storage.auth.renewSession(token)` sets the
+  session's `expires_at` to 30 days from now (`SESSION_TTL_MS`), and the
+  gate MUST report the renewal by returning the session token in the
+  resolution's `renewedSession` field, so `requireAuth` re-sets the
+  `status_auth` cookie with the full `maxAge` of 2,592,000 seconds
+  (`Max-Age=2592000`). The
+  token is unchanged: renewal never rotates or re-mints it. There is no
+  absolute cap: a session used at least once in every 30 days never
+  expires.
+- **session-renewal-throttled**: A session with 15 days or more left
+  MUST NOT be renewed: its `expires_at` is not written and the
+  resolution carries no `renewedSession`, so an ordinary request does not
+  write the sessions table. Right after a renewal the session has 30 days
+  left, so the next request renews nothing.
+- **session-renewal-signed-in-only**: Only a session that resolves to an
+  `admin` or `viewer` user renews. A `pending` user's session, an expired
+  session (refused and its row removed, as before), an `sts_` API bearer,
+  the peer token and `AUTH_DISABLED` renew nothing and report no
+  `renewedSession`.
 - **bearer-token-prefix-gate**: `authenticate` MUST attempt an API-token
   lookup (`storage.tokens.validateApiToken`) only when the request's
   `Authorization: Bearer` value starts with the literal prefix `sts_`; MUST
@@ -179,6 +206,11 @@
   `path: string` and a `header(name: string): string | undefined` method;
   Hono's `c.req` satisfies this directly, so a Hono host constructs no
   adapter.
+- **auth-resolution-renewal-optional**: `AuthGate.authenticate` resolves
+  an `AuthResolution`: the `AuthVars` fields plus an optional
+  `renewedSession` (the session token whose cookie is to be re-set). A
+  host's own gate that returns plain `{ tier, user, token }` reports no
+  renewal and behaves exactly as before.
 - **auth-vars-shape**: An `AuthVars` value MUST carry exactly three fields:
   `tier: 'view' | 'admin'`, `user: AuthUser | null`, and
   `token: TokenPrincipal | null`.

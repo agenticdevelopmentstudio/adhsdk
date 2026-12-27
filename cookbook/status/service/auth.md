@@ -2,11 +2,11 @@
 id: 735b4e58-bce9-4754-ad3f-bf0344fd4b32
 title: "Status Server Auth"
 type: ingredient
-version: 1.0.3
+version: 1.1.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -83,7 +83,11 @@ files depend on them, and never specifies their internals.
 - **session-cookie-path-root**: `setSessionCookie` and `clearSessionCookie`
   MUST scope the cookie to `path: '/'`.
 - **session-cookie-max-age**: `setSessionCookie` MUST set `maxAge` to
-  2,592,000 seconds (30 days), traced to `MAX_AGE_SECONDS = 30 * 24 * 60 * 60`.
+  2,592,000 seconds (30 days), the session lifetime `SESSION_TTL_MS`
+  (`storage/ports.ts`) in seconds, so the cookie and the server-side
+  `expires_at` share one lifetime. Every write of the session cookie,
+  at sign-in and at renewal, goes through `setSessionCookie`; no other
+  code writes the cookie's attributes.
 - **session-cookie-clear**: `clearSessionCookie` MUST delete the
   `status_auth` cookie at `path: '/'`.
 - **session-cookie-read-returns-undefined**: `readSessionCookie` MUST return
@@ -97,7 +101,8 @@ files depend on them, and never specifies their internals.
   `{ tier: 'admin', user: null, token: null }` without evaluating the
   session, bearer-token, or peer-token checks.
 - **session-checked-first**: `authenticate` MUST resolve the request's
-  session cookie (via `storage.auth.resolveSession`) before attempting the
+  session cookie (via `resolveUserSession`, `session.ts`, over
+  `storage.auth.resolveLiveSession`) before attempting the
   bearer-token or peer-token checks, so a request carrying both a valid
   session cookie and an `Authorization` header authenticates from the
   cookie.
@@ -107,6 +112,28 @@ files depend on them, and never specifies their internals.
   `admin`, `viewer` role maps to tier `view`). MUST NOT resolve any tier for
   a `pending` role or any other role value; such a request falls through to
   the bearer-token check exactly as if no session existed.
+- **session-sliding-renewal**: When the session cookie resolves a signed-in `admin` or `viewer` session with under 15 days
+  (`SESSION_RENEW_BELOW_MS`, half of `SESSION_TTL_MS`) left before its
+  `expires_at`,
+  the gate MUST renew it: `storage.auth.renewSession(token)` sets the
+  session's `expires_at` to 30 days from now (`SESSION_TTL_MS`), and the
+  gate MUST report the renewal by returning the session token in the
+  resolution's `renewedSession` field, so `requireAuth` re-sets the
+  `status_auth` cookie with the full `maxAge` of 2,592,000 seconds
+  (`Max-Age=2592000`). The
+  token is unchanged: renewal never rotates or re-mints it. There is no
+  absolute cap: a session used at least once in every 30 days never
+  expires.
+- **session-renewal-throttled**: A session with 15 days or more left
+  MUST NOT be renewed: its `expires_at` is not written and the
+  resolution carries no `renewedSession`, so an ordinary request does not
+  write the sessions table. Right after a renewal the session has 30 days
+  left, so the next request renews nothing.
+- **session-renewal-signed-in-only**: Only a session that resolves to an
+  `admin` or `viewer` user renews. A `pending` user's session, an expired
+  session (refused and its row removed, as before), an `sts_` API bearer,
+  the peer token and `AUTH_DISABLED` renew nothing and report no
+  `renewedSession`.
 - **bearer-token-prefix-gate**: `authenticate` MUST attempt an API-token
   lookup (`storage.tokens.validateApiToken`) only when the request's
   `Authorization: Bearer` value starts with the literal prefix `sts_`; MUST
@@ -246,6 +273,11 @@ files depend on them, and never specifies their internals.
   `path: string` and a `header(name: string): string | undefined` method;
   Hono's `c.req` satisfies this directly, so a Hono host constructs no
   adapter.
+- **auth-resolution-renewal-optional**: `AuthGate.authenticate` resolves
+  an `AuthResolution`: the `AuthVars` fields plus an optional
+  `renewedSession` (the session token whose cookie is to be re-set). A
+  host's own gate that returns plain `{ tier, user, token }` reports no
+  renewal and behaves exactly as before.
 - **auth-vars-shape**: An `AuthVars` value MUST carry exactly three fields:
   `tier: 'view' | 'admin'`, `user: AuthUser | null`, and
   `token: TokenPrincipal | null`.
@@ -365,7 +397,11 @@ Not applicable — this is a server-side authentication module, not a visual com
 | status-server-auth-038 | oauth-state-single-use, github-callback-state-cookie-cleared | Replay the exact same `gh_oauth_state` cookie and `state` value against `/auth/github/callback` a second time | `400` on the replay, because the first callback already deleted the cookie |
 | status-server-auth-039 | credential-never-logged | Full GitHub login round-trip (start → callback) with `console.log`/`console.error` spied | No spy call includes the GitHub `client_secret`, the exchanged access token, or the session token's raw value — none of these five files contains a logging statement to begin with |
 | status-server-auth-040 | violation-resolves-to-an-explicit-outcome | Every failure path exercised above (016, 017, 019, 025, 026, 027, 028) | Each resolves one specific status (`500`, `500`, `400`, `502`, `502`, `401`, `502`) — none resolves `200`/`302` |
-
+| status-server-auth-041 | session-sliding-renewal, session-cookie-max-age | A viewer session minted with `createSession(id, 10 days)`; `GET /status` with its `status_auth` cookie | `200`; the session's `expires_at` is within one minute of 30 days from now; the response sets `status_auth=<the same token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax` (plus `Secure` when `config.cookieSecure`) — `session-renewal.int.test.ts` |
+| status-server-auth-042 | session-renewal-throttled | A session minted with 20 days left; `GET /status` | `200`; `expires_at` unchanged; no `Set-Cookie` for `status_auth` — `session-renewal.int.test.ts` |
+| status-server-auth-043 | session-renewal-throttled | The renewed session of 041; a second `GET /status` straight after | `expires_at` unchanged by the second request; no `Set-Cookie` — `session-renewal.int.test.ts` |
+| status-server-auth-044 | session-renewal-signed-in-only | A `pending` user's session with 10 days left; an `sts_` bearer; `AUTH_DISABLED`; the peer token on `/snapshot` | No renewal and no `Set-Cookie` for `status_auth` in each case (`pending` is `401`) — `session-renewal.int.test.ts` |
+| status-server-auth-045 | auth-resolution-renewal-optional | A custom `AuthGate` that returns plain `{ tier, user, token }` | `200`, no `Set-Cookie` — `auth-gate.test.ts` |
 ## Edge Cases
 
 - **Null and empty input**: a missing `code`, missing `state`, missing
@@ -437,7 +473,9 @@ Not applicable — this is a server-side authentication module, not a visual com
 | `config.github.fetchTimeoutMs` | `number \| null` (StatusConfig field) | `null` (code default `8000`) | Deadline for each outbound GitHub API call in `ghFetch`, via `AbortSignal.timeout`. |
 | `config.adminEmails` | `readonly string[]` (StatusConfig field, consumed via `roleForEmail`, external to these five files but called from `github.ts`) | host-supplied | Lower-cased email allowlist auto-promoted to `role: 'admin'` on first GitHub login. |
 | `SESSION_COOKIE` | module constant (`cookie.ts`) | `'status_auth'` | The one cookie name this package's session logic reads and writes. |
-| `MAX_AGE_SECONDS` | module constant (`cookie.ts`) | `2592000` (30 days) | Fixed `maxAge` for the session cookie; not configurable per call. |
+| `MAX_AGE_SECONDS` | module constant (`cookie.ts`) | `2592000` (30 days) | `maxAge` for the session cookie, `SESSION_TTL_MS / 1000`; the same at sign-in and at renewal; not configurable per call. |
+| `SESSION_TTL_MS` | exported constant (`storage/ports.ts`) | 30 days | The session lifetime: `createSession`'s default, and where a renewal moves `expires_at` to. |
+| `SESSION_RENEW_BELOW_MS` | exported constant (`storage/ports.ts`) | 15 days (`SESSION_TTL_MS / 2`) | A signed-in session with less than this left is renewed on use. |
 | `STATE_COOKIE` | module constant (`github.ts`) | `'gh_oauth_state'` | CSRF-nonce cookie name for the OAuth start/callback pair; fixed `maxAge: 600`. |
 | `COST` | module constant (`password.ts`) | `10` | bcrypt cost factor for both `hashPassword` and `DUMMY_PASSWORD_HASH`. |
 | `storage` | injected `Storage` (`AuthStore`/`TokenStore`) | required | Every user, session, and API-token lookup in `default-adapter.ts` and `github.ts` goes through this port; its implementation is external to these five files. |
@@ -494,10 +532,14 @@ Not applicable: none of these five files emits an analytics or telemetry event o
   `COOKIE_INSECURE` escape hatch (read by the external env adapter, not
   these files). GitHub API calls in `github.ts` are made to hardcoded
   `https://` origins.
-- **Retention**: the session cookie has a fixed 30-day `maxAge`
-  (`MAX_AGE_SECONDS`) and the OAuth-state cookie a fixed 600-second
-  `maxAge`; both are set unconditionally by these files with no
-  configurable override. Server-side session/token expiry and revocation
+- **Retention**: the session is a sliding 30-day session. The
+  session cookie is set with a 30-day `maxAge` (2,592,000 seconds,
+  `SESSION_TTL_MS` in seconds) at sign-in, and a signed-in session used
+  with under 15 days left is renewed: its server-side `expires_at` moves
+  to 30 days from that use and the cookie is re-set with the full
+  `maxAge`, the token unchanged. A session unused for 30 days expires.
+  The OAuth-state cookie has a fixed 600-second `maxAge`. Neither
+  lifetime has a configurable override. Server-side session/token expiry and revocation
   (`revokeSession`, `revokeApiToken`) are the `Storage` ports' job, called
   from outside these five files.
 
@@ -592,11 +634,15 @@ Not applicable: none of `cookie.ts`, `default-adapter.ts`, `github.ts`, `passwor
   it once at module load (rather than per request) avoids paying bcrypt's
   cost repeatedly for a value that never changes.
   **Approved**: pending
-- **Decision**: use a long-lived (30-day), revocable session cookie rather
-  than a short-lived token with refresh rotation.
-  **Rationale**: not stated in source; this is a plain fact about the
-  code's actual behavior (see the `token-lifecycle` compliance result
-  below), not an idealized rationale invented for this recipe.
+- **Decision**: use a long-lived (30-day), revocable session cookie that
+  slides: a signed-in use with under 15 days left moves `expires_at` to
+  30 days from now and re-sets the cookie, the token unchanged, with no
+  absolute cap. Not a short-lived token with refresh rotation.
+  **Rationale**: a user in regular use (Watchdog's dashboard window) must
+  stay signed in; a session unused for 30 days still expires. Renewing
+  only past the half-life keeps an ordinary request from writing the
+  sessions table. Keeping the token means no cookie race between
+  concurrent requests (see the `token-lifecycle` compliance result).
   **Approved**: pending
 
 ## Compliance
@@ -635,12 +681,12 @@ GitHub profile fields) are never interpolated into a query, shell command,
 or rendered markup. `secure-transport` passes: every outbound GitHub call
 targets a hardcoded `https://` origin. `secure-log-output` passes trivially
 — per Logging, there is no log output to leak anything into.
-`token-lifecycle` fails as written: the session cookie's `maxAge` is a
-fixed 30 days, and neither the session cookie nor the `sts_` API token has
-a refresh-rotation mechanism in these files — both are long-lived,
-revocable credentials, not the short-lived-with-rotation shape this check
-requires; see the Design Decisions entry above for the tradeoff, recorded
-as fact rather than defended. `separation-of-concerns` passes: `port.ts`
+`token-lifecycle` fails as written: the session is a sliding 30-day
+session (renewed, token unchanged, when a signed-in use finds under 15
+days left) and the `sts_` API token has no rotation either — both are
+long-lived, revocable credentials, not the short-lived-with-rotation
+shape this check requires; see the Design Decisions entry above for the
+tradeoff, recorded as fact rather than defended. `separation-of-concerns` passes: `port.ts`
 defines the contract, `default-adapter.ts` the one implementation,
 `github.ts` and `password.ts` are independent concerns the adapter and
 external routes call into, and the Hono-status-code translation lives one
@@ -664,6 +710,7 @@ files to carry PII.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

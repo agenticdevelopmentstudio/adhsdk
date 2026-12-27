@@ -2,7 +2,7 @@
 | Option | Type | Default | Description |
 |--------|------|---------|--------------|
 | `conn` | `LibsqlConnection \| undefined` | `undefined` | Passed to `createLibsqlStorage(db, conn)`; forwarded only to `createMaintenanceStore`. Omitting it degrades `runMaintenance`/`snapshotIfDue` to a logged no-op for their checkpoint/snapshot steps rather than failing construction. |
-| `SESSION_TTL_MS` | `number` (module constant, `auth-store.ts`) | source-defined | Session lifetime passed to `createSession`'s default `ttlMs` parameter when a caller does not override it. |
+| `SESSION_TTL_MS` | `number` (imported from `storage/ports.ts`, with `SESSION_RENEW_BELOW_MS`) | 30 days (renewal window 15 days) | Session lifetime passed to `createSession`'s default `ttlMs` parameter when a caller does not override it. |
 | `UPSERT_CHUNK_PROJECTS` | `number` (module constant, `deploy-store.ts`) | `200` | Maximum deployments per upsert statement in `upsertDeployments`/`learnProjectIds`. |
 | `DELETE_CHUNK_NAMES` | `number` (module constant, `config-store.ts`/`deploy-store.ts`) | `500` | Maximum names per chunked delete statement (`deleteProjectMeta`, ignored-project bulk deletes). |
 | `PRUNE_CHUNK_ROWS` | `number` (module constant, `maintenance-store.ts`) | `25_000` | Maximum rows deleted per statement inside the retention prune. |

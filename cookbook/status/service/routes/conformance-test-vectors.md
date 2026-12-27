@@ -9,6 +9,8 @@
 | 6 | Two concurrent `POST /auth/signup` for the same new email | one 201, the other 409 via unique-violation mapping | auth-signup-duplicate-detection |
 | 7 | `POST /auth/login` for an email that does not exist | `verifyPassword` still runs (against `DUMMY_PASSWORD_HASH`), 401 | auth-login-timing-safety |
 | 8 | `GET /auth/me` with no cookie and no bearer token | 200 `{ user: null }`, never 401 | auth-me-never-unauthenticated |
+| 8a | `GET /auth/me` with a viewer session that has 10 days left | 200 with the user; `expires_at` 30 days from now; `Set-Cookie: status_auth=<same token>; Max-Age=2592000` | auth-me-renews-session |
+| 8b | `GET /auth/me` with a session that has 20 days left | 200 with the user; `expires_at` unchanged; no `Set-Cookie` | auth-me-renews-session |
 | 9 | `POST /auto-configure` whose `create.groupId` is missing | 400 | auto-configure-create-target-validation |
 | 10 | Auto-configure creates a site whose paired endpoint creation then throws | engine rolls back the just-created site (per `auto-configure.int.test.ts`'s "rolls back the just-created site when its endpoint fails to create (no orphan)"); `listSites()`/`listEndpoints()` both empty afterward | auto-configure-lite-adapter |
 | 11 | `buildSnapshot` throws while assembling `/status/badge.svg` | 200 SVG rendered with `overall: 'unknown'`, no error response | badge-error-fallback |

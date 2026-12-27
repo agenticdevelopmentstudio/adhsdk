@@ -2,11 +2,11 @@
 id: 82524881-6da8-42fe-85a9-388651ee085d
 title: "Status Server Stores"
 type: ingredient
-version: 1.0.2
+version: 1.1.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -148,6 +148,12 @@ open forever.
   owning user's `AuthUser` or `null` for a missing/expired/`undefined`
   token; `revokeSession(token)` MUST delete the matching row and MUST
   resolve without error when `token` is `undefined` or matches no row.
+  `resolveLiveSession(token)` MUST return the same user with the row's
+  `expiresAt`; `resolveSession` is its `user`. `renewSession(token)` MUST
+  be one conditional `UPDATE` (matching the token hash, `expires_at`
+  after now and before now plus `SESSION_RENEW_BELOW_MS`) that sets
+  `expires_at` to now plus `SESSION_TTL_MS` and reports whether a row
+  changed; the token hash is never rewritten.
 
 ### API tokens (token-store.ts)
 
@@ -626,7 +632,7 @@ Not applicable — this is a persistence layer, not a visual component.
 | Option | Type | Default | Description |
 |--------|------|---------|--------------|
 | `conn` | `LibsqlConnection \| undefined` | `undefined` | Passed to `createLibsqlStorage(db, conn)`; forwarded only to `createMaintenanceStore`. Omitting it degrades `runMaintenance`/`snapshotIfDue` to a logged no-op for their checkpoint/snapshot steps rather than failing construction. |
-| `SESSION_TTL_MS` | `number` (module constant, `auth-store.ts`) | source-defined | Session lifetime passed to `createSession`'s default `ttlMs` parameter when a caller does not override it. |
+| `SESSION_TTL_MS` | `number` (imported from `storage/ports.ts`, with `SESSION_RENEW_BELOW_MS`) | 30 days (renewal window 15 days) | Session lifetime passed to `createSession`'s default `ttlMs` parameter when a caller does not override it. |
 | `UPSERT_CHUNK_PROJECTS` | `number` (module constant, `deploy-store.ts`) | `200` | Maximum deployments per upsert statement in `upsertDeployments`/`learnProjectIds`. |
 | `DELETE_CHUNK_NAMES` | `number` (module constant, `config-store.ts`/`deploy-store.ts`) | `500` | Maximum names per chunked delete statement (`deleteProjectMeta`, ignored-project bulk deletes). |
 | `PRUNE_CHUNK_ROWS` | `number` (module constant, `maintenance-store.ts`) | `25_000` | Maximum rows deleted per statement inside the retention prune. |
@@ -898,6 +904,7 @@ hash, or a `tokenRaw` value.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation |

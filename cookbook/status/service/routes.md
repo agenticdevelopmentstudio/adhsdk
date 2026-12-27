@@ -2,11 +2,11 @@
 id: 77587f0b-5a27-44d9-a507-46bb90c9046a
 title: "Status Server Routes"
 type: ingredient
-version: 1.0.3
+version: 1.1.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -117,6 +117,12 @@ where its error/edge-case behavior is and isn't defined.
   under any input; it MUST resolve a session first, fall back to a bearer
   token's principal shape second, and otherwise respond 200 with
   `{ user: null }`.
+- **auth-me-renews-session**: `GET /auth/me` MUST renew a signed-in
+  (`admin` or `viewer`) session by the same rule as the auth gate
+  (`resolveUserSession`, `auth/session.ts`): under 15 days left moves
+  `expires_at` to 30 days from now and re-sets the `status_auth` cookie
+  through `setSessionCookie`, the token unchanged; otherwise it sets no
+  cookie.
 - **auth-rate-limits**: `/auth/login` MUST be rate-limited (max 10 per
   window) and `/auth/signup` MUST be rate-limited (max 5 per window),
   independently of each other.
@@ -575,6 +581,8 @@ Not applicable — this is a set of HTTP route handlers, not a visual component.
 | 6 | Two concurrent `POST /auth/signup` for the same new email | one 201, the other 409 via unique-violation mapping | auth-signup-duplicate-detection |
 | 7 | `POST /auth/login` for an email that does not exist | `verifyPassword` still runs (against `DUMMY_PASSWORD_HASH`), 401 | auth-login-timing-safety |
 | 8 | `GET /auth/me` with no cookie and no bearer token | 200 `{ user: null }`, never 401 | auth-me-never-unauthenticated |
+| 8a | `GET /auth/me` with a viewer session that has 10 days left | 200 with the user; `expires_at` 30 days from now; `Set-Cookie: status_auth=<same token>; Max-Age=2592000` | auth-me-renews-session |
+| 8b | `GET /auth/me` with a session that has 20 days left | 200 with the user; `expires_at` unchanged; no `Set-Cookie` | auth-me-renews-session |
 | 9 | `POST /auto-configure` whose `create.groupId` is missing | 400 | auto-configure-create-target-validation |
 | 10 | Auto-configure creates a site whose paired endpoint creation then throws | engine rolls back the just-created site (per `auto-configure.int.test.ts`'s "rolls back the just-created site when its endpoint fails to create (no orphan)"); `listSites()`/`listEndpoints()` both empty afterward | auto-configure-lite-adapter |
 | 11 | `buildSnapshot` throws while assembling `/status/badge.svg` | 200 SVG rendered with `overall: 'unknown'`, no error response | badge-error-fallback |
@@ -890,6 +898,7 @@ Several routes log on failure via `console.error`, and one notably does not:
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

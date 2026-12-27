@@ -2,11 +2,11 @@
 id: d1098650-e0d0-4d4b-9bbc-3ceeac8635fe
 title: "Status Server Middleware"
 type: ingredient
-version: 1.0.3
+version: 1.1.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -91,6 +91,18 @@ with no knowledge of what a request is trying to do.
   non-null value, `requireAuth`'s middleware MUST set exactly the three Hono
   context variables `tier`, `user`, and `token` from the resolved value's
   like-named fields, then MUST call `next()`.
+- **require-auth-resets-renewed-cookie**: `requireAuth(gate, config)`
+  takes the host's cookie settings (`config.cookieSecure`). When the
+  gate's resolution carries a `renewedSession` token (the gate renewed
+  a sliding session), the middleware MUST re-set the `status_auth`
+  cookie to that token by calling `setSessionCookie(c, renewedSession,
+  config)` (`auth/cookie.ts`), so the response carries the full 30-day
+  `Max-Age` and the cookie's attributes are written in one place only.
+  A resolution with no `renewedSession` (no renewal due, a token, the
+  peer, `AUTH_DISABLED`, or a host's own gate that never reports one)
+  MUST set no cookie. A gate that reports a renewal to a `requireAuth`
+  given no `config` is a wiring error: the middleware MUST throw rather
+  than drop the renewal in silence.
 - **require-admin-reads-context-only**: `requireAdmin` MUST read the
   caller's tier only from the Hono context (`c.get('tier')`); it MUST NOT
   accept a gate argument, call `gate.authenticate`, or perform any
@@ -229,7 +241,8 @@ Not applicable — this is server-side HTTP middleware, not a visual component.
 | status-server-middleware-019 | rate-limit-hard-cap-drop | (Derived from source; no dedicated test given.) 50,000 distinct `x-forwarded-for` keys hit a `rateLimit`-guarded route inside one window, none yet expired | The next request's sweep logs exactly one `console.error` naming the live count and `50_000`, then clears the whole bucket map; the triggering request's own key starts a fresh bucket at `count: 1` |
 | status-server-middleware-020 | credential-value-opaque, no-credential-logging | Full `requireAuth` + `rateLimit` round trip with `console.log`/`console.error` spied | No spied call includes the `Authorization` header's value or the resolved bearer string; `auth.ts` calls neither `console.log` nor `console.error` at all |
 | status-server-middleware-021 | authorization-decision-server-side, violation-outcomes-explicit | A request carries a forged `X-Tier: admin` header but no valid session cookie, `sts_` bearer, or peer token | `requireAuth` still throws `401` — only `gate.authenticate`'s own resolution can set the `tier` context variable; an arbitrary header is never consulted |
-
+| status-server-middleware-010 | require-auth-resets-renewed-cookie | `requireAuth(defaultGate, config)`; a session cookie with 10 days left; `GET /read` | `200`; one `Set-Cookie: status_auth=<same token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax` — `session-renewal.int.test.ts` |
+| status-server-middleware-011 | require-auth-resets-renewed-cookie | `requireAuth(gate)` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }` | `200` and no `Set-Cookie` — `auth-gate.test.ts` |
 ## Edge Cases
 
 - **Null and empty input**: a missing `Authorization` header resolves
@@ -489,6 +502,7 @@ returns a substring of one header with no further extraction.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Restored inverted prohibitions: a 'Neither … MUST' rule now reads 'MUST NOT'. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

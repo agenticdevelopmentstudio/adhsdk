@@ -4,11 +4,11 @@
     "id": "1c240b7a-21b3-4a89-b24f-a5bf5cf5f37b",
     "title": "Status Server Storage Boundary",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2026-12-27",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -24,7 +24,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3ff3d25b10257f2b",
+  "synced": "9d8102850873a528",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

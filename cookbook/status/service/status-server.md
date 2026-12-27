@@ -2,11 +2,11 @@
 id: ae44bde0-fcb3-49ff-9c8e-83ca6d3c5f69
 title: "Status Server"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-12-27
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -44,7 +44,7 @@ Status server is an HTTP API built on OpenAPIHono that provides real-time and hi
 - **authenticated-path-cors**: All other requests MUST check `origin` against `config.corsAllowedHosts` via `isAllowedOrigin`: an empty origin is rejected; otherwise the origin matches if the full origin string is in the list, or if `new URL(origin).host` (hostname plus any port) is in the list. A matching origin is reflected; a non-matching one gets no `Access-Control-Allow-Origin`. The CORS middleware for every path sets `credentials: true`, allows methods `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS`, and allows headers `Authorization` and `Content-Type`.
 - **body-size-limit**: All requests MUST be rejected with HTTP 413 and error response `{error: {message: 'request body too large'}}` when body size exceeds `MAX_BODY_BYTES` (1,048,576 bytes, exported); the `bodyLimit` middleware is registered after CORS (so a 413 still carries CORS headers) and before every route, including pre-auth ones such as `/hooks/*` that buffer the raw body.
 - **error-handler**: Unhandled errors MUST be caught by the global error handler, logged with `console.error` if not an HTTPException, and returned as `{error: {message}}`: for an HTTPException the message and status are the exception's own; for any other error the message is the hardcoded `Internal Server Error` and the status is 500.
-- **auth-seam**: The seam is registration order, not a path pattern. Only the routes registered before `app.use('*', requireAuth(opts.auth))` are public: `GET /health`, `GET /version`, `GET /public/status-summary`, `authRoutes`, `hooksRoutes`, and `devicePublicRoutes` (`POST /auth/device` and `POST /auth/device/token`). Every route registered after it, including `GET /doc` and the device-approval routes under `/auth/device/*`, MUST pass through `requireAuth`, which calls `AuthGate.authenticate`, sets `tier`, `user` and `token` on the context, or throws `HTTPException(401, 'Unauthorized')` when the gate resolves null.
+- **auth-seam**: The seam is registration order, not a path pattern. Only the routes registered before `app.use('*', requireAuth(opts.auth, opts.config))` (the config lets `requireAuth` re-set a renewed session's cookie) are public: `GET /health`, `GET /version`, `GET /public/status-summary`, `authRoutes`, `hooksRoutes`, and `devicePublicRoutes` (`POST /auth/device` and `POST /auth/device/token`). Every route registered after it, including `GET /doc` and the device-approval routes under `/auth/device/*`, MUST pass through `requireAuth`, which calls `AuthGate.authenticate`, sets `tier`, `user` and `token` on the context, or throws `HTTPException(401, 'Unauthorized')` when the gate resolves null.
 - **route-registration-order**: MCP transport routes and view-tier reads MUST mount before `requireAdmin` middleware to allow view-tier callers to reach read-only MCP tools; `tokensRoutes` and `deviceApprovalRoutes` MUST mount before `usersRoutes` to prevent `usersRoutes` blanket `requireAdmin` at `/` from blocking view-tier token self-revoke and device approval.
 - **build-status-summary**: The module-private (not exported) `buildStatusSummary(storage: Storage, config: StatusConfig)` MUST construct the summary from one `buildSnapshot` call (imported from `./routes/reads`) and return the same typed shape the `/public/status-summary` route declares, so the cache-hit and fresh paths share one type.
 - **status-rollup-logic**: When building status summary, counts MUST partition services into exactly one bucket each (healthy, degraded, down, or unknown), so `total === healthy + degraded + down + unknown` by construction. Overall `status` MUST be `'unknown'` when there is at least one service and every service is unknown, so a status page never claims green on zero signal; otherwise it is the snapshot's `overall`. `operational` is true only when not all-unknown and `overall === 'healthy'`.
@@ -264,3 +264,4 @@ Error response handling: All HTTP errors are returned in the format `{error: {me
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.3 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.1.0 | 2026-10-04 | Mike Fullerton | Resolved abandoned-cycle-last-cycle-at marker as current behavior plus pending decision |
+| 1.2.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
