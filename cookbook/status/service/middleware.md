@@ -2,7 +2,7 @@
 id: d1098650-e0d0-4d4b-9bbc-3ceeac8635fe
 title: "Status Server Middleware"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-09-24
@@ -258,12 +258,12 @@ Not applicable — this is server-side HTTP middleware, not a visual component.
 | status-server-middleware-019 | rate-limit-hard-cap-drop | (Derived from source; no dedicated test given.) 50,000 distinct `x-forwarded-for` keys hit a `rateLimit`-guarded route inside one window, none yet expired | The next request's sweep logs exactly one `console.error` naming the live count and `50_000`, then clears the whole bucket map; the triggering request's own key starts a fresh bucket at `count: 1` |
 | status-server-middleware-020 | credential-value-opaque, no-credential-logging | Full `requireAuth` + `rateLimit` round trip with `console.log`/`console.error` spied | No spied call includes the `Authorization` header's value or the resolved bearer string; `auth.ts` calls neither `console.log` nor `console.error` at all |
 | status-server-middleware-021 | authorization-decision-server-side, violation-outcomes-explicit | A request carries a forged `X-Tier: admin` header but no valid session cookie, `sts_` bearer, or peer token | `requireAuth` still throws `401` — only `gate.authenticate`'s own resolution can set the `tier` context variable; an arbitrary header is never consulted |
-| status-server-middleware-010 | require-auth-resets-session-cookie | `requireAuth(defaultGate, config)`; a session cookie with 10 days left; `GET /status` | `200`; one `Set-Cookie: status_auth=<same token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax` — `session-renewal.int.test.ts` |
-| status-server-middleware-011 | require-auth-resets-session-cookie | `requireAuth(gate, { cookieSecure: true })` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }` | `200` and no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.5 |
-| status-server-middleware-012 | require-auth-resets-session-cookie | `requireAuth(defaultGate, config)`; a session cookie with 20 days left; `GET /status` | `200`; `expires_at` unchanged; one `Set-Cookie: status_auth=<same token>` with `Max-Age` within one minute of 20 days — `session-renewal.int.test.ts` |
-| status-server-middleware-013 | require-auth-resets-session-cookie | `requireAuth(gate)` with no config, wrapping a gate that reports a signed-in session use | `200`; one `Set-Cookie: status_auth=<same token>` carrying `Secure` (the default `{ cookieSecure: true }`) — `session-renewal.int.test.ts` › "requireAuth without its cookie config defaults to cookieSecure true" |
 | status-server-middleware-022 | require-auth-cookie-reaches-every-route | An admin session cookie with 10 days left, then one with 20 days left; `GET /live/stream` | `200` `text/event-stream`; one `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days: renewed), then `Max-Age` within one minute of 20 days and `expires_at` unchanged (20 days: not renewed) — `session-renewal.int.test.ts` › "the SSE stream (GET /live/stream) carries the session cookie on every signed-in use", and the same in a bare host with no middleware that reads `c.res` first › "the SSE stream carries the session cookie in a host whose middleware never touches c.res first" |
 | status-server-middleware-023 | require-auth-cookie-reaches-every-route | An admin session cookie with 10 days left, then one with 20 days left; an MCP `initialize` `POST /mcp` through a real Node server | `200`; one `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days), then `Max-Age` within one minute of 20 days (20 days) — `session-renewal.int.test.ts` › "/mcp carries the session cookie through the raw Node response on every signed-in use" |
+| status-server-middleware-024 | require-auth-resets-session-cookie | `requireAuth(defaultGate, config)`; a session cookie with 10 days left; `GET /status` | `200`; one `Set-Cookie: status_auth=<same token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax` — `session-renewal.int.test.ts` |
+| status-server-middleware-025 | require-auth-resets-session-cookie | `requireAuth(gate, { cookieSecure: true })` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }` | `200` and no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.5 |
+| status-server-middleware-026 | require-auth-resets-session-cookie | `requireAuth(defaultGate, config)`; a session cookie with 20 days left; `GET /status` | `200`; `expires_at` unchanged; one `Set-Cookie: status_auth=<same token>` with `Max-Age` within one minute of 20 days — `session-renewal.int.test.ts` |
+| status-server-middleware-027 | require-auth-resets-session-cookie | `requireAuth(gate)` with no config, wrapping a gate that reports a signed-in session use | `200`; one `Set-Cookie: status_auth=<same token>` carrying `Secure` (the default `{ cookieSecure: true }`) — `session-renewal.int.test.ts` › "requireAuth without its cookie config defaults to cookieSecure true" |
 ## Edge Cases
 
 - **Null and empty input**: a missing `Authorization` header resolves
@@ -428,7 +428,7 @@ fixed `50_000` threshold — never a key, an IP address, or a credential.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.3.0) |
+| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.3.2) |
 
 ## Design Decisions
 
@@ -524,8 +524,9 @@ returns a substring of one header with no further extraction.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.2 | 2026-12-27 | Mike Fullerton | requireAuth's cookie config is optional, defaulting to { cookieSecure: true }, so a one-argument requireAuth(gate) type-checks and re-sets a session's cookie with Secure; the sliding-session vectors take IDs 024-027, no longer reusing 010-013 |
 | 1.3.1 | 2026-12-27 | Mike Fullerton | A renewal's cookie Max-Age is exactly 2592000, carried by the session use's renewed flag (resetSessionCookie), never recomputed from the whole-second stored expiry; the cookie matches the server session to within a second |
-| 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not; requireAuth's cookie config is optional, defaulting to { cookieSecure: true }, so a one-argument requireAuth(gate) type-checks and re-sets a session's cookie with Secure |
+| 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not; requireAuth's cookie config is a required parameter, checked by the type checker, not at run time |
 | 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Restored inverted prohibitions: a 'Neither … MUST' rule now reads 'MUST NOT'. |

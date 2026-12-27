@@ -4,7 +4,7 @@
     "id": "d1098650-e0d0-4d4b-9bbc-3ceeac8635fe",
     "title": "Status Server Middleware",
     "type": "ingredient",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -44,7 +44,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "cb5cb44e92655b1c",
+  "synced": "978fa155356fa822",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

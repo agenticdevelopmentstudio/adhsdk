@@ -20496,9 +20496,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:95918e777567905bce6ff594388f5b4fd566dd96edc1ac37081d6c44996f3dd1",
+            "hash": "sha256:7f9188308020c4098bfec568a671051a82508f24b396eeb88835cfa3f9f39f36",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.3.2"
           },
           "location": "packages/web/packages/status-server/src/middleware/",
           "platform": "web"
