@@ -11080,7 +11080,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:deac6714aae58b71e053fbd9fb5e6ff966d939f8d7c9a30f41d6d81616a3f2d3",
+            "hash": "sha256:9b71185c1f294965fcc651569612513bb66ed49194bd09c4f631e10d5a77debc",
             "state": "confirmed",
             "version": "1.2.2"
           },
@@ -11303,7 +11303,7 @@
           "conformance": {
             "hash": "sha256:d2b89264ae6980ff7fb0dcd8187557aeb8db8b2f3ff7786d4f3a4b06b1dce1cc",
             "state": "confirmed",
-            "version": "1.4.0"
+            "version": "1.4.1"
           },
           "location": "packages/web/packages/status-server/src/routes/",
           "platform": "web"
@@ -20171,9 +20171,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:a021d2846e8c930b00258b3a0602b632e570ad790c6ae5993de6def834079c36",
+            "hash": "sha256:d7e915eca932cd71357d120bc9750e6a026ad94edb2ddef1f000aa7eb88c7f1f",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.2.1"
           },
           "location": "packages/web/packages/status-server/src/mcp/",
           "platform": "web"
@@ -20496,9 +20496,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:c78f435f3cfeb75d3479eddcfb61601f60f5bd745c4d7d719882c5d8664e5a6e",
+            "hash": "sha256:af6ab70b5d18223b187e486987abf21bdf1e32185a3822052762b2c8fc4c347f",
             "state": "confirmed",
-            "version": "1.4.0"
+            "version": "1.4.1"
           },
           "location": "packages/web/packages/status-server/src/middleware/",
           "platform": "web"

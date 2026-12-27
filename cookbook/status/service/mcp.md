@@ -552,7 +552,7 @@ Not applicable: none of `route.ts`, `server.ts`, or `tools.ts` contains a loggin
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/mcp/` | confirmed (1.2.0) |
+| web | `packages/web/packages/status-server/src/mcp/` | confirmed (1.2.1) |
 
 ## Design Decisions
 
