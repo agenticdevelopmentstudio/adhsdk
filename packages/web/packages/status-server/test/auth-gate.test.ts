@@ -14,7 +14,7 @@ const headerGate: AuthGate = {
 
 function appWith(gate: AuthGate) {
   const app = new Hono<{ Variables: AuthVars }>();
-  app.use('*', requireAuth(gate));
+  app.use('*', requireAuth(gate, { cookieSecure: true }));
   app.get('/read', (c) => c.json({ ok: true }));
   return app;
 }

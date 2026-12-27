@@ -21,17 +21,16 @@ export function bearer(c: Context): string | undefined {
  *  When the gate reports a signed-in session use (`session`, renewed or not), the
  *  cookie is re-set through `setSessionCookie` with `config`'s cookie settings and
  *  Max-Age the session's remaining lifetime, so the browser's copy always tracks the
- *  server's `expiresAt`. A gate that reports a session needs `config`: one with none
- *  is a wiring error and throws rather than dropping the cookie. */
+ *  server's `expiresAt`. `config` is required, so a gate that reports a session can
+ *  never be wired without the cookie settings it needs. */
 export function requireAuth(
   gate: AuthGate,
-  config?: Pick<StatusConfig, 'cookieSecure'>,
+  config: Pick<StatusConfig, 'cookieSecure'>,
 ): MiddlewareHandler<{ Variables: AuthVars }> {
   return createMiddleware<{ Variables: AuthVars }>(async (c, next) => {
     const resolved = await gate.authenticate(c.req);
     if (!resolved) throw new HTTPException(401, { message: 'Unauthorized' });
     if (resolved.session) {
-      if (!config) throw new Error('requireAuth: the gate reported a session but no cookie config was given');
       setSessionCookie(c, resolved.session.token, config, sessionCookieMaxAge(resolved.session.expiresAt));
     }
     c.set('tier', resolved.tier);
