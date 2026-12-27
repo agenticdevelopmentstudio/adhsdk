@@ -615,6 +615,24 @@ describe('2.5 GET /auth/me renews and re-sets by the same rule', () => {
     expect(a.user.id).toBe(renewing.userId);
   });
 
+  it('2.5.8: the /auth/me cookie carries the sign-in attributes, Secure following config.cookieSecure', async () => {
+    const s = await mintSession(db, 'admin', 20 * DAY);
+    const secure = theStatusAuthCookie(await app.request('/auth/me', { headers: cookie(s.token) }));
+    expect(secure).toMatch(/;\s*HttpOnly(;|$)/);
+    expect(secure).toMatch(/;\s*SameSite=Lax(;|$)/);
+    expect(secure).toMatch(/;\s*Path=\/(;|$)/);
+    expect(secure).toMatch(/;\s*Secure(;|$)/);
+
+    process.env.COOKIE_INSECURE = '1';
+    app = createApp(testDeps(db));
+    const insecure = theStatusAuthCookie(await app.request('/auth/me', { headers: cookie(s.token) }));
+    expect(insecure.startsWith(`status_auth=${s.token};`)).toBe(true);
+    expect(insecure).toMatch(/;\s*HttpOnly(;|$)/);
+    expect(insecure).toMatch(/;\s*SameSite=Lax(;|$)/);
+    expect(insecure).toMatch(/;\s*Path=\/(;|$)/);
+    expect(insecure).not.toMatch(/;\s*Secure(;|$)/);
+  });
+
   it('2.5.1 (twice): a second /auth/me straight after a renewal writes nothing and re-sets about 30 days', async () => {
     const s = await mintSession(db, 'admin', 10 * DAY);
     await app.request('/auth/me', { headers: cookie(s.token) });
