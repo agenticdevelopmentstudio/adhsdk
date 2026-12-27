@@ -3,7 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { StatusConfig } from '../config/port';
 import type { AuthGate, AuthVars, Tier } from '../auth/port';
-import { setSessionCookie } from '../auth/cookie';
+import { sessionCookieMaxAge, setSessionCookie } from '../auth/cookie';
 
 export type { Tier, AuthVars } from '../auth/port';
 
@@ -18,10 +18,11 @@ export function bearer(c: Context): string | undefined {
  *  authentication MECHANISM lives in the gate (the default one is
  *  `../auth/default-adapter`) — this function only translates gate → HTTP.
  *
- *  When the gate reports a renewed session (`renewedSession`), the cookie is re-set
- *  through `setSessionCookie` with `config`'s cookie settings, so the browser's copy
- *  slides with the server's `expiresAt`. A gate that renews needs `config`: a renewal
- *  with none is a wiring error and throws rather than being dropped. */
+ *  When the gate reports a signed-in session use (`session`, renewed or not), the
+ *  cookie is re-set through `setSessionCookie` with `config`'s cookie settings and
+ *  Max-Age the session's remaining lifetime, so the browser's copy always tracks the
+ *  server's `expiresAt`. A gate that reports a session needs `config`: one with none
+ *  is a wiring error and throws rather than dropping the cookie. */
 export function requireAuth(
   gate: AuthGate,
   config?: Pick<StatusConfig, 'cookieSecure'>,
@@ -29,9 +30,9 @@ export function requireAuth(
   return createMiddleware<{ Variables: AuthVars }>(async (c, next) => {
     const resolved = await gate.authenticate(c.req);
     if (!resolved) throw new HTTPException(401, { message: 'Unauthorized' });
-    if (resolved.renewedSession) {
-      if (!config) throw new Error('requireAuth: the gate renewed a session but no cookie config was given');
-      setSessionCookie(c, resolved.renewedSession, config);
+    if (resolved.session) {
+      if (!config) throw new Error('requireAuth: the gate reported a session but no cookie config was given');
+      setSessionCookie(c, resolved.session.token, config, sessionCookieMaxAge(resolved.session.expiresAt));
     }
     c.set('tier', resolved.tier);
     c.set('user', resolved.user);

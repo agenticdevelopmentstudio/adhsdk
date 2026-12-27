@@ -6,9 +6,9 @@ import type { AuthVars } from '../middleware/auth';
 import type { Storage } from '../storage/ports';
 import { roleForEmail, toAuthUser, isUniqueViolation, TOKEN_PREFIX } from '../storage/ports';
 import { hashPassword, verifyPassword, DUMMY_PASSWORD_HASH } from '../auth/password';
-import { setSessionCookie, clearSessionCookie, readSessionCookie } from '../auth/cookie';
+import { setSessionCookie, clearSessionCookie, readSessionCookie, sessionCookieMaxAge } from '../auth/cookie';
 import { githubRoutes } from '../auth/github';
-import { resolveUserSession } from '../auth/session';
+import { isSignedIn, resolveUserSession } from '../auth/session';
 import { rateLimit } from '../middleware/rate-limit';
 import { bearer } from '../middleware/auth';
 
@@ -106,11 +106,14 @@ export function authRoutes(storage: Storage, config: StatusConfig): Hono<{ Varia
   // Never 401 — the public landing + header probe this to learn "are you signed in?".
   // This route sits BEFORE the requireAuth seam, so a bearer token isn't yet
   // resolved on the context — validate it inline to answer for a token principal.
-  // A signed-in session is slid forward here by the same rule as the auth gate.
+  // A signed-in session is slid forward here by the same rule as the auth gate, and
+  // its cookie re-set (renewed or not) with Max-Age the session's remaining lifetime.
   app.get('/auth/me', async (c) => {
     const sessionToken = readSessionCookie(c);
     const session = await resolveUserSession(storage.auth, sessionToken);
-    if (session?.renewed && sessionToken) setSessionCookie(c, sessionToken, config);
+    if (session && sessionToken && isSignedIn(session.user)) {
+      setSessionCookie(c, sessionToken, config, sessionCookieMaxAge(session.expiresAt));
+    }
     const user = session?.user ?? null;
     if (!user) {
       const raw = bearer(c);

@@ -25,7 +25,8 @@ function sessionTokenOf(req: AuthRequest): string | undefined {
 
 /** The default `AuthGate`: session cookie, `sts_` API bearer tokens, PEER_TOKEN and
  *  AUTH_DISABLED against this package's own libsql-backed `Storage`. A signed-in
- *  session with under 15 days left is renewed and reported (`renewedSession`). `websites/main`
+ *  session with under 15 days left is renewed, and every signed-in session use is
+ *  reported (`session`) so its cookie is re-set. `websites/main`
  *  wires this in today; a host that wants a different mechanism (its own SSO, a
  *  different session store, …) implements `AuthGate` directly and never touches this
  *  file.
@@ -46,15 +47,19 @@ export function createDefaultAuthGate(storage: Storage, config: StatusConfig): A
         return { tier: 'admin', user: null, token: null };
       }
 
-      // A signed-in session within its last 15 days is slid forward here; the
-      // renewal is reported so `requireAuth` re-sets the cookie (same token).
+      // A signed-in session within its last 15 days is slid forward here. Every
+      // signed-in use is reported (`session`) so `requireAuth` re-sets the cookie,
+      // same token, Max-Age the session's remaining lifetime.
       const sessionToken = sessionTokenOf(req);
       const session = await resolveUserSession(storage.auth, sessionToken);
-      if (session && isSignedIn(session.user)) {
-        const { user, renewed } = session;
-        const resolved: AuthResolution = { tier: user.role === 'admin' ? 'admin' : 'view', user, token: null };
-        if (renewed) resolved.renewedSession = sessionToken;
-        return resolved;
+      if (session && sessionToken && isSignedIn(session.user)) {
+        const { user, expiresAt } = session;
+        return {
+          tier: user.role === 'admin' ? 'admin' : 'view',
+          user,
+          token: null,
+          session: { token: sessionToken, expiresAt },
+        };
       }
 
       // API bearer tokens (`sts_…`). Only attempted when the bearer carries the

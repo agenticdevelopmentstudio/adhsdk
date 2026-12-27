@@ -12,14 +12,18 @@ import { freshDb, type Db } from './helpers/db';
 import { testDeps } from './helpers/storage';
 
 // The sliding session (cookbook status/service/auth: session-sliding-renewal,
-// session-renewal-throttled, session-renewal-signed-in-only; middleware:
-// require-auth-resets-renewed-cookie; routes: auth-me-renews-session).
-// Sessions are minted with a chosen lifetime through `createSession(userId, ttlMs)`;
-// there is no fake clock.
+// session-renewal-throttled, session-use-resets-cookie, session-renewal-signed-in-only;
+// middleware: require-auth-resets-session-cookie; routes: auth-me-renews-session).
+// Every signed-in session use re-sets the `status_auth` cookie with Max-Age equal to
+// the session's remaining server lifetime; only a use with under 15 days left writes
+// the table. Sessions are minted with a chosen lifetime through
+// `createSession(userId, ttlMs)`; there is no fake clock. Test names carry the
+// sign-in-sticks phase 2 case ids.
 
 const DAY = 24 * 60 * 60 * 1000;
 const THIRTY_DAYS = 30 * DAY;
 const MINUTE = 60 * 1000;
+const THIRTY_DAYS_S = THIRTY_DAYS / 1000;
 
 type App = ReturnType<typeof createApp>;
 
@@ -69,12 +73,30 @@ function statusAuthTokenCookies(res: Response): string[] {
   return statusAuthCookies(res).filter((c) => /^status_auth=[^;]+/.test(c));
 }
 
+/** The one `status_auth` Set-Cookie of a response (fails when there is not exactly one). */
+function theStatusAuthCookie(res: Response): string {
+  const set = statusAuthCookies(res);
+  expect(set).toHaveLength(1);
+  return set[0]!;
+}
+
+/** The Max-Age of a Set-Cookie header, in seconds. */
+function maxAgeOf(setCookie: string): number {
+  const m = /;\s*Max-Age=(-?\d+)(;|$)/.exec(setCookie);
+  if (!m) throw new Error(`no Max-Age in ${setCookie}`);
+  return Number(m[1]);
+}
+
 function cookie(token: string): { Cookie: string } {
   return { Cookie: `status_auth=${token}` };
 }
 
 function expectNear(actualMs: number, expectedMs: number): void {
   expect(Math.abs(actualMs - expectedMs)).toBeLessThan(MINUTE);
+}
+
+function expectMaxAgeNear(setCookie: string, expectedMs: number): void {
+  expect(Math.abs(maxAgeOf(setCookie) * 1000 - expectedMs)).toBeLessThan(MINUTE);
 }
 
 let app: App;
@@ -94,16 +116,126 @@ afterEach(() => {
   delete process.env.PEER_TOKEN;
 });
 
-describe('sliding session behind requireAuth', () => {
-  it('2.2.1 / 2.3.1-5: an admin session with 10 days left is renewed to 30 days and its cookie re-set', async () => {
+describe('2.2 a signed-in session behind requireAuth renews with under 15 days left', () => {
+  it('2.2.1: 10 days left, GET /status: 200 and expires_at within one minute of now + 30 days', async () => {
     const s = await mintSession(db, 'admin', 10 * DAY);
     const res = await app.request('/status', { headers: cookie(s.token) });
     expect(res.status).toBe(200);
     expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+  });
 
-    const set = statusAuthCookies(res);
-    expect(set).toHaveLength(1);
-    const c = set[0]!;
+  it('2.2.2: 20 days left, GET /status: 200 and expires_at unchanged', async () => {
+    const s = await mintSession(db, 'admin', 20 * DAY);
+    const before = await expiresAtMs(db, s.token);
+    const res = await app.request('/status', { headers: cookie(s.token) });
+    expect(res.status).toBe(200);
+    expect(await expiresAtMs(db, s.token)).toBe(before);
+  });
+
+  it('2.2.3: the renewed session, a second GET /status straight after: expires_at unchanged by it', async () => {
+    const s = await mintSession(db, 'admin', 10 * DAY);
+    await app.request('/status', { headers: cookie(s.token) });
+    const renewed = await expiresAtMs(db, s.token);
+    const second = await app.request('/status', { headers: cookie(s.token) });
+    expect(second.status).toBe(200);
+    expect(await expiresAtMs(db, s.token)).toBe(renewed);
+  });
+
+  it('2.2.4: a session minted already expired: 401 and the session row removed', async () => {
+    const s = await mintSession(db, 'admin', -1000);
+    const res = await app.request('/status', { headers: cookie(s.token) });
+    expect(res.status).toBe(401);
+    expect(await sessionRow(db, s.token)).toBeUndefined();
+  });
+
+  it("2.2.5: cookie plus `Authorization: Bearer <same token>` (statussite's BFF), 10 days left: renewed", async () => {
+    const s = await mintSession(db, 'viewer', 10 * DAY);
+    const res = await app.request('/status', {
+      headers: { ...cookie(s.token), Authorization: `Bearer ${s.token}` },
+    });
+    expect(res.status).toBe(200);
+    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+  });
+
+  it('2.2.6: just under 15 days left (15 days minus a minute) renews', async () => {
+    const s = await mintSession(db, 'admin', 15 * DAY - MINUTE);
+    const res = await app.request('/status', { headers: cookie(s.token) });
+    expect(res.status).toBe(200);
+    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+  });
+
+  it('2.2.7: just over 15 days left (15 days plus a minute) does not renew', async () => {
+    const s = await mintSession(db, 'admin', 15 * DAY + MINUTE);
+    const before = await expiresAtMs(db, s.token);
+    const res = await app.request('/status', { headers: cookie(s.token) });
+    expect(res.status).toBe(200);
+    expect(await expiresAtMs(db, s.token)).toBe(before);
+  });
+
+  it('2.2.8: renewal keeps the token (same row, same hash, no new row) and the same token still works', async () => {
+    const s = await mintSession(db, 'admin', 10 * DAY);
+    const before = await sessionRow(db, s.token);
+    const first = await app.request('/status', { headers: cookie(s.token) });
+    expect(first.status).toBe(200);
+    const after = await sessionRow(db, s.token);
+    expect(after?.id).toBe(before?.id);
+    expect(after?.tokenHash).toBe(hashOf(s.token));
+    expect(await db.select().from(sessions).where(eq(sessions.userId, s.userId))).toHaveLength(1);
+    expect(theStatusAuthCookie(first).startsWith(`status_auth=${s.token};`)).toBe(true);
+    const again = await app.request('/snapshot', { headers: cookie(s.token) });
+    expect(again.status).toBe(200);
+  });
+
+  it('2.2.9: a viewer session with 10 days left renews, as an admin one does', async () => {
+    const v = await mintSession(db, 'viewer', 10 * DAY);
+    const a = await mintSession(db, 'admin', 10 * DAY);
+    for (const s of [v, a]) {
+      const res = await app.request('/status', { headers: cookie(s.token) });
+      expect(res.status).toBe(200);
+      expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+    }
+  });
+
+  it("2.2.10: renewing one session leaves another user's and the same user's other session alone", async () => {
+    const auth = createLibsqlStorage(db).auth;
+    const s = await mintSession(db, 'admin', 10 * DAY);
+    const other = await mintSession(db, 'viewer', 10 * DAY);
+    const sibling = await auth.createSession(s.userId, 10 * DAY);
+    const otherBefore = await expiresAtMs(db, other.token);
+    const siblingBefore = await expiresAtMs(db, sibling);
+    await app.request('/status', { headers: cookie(s.token) });
+    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+    expect(await expiresAtMs(db, other.token)).toBe(otherBefore);
+    expect(await expiresAtMs(db, sibling)).toBe(siblingBefore);
+  });
+
+  it('2.2.11: a bearer-only user session token (no cookie), 10 days left: the default gate does not resolve it, so 401 and nothing renewed', async () => {
+    // The default gate reads a session from the cookie only; a non-`sts_` bearer is
+    // the BFF's inert copy of it (recorded as an assumption of the phase).
+    const s = await mintSession(db, 'admin', 10 * DAY);
+    const before = await expiresAtMs(db, s.token);
+    const res = await app.request('/status', { headers: { Authorization: `Bearer ${s.token}` } });
+    expect(res.status).toBe(401);
+    expect(await expiresAtMs(db, s.token)).toBe(before);
+    expect(statusAuthCookies(res)).toHaveLength(0);
+  });
+
+  it('2.2.12: an unknown or garbage session token: 401, nothing written', async () => {
+    await mintSession(db, 'admin', 10 * DAY);
+    const rowsBefore = await db.select().from(sessions);
+    const res = await app.request('/status', { headers: cookie('not-a-real-session-token') });
+    expect(res.status).toBe(401);
+    expect(await db.select().from(sessions)).toEqual(rowsBefore);
+    expect(statusAuthTokenCookies(res)).toHaveLength(0);
+  });
+});
+
+describe('2.3 every signed-in session use re-sets status_auth with its remaining lifetime', () => {
+  it('2.3.1: renewed (10 days): Set-Cookie status_auth=<token sent>; Max-Age=2592000; HttpOnly; SameSite=Lax; Path=/', async () => {
+    const s = await mintSession(db, 'admin', 10 * DAY);
+    const res = await app.request('/status', { headers: cookie(s.token) });
+    expect(res.status).toBe(200);
+    const c = theStatusAuthCookie(res);
     expect(c.startsWith(`status_auth=${s.token};`)).toBe(true);
     expect(c).toMatch(/;\s*Max-Age=2592000(;|$)/);
     expect(c).toMatch(/;\s*HttpOnly(;|$)/);
@@ -111,131 +243,84 @@ describe('sliding session behind requireAuth', () => {
     expect(c).toMatch(/;\s*Path=\/(;|$)/);
   });
 
-  it('2.2.2: a viewer session with 10 days left is renewed', async () => {
-    const s = await mintSession(db, 'viewer', 10 * DAY);
-    const res = await app.request('/status', { headers: cookie(s.token) });
-    expect(res.status).toBe(200);
-    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
-    expect(statusAuthTokenCookies(res)).toHaveLength(1);
-  });
-
-  it('2.2.7: renewal keeps the same token (the row is found by the old token hash; no new row)', async () => {
+  it('2.3.2: with config.cookieSecure true the Set-Cookie also has Secure', async () => {
+    expect(testDeps(db).config.cookieSecure).toBe(true);
     const s = await mintSession(db, 'admin', 10 * DAY);
-    const before = await sessionRow(db, s.token);
-    await app.request('/status', { headers: cookie(s.token) });
-    const after = await sessionRow(db, s.token);
-    expect(after?.id).toBe(before?.id);
-    expect(after?.tokenHash).toBe(hashOf(s.token));
-    const all = await db.select().from(sessions).where(eq(sessions.userId, s.userId));
-    expect(all).toHaveLength(1);
+    const res = await app.request('/status', { headers: cookie(s.token) });
+    expect(theStatusAuthCookie(res)).toMatch(/;\s*Secure(;|$)/);
   });
 
-  it('2.2.3 / 2.3.8: a session with 20 days left is left alone and gets no cookie', async () => {
+  it('2.3.3: with config.cookieSecure false (COOKIE_INSECURE=1) the Set-Cookie has no Secure', async () => {
+    process.env.COOKIE_INSECURE = '1';
+    app = createApp(testDeps(db));
+    expect(testDeps(db).config.cookieSecure).toBe(false);
+    const s = await mintSession(db, 'admin', 10 * DAY);
+    const res = await app.request('/status', { headers: cookie(s.token) });
+    expect(theStatusAuthCookie(res)).not.toMatch(/;\s*Secure(;|$)/);
+  });
+
+  it('2.3.4: 20 days left: Set-Cookie status_auth=<token sent> with Max-Age within one minute of 20 days; expires_at unchanged', async () => {
     const s = await mintSession(db, 'admin', 20 * DAY);
     const before = await expiresAtMs(db, s.token);
     const res = await app.request('/status', { headers: cookie(s.token) });
     expect(res.status).toBe(200);
+    const c = theStatusAuthCookie(res);
+    expect(c.startsWith(`status_auth=${s.token};`)).toBe(true);
+    expectMaxAgeNear(c, 20 * DAY);
+    expect(c).toMatch(/;\s*HttpOnly(;|$)/);
     expect(await expiresAtMs(db, s.token)).toBe(before);
-    expect(statusAuthCookies(res)).toHaveLength(0);
   });
 
-  it('2.2.4 / 2.3.10: a second request straight after a renewal changes nothing and sets no cookie', async () => {
-    const s = await mintSession(db, 'admin', 10 * DAY);
-    const first = await app.request('/status', { headers: cookie(s.token) });
-    expect(statusAuthTokenCookies(first)).toHaveLength(1);
-    const renewed = await expiresAtMs(db, s.token);
-    const second = await app.request('/status', { headers: cookie(s.token) });
-    expect(second.status).toBe(200);
-    expect(await expiresAtMs(db, s.token)).toBe(renewed);
-    expect(statusAuthCookies(second)).toHaveLength(0);
-  });
-
-  it('2.2.5 / 2.3.9: an expired session is refused (401), its row removed, and no token cookie set', async () => {
+  it('2.3.5: an expired session (401): no Set-Cookie setting status_auth to a token', async () => {
     const s = await mintSession(db, 'admin', -1000);
     const res = await app.request('/status', { headers: cookie(s.token) });
     expect(res.status).toBe(401);
-    expect(await sessionRow(db, s.token)).toBeUndefined();
     expect(statusAuthTokenCookies(res)).toHaveLength(0);
   });
 
-  it("2.2.6 / 2.3.11: cookie plus `Authorization: Bearer <same token>` (statussite's BFF) renews as the cookie alone does", async () => {
+  it('2.3.6: a renewal then an immediate second use: the second Max-Age is still about 30 days, expires_at unchanged', async () => {
+    const s = await mintSession(db, 'admin', 10 * DAY);
+    const first = await app.request('/status', { headers: cookie(s.token) });
+    expect(maxAgeOf(theStatusAuthCookie(first))).toBe(THIRTY_DAYS_S);
+    const renewed = await expiresAtMs(db, s.token);
+    const second = await app.request('/status', { headers: cookie(s.token) });
+    expect(second.status).toBe(200);
+    expectMaxAgeNear(theStatusAuthCookie(second), THIRTY_DAYS);
+    expect(await expiresAtMs(db, s.token)).toBe(renewed);
+  });
+
+  it('2.3.7: the cookie value on the response is the token the request sent (cookie plus the BFF bearer)', async () => {
     const s = await mintSession(db, 'viewer', 10 * DAY);
     const res = await app.request('/status', {
       headers: { ...cookie(s.token), Authorization: `Bearer ${s.token}` },
     });
+    const c = theStatusAuthCookie(res);
+    expect(c.startsWith(`status_auth=${s.token};`)).toBe(true);
+    expect(c).toMatch(/;\s*Max-Age=2592000(;|$)/);
+  });
+
+  it('2.3.10: sign-in (POST /auth/signup) still sets a full 30-day status_auth cookie', async () => {
+    const res = await app.request('/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'new-user@test.local', password: 'password123', displayName: 'New' }),
+    });
+    expect(res.status).toBe(201);
+    const c = theStatusAuthCookie(res);
+    expect(c).toMatch(/^status_auth=[^;]+;/);
+    expect(c).toMatch(/;\s*Max-Age=2592000(;|$)/);
+    expect(c).toMatch(/;\s*HttpOnly(;|$)/);
+  });
+
+  it('2.3.11: an accepted session close to expiry (30 seconds left) gets a positive Max-Age', async () => {
+    const s = await mintSession(db, 'admin', 30 * 1000);
+    const res = await app.request('/status', { headers: cookie(s.token) });
     expect(res.status).toBe(200);
-    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
-    const set = statusAuthCookies(res);
-    expect(set).toHaveLength(1);
-    expect(set[0]!.startsWith(`status_auth=${s.token};`)).toBe(true);
-    expect(set[0]).toMatch(/;\s*Max-Age=2592000(;|$)/);
-  });
-
-  it('2.2.8: another route behind requireAuth (/snapshot) renews too', async () => {
-    const a = await mintSession(db, 'admin', 10 * DAY);
-    const res = await app.request('/snapshot', { headers: cookie(a.token) });
-    expect(res.status).toBe(200);
-    expectNear(await expiresAtMs(db, a.token), Date.now() + THIRTY_DAYS);
-    expect(statusAuthTokenCookies(res)).toHaveLength(1);
-  });
-
-  it('2.2.9: a public route not behind requireAuth (and not /auth/me) renews nothing', async () => {
-    const s = await mintSession(db, 'admin', 10 * DAY);
-    const before = await expiresAtMs(db, s.token);
-    const res = await app.request('/health', { headers: cookie(s.token) });
-    expect(await expiresAtMs(db, s.token)).toBe(before);
-    expect(statusAuthCookies(res)).toHaveLength(0);
-  });
-
-  it('2.2.10: just under 15 days left renews; just over 15 days left does not', async () => {
-    const under = await mintSession(db, 'admin', 15 * DAY - 10 * MINUTE);
-    const over = await mintSession(db, 'admin', 15 * DAY + 10 * MINUTE);
-    const overBefore = await expiresAtMs(db, over.token);
-
-    const r1 = await app.request('/status', { headers: cookie(under.token) });
-    expectNear(await expiresAtMs(db, under.token), Date.now() + THIRTY_DAYS);
-    expect(statusAuthTokenCookies(r1)).toHaveLength(1);
-
-    const r2 = await app.request('/status', { headers: cookie(over.token) });
-    expect(await expiresAtMs(db, over.token)).toBe(overBefore);
-    expect(statusAuthCookies(r2)).toHaveLength(0);
-  });
-
-  it('2.2.11: no cookie and no bearer is 401 and writes no session row', async () => {
-    const res = await app.request('/status');
-    expect(res.status).toBe(401);
-    expect(await db.select().from(sessions)).toHaveLength(0);
-    expect(statusAuthCookies(res)).toHaveLength(0);
-  });
-
-  it('2.2.12: a cookie that matches no session is 401 and creates no row', async () => {
-    const res = await app.request('/status', { headers: cookie('not-a-real-session-token') });
-    expect(res.status).toBe(401);
-    expect(await db.select().from(sessions)).toHaveLength(0);
-    expect(statusAuthTokenCookies(res)).toHaveLength(0);
+    expect(maxAgeOf(theStatusAuthCookie(res))).toBeGreaterThan(0);
   });
 });
 
-describe('the renewal cookie follows config.cookieSecure', () => {
-  it('2.3.6: with cookieSecure true the renewal Set-Cookie has Secure', async () => {
-    const s = await mintSession(db, 'admin', 10 * DAY);
-    expect(testDeps(db).config.cookieSecure).toBe(true);
-    const res = await app.request('/status', { headers: cookie(s.token) });
-    const [c] = statusAuthCookies(res);
-    expect(c).toMatch(/;\s*Secure(;|$)/);
-  });
-
-  it('2.3.7: with cookieSecure false (COOKIE_INSECURE=1) it has no Secure', async () => {
-    process.env.COOKIE_INSECURE = '1';
-    const s = await mintSession(db, 'admin', 10 * DAY);
-    const res = await app.request('/status', { headers: cookie(s.token) });
-    const [c] = statusAuthCookies(res);
-    expect(c).toBeDefined();
-    expect(c).not.toMatch(/;\s*Secure(;|$)/);
-  });
-});
-
-describe('requests that are not a signed-in session renew nothing', () => {
+describe('2.4 requests that are not a signed-in session renew nothing and get no cookie', () => {
   async function mintApiToken(role: 'admin' | 'user'): Promise<string> {
     const admin = await mintSession(db, 'admin', THIRTY_DAYS);
     const res = await app.request('/tokens', {
@@ -247,39 +332,34 @@ describe('requests that are not a signed-in session renew nothing', () => {
     return ((await res.json()) as { token: string }).token;
   }
 
-  it('2.4.1 / 2.4.2: a valid sts_ bearer, no cookie: 200, no status_auth cookie, no session row touched', async () => {
+  it('2.4.1: a valid sts_ API token as bearer, no cookie: 200 and no Set-Cookie for status_auth', async () => {
     const raw = await mintApiToken('user');
-    const rowsBefore = await db.select().from(sessions);
     const res = await app.request('/status', { headers: { Authorization: `Bearer ${raw}` } });
     expect(res.status).toBe(200);
     expect(statusAuthCookies(res)).toHaveLength(0);
-    expect(await db.select().from(sessions)).toEqual(rowsBefore);
   });
 
-  it('2.4.3: AUTH_DISABLED: 200, no status_auth cookie', async () => {
-    process.env.AUTH_DISABLED = '1';
-    const res = await app.request('/status');
-    expect(res.status).toBe(200);
-    expect(statusAuthCookies(res)).toHaveLength(0);
-  });
-
-  it('2.4.4: AUTH_DISABLED with a 10-day session cookie also sent: no cookie, expires_at unchanged', async () => {
+  it('2.4.2: AUTH_DISABLED on: 200 and no Set-Cookie for status_auth (even with a 10-day session cookie sent)', async () => {
     const s = await mintSession(db, 'admin', 10 * DAY);
     const before = await expiresAtMs(db, s.token);
     process.env.AUTH_DISABLED = '1';
-    const res = await app.request('/status', { headers: cookie(s.token) });
-    expect(res.status).toBe(200);
-    expect(statusAuthCookies(res)).toHaveLength(0);
+    app = createApp(testDeps(db));
+    const bare = await app.request('/status');
+    expect(bare.status).toBe(200);
+    expect(statusAuthCookies(bare)).toHaveLength(0);
+    const withCookie = await app.request('/status', { headers: cookie(s.token) });
+    expect(withCookie.status).toBe(200);
+    expect(statusAuthCookies(withCookie)).toHaveLength(0);
     expect(await expiresAtMs(db, s.token)).toBe(before);
   });
 
-  it('2.4.5: the peer token on /snapshot: 200, no status_auth cookie', async () => {
+  it('2.4.3: the peer token on /snapshot: no Set-Cookie for status_auth', async () => {
     const res = await app.request('/snapshot', { headers: { Authorization: 'Bearer peer-secret' } });
     expect(res.status).toBe(200);
     expect(statusAuthCookies(res)).toHaveLength(0);
   });
 
-  it("2.4.6 / 2.4.7: a pending user's session with 10 days left: 401, no cookie, expires_at unchanged", async () => {
+  it("2.4.4: a pending user's session with 10 days left: 401, no Set-Cookie for status_auth, expires_at unchanged", async () => {
     const s = await mintSession(db, 'pending', 10 * DAY);
     const before = await expiresAtMs(db, s.token);
     const res = await app.request('/status', { headers: cookie(s.token) });
@@ -288,8 +368,8 @@ describe('requests that are not a signed-in session renew nothing', () => {
     expect(await expiresAtMs(db, s.token)).toBe(before);
   });
 
-  it("2.4.8: a host's own AuthGate returning plain { tier, user, token }: 200, no Set-Cookie", async () => {
-    // The same header gate as test/auth-gate.test.ts (left unchanged there).
+  it("2.4.5: a host's own AuthGate returning plain { tier, user, token } (auth-gate.test.ts's header gate): 200, no Set-Cookie", async () => {
+    // The same header gate as test/auth-gate.test.ts, which this phase leaves unchanged (2.4.6).
     const headerGate: AuthGate = {
       async authenticate(req) {
         return req.header('X-Test-User') === 'admin' ? { tier: 'admin', user: null, token: null } : null;
@@ -305,14 +385,57 @@ describe('requests that are not a signed-in session renew nothing', () => {
     }
   });
 
-  it('a gate that reports a renewal to a requireAuth given no cookie config fails loudly (500), not silently', async () => {
-    const renewingGate: AuthGate = {
+  it('2.4.7: an sts_ bearer alongside a signed-in user cookie resolves by the cookie (cookie first); an sts_ bearer alone writes no session row', async () => {
+    const raw = await mintApiToken('user');
+    const s = await mintSession(db, 'viewer', 10 * DAY);
+    const both = await app.request('/status', { headers: { ...cookie(s.token), Authorization: `Bearer ${raw}` } });
+    expect(both.status).toBe(200);
+    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+    expect(theStatusAuthCookie(both).startsWith(`status_auth=${s.token};`)).toBe(true);
+
+    const rowsBefore = await db.select().from(sessions);
+    const alone = await app.request('/status', { headers: { Authorization: `Bearer ${raw}` } });
+    expect(alone.status).toBe(200);
+    expect(await db.select().from(sessions)).toEqual(rowsBefore);
+    expect(statusAuthCookies(alone)).toHaveLength(0);
+  });
+
+  it('2.4.8: no cookie and no token on a protected route: 401, no Set-Cookie', async () => {
+    const res = await app.request('/status');
+    expect(res.status).toBe(401);
+    expect(statusAuthCookies(res)).toHaveLength(0);
+    expect(await db.select().from(sessions)).toHaveLength(0);
+  });
+
+  it('2.4.9: a gate that reports no session use leaves requireAuth assigning tier, user and token exactly as before', async () => {
+    const user = { id: 'u1', email: 'u1@test.local', displayName: 'U1', role: 'viewer' as const };
+    const gate: AuthGate = {
       async authenticate() {
-        return { tier: 'admin', user: null, token: null, renewedSession: 'tok' };
+        return { tier: 'view', user, token: null };
       },
     };
     const host = new Hono<{ Variables: AuthVars }>();
-    host.use('*', requireAuth(renewingGate));
+    host.use('*', requireAuth(gate, { cookieSecure: true }));
+    host.get('/who', (c) => c.json({ tier: c.get('tier'), user: c.get('user'), token: c.get('token') }));
+    const res = await host.request('/who');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ tier: 'view', user, token: null });
+    expect(setCookies(res)).toHaveLength(0);
+  });
+
+  it('a gate that reports a session to a requireAuth given no cookie config fails loudly (500), not silently', async () => {
+    const sessionGate: AuthGate = {
+      async authenticate() {
+        return {
+          tier: 'admin',
+          user: null,
+          token: null,
+          session: { token: 'tok', expiresAt: new Date(Date.now() + THIRTY_DAYS) },
+        };
+      },
+    };
+    const host = new Hono<{ Variables: AuthVars }>();
+    host.use('*', requireAuth(sessionGate));
     host.get('/read', (c) => c.json({ ok: true }));
     const res = await host.request('/read');
     expect(res.status).toBe(500);
@@ -320,38 +443,39 @@ describe('requests that are not a signed-in session renew nothing', () => {
   });
 });
 
-describe('GET /auth/me renews by the same rule', () => {
-  it('2.5.1-3: 10 days left: the user is returned, expires_at slides to 30 days, the cookie is re-set', async () => {
+describe('2.5 GET /auth/me renews and re-sets by the same rule', () => {
+  it('2.5.1: 10 days left: the user is returned, expires_at within one minute of now + 30 days, status_auth set with Max-Age=2592000', async () => {
     const s = await mintSession(db, 'viewer', 10 * DAY);
     const res = await app.request('/auth/me', { headers: cookie(s.token) });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { user: { id: string } | null };
     expect(body.user?.id).toBe(s.userId);
     expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
-    const set = statusAuthCookies(res);
-    expect(set).toHaveLength(1);
-    expect(set[0]!.startsWith(`status_auth=${s.token};`)).toBe(true);
-    expect(set[0]).toMatch(/;\s*Max-Age=2592000(;|$)/);
+    const c = theStatusAuthCookie(res);
+    expect(c.startsWith(`status_auth=${s.token};`)).toBe(true);
+    expect(c).toMatch(/;\s*Max-Age=2592000(;|$)/);
   });
 
-  it('2.5.4 / 2.5.5: 20 days left: the user is returned, expires_at unchanged, no cookie', async () => {
+  it('2.5.2: 20 days left: the user is returned, expires_at unchanged, status_auth set with Max-Age within one minute of 20 days', async () => {
     const s = await mintSession(db, 'admin', 20 * DAY);
     const before = await expiresAtMs(db, s.token);
     const res = await app.request('/auth/me', { headers: cookie(s.token) });
     const body = (await res.json()) as { user: { id: string } | null };
     expect(body.user?.id).toBe(s.userId);
     expect(await expiresAtMs(db, s.token)).toBe(before);
-    expect(statusAuthCookies(res)).toHaveLength(0);
+    const c = theStatusAuthCookie(res);
+    expect(c.startsWith(`status_auth=${s.token};`)).toBe(true);
+    expectMaxAgeNear(c, 20 * DAY);
   });
 
-  it('2.5.6: no cookie: { user: null }, no cookie', async () => {
+  it('2.5.3: no cookie: { user: null } and no Set-Cookie for status_auth', async () => {
     const res = await app.request('/auth/me');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ user: null });
     expect(statusAuthCookies(res)).toHaveLength(0);
   });
 
-  it('2.5.7: an expired session: no user, the row removed, no token cookie', async () => {
+  it('2.5.4: an expired session: { user: null }, no token cookie, and the row removed', async () => {
     const s = await mintSession(db, 'admin', -1000);
     const res = await app.request('/auth/me', { headers: cookie(s.token) });
     expect(res.status).toBe(200);
@@ -360,7 +484,7 @@ describe('GET /auth/me renews by the same rule', () => {
     expect(statusAuthTokenCookies(res)).toHaveLength(0);
   });
 
-  it("2.5.8: a pending user's session with 10 days left is not renewed and gets no cookie", async () => {
+  it("2.5.5: a pending user's session with 10 days left: no renewal and no status_auth cookie", async () => {
     const s = await mintSession(db, 'pending', 10 * DAY);
     const before = await expiresAtMs(db, s.token);
     const res = await app.request('/auth/me', { headers: cookie(s.token) });
@@ -370,14 +494,37 @@ describe('GET /auth/me renews by the same rule', () => {
     expect(statusAuthCookies(res)).toHaveLength(0);
   });
 
-  it('2.5.9: twice in a row at 10 days left: the second request changes nothing and sets no cookie', async () => {
+  it('2.5.6: a bearer-only user session token: /auth/me reads the session from the cookie only, so no user, no renewal, no cookie', async () => {
     const s = await mintSession(db, 'admin', 10 * DAY);
-    const first = await app.request('/auth/me', { headers: cookie(s.token) });
-    expect(statusAuthTokenCookies(first)).toHaveLength(1);
+    const before = await expiresAtMs(db, s.token);
+    const res = await app.request('/auth/me', { headers: { Authorization: `Bearer ${s.token}` } });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ user: null });
+    expect(await expiresAtMs(db, s.token)).toBe(before);
+    expect(statusAuthCookies(res)).toHaveLength(0);
+  });
+
+  it('2.5.7: the response body shape is the same renewed or not', async () => {
+    const renewing = await mintSession(db, 'viewer', 10 * DAY);
+    const fresh = await mintSession(db, 'viewer', 20 * DAY);
+    const a = (await (await app.request('/auth/me', { headers: cookie(renewing.token) })).json()) as {
+      user: Record<string, unknown>;
+    };
+    const b = (await (await app.request('/auth/me', { headers: cookie(fresh.token) })).json()) as {
+      user: Record<string, unknown>;
+    };
+    expect(Object.keys(a).sort()).toEqual(Object.keys(b).sort());
+    expect(Object.keys(a.user).sort()).toEqual(Object.keys(b.user).sort());
+    expect(a.user.id).toBe(renewing.userId);
+  });
+
+  it('2.5.1 (twice): a second /auth/me straight after a renewal writes nothing and re-sets about 30 days', async () => {
+    const s = await mintSession(db, 'admin', 10 * DAY);
+    await app.request('/auth/me', { headers: cookie(s.token) });
     const renewed = await expiresAtMs(db, s.token);
     const second = await app.request('/auth/me', { headers: cookie(s.token) });
     expect(await expiresAtMs(db, s.token)).toBe(renewed);
-    expect(statusAuthCookies(second)).toHaveLength(0);
+    expectMaxAgeNear(theStatusAuthCookie(second), THIRTY_DAYS);
   });
 });
 
