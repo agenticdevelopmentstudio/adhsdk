@@ -2,7 +2,7 @@
 id: d1098650-e0d0-4d4b-9bbc-3ceeac8635fe
 title: "Status Server Middleware"
 type: ingredient
-version: 1.4.1
+version: 1.4.2
 status: review
 language: en
 created: 2026-09-24
@@ -127,9 +127,12 @@ with no knowledge of what a request is trying to do.
   gate resolution carried a `session`, `requireAuth` MUST rewrite the
   response's `Cache-Control` through `privateCacheControl`
   (`auth/cookie.ts`), the one home of the rule: a value that already
-  holds the `private` or `no-store` directive (matched case-insensitively
-  on the directive's name, never as a substring of another directive)
-  stays as it is; any other value has every `public` directive removed
+  holds an unqualified `private` directive or a `no-store` directive
+  (matched case-insensitively as a whole directive, never as a substring
+  of another directive) stays as it is. A field-qualified
+  `private="..."` does not count: it keeps only the listed fields out of
+  a shared cache (RFC 9111 §5.2.2.7), so it stays in place and an
+  unqualified `private` is appended; any other value has every `public` directive removed
   and `private` appended, every other directive kept in its order
   (`max-age=60` becomes `max-age=60, private`, `s-maxage=60` becomes
   `s-maxage=60, private`, `public, max-age=60` becomes
@@ -292,7 +295,7 @@ Not applicable — this is server-side HTTP middleware, not a visual component.
 | status-server-middleware-027 | require-auth-resets-session-cookie | `requireAuth(gate)` with no config, wrapping a gate that reports a signed-in session use | `200`; one `Set-Cookie: status_auth=<same token>` carrying `Secure` (the default `{ cookieSecure: true }`) — `session-renewal.int.test.ts` › "requireAuth without its cookie config defaults to cookieSecure true" |
 | status-server-middleware-028 | require-auth-cookie-response-private | `createApp`; an admin session cookie; `GET /status/badge.svg`, `GET /errors`, `GET /analytics` (each route declares `Cache-Control: public, max-age=...`) | `200`; one `Set-Cookie: status_auth=<same token>`; `Cache-Control` holds `private` and the route's `max-age`, and not `public` — `session-renewal.int.test.ts` › "a signed-in response that re-sets the cookie is never shared-cacheable" |
 | status-server-middleware-029 | require-auth-cookie-response-private | `createApp`; an `sts_` view token as `Authorization: Bearer`; `GET /status/badge.svg`; and an unauthenticated `GET /health` | No `Set-Cookie`; the badge keeps `Cache-Control: public, max-age=60`; `/health` keeps the `Cache-Control` it had (none) — `session-renewal.int.test.ts` › "a response that sets no cookie keeps its own Cache-Control" |
-| status-server-middleware-030 | require-auth-cookie-response-private | `privateCacheControl` on `public, max-age=60`; `max-age=60`; `s-maxage=60`; `no-cache, no-transform`; `Max-Age=30, Public`; no value (`null`, `undefined`, `''`); `no-store`; `private, max-age=5`; `PRIVATE`; `No-Store, max-age=0`; `x-private-ish, max-age=5` | `max-age=60, private`; `max-age=60, private`; `s-maxage=60, private`; `no-cache, no-transform, private`; `Max-Age=30, private`; `private`; `no-store`; `private, max-age=5`; `PRIVATE`; `No-Store, max-age=0`; `x-private-ish, max-age=5, private` — `session-cookie.test.ts` › "status-server-middleware-030" |
+| status-server-middleware-030 | require-auth-cookie-response-private | `privateCacheControl` on `public, max-age=60`; `max-age=60`; `s-maxage=60`; `no-cache, no-transform`; `Max-Age=30, Public`; no value (`null`, `undefined`, `''`); `no-store`; `private, max-age=5`; `PRIVATE`; `No-Store, max-age=0`; `x-private-ish, max-age=5`; `private="X-Foo", max-age=5` | `max-age=60, private`; `max-age=60, private`; `s-maxage=60, private`; `no-cache, no-transform, private`; `Max-Age=30, private`; `private`; `no-store`; `private, max-age=5`; `PRIVATE`; `No-Store, max-age=0`; `x-private-ish, max-age=5, private`; `private="X-Foo", max-age=5, private` — `session-cookie.test.ts` › "status-server-middleware-030" |
 ## Edge Cases
 
 - **Null and empty input**: a missing `Authorization` header resolves
@@ -553,6 +556,7 @@ returns a substring of one header with no further extraction.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.2 | 2026-12-27 | Mike Fullerton | Only an unqualified private (or no-store) counts as already private: a field-qualified private="..." keeps just the listed fields out of a shared cache (RFC 9111 §5.2.2.7), so it stays and an unqualified private is appended |
 | 1.4.1 | 2026-12-27 | Mike Fullerton | privateCacheControl makes every value private unless it already holds the private or no-store directive (matched on the directive name, case-insensitively): public is removed and private appended, other directives kept (max-age=60 becomes max-age=60, private; no-cache, no-transform becomes no-cache, no-transform, private); a value without public, such as max-age or s-maxage, was still shared-cacheable |
 | 1.4.0 | 2026-12-27 | Mike Fullerton | A response carrying the status_auth cookie requireAuth re-set is never shared-cacheable: after next(), a Cache-Control holding public has public replaced by private (other directives kept), none becomes private, any other value stands; privateCacheControl (auth/cookie.ts) holds the rule |
 | 1.3.2 | 2026-12-27 | Mike Fullerton | requireAuth's cookie config is optional, defaulting to { cookieSecure: true }, so a one-argument requireAuth(gate) type-checks and re-sets a session's cookie with Secure; the sliding-session vectors take IDs 024-027, no longer reusing 010-013 |

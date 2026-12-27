@@ -60,9 +60,12 @@
   gate resolution carried a `session`, `requireAuth` MUST rewrite the
   response's `Cache-Control` through `privateCacheControl`
   (`auth/cookie.ts`), the one home of the rule: a value that already
-  holds the `private` or `no-store` directive (matched case-insensitively
-  on the directive's name, never as a substring of another directive)
-  stays as it is; any other value has every `public` directive removed
+  holds an unqualified `private` directive or a `no-store` directive
+  (matched case-insensitively as a whole directive, never as a substring
+  of another directive) stays as it is. A field-qualified
+  `private="..."` does not count: it keeps only the listed fields out of
+  a shared cache (RFC 9111 §5.2.2.7), so it stays in place and an
+  unqualified `private` is appended; any other value has every `public` directive removed
   and `private` appended, every other directive kept in its order
   (`max-age=60` becomes `max-age=60, private`, `s-maxage=60` becomes
   `s-maxage=60, private`, `public, max-age=60` becomes
