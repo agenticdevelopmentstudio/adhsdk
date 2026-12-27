@@ -411,7 +411,7 @@ fixed `50_000` threshold — never a key, an IP address, or a credential.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.1.0) |
+| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.2.0) |
 
 ## Design Decisions
 

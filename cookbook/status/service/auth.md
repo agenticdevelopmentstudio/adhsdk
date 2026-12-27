@@ -627,7 +627,7 @@ Not applicable: none of `cookie.ts`, `default-adapter.ts`, `github.ts`, `passwor
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/auth/` | confirmed (1.1.0) |
+| web | `packages/web/packages/status-server/src/auth/` | confirmed (1.2.0) |
 
 ## Design Decisions
 

@@ -816,7 +816,7 @@ Several routes log on failure via `console.error`, and one notably does not:
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/routes/` | confirmed (1.1.0) |
+| web | `packages/web/packages/status-server/src/routes/` | confirmed (1.2.0) |
 
 ## Design Decisions
 
