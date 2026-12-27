@@ -299,7 +299,7 @@ export function createApp(opts: AppDeps): OpenAPIHono<{ Variables: AuthVars }> {
   app.route('/', devicePublicRoutes(opts.storage));
 
   // Everything below requires auth; /health + /version + /public/* + /auth/* + /hooks/* above are public.
-  app.use('*', requireAuth(opts.auth));
+  app.use('*', requireAuth(opts.auth, opts.config));
   // MCP transport (GET/POST/DELETE /mcp) — the tier the seam resolved selects the tool
   // set (view → read-only, admin → all). Mounted FIRST post-seam, well before usersRoutes'
   // blanket `use('*', requireAdmin)`, so a view-tier caller reaches its read-only tools.

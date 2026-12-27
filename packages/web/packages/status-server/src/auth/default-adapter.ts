@@ -4,7 +4,8 @@ import type { StatusConfig } from '../config/port';
 import type { Storage } from '../storage/ports';
 import { TOKEN_PREFIX } from '../storage/ports';
 import { SESSION_COOKIE } from './cookie';
-import type { AuthGate, AuthRequest, AuthVars } from './port';
+import type { AuthGate, AuthRequest, AuthResolution } from './port';
+import { isSignedIn, resolveUserSession } from './session';
 
 function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);
@@ -23,7 +24,8 @@ function sessionTokenOf(req: AuthRequest): string | undefined {
 }
 
 /** The default `AuthGate`: session cookie, `sts_` API bearer tokens, PEER_TOKEN and
- *  AUTH_DISABLED against this package's own libsql-backed `Storage`. `websites/main`
+ *  AUTH_DISABLED against this package's own libsql-backed `Storage`. A signed-in
+ *  session with under 15 days left is renewed and reported (`renewedSession`). `websites/main`
  *  wires this in today; a host that wants a different mechanism (its own SSO, a
  *  different session store, …) implements `AuthGate` directly and never touches this
  *  file.
@@ -39,14 +41,20 @@ function sessionTokenOf(req: AuthRequest): string | undefined {
  *  human VIEW_TOKEN/ADMIN_TOKEN paths are gone. */
 export function createDefaultAuthGate(storage: Storage, config: StatusConfig): AuthGate {
   return {
-    async authenticate(req: AuthRequest): Promise<AuthVars | null> {
+    async authenticate(req: AuthRequest): Promise<AuthResolution | null> {
       if (config.authDisabled) {
         return { tier: 'admin', user: null, token: null };
       }
 
-      const user = await storage.auth.resolveSession(sessionTokenOf(req));
-      if (user && (user.role === 'admin' || user.role === 'viewer')) {
-        return { tier: user.role === 'admin' ? 'admin' : 'view', user, token: null };
+      // A signed-in session within its last 15 days is slid forward here; the
+      // renewal is reported so `requireAuth` re-sets the cookie (same token).
+      const sessionToken = sessionTokenOf(req);
+      const session = await resolveUserSession(storage.auth, sessionToken);
+      if (session && isSignedIn(session.user)) {
+        const { user, renewed } = session;
+        const resolved: AuthResolution = { tier: user.role === 'admin' ? 'admin' : 'view', user, token: null };
+        if (renewed) resolved.renewedSession = sessionToken;
+        return resolved;
       }
 
       // API bearer tokens (`sts_…`). Only attempted when the bearer carries the

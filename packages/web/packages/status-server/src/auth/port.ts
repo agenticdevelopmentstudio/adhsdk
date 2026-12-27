@@ -16,12 +16,20 @@ export interface AuthRequest {
   header(name: string): string | undefined;
 }
 
-/** The host's auth port: resolves an incoming request to the {tier, user, token}
- *  context, or `null` for an ordinary unauthenticated/rejected request. A gate never
+/** What a gate resolves a request to: the {tier, user, token} context, plus — when
+ *  resolving it renewed a browser session (the sliding session) — the session token
+ *  whose `status_auth` cookie the Hono binding re-sets. A gate that never renews
+ *  (a host's own, an `sts_`/peer/AUTH_DISABLED resolution) leaves it out. */
+export interface AuthResolution extends AuthVars {
+  renewedSession?: string;
+}
+
+/** The host's auth port: resolves an incoming request to an `AuthResolution`, or
+ *  `null` for an ordinary unauthenticated/rejected request. A gate never
  *  throws for an unauthenticated caller and knows nothing about HTTP status codes —
  *  that translation into a 401 is the Hono binding's job (`../middleware/auth`), so a
  *  host can swap in its own gate (a different session store, an org SSO check, …)
  *  without status-server's HTTP layer changing at all. */
 export interface AuthGate {
-  authenticate(req: AuthRequest): Promise<AuthVars | null>;
+  authenticate(req: AuthRequest): Promise<AuthResolution | null>;
 }

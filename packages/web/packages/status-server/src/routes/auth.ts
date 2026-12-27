@@ -8,6 +8,7 @@ import { roleForEmail, toAuthUser, isUniqueViolation, TOKEN_PREFIX } from '../st
 import { hashPassword, verifyPassword, DUMMY_PASSWORD_HASH } from '../auth/password';
 import { setSessionCookie, clearSessionCookie, readSessionCookie } from '../auth/cookie';
 import { githubRoutes } from '../auth/github';
+import { resolveUserSession } from '../auth/session';
 import { rateLimit } from '../middleware/rate-limit';
 import { bearer } from '../middleware/auth';
 
@@ -105,8 +106,12 @@ export function authRoutes(storage: Storage, config: StatusConfig): Hono<{ Varia
   // Never 401 — the public landing + header probe this to learn "are you signed in?".
   // This route sits BEFORE the requireAuth seam, so a bearer token isn't yet
   // resolved on the context — validate it inline to answer for a token principal.
+  // A signed-in session is slid forward here by the same rule as the auth gate.
   app.get('/auth/me', async (c) => {
-    const user = await storage.auth.resolveSession(readSessionCookie(c));
+    const sessionToken = readSessionCookie(c);
+    const session = await resolveUserSession(storage.auth, sessionToken);
+    if (session?.renewed && sessionToken) setSessionCookie(c, sessionToken, config);
+    const user = session?.user ?? null;
     if (!user) {
       const raw = bearer(c);
       if (raw?.startsWith(TOKEN_PREFIX)) {

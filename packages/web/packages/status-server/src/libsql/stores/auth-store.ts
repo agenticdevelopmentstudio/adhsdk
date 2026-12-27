@@ -1,8 +1,17 @@
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, lt, sql } from "drizzle-orm";
 import { randomBytes, createHash } from "node:crypto";
 import type { Db } from "../client";
 import { users, sessions } from "../schema";
-import { toAuthUser, type AuthStore, type AuthUser, type UserRecord, type UserRole } from "../../storage/ports";
+import {
+  SESSION_RENEW_BELOW_MS,
+  SESSION_TTL_MS,
+  toAuthUser,
+  type AuthStore,
+  type AuthUser,
+  type LiveSession,
+  type UserRecord,
+  type UserRole,
+} from "../../storage/ports";
 
 // ---------------------------------------------------------------------------
 // The libSQL implementation of `AuthStore` — the user + session store. Bodies
@@ -11,8 +20,6 @@ import { toAuthUser, type AuthStore, type AuthUser, type UserRecord, type UserRo
 // store, FK cascades are done in app code (libSQL over HTTP does not enforce
 // ON DELETE CASCADE).
 // ---------------------------------------------------------------------------
-
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 function sha256(s: string): string {
   return createHash("sha256").update(s).digest("hex");
@@ -32,6 +39,20 @@ function toUserRecord(u: typeof users.$inferSelect): UserRecord {
 
 /** Build the `AuthStore` port over one connection. */
 export function createAuthStore(db: Db): AuthStore {
+  /** Resolve a cookie token → the live user and the session's expiry, or null
+   *  (unknown/expired). Expired rows are reaped opportunistically. */
+  async function resolveLiveSession(token: string | undefined): Promise<LiveSession | null> {
+    if (!token) return null;
+    const [s] = await db.select().from(sessions).where(eq(sessions.tokenHash, sha256(token))).limit(1);
+    if (!s) return null;
+    if (s.expiresAt.getTime() < Date.now()) {
+      await db.delete(sessions).where(eq(sessions.id, s.id));
+      return null;
+    }
+    const [u] = await db.select().from(users).where(eq(users.id, s.userId)).limit(1);
+    return u ? { user: toAuthUser(toUserRecord(u)), expiresAt: s.expiresAt } : null;
+  }
+
   return {
     async findUserByEmail(email: string): Promise<UserRecord | undefined> {
       const [row] = await db.select().from(users).where(eq(users.email, email.toLowerCase())).limit(1);
@@ -138,18 +159,30 @@ export function createAuthStore(db: Db): AuthStore {
       return token;
     },
 
-    /** Resolve a cookie token → the live user, or null (unknown/expired). Expired
-     *  rows are reaped opportunistically. */
+    /** Resolve a cookie token → the live user, or null (unknown/expired). */
     async resolveSession(token: string | undefined): Promise<AuthUser | null> {
-      if (!token) return null;
-      const [s] = await db.select().from(sessions).where(eq(sessions.tokenHash, sha256(token))).limit(1);
-      if (!s) return null;
-      if (s.expiresAt.getTime() < Date.now()) {
-        await db.delete(sessions).where(eq(sessions.id, s.id));
-        return null;
-      }
-      const [u] = await db.select().from(users).where(eq(users.id, s.userId)).limit(1);
-      return u ? toAuthUser(toUserRecord(u)) : null;
+      return (await resolveLiveSession(token))?.user ?? null;
+    },
+
+    resolveLiveSession,
+
+    /** Slide a due session forward. The due check lives in the WHERE of the one
+     *  UPDATE (not a read before it), so concurrent requests renew it once and a
+     *  session that is not due is never written. */
+    async renewSession(token: string): Promise<boolean> {
+      const now = Date.now();
+      const rows = await db
+        .update(sessions)
+        .set({ expiresAt: new Date(now + SESSION_TTL_MS) })
+        .where(
+          and(
+            eq(sessions.tokenHash, sha256(token)),
+            gt(sessions.expiresAt, new Date(now)),
+            lt(sessions.expiresAt, new Date(now + SESSION_RENEW_BELOW_MS)),
+          ),
+        )
+        .returning({ id: sessions.id });
+      return rows.length > 0;
     },
 
     async revokeSession(token: string | undefined): Promise<void> {

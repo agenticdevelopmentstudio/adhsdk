@@ -285,6 +285,13 @@ export interface AuthStore {
   createSession(userId: string, ttlMs?: number): Promise<string>;
   /** Resolve a cookie token → the live user, or null (unknown/expired). */
   resolveSession(token: string | undefined): Promise<AuthUser | null>;
+  /** Resolve a cookie token → the live user with the session's expiry, or null
+   *  (unknown/expired; an expired row is reaped). */
+  resolveLiveSession(token: string | undefined): Promise<LiveSession | null>;
+  /** Slide a live session that has less than `SESSION_RENEW_BELOW_MS` left: set its
+   *  `expiresAt` to now + `SESSION_TTL_MS` and return true. Returns false, writing
+   *  nothing, for an unknown, expired or not-yet-due session. The token is unchanged. */
+  renewSession(token: string): Promise<boolean>;
   revokeSession(token: string | undefined): Promise<void>;
 }
 
@@ -322,6 +329,24 @@ export function roleForEmail(email: string, config: Pick<StatusConfig, 'adminEma
 /** Every raw status token starts with this; the bearer seam only attempts a
  *  token lookup when the Authorization bearer begins with it. */
 export const TOKEN_PREFIX = 'sts_';
+
+/** A user session's lifetime: `createSession`'s default, and where a renewal moves
+ *  `expiresAt` to. The `status_auth` cookie's Max-Age is this in seconds. */
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+/** A signed-in session with less than this left is renewed on use (the sliding
+ *  session). Half the lifetime, so an ordinary request never writes the table. */
+export const SESSION_RENEW_BELOW_MS = SESSION_TTL_MS / 2; // 15 days
+
+/** A live session: its user and when it expires. */
+export interface LiveSession {
+  user: AuthUser;
+  expiresAt: Date;
+}
+
+/** Whether a session expiring at `expiresAt` is due for renewal at `now`. */
+export function sessionRenewalDue(expiresAt: Date, now: number = Date.now()): boolean {
+  return expiresAt.getTime() - now < SESSION_RENEW_BELOW_MS;
+}
 /** How many leading chars of the raw value are stored as the display prefix. */
 export const PREFIX_LEN = 12; // 'sts_' + 8 hex
 
