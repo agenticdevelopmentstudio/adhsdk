@@ -29,6 +29,12 @@
   now?)` (`cookie.ts`) MUST return the whole seconds from `now` to
   `expiresAt`, rounded up and never below 1, so right after a renewal
   (`expires_at` 30 days from now) it is 2,592,000.
+- **session-cookie-reset-on-use**: `resetSessionCookie(c, use, config)`
+  (`cookie.ts`) MUST re-set the `status_auth` cookie for a signed-in
+  session use (`use`: `{ token, expiresAt }`) by calling
+  `setSessionCookie(c, use.token, config,
+  sessionCookieMaxAge(use.expiresAt))`. It is the one re-set of a
+  session use's cookie: `requireAuth` and `GET /auth/me` both call it.
 - **session-cookie-clear**: `clearSessionCookie` MUST delete the
   `status_auth` cookie at `path: '/'`.
 - **session-cookie-read-returns-undefined**: `readSessionCookie` MUST return
@@ -41,6 +47,15 @@
   `authenticate` MUST resolve immediately to
   `{ tier: 'admin', user: null, token: null }` without evaluating the
   session, bearer-token, or peer-token checks.
+- **session-resolved-in-one-place**: `resolveUserSession(auth, token)`
+  (`session.ts`) MUST be the one home of the signed-in rule and the
+  renewal: it resolves the token over `storage.auth.resolveLiveSession`
+  to `{ user, signedIn, renewed }`, or null for a missing, unknown or
+  expired token. `signedIn` is the signed-in session use
+  (`{ token, expiresAt }`, the expiry after any renewal) when the user is
+  an `admin` or `viewer`, and null for a `pending` user. The default gate
+  reports `signedIn` as its resolution's `session`, and `GET /auth/me`
+  re-sets the cookie from it; neither re-checks the role or the token.
 - **session-checked-first**: `authenticate` MUST resolve the request's
   session cookie (via `resolveUserSession`, `session.ts`, over
   `storage.auth.resolveLiveSession`) before attempting the

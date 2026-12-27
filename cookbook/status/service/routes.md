@@ -121,8 +121,9 @@ where its error/edge-case behavior is and isn't defined.
   (`admin` or `viewer`) session by the same rule as the auth gate
   (`resolveUserSession`, `auth/session.ts`): under 15 days left moves
   `expires_at` to 30 days from now, the token unchanged. For every
-  signed-in session, renewed or not, it re-sets the `status_auth` cookie
-  through `setSessionCookie` with `Max-Age` equal to the session's
+  signed-in session, renewed or not (the result's `signedIn`), it re-sets
+  the `status_auth` cookie through `resetSessionCookie` (`auth/cookie.ts`,
+  over `setSessionCookie`) with `Max-Age` equal to the session's
   remaining server lifetime (`sessionCookieMaxAge`; 2,592,000 right
   after a renewal). No session, an expired one, or a `pending` user's
   sets no cookie.
@@ -823,7 +824,7 @@ Several routes log on failure via `console.error`, and one notably does not:
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/routes/` | confirmed (1.2.0) |
+| web | `packages/web/packages/status-server/src/routes/` | confirmed (1.3.0) |
 
 ## Design Decisions
 

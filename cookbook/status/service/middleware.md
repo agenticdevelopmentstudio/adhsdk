@@ -99,8 +99,8 @@ with no knowledge of what a request is trying to do.
   gate's resolution carries a `session` (`{ token, expiresAt }`: a
   signed-in session use, renewed or not), the middleware MUST re-set
   the `status_auth` cookie to that token by calling
-  `setSessionCookie(c, session.token, config,
-  sessionCookieMaxAge(session.expiresAt))` (`auth/cookie.ts`), so the
+  `resetSessionCookie(c, session, config)` (`auth/cookie.ts`, which calls
+  `setSessionCookie` with `sessionCookieMaxAge(session.expiresAt)`), so the
   response's `Max-Age` is the session's remaining server lifetime
   (2,592,000 right after a renewal) and the cookie's attributes are
   written in one place only. A resolution with no `session` (a token,
@@ -425,7 +425,7 @@ fixed `50_000` threshold — never a key, an IP address, or a credential.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.2.0) |
+| web | `packages/web/packages/status-server/src/middleware/` | confirmed (1.3.0) |
 
 ## Design Decisions
 
