@@ -53,9 +53,9 @@
   `expires_at` to 30 days from now, the token unchanged. For every
   signed-in session, renewed or not (the result's `signedIn`), it re-sets
   the `status_auth` cookie through `resetSessionCookie` (`auth/cookie.ts`,
-  over `setSessionCookie`) with `Max-Age` equal to the session's
-  remaining server lifetime (`sessionCookieMaxAge`; 2,592,000 right
-  after a renewal). No session, an expired one, or a `pending` user's
+  over `setSessionCookie`) with a `Max-Age` that matches the session's
+  server lifetime to within a second (exactly 2,592,000 on the use that
+  renews it, otherwise the remaining lifetime, `sessionCookieMaxAge`). No session, an expired one, or a `pending` user's
   sets no cookie.
 - **auth-rate-limits**: `/auth/login` MUST be rate-limited (max 10 per
   window) and `/auth/signup` MUST be rate-limited (max 5 per window),

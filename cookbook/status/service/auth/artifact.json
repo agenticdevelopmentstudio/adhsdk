@@ -4,7 +4,7 @@
     "id": "735b4e58-bce9-4754-ad3f-bf0344fd4b32",
     "title": "Status Server Auth",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -43,7 +43,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "301145e4da18b680",
+  "synced": "bc610402300fa378",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

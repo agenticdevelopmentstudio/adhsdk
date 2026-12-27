@@ -17,7 +17,8 @@
   it due; `renewSession`'s conditional UPDATE extends it once, so one
   request reports the renewal (`Max-Age=2592000`) and the other the
   expiry it read (its remaining lifetime). Whichever cookie the browser
-  keeps, it never outlives the server's `expires_at`, and the next
+  keeps, it matches the server's `expires_at` to within a second, and
+  the next
   signed-in use re-sets it from the renewed expiry
   (session-use-resets-cookie).
 - **Concurrent access — the GitHub callback race**: two callbacks racing to

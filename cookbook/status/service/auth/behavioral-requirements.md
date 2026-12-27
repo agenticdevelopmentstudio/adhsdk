@@ -20,21 +20,28 @@
   defaulting to 2,592,000 seconds (30 days, `MAX_AGE_SECONDS`), the
   session lifetime `SESSION_TTL_MS` (`storage/ports.ts`) in seconds.
   Sign-in passes none, so a new session's cookie lives the full 30 days;
-  a signed-in session use passes the session's remaining server lifetime
-  (`sessionCookieMaxAge(expiresAt)`), so the cookie never outlives or
-  lags the server-side `expires_at`. Every write of the session cookie,
+  a signed-in session use passes the Max-Age `resetSessionCookie` chooses
+  (session-cookie-reset-on-use), so the cookie matches the server-side
+  `expires_at` to within a second (whole-second Max-Age cannot match a
+  millisecond expiry exactly). Every write of the session cookie,
   at sign-in and on a session use, goes through `setSessionCookie`; no
   other code writes the cookie's attributes.
 - **session-cookie-max-age-remaining**: `sessionCookieMaxAge(expiresAt,
   now?)` (`cookie.ts`) MUST return the whole seconds from `now` to
-  `expiresAt`, rounded up and never below 1, so right after a renewal
-  (`expires_at` 30 days from now) it is 2,592,000.
+  `expiresAt`, rounded up and never below 1: 2,592,000 for an expiry
+  exactly 30 days from `now`, 1,728,000 for one 20 days away.
 - **session-cookie-reset-on-use**: `resetSessionCookie(c, use, config)`
   (`cookie.ts`) MUST re-set the `status_auth` cookie for a signed-in
-  session use (`use`: `{ token, expiresAt }`) by calling
-  `setSessionCookie(c, use.token, config,
-  sessionCookieMaxAge(use.expiresAt))`. It is the one re-set of a
-  session use's cookie: `requireAuth` and `GET /auth/me` both call it.
+  session use (`use`: `{ token, expiresAt, renewed? }`) by calling
+  `setSessionCookie(c, use.token, config, maxAge)`, where `maxAge` is
+  exactly `MAX_AGE_SECONDS` (2,592,000) when `use.renewed` is true and
+  `sessionCookieMaxAge(use.expiresAt)` (the remaining server lifetime)
+  otherwise. A renewal's Max-Age is never computed from the stored
+  expiry: the store keeps whole seconds and the clock moves on after
+  the write, so that would sometimes give 2,591,999. Either way the
+  cookie matches the server's `expires_at` to within a second. It is
+  the one re-set of a session use's cookie and the one place this rule
+  lives: `requireAuth` and `GET /auth/me` both call it.
 - **session-cookie-clear**: `clearSessionCookie` MUST delete the
   `status_auth` cookie at `path: '/'`.
 - **session-cookie-read-returns-undefined**: `readSessionCookie` MUST return
@@ -50,10 +57,11 @@
 - **session-resolved-in-one-place**: `resolveUserSession(auth, token)`
   (`session.ts`) MUST be the one home of the signed-in rule and the
   renewal: it resolves the token over `storage.auth.resolveLiveSession`
-  to `{ user, signedIn, renewed }`, or null for a missing, unknown or
+  to `{ user, signedIn }`, or null for a missing, unknown or
   expired token. `signedIn` is the signed-in session use
-  (`{ token, expiresAt }`, the expiry after any renewal) when the user is
-  an `admin` or `viewer`, and null for a `pending` user. The default gate
+  (`{ token, expiresAt, renewed }`: the expiry after any renewal, and
+  whether this use renewed it) when the user is an `admin` or `viewer`,
+  and null for a `pending` user. The default gate
   reports `signedIn` as its resolution's `session`, and `GET /auth/me`
   re-sets the cookie from it; neither re-checks the role or the token.
 - **session-checked-first**: `authenticate` MUST resolve the request's
@@ -92,12 +100,12 @@
   every signed-in use (session-use-resets-cookie).
 - **session-use-resets-cookie**: Every request the gate resolves to a
   signed-in `admin` or `viewer` session, renewed or not, MUST report it
-  in the resolution's `session` field: `{ token, expiresAt }`, the
-  session token sent and the session's server-side expiry after any
-  renewal. `requireAuth` re-sets the `status_auth` cookie from it with
+  in the resolution's `session` field: `{ token, expiresAt, renewed }`,
+  the session token sent, the session's server-side expiry after any
+  renewal, and whether this use renewed it. `requireAuth` re-sets the `status_auth` cookie from it with
   `Max-Age` equal to the session's remaining server lifetime
-  (2,592,000 right after a renewal; about 20 days for a session with 20
-  days left). This is a response header only, never a table write, and
+  to within a second (exactly 2,592,000 on the use that renews it;
+  about 20 days for a session with 20 days left). This is a response header only, never a table write, and
   it means a lost renewal response can never leave the browser's cookie
   behind the server's `expires_at`: the next signed-in use corrects it.
 - **session-renewal-signed-in-only**: Only a session that resolves to an
@@ -247,8 +255,9 @@
   adapter.
 - **auth-resolution-session-optional**: `AuthGate.authenticate` resolves
   an `AuthResolution`: the `AuthVars` fields plus an optional `session`
-  (`{ token, expiresAt }`, the signed-in session whose cookie is to be
-  re-set). A host's own gate that returns plain `{ tier, user, token }`
+  (`{ token, expiresAt, renewed? }`, the signed-in session whose cookie
+  is to be re-set; `renewed` absent means not renewed, so its cookie
+  gets the remaining lifetime). A host's own gate that returns plain `{ tier, user, token }`
   reports no session use, gets no cookie, and behaves exactly as
   before.
 - **auth-vars-shape**: An `AuthVars` value MUST carry exactly three fields:

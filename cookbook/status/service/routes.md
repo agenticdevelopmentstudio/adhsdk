@@ -2,7 +2,7 @@
 id: 77587f0b-5a27-44d9-a507-46bb90c9046a
 title: "Status Server Routes"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-09-24
@@ -123,9 +123,9 @@ where its error/edge-case behavior is and isn't defined.
   `expires_at` to 30 days from now, the token unchanged. For every
   signed-in session, renewed or not (the result's `signedIn`), it re-sets
   the `status_auth` cookie through `resetSessionCookie` (`auth/cookie.ts`,
-  over `setSessionCookie`) with `Max-Age` equal to the session's
-  remaining server lifetime (`sessionCookieMaxAge`; 2,592,000 right
-  after a renewal). No session, an expired one, or a `pending` user's
+  over `setSessionCookie`) with a `Max-Age` that matches the session's
+  server lifetime to within a second (exactly 2,592,000 on the use that
+  renews it, otherwise the remaining lifetime, `sessionCookieMaxAge`). No session, an expired one, or a `pending` user's
   sets no cookie.
 - **auth-rate-limits**: `/auth/login` MUST be rate-limited (max 10 per
   window) and `/auth/signup` MUST be rate-limited (max 5 per window),
@@ -909,6 +909,7 @@ Several routes log on failure via `console.error`, and one notably does not:
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.3.1 | 2026-12-27 | Mike Fullerton | A renewal's cookie Max-Age is exactly 2592000, carried by the session use's renewed flag (resetSessionCookie), never recomputed from the whole-second stored expiry; the cookie matches the server session to within a second |
 | 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not |
 | 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |

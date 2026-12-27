@@ -29,13 +29,14 @@
   parameter, so a gate that reports a session can never be wired
   without them: the type checker refuses `requireAuth(gate)`, and the
   middleware has no run-time check for a missing `config`. When the
-  gate's resolution carries a `session` (`{ token, expiresAt }`: a
+  gate's resolution carries a `session` (`{ token, expiresAt, renewed? }`: a
   signed-in session use, renewed or not), the middleware MUST re-set
   the `status_auth` cookie to that token by calling
   `resetSessionCookie(c, session, config)` (`auth/cookie.ts`, which calls
-  `setSessionCookie` with `sessionCookieMaxAge(session.expiresAt)`), so the
-  response's `Max-Age` is the session's remaining server lifetime
-  (2,592,000 right after a renewal) and the cookie's attributes are
+  `setSessionCookie` with the Max-Age it chooses), so the response's
+  `Max-Age` matches the session's server lifetime to within a second
+  (exactly 2,592,000 on the use that renews it, the remaining lifetime
+  otherwise) and the cookie's attributes are
   written in one place only. A resolution with no `session` (a token,
   the peer, `AUTH_DISABLED`, or a host's own gate that never reports
   one) MUST set no cookie and behaves exactly as before.

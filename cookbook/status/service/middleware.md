@@ -2,7 +2,7 @@
 id: d1098650-e0d0-4d4b-9bbc-3ceeac8635fe
 title: "Status Server Middleware"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-09-24
@@ -96,13 +96,14 @@ with no knowledge of what a request is trying to do.
   parameter, so a gate that reports a session can never be wired
   without them: the type checker refuses `requireAuth(gate)`, and the
   middleware has no run-time check for a missing `config`. When the
-  gate's resolution carries a `session` (`{ token, expiresAt }`: a
+  gate's resolution carries a `session` (`{ token, expiresAt, renewed? }`: a
   signed-in session use, renewed or not), the middleware MUST re-set
   the `status_auth` cookie to that token by calling
   `resetSessionCookie(c, session, config)` (`auth/cookie.ts`, which calls
-  `setSessionCookie` with `sessionCookieMaxAge(session.expiresAt)`), so the
-  response's `Max-Age` is the session's remaining server lifetime
-  (2,592,000 right after a renewal) and the cookie's attributes are
+  `setSessionCookie` with the Max-Age it chooses), so the response's
+  `Max-Age` matches the session's server lifetime to within a second
+  (exactly 2,592,000 on the use that renews it, the remaining lifetime
+  otherwise) and the cookie's attributes are
   written in one place only. A resolution with no `session` (a token,
   the peer, `AUTH_DISABLED`, or a host's own gate that never reports
   one) MUST set no cookie and behaves exactly as before.
@@ -521,6 +522,7 @@ returns a substring of one header with no further extraction.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2026-12-27 | Mike Fullerton | A renewal's cookie Max-Age is exactly 2592000, carried by the session use's renewed flag (resetSessionCookie), never recomputed from the whole-second stored expiry; the cookie matches the server session to within a second |
 | 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not; requireAuth's cookie config is a required parameter, checked by the type checker, not at run time |
 | 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
