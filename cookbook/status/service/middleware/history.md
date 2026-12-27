@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.1 | 2026-12-27 | Mike Fullerton | privateCacheControl makes every value private unless it already holds the private or no-store directive (matched on the directive name, case-insensitively): public is removed and private appended, other directives kept (max-age=60 becomes max-age=60, private; no-cache, no-transform becomes no-cache, no-transform, private); a value without public, such as max-age or s-maxage, was still shared-cacheable |
 | 1.4.0 | 2026-12-27 | Mike Fullerton | A response carrying the status_auth cookie requireAuth re-set is never shared-cacheable: after next(), a Cache-Control holding public has public replaced by private (other directives kept), none becomes private, any other value stands; privateCacheControl (auth/cookie.ts) holds the rule |
 | 1.3.2 | 2026-12-27 | Mike Fullerton | requireAuth's cookie config is optional, defaulting to { cookieSecure: true }, so a one-argument requireAuth(gate) type-checks and re-sets a session's cookie with Secure; the sliding-session vectors take IDs 024-027, no longer reusing 010-013 |
 | 1.3.1 | 2026-12-27 | Mike Fullerton | A renewal's cookie Max-Age is exactly 2592000, carried by the session use's renewed flag (resetSessionCookie), never recomputed from the whole-second stored expiry; the cookie matches the server session to within a second |

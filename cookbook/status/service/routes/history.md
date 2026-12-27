@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.1 | 2026-12-27 | Mike Fullerton | badge-caching and telemetry-db-backed-endpoints name the value requireAuth now leaves on a response that re-sets the cookie: max-age=..., private |
 | 1.4.0 | 2026-12-27 | Mike Fullerton | GET /auth/me's response that re-sets the status_auth cookie carries Cache-Control private (privateCacheControl), never shared-cacheable; badge-caching and telemetry-db-backed-endpoints name the public Cache-Control the routes declare, which requireAuth turns private on a response that re-sets the cookie |
 | 1.3.1 | 2026-12-27 | Mike Fullerton | A renewal's cookie Max-Age is exactly 2592000, carried by the session use's renewed flag (resetSessionCookie), never recomputed from the whole-second stored expiry; the cookie matches the server session to within a second |
 | 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not |

@@ -59,11 +59,18 @@
   token to other clients. After `next()` returns, on a request whose
   gate resolution carried a `session`, `requireAuth` MUST rewrite the
   response's `Cache-Control` through `privateCacheControl`
-  (`auth/cookie.ts`), the one home of the rule: a value holding the
-  `public` directive has `public` replaced by `private`, every other
-  directive (`max-age=60`, ...) kept in its place; a response with no
-  `Cache-Control` gets `private`; any other value (`no-store`,
-  `no-cache, no-transform`, `private, ...`) stays as it is. Routes keep
+  (`auth/cookie.ts`), the one home of the rule: a value that already
+  holds the `private` or `no-store` directive (matched case-insensitively
+  on the directive's name, never as a substring of another directive)
+  stays as it is; any other value has every `public` directive removed
+  and `private` appended, every other directive kept in its order
+  (`max-age=60` becomes `max-age=60, private`, `s-maxage=60` becomes
+  `s-maxage=60, private`, `public, max-age=60` becomes
+  `max-age=60, private`, `no-cache, no-transform` becomes
+  `no-cache, no-transform, private`); a response with no `Cache-Control`
+  gets `private`. A value without `public` (`max-age=60`, `s-maxage=60`,
+  `no-cache`) is still storable by a shared cache, so it is made private
+  too. Routes keep
   declaring their own caching (`GET /status/badge.svg` and
   `GET /errors` / `GET /analytics` stay `public, max-age=...` for a
   request that set no cookie); the middleware is the single choke point.

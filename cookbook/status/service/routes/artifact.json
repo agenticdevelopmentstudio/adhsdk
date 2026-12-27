@@ -4,7 +4,7 @@
     "id": "77587f0b-5a27-44d9-a507-46bb90c9046a",
     "title": "Status Server Routes",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -44,7 +44,7 @@
     "approved-date": "",
     "references": []
   },
-  "synced": "230dd499e1a279fc",
+  "synced": "28e1c9bd78989221",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,7 +2,7 @@
 id: 77587f0b-5a27-44d9-a507-46bb90c9046a
 title: "Status Server Routes"
 type: ingredient
-version: 1.4.0
+version: 1.4.1
 status: review
 language: en
 created: 2026-09-24
@@ -185,7 +185,7 @@ where its error/edge-case behavior is and isn't defined.
   5xx.
 - **badge-caching**: the route MUST declare `Cache-Control: public,
   max-age=60`. A response that re-sets the session cookie (a signed-in
-  session use) leaves `requireAuth` as `private, max-age=60`
+  session use) leaves `requireAuth` as `max-age=60, private`
   (`status-server-middleware`: require-auth-cookie-response-private); one
   that sets no cookie (an `sts_` token) keeps `public, max-age=60`.
 - **badge-svg-shape**: the SVG MUST be built via `buildSvg` in the
@@ -524,7 +524,7 @@ where its error/edge-case behavior is and isn't defined.
   read from `storage.telemetry.errors.load()` / `storage.telemetry.analytics
   .load()` (SQLite-backed, not a live provider poll) and MUST declare
   `Cache-Control: public, max-age=30`. A response that re-sets the
-  session cookie leaves `requireAuth` as `private, max-age=30`
+  session cookie leaves `requireAuth` as `max-age=30, private`
   (`status-server-middleware`: require-auth-cookie-response-private).
 - **telemetry-analytics-latest-reduction**: `GET /analytics` MUST reduce the
   stored rows to the latest value per `(metric, window, scope)` triple before
@@ -919,6 +919,7 @@ Several routes log on failure via `console.error`, and one notably does not:
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.1 | 2026-12-27 | Mike Fullerton | badge-caching and telemetry-db-backed-endpoints name the value requireAuth now leaves on a response that re-sets the cookie: max-age=..., private |
 | 1.4.0 | 2026-12-27 | Mike Fullerton | GET /auth/me's response that re-sets the status_auth cookie carries Cache-Control private (privateCacheControl), never shared-cacheable; badge-caching and telemetry-db-backed-endpoints name the public Cache-Control the routes declare, which requireAuth turns private on a response that re-sets the cookie |
 | 1.3.1 | 2026-12-27 | Mike Fullerton | A renewal's cookie Max-Age is exactly 2592000, carried by the session use's renewed flag (resetSessionCookie), never recomputed from the whole-second stored expiry; the cookie matches the server session to within a second |
 | 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not |

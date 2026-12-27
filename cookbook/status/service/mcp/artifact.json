@@ -4,7 +4,7 @@
     "id": "ce157d5a-c145-4348-b58f-6a76c9fda1d6",
     "title": "Status Server MCP",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2f1546f6723e5fa0",
+  "synced": "c050a3cd02a43c21",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -40,9 +40,10 @@
   response's `Cache-Control` to `privateCacheControl` of the context's
   prepared value (`private` when none), so the response carrying the
   cookie is never shared-cacheable (`status-server-middleware`:
-  require-auth-cookie-response-private); a value the transport writes
-  itself (`no-cache, no-transform` on its event stream) holds no
-  `public` and stands.
+  require-auth-cookie-response-private), and a `Cache-Control` the
+  transport writes itself in its `writeHead` MUST go through
+  `privateCacheControl` too, so its event stream's
+  `no-cache, no-transform` is sent as `no-cache, no-transform, private`.
 - **mcp-response-already-sent**: after `transport.handleRequest` completes
   (having written directly to the raw Node `req`/`res` exposed as `c.env`
   `HttpBindings`), the handler MUST return `RESPONSE_ALREADY_SENT` so Hono
