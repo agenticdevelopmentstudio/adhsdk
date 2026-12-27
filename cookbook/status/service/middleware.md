@@ -79,7 +79,7 @@ with no knowledge of what a request is trying to do.
   followed only by whitespace, `bearer(c)` MUST return the empty string, not
   `undefined` — a header that matches the prefix always reaches
   `.slice(7).trim()`, whose result can itself be empty.
-- **require-auth-single-gate-call**: `requireAuth(gate)` MUST call
+- **require-auth-single-gate-call**: `requireAuth(gate, config)` MUST call
   `gate.authenticate(c.req)` exactly once per incoming request, passing
   Hono's request object directly with no adapter, and MUST await the result
   before proceeding.
@@ -92,7 +92,10 @@ with no knowledge of what a request is trying to do.
   context variables `tier`, `user`, and `token` from the resolved value's
   like-named fields, then MUST call `next()`.
 - **require-auth-resets-session-cookie**: `requireAuth(gate, config)`
-  takes the host's cookie settings (`config.cookieSecure`). When the
+  takes the host's cookie settings (`config.cookieSecure`) as a required
+  parameter, so a gate that reports a session can never be wired
+  without them: the type checker refuses `requireAuth(gate)`, and the
+  middleware has no run-time check for a missing `config`. When the
   gate's resolution carries a `session` (`{ token, expiresAt }`: a
   signed-in session use, renewed or not), the middleware MUST re-set
   the `status_auth` cookie to that token by calling
@@ -102,10 +105,7 @@ with no knowledge of what a request is trying to do.
   (2,592,000 right after a renewal) and the cookie's attributes are
   written in one place only. A resolution with no `session` (a token,
   the peer, `AUTH_DISABLED`, or a host's own gate that never reports
-  one) MUST set no cookie and behaves exactly as before. A gate that
-  reports a session to a `requireAuth` given no `config` is a wiring
-  error: the middleware MUST throw rather than drop the cookie in
-  silence.
+  one) MUST set no cookie and behaves exactly as before.
 - **require-auth-cookie-reaches-every-route**: the session cookie is
   prepared on the Hono context before `next()`, on every signed-in
   session use, renewed or not, so it reaches the browser only through a
@@ -238,8 +238,8 @@ Not applicable — this is server-side HTTP middleware, not a visual component.
 | status-server-middleware-002 | bearer-absent-or-mismatched | `bearer(c)` with no `Authorization` header | Returns `undefined` |
 | status-server-middleware-003 | bearer-absent-or-mismatched | `bearer(c)` where `Authorization: Basic abc123` | Returns `undefined` |
 | status-server-middleware-004 | bearer-empty-after-trim | `bearer(c)` where `Authorization: Bearer   ` (trailing whitespace only) | Returns `''` (empty string), not `undefined` |
-| status-server-middleware-005 | require-auth-single-gate-call, require-auth-sets-three-vars | `requireAuth(gate)` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }`; `GET /read` | Resolves `200` — `auth-gate.test.ts` › "grants 200 when the gate resolves the request" |
-| status-server-middleware-006 | require-auth-unauthenticated-401 | `requireAuth(gate)` wraps a gate that resolves `null`; `GET /read` | Resolves `401` — `auth-gate.test.ts` › "rejects with 401 when the gate resolves to null"; also `auth.int.test.ts` › "rejects with 401 when no session" |
+| status-server-middleware-005 | require-auth-single-gate-call, require-auth-sets-three-vars | `requireAuth(gate, { cookieSecure: true })` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }`; `GET /read` | Resolves `200` — `auth-gate.test.ts` › "grants 200 when the gate resolves the request" |
+| status-server-middleware-006 | require-auth-unauthenticated-401 | `requireAuth(gate, { cookieSecure: true })` wraps a gate that resolves `null`; `GET /read` | Resolves `401` — `auth-gate.test.ts` › "rejects with 401 when the gate resolves to null"; also `auth.int.test.ts` › "rejects with 401 when no session" |
 | status-server-middleware-007 | require-admin-reads-context-only, require-admin-admits-admin | An `sts_` admin-role bearer token authenticates, then `GET /users` | Resolves `200` — `api-tokens.int.test.ts` › "an admin token passes requireAdmin (GET /users → 200)" |
 | status-server-middleware-008 | require-admin-forbidden-403 | An `sts_` user-role bearer token authenticates (resolves tier `'view'`), then `GET /users` | Resolves `403` — `api-tokens.int.test.ts` › "a user token authenticates a viewer route (200) but is refused an admin route (403)" |
 | status-server-middleware-009 | require-admin-forbidden-403 | A `viewer`-role session cookie authenticates, then `POST /write` | Resolves `403` — `auth.int.test.ts` › "lets a viewer read but 403s on an admin route" |
@@ -256,9 +256,9 @@ Not applicable — this is server-side HTTP middleware, not a visual component.
 | status-server-middleware-020 | credential-value-opaque, no-credential-logging | Full `requireAuth` + `rateLimit` round trip with `console.log`/`console.error` spied | No spied call includes the `Authorization` header's value or the resolved bearer string; `auth.ts` calls neither `console.log` nor `console.error` at all |
 | status-server-middleware-021 | authorization-decision-server-side, violation-outcomes-explicit | A request carries a forged `X-Tier: admin` header but no valid session cookie, `sts_` bearer, or peer token | `requireAuth` still throws `401` — only `gate.authenticate`'s own resolution can set the `tier` context variable; an arbitrary header is never consulted |
 | status-server-middleware-010 | require-auth-resets-session-cookie | `requireAuth(defaultGate, config)`; a session cookie with 10 days left; `GET /status` | `200`; one `Set-Cookie: status_auth=<same token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax` — `session-renewal.int.test.ts` |
-| status-server-middleware-011 | require-auth-resets-session-cookie | `requireAuth(gate)` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }` | `200` and no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.5 |
+| status-server-middleware-011 | require-auth-resets-session-cookie | `requireAuth(gate, { cookieSecure: true })` wraps a gate that resolves `{ tier: 'admin', user: null, token: null }` | `200` and no `Set-Cookie` — `session-renewal.int.test.ts` › 2.4.5 |
 | status-server-middleware-012 | require-auth-resets-session-cookie | `requireAuth(defaultGate, config)`; a session cookie with 20 days left; `GET /status` | `200`; `expires_at` unchanged; one `Set-Cookie: status_auth=<same token>` with `Max-Age` within one minute of 20 days — `session-renewal.int.test.ts` |
-| status-server-middleware-013 | require-auth-resets-session-cookie | `requireAuth(gate)` with no config, wrapping a gate that reports a `session` | `500`, no `Set-Cookie` — `session-renewal.int.test.ts` |
+| status-server-middleware-013 | require-auth-resets-session-cookie | `requireAuth(gate)` with no config | Refused at compile time: the package's `typecheck` (`tsc --noEmit`) fails on the missing argument, which a `@ts-expect-error` line holds — `session-renewal.int.test.ts` › "requireAuth without its cookie config does not type-check" |
 | status-server-middleware-022 | require-auth-cookie-reaches-every-route | An admin session cookie with 10 days left, then one with 20 days left; `GET /live/stream` | `200` `text/event-stream`; one `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days: renewed), then `Max-Age` within one minute of 20 days and `expires_at` unchanged (20 days: not renewed) — `session-renewal.int.test.ts` › "the SSE stream (GET /live/stream) carries the session cookie on every signed-in use", and the same in a bare host with no middleware that reads `c.res` first › "the SSE stream carries the session cookie in a host whose middleware never touches c.res first" |
 | status-server-middleware-023 | require-auth-cookie-reaches-every-route | An admin session cookie with 10 days left, then one with 20 days left; an MCP `initialize` `POST /mcp` through a real Node server | `200`; one `Set-Cookie: status_auth=<same token>` with `Max-Age=2592000` (10 days), then `Max-Age` within one minute of 20 days (20 days) — `session-renewal.int.test.ts` › "/mcp carries the session cookie through the raw Node response on every signed-in use" |
 ## Edge Cases
@@ -520,7 +520,7 @@ returns a substring of one header with no further extraction.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not |
+| 1.3.0 | 2026-12-27 | Mike Fullerton | Every route behind requireAuth, the SSE stream and /mcp included, carries the status_auth cookie requireAuth re-sets on every signed-in session use, renewed or not; requireAuth's cookie config is a required parameter, checked by the type checker, not at run time |
 | 1.2.0 | 2026-12-27 | Mike Fullerton | Every signed-in session use re-sets the status_auth cookie with Max-Age equal to the session's remaining server lifetime (2592000 right after a renewal); the table write stays throttled to under 15 days left |
 | 1.1.0 | 2026-12-27 | Mike Fullerton | Sliding session: a signed-in use with under 15 days left renews expires_at to 30 days and re-sets the status_auth cookie through setSessionCookie, token unchanged |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Restored inverted prohibitions: a 'Neither … MUST' rule now reads 'MUST NOT'. |

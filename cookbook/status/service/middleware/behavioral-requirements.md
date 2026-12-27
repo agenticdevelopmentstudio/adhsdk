@@ -12,7 +12,7 @@
   followed only by whitespace, `bearer(c)` MUST return the empty string, not
   `undefined` — a header that matches the prefix always reaches
   `.slice(7).trim()`, whose result can itself be empty.
-- **require-auth-single-gate-call**: `requireAuth(gate)` MUST call
+- **require-auth-single-gate-call**: `requireAuth(gate, config)` MUST call
   `gate.authenticate(c.req)` exactly once per incoming request, passing
   Hono's request object directly with no adapter, and MUST await the result
   before proceeding.
@@ -25,7 +25,10 @@
   context variables `tier`, `user`, and `token` from the resolved value's
   like-named fields, then MUST call `next()`.
 - **require-auth-resets-session-cookie**: `requireAuth(gate, config)`
-  takes the host's cookie settings (`config.cookieSecure`). When the
+  takes the host's cookie settings (`config.cookieSecure`) as a required
+  parameter, so a gate that reports a session can never be wired
+  without them: the type checker refuses `requireAuth(gate)`, and the
+  middleware has no run-time check for a missing `config`. When the
   gate's resolution carries a `session` (`{ token, expiresAt }`: a
   signed-in session use, renewed or not), the middleware MUST re-set
   the `status_auth` cookie to that token by calling
@@ -35,10 +38,7 @@
   (2,592,000 right after a renewal) and the cookie's attributes are
   written in one place only. A resolution with no `session` (a token,
   the peer, `AUTH_DISABLED`, or a host's own gate that never reports
-  one) MUST set no cookie and behaves exactly as before. A gate that
-  reports a session to a `requireAuth` given no `config` is a wiring
-  error: the middleware MUST throw rather than drop the cookie in
-  silence.
+  one) MUST set no cookie and behaves exactly as before.
 - **require-auth-cookie-reaches-every-route**: the session cookie is
   prepared on the Hono context before `next()`, on every signed-in
   session use, renewed or not, so it reaches the browser only through a
