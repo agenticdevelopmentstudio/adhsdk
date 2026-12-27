@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
+import { serve, type ServerType } from '@hono/node-server';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../src/app';
+import { streamRoutes } from '../src/routes/stream';
 import { createLibsqlStorage } from '../src/libsql';
 import { sessions } from '../src/libsql/schema';
 import { requireAuth, type AuthVars } from '../src/middleware/auth';
@@ -317,6 +319,106 @@ describe('2.3 every signed-in session use re-sets status_auth with its remaining
     const res = await app.request('/status', { headers: cookie(s.token) });
     expect(res.status).toBe(200);
     expect(maxAgeOf(theStatusAuthCookie(res))).toBeGreaterThan(0);
+  });
+});
+
+// The `status_auth` cookie requireAuth prepares on the context reaches the browser
+// only through a response the context builds (middleware:
+// require-auth-cookie-reaches-every-route; routes: stream-carries-session-cookie;
+// mcp: mcp-forwards-prepared-cookies). Each case is a use that renews (10 days left:
+// Max-Age 2592000) and one that does not (20 days left: Max-Age its remaining life).
+const USES = [
+  { name: 'a renewing use (10 days left)', ttl: 10 * DAY, renews: true },
+  { name: 'a use that does not renew (20 days left)', ttl: 20 * DAY, renews: false },
+] as const;
+
+/** The one `status_auth` Set-Cookie carries the same token with Max-Age the session's
+ *  remaining lifetime after the use, and the row's expiry moved only on a renewal. */
+async function expectSessionCookie(res: Response, s: Minted, use: (typeof USES)[number]): Promise<void> {
+  const set = theStatusAuthCookie(res);
+  expect(set.startsWith(`status_auth=${s.token};`)).toBe(true);
+  if (use.renews) {
+    expect(maxAgeOf(set)).toBe(THIRTY_DAYS_S);
+    expectNear(await expiresAtMs(db, s.token), Date.now() + THIRTY_DAYS);
+  } else {
+    expectMaxAgeNear(set, use.ttl);
+    expectNear(await expiresAtMs(db, s.token), Date.now() + use.ttl);
+  }
+}
+
+describe('routes that answer outside the plain JSON path carry the session cookie on every signed-in use', () => {
+  it('the SSE stream (GET /live/stream) carries the session cookie on every signed-in use', async () => {
+    for (const use of USES) {
+      const s = await mintSession(db, 'admin', use.ttl);
+      const res = await app.request('/live/stream', { headers: cookie(s.token) });
+      try {
+        expect(res.status, use.name).toBe(200);
+        expect(res.headers.get('content-type')).toContain('text/event-stream');
+        await expectSessionCookie(res, s, use);
+      } finally {
+        await res.body?.cancel();
+      }
+    }
+  });
+
+  it('the SSE stream carries the session cookie in a host whose middleware never touches c.res first', async () => {
+    // createApp's CORS middleware reads c.res before the route runs, after which Hono
+    // merges prepared headers even into a raw Response; a bare host does not, so this
+    // is the case that needs the stream to answer through the context.
+    const deps = testDeps(db);
+    const host = new Hono<{ Variables: AuthVars }>();
+    host.use('*', requireAuth(deps.auth, deps.config));
+    host.route('/', streamRoutes(deps.storage, undefined, deps.config));
+    for (const use of USES) {
+      const s = await mintSession(db, 'admin', use.ttl);
+      const res = await host.request('/live/stream', { headers: cookie(s.token) });
+      try {
+        expect(res.status, use.name).toBe(200);
+        await expectSessionCookie(res, s, use);
+      } finally {
+        await res.body?.cancel();
+      }
+    }
+  });
+
+  it('/mcp carries the session cookie through the raw Node response on every signed-in use', async () => {
+    // /mcp's transport writes the raw Node response, so this needs a real node server.
+    let server: ServerType | undefined;
+    try {
+      const baseUrl = await new Promise<string>((resolve) => {
+        server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, (info) => {
+          // The transport's DNS-rebinding guard checks the Host header (ephemeral port).
+          process.env.MCP_ALLOWED_HOSTS = `127.0.0.1:${info.port}`;
+          resolve(`http://127.0.0.1:${info.port}`);
+        });
+      });
+      for (const use of USES) {
+        const s = await mintSession(db, 'admin', use.ttl);
+        const res = await fetch(`${baseUrl}/mcp`, {
+          method: 'POST',
+          headers: {
+            ...cookie(s.token),
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'session-cookie-test', version: '1.0.0' } },
+          }),
+        });
+        try {
+          expect(res.status, use.name).toBe(200);
+          await expectSessionCookie(res, s, use);
+        } finally {
+          await res.body?.cancel();
+        }
+      }
+    } finally {
+      delete process.env.MCP_ALLOWED_HOSTS;
+      await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
+    }
   });
 });
 

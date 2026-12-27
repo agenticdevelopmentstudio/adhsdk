@@ -19,6 +19,16 @@ function allowedHosts(config: StatusConfig): string[] {
   return ['localhost', '127.0.0.1', ...config.mcpAllowedHosts];
 }
 
+/** Append every `Set-Cookie` in `prepared` to the raw Node response, keeping any
+ *  it already has. */
+function forwardPreparedCookies(prepared: Headers, outgoing: HttpBindings['outgoing']): void {
+  const cookies = prepared.getSetCookie();
+  if (cookies.length === 0) return;
+  const existing = outgoing.getHeader('Set-Cookie');
+  const kept = existing === undefined ? [] : Array.isArray(existing) ? existing : [String(existing)];
+  outgoing.setHeader('Set-Cookie', [...kept, ...cookies]);
+}
+
 /**
  * Mount the stateless Streamable-HTTP MCP transport at `/mcp`. Registered AFTER the
  * app-wide requireAuth seam, so `c.get('tier')` is already resolved (from the session
@@ -28,7 +38,9 @@ function allowedHosts(config: StatusConfig): string[] {
  * The SDK's transport writes straight to the raw Node req/res exposed by
  * @hono/node-server as `c.env` HttpBindings, so the handler returns
  * RESPONSE_ALREADY_SENT to tell Hono the response is handled. Hono has already
- * consumed the request stream, so the pre-parsed body is passed through.
+ * consumed the request stream, so the pre-parsed body is passed through. Because
+ * Hono does not build that response, the Set-Cookie headers the context prepared
+ * are appended to it by hand first.
  */
 export function mountMcp(
   app: OpenAPIHono<{ Variables: AuthVars }>,
@@ -46,6 +58,11 @@ export function mountMcp(
       allowedHosts: allowedHosts(config),
     });
     await server.connect(transport);
+    // The transport writes the raw Node response, which Hono never merges its
+    // prepared headers into — carry the Set-Cookie headers middleware prepared
+    // (the status_auth cookie requireAuth re-sets on every signed-in session use)
+    // across, adding to any the response already holds.
+    forwardPreparedCookies(c.res.headers, outgoing);
     await transport.handleRequest(incoming, outgoing, body);
     return RESPONSE_ALREADY_SENT;
   });

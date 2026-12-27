@@ -123,13 +123,14 @@ export function streamRoutes(storage: Storage, scheduler: Scheduler | undefined,
     // the runtime aborts the request without cancelling the stream.
     c.req.raw.signal.addEventListener('abort', cleanup);
 
-    return new Response(stream, {
-      headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache, no-transform',
-        Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no', // tell any nginx/proxy layer not to buffer the stream
-      },
+    // Through the context, never a raw `new Response`: Hono merges the headers
+    // middleware prepared (the status_auth cookie requireAuth re-sets on every
+    // signed-in session use) only into a response the context builds.
+    return c.body(stream, 200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no', // tell any nginx/proxy layer not to buffer the stream
     });
   });
 
