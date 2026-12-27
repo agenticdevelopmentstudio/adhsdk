@@ -2,11 +2,12 @@
 
 import { useCallback } from "react";
 import { revalidateResources, useResourceList } from "@adh-sdk/data";
-import { bucketItemsApi, type NewItemPermission } from "@adh-sdk/data/security";
+import { bucketItemsApi, type BucketItem, type NewItemPermission } from "@adh-sdk/data/security";
+import { parseCrud } from "@adh-sdk/ui/components/crud";
 
 const newItemsKey = (bucketId: string, typeId: string | null) =>
   `bucket:${bucketId}:new-items:${typeId ?? ""}`;
-export const itemsKey = (bucketId: string, typeId: string) => `bucket:${bucketId}:items:${typeId}`;
+const itemsKey = (bucketId: string, typeId: string) => `bucket:${bucketId}:items:${typeId}`;
 
 /** Read again what new items get, everywhere it shows: a type takes it from its bucket, and a bucket from the
  *  one above. */
@@ -36,4 +37,23 @@ export function useNewItemPermission(bucketId: string, typeId: string | null) {
   );
   const value: NewItemPermission | null | undefined = items === null ? undefined : (items[0] ?? null);
   return { value, reload, error };
+}
+export type NewItems = ReturnType<typeof useNewItemPermission>;
+
+/**
+ * The items of one type as the caller sees them, with what new ones get. `items` is null while they are read,
+ * and none where the bucket holds no items or the caller may not read them. `holds` is what the caller holds there.
+ */
+export function useBucketItems(bucketId: string, typeId: string) {
+  const newItems = useNewItemPermission(bucketId, typeId);
+  const yours = newItems.value?.yours ?? "";
+  const load = useCallback(
+    async () => (yours.includes("R") ? bucketItemsApi.list(bucketId, typeId) : []),
+    [bucketId, typeId, yours],
+  );
+  const { items, reload, error } = useResourceList<BucketItem>(
+    `${itemsKey(bucketId, typeId)}:${yours}`,
+    load,
+  );
+  return { newItems, most: newItems.value?.permission ?? "", holds: parseCrud(yours), items, reload, error };
 }

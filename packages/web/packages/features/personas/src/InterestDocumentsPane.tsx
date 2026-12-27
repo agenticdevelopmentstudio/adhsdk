@@ -7,7 +7,9 @@ import { Input } from "@adh-sdk/ui/components/input";
 import { Textarea } from "@adh-sdk/ui/components/textarea";
 import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
+import { ItemPermission, NewItemPermissionField, useBucketItems } from "@adh-sdk/authentication";
 import { errMsg, useResourceList, useTenantId } from "@adh-sdk/data";
+import { bucketItemsApi } from "@adh-sdk/data/security";
 import {
   interestDocumentsApi,
   specialInterestsApi,
@@ -19,6 +21,11 @@ import { specialInterestsCacheKey } from "./interests-cache";
 
 // The research corpus behind one special interest: the documents the persona searches mid-
 // conversation (`searchPersonaKnowledge`) when the user wants to nerd out about the topic.
+//
+// Others read this corpus too: whoever has a seat on its bucket, and the administrators of the organization
+// that owns the persona. So in the hub each document says what it allows them, which its owner alone makes
+// less, and a new one takes what the bucket gives new items, or less. The corpus of a persona elsewhere holds
+// no such items, and nothing about it is drawn.
 //
 // Two things here look odd and are deliberate:
 //  1. Every call names the persona as the ACT-AS principal. The grant on an interest bucket
@@ -52,6 +59,9 @@ function documentBlockedReason(title: string, content: string): string | null {
   if (!content.trim()) return DOCUMENT_CONTENT_REQUIRED;
   return null;
 }
+
+/** The persona reads its corpus as the others do, and a document nobody may read is not one it finds. */
+const WITHOUT_READ = "Without R the persona does not find it either.";
 
 function Notice({ children }: { children: ReactNode }) {
   return (
@@ -91,6 +101,11 @@ export function InterestDocumentsPane({
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [busy, setBusy] = useState(false);
+  // What the document being added allows the others: null for what new items get.
+  const [allowing, setAllowing] = useState<string | null>(null);
+  const shared = useBucketItems(reachable ? bucketId : "", reachable ? typeId : "");
+  const waits = reachable && shared.newItems.value === undefined;
+  const refreshShared = useCallback(() => shared.reload().catch(() => {}), [shared.reload]);
 
   // The corpus, cached per INTEREST (its bucket + type) under the persona reading it. Tabbing back
   // to an interest you already opened paints its documents on the first frame and re-reads behind
@@ -149,16 +164,37 @@ export function InterestDocumentsPane({
       setError(blockedReason);
       return;
     }
+    if (waits) return;
     setBusy(true);
     setError(null);
     try {
-      await interestDocumentsApi.create(bucketId, typeId, personaId, { title, content });
+      await interestDocumentsApi.create(
+        bucketId,
+        typeId,
+        personaId,
+        { title, content },
+        allowing ?? undefined,
+      );
       setTitle("");
       setContent("");
+      setAllowing(null);
       setAdding(false);
-      await refreshDocs();
+      await Promise.all([refreshDocs(), refreshShared()]);
     } catch (err) {
       setError(errMsg(err, "Could not save this document."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const allow = async (rowId: string, permission: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await bucketItemsApi.setPermission(bucketId, typeId, rowId, permission);
+      await refreshShared();
+    } catch (err) {
+      setError(errMsg(err, "Could not change what this document allows."));
     } finally {
       setBusy(false);
     }
@@ -169,7 +205,7 @@ export function InterestDocumentsPane({
     setError(null);
     try {
       await interestDocumentsApi.delete(bucketId, typeId, personaId, rowId);
-      await refreshDocs();
+      await Promise.all([refreshDocs(), refreshShared()]);
     } catch (err) {
       setError(errMsg(err, "Could not remove this document."));
     } finally {
@@ -186,7 +222,7 @@ export function InterestDocumentsPane({
 
       {/* The mutation's message leads: it answers something the user just did, and it is the one
           the load banner would otherwise hide the moment a re-read follows a failed save. */}
-      <ErrorText error={error ?? loadError} />
+      <ErrorText error={error ?? loadError ?? shared.error} />
 
       {docs === null
         ? // A failed read leaves the rows null too, and the banner above already says why — so
@@ -195,17 +231,31 @@ export function InterestDocumentsPane({
         : docs.length === 0 &&
           !adding && <p className="text-sm text-apt-text-muted">Nothing here yet.</p>}
 
-      {(docs ?? []).map((d) => (
-        <div key={d.id} className="flex items-start justify-between gap-3 rounded-md border border-apt-border p-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{d.title}</p>
-            <p className="line-clamp-2 text-xs text-apt-text-muted">{d.content}</p>
+      {(docs ?? []).map((d) => {
+        const item = shared.items?.find((i) => i.id === d.id);
+        return (
+          <div key={d.id} className="flex items-start justify-between gap-3 rounded-md border border-apt-border p-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{d.title}</p>
+              <p className="line-clamp-2 text-xs text-apt-text-muted">{d.content}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {item && (
+                <ItemPermission
+                  item={item}
+                  name={d.title}
+                  most={shared.most}
+                  disabled={busy}
+                  onChange={(permission) => void allow(d.id, permission)}
+                />
+              )}
+              <Button type="button" variant="ghost" onClick={() => void remove(d.id)} disabled={busy}>
+                <Trash2 size={14} aria-hidden /> Remove
+              </Button>
+            </div>
           </div>
-          <Button type="button" variant="ghost" onClick={() => void remove(d.id)} disabled={busy}>
-            <Trash2 size={14} aria-hidden /> Remove
-          </Button>
-        </div>
-      ))}
+        );
+      })}
 
       {adding ? (
         <FieldGroup title="New document" className="rounded-md border border-apt-border p-4">
@@ -219,6 +269,13 @@ export function InterestDocumentsPane({
               className="min-h-40 resize-y"
             />
           </Field>
+          <NewItemPermissionField
+            newItems={shared.newItems}
+            value={allowing}
+            note={WITHOUT_READ}
+            disabled={busy}
+            onChange={setAllowing}
+          />
           <ButtonBar
             leading={
               // A CREATE form speaks on arrival — there is no loaded value to have not-changed yet,
@@ -234,7 +291,7 @@ export function InterestDocumentsPane({
             <Button type="button" variant="ghost" onClick={() => setAdding(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button type="button" onClick={() => void save()} disabled={busy || blockedReason !== null}>
+            <Button type="button" onClick={() => void save()} disabled={busy || waits || blockedReason !== null}>
               Save document
             </Button>
           </ButtonBar>

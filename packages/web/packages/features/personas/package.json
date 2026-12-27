@@ -39,6 +39,7 @@
     "@adh-sdk/ai-settings": "workspace:*",
     "@adh-sdk/adh-ui": "workspace:*",
     "@adh-sdk/auth": "workspace:*",
+    "@adh-sdk/authentication": "workspace:*",
     "@adh-sdk/crud": "workspace:*",
     "@adh-sdk/data": "workspace:*",
     "@adh-sdk/persona": "workspace:*",

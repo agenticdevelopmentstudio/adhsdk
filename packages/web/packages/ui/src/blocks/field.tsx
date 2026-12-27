@@ -1,7 +1,7 @@
-import type { ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 
 import { cn } from "../lib/utils"
-import { Label } from "../components/label"
+import { Label, labelClass } from "../components/label"
 import { FieldFootnote } from "../components/field-footnote"
 import { fieldCaptionClass } from "../lib/typography"
 
@@ -10,6 +10,10 @@ import { fieldCaptionClass } from "../lib/typography"
 // `FieldFootnote` renders the `error` if there is one and the `hint` otherwise, so
 // forms stop re-implementing inline error text. Compose with the Input/Select/Switch/
 // Textarea primitives.
+//
+// A control that is SEVERAL controls, such as a row of toggles, takes `group`. A `<label>` names
+// one control: around several it names the first with everything written inside it, and a click
+// on the caption presses that one. A group is named by its caption and a click on it does nothing.
 //
 // Two layouts. `"stacked"` (the default, and every existing caller) puts the caption
 // ABOVE the control. `"inline"` puts it BESIDE it, in a fixed-width right-aligned
@@ -33,6 +37,7 @@ export function Field({
   error,
   errorId,
   layout = "stacked",
+  group = false,
   className,
   children,
 }: {
@@ -46,20 +51,22 @@ export function Field({
   errorId?: string
   /** Caption above the control (default) or beside it in the shared label column. */
   layout?: "stacked" | "inline"
+  /** The control is several controls: the caption names the group of them, and is no `<label>`. */
+  group?: boolean
   className?: string
   children: ReactNode
 }) {
   const inline = layout === "inline"
-  return (
-    <Label
-      className={cn(
-        inline
-          ? "grid w-full grid-cols-[var(--apt-field-label-w,8rem)_minmax(0,1fr)] items-center gap-x-3 gap-y-1"
-          : "flex flex-col items-start gap-1.5",
-        className,
-      )}
-    >
-      <span className={cn(fieldCaptionClass, inline && "justify-self-end text-right")}>
+  const captionId = useId()
+  const rowClass = cn(
+    inline
+      ? "grid w-full grid-cols-[var(--apt-field-label-w,8rem)_minmax(0,1fr)] items-center gap-x-3 gap-y-1"
+      : "flex flex-col items-start gap-1.5",
+    className,
+  )
+  const row = (
+    <>
+      <span id={group ? captionId : undefined} className={cn(fieldCaptionClass, inline && "justify-self-end text-right")}>
         {label}
       </span>
       {/* Inline mode wraps the control in ONE cell: a caller may pass several children
@@ -72,7 +79,14 @@ export function Field({
         errorId={errorId}
         className={inline ? "col-start-2" : undefined}
       />
-    </Label>
+    </>
+  )
+  return group ? (
+    <div role="group" aria-labelledby={captionId} className={cn(labelClass, rowClass)}>
+      {row}
+    </div>
+  ) : (
+    <Label className={rowClass}>{row}</Label>
   )
 }
 

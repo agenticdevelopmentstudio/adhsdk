@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { InterestDocumentsPane, KnowledgeFacet } from "./InterestDocumentsPane";
 import type { Persona } from "@adh-sdk/data/personas";
@@ -9,7 +9,14 @@ const createDoc = vi.fn();
 const deleteDoc = vi.fn();
 const tenantId = vi.fn();
 const listInterests = vi.fn();
+const { items } = vi.hoisted(() => ({
+  items: { newItems: vi.fn(), list: vi.fn(), setPermission: vi.fn() },
+}));
 
+vi.mock("@adh-sdk/data/security", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  bucketItemsApi: items,
+}));
 vi.mock("@adh-sdk/data", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   useTenantId: () => tenantId(),
@@ -50,6 +57,10 @@ beforeEach(() => {
   deleteDoc.mockReset().mockResolvedValue(undefined);
   tenantId.mockReset().mockReturnValue("eco-1");
   listInterests.mockReset().mockResolvedValue([]);
+  // A corpus in an ecosystem somebody owns, unless a test says it is the hub's.
+  items.newItems.mockReset().mockResolvedValue(null);
+  items.list.mockReset().mockResolvedValue([]);
+  items.setPermission.mockReset().mockResolvedValue({});
 });
 
 const props = { personaId: "persona.acme.bitbag", corpusEcosystemId: "eco-1", interest };
@@ -130,6 +141,74 @@ describe("InterestDocumentsPane", () => {
     await userEvent.type(screen.getByLabelText(/title/i), "   ");
     expect(screen.getByText("A title is required.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^save document$/i })).toBeDisabled();
+  });
+});
+
+// The hub's corpora hold items: what a document allows the others who read the bucket, which its owner makes less.
+describe("InterestDocumentsPane, on a corpus of the hub", () => {
+  let n = 0;
+  const said = { permission: "R,U", from: "bucket", own: null, yours: "C,R,U,D" };
+  const open = async () => {
+    n += 1;
+    render(<InterestDocumentsPane {...props} interest={{ ...interest, bucketId: `hub-${n}` }} />);
+    await userEvent.click(await screen.findByRole("button", { name: /add a document/i }));
+    await userEvent.type(screen.getByLabelText(/title/i), "T");
+    await userEvent.type(screen.getByLabelText(/content/i), "C");
+  };
+  const saveButton = () => screen.getByRole("button", { name: /^save document$/i });
+  const sent = () => createDoc.mock.calls[0].slice(3);
+  beforeEach(() => {
+    items.newItems.mockResolvedValue(said);
+  });
+
+  it("offers a new document what new items get and no more, and takes that when nothing is chosen", async () => {
+    await open();
+    const choice = await screen.findByRole("group", { name: "What this item allows" });
+    expect(within(choice).getAllByRole("button").map((b) => b.textContent)).toEqual(["R", "U"]);
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(createDoc).toHaveBeenCalled());
+    expect(sent()).toEqual([{ title: "T", content: "C" }, undefined]);
+  });
+
+  it("sends less when its owner chooses less, down to nothing", async () => {
+    await open();
+    const choice = await screen.findByRole("group", { name: "What this item allows" });
+    await userEvent.click(within(choice).getByRole("button", { name: "U" }));
+    await userEvent.click(within(choice).getByRole("button", { name: "R" }));
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(createDoc).toHaveBeenCalled());
+    expect(sent()).toEqual([{ title: "T", content: "C" }, ""]);
+  });
+
+  it("waits to save until it is known what new items get", async () => {
+    let answer: (value: unknown) => void = () => {};
+    items.newItems.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await open();
+    expect(screen.getByText(/Checking what this bucket gives new items/)).toBeInTheDocument();
+    expect(saveButton()).toBeDisabled();
+    answer(said);
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+  });
+
+  it("shows what each document allows, and only its owner changes it", async () => {
+    n += 1;
+    listDocs.mockResolvedValue([
+      { id: "d1", title: "Mine", content: "…" },
+      { id: "d2", title: "Theirs", content: "…" },
+    ]);
+    const item = { permission: "R,U", placedByMe: false, byKind: true, placedAt: null };
+    items.list.mockResolvedValue([
+      { ...item, id: "d1", mine: true },
+      { ...item, id: "d2", mine: false },
+    ]);
+    render(<InterestDocumentsPane {...props} interest={{ ...interest, bucketId: `hub-${n}` }} />);
+    const mine = await screen.findByRole("group", { name: "What Mine allows" });
+    const theirs = screen.getByRole("group", { name: "What Theirs allows" });
+    for (const b of within(theirs).getAllByRole("button")) expect(b).toBeDisabled();
+    await userEvent.click(within(mine).getByRole("button", { name: "R" }));
+    await waitFor(() =>
+      expect(items.setPermission).toHaveBeenCalledWith(`hub-${n}`, "t1", "d1", "U"),
+    );
   });
 });
 

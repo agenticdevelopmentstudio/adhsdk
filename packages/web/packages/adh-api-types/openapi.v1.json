@@ -79736,7 +79736,7 @@
           "bucket"
         ],
         "summary": "Update a bucket-type row (acting as an app/persona)",
-        "description": "Replaces PUT /bucket/buckets/{bucketId}/types/{typeId}/rows/{rowId}.",
+        "description": "A caller who may change the row and not read it (`U` without `R`, from the access groups or on the item) is answered with nothing of it: a 204, and in /v1 an object that holds only `object`.\n\nReplaces PUT /bucket/buckets/{bucketId}/types/{typeId}/rows/{rowId}.",
         "operationId": "postV1DataByTypeById",
         "security": [
           {

@@ -195,6 +195,16 @@ describe("interestDocumentsApi", () => {
     expect(created.id).toBe("md-1");
   });
 
+  it("asks for a permission only when one is given, the empty one included", async () => {
+    respondWith(WIRE_ROW);
+    const body = { title: "T", content: "C" };
+    await interestDocumentsApi.create("b1", "t1", "p-uuid", body);
+    expect(urlOf()).not.toContain("permission");
+    fetchMock.mockClear();
+    await interestDocumentsApi.create("b1", "t1", "p-uuid", body, "");
+    expect(new URL(urlOf(), "http://x").searchParams.get("permission")).toBe("");
+  });
+
   it("updates by POST on the row path, bucket in the body", async () => {
     respondWith(WIRE_ROW);
     await interestDocumentsApi.update("b1", "t1", "p-uuid", "md-1", { title: "New" });

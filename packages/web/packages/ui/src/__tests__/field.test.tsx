@@ -203,3 +203,24 @@ describe('Field — conformance vectors', () => {
     expect(screen.getByRole('textbox')).toBeDisabled()
   })
 })
+
+describe('Field — group', () => {
+  it('names the group by its caption alone, and a click on the caption presses nothing', async () => {
+    const pressed: string[] = []
+    render(
+      <Field group label="People may" hint="Allow less if you like.">
+        <button type="button" onClick={() => pressed.push('R')}>
+          R
+        </button>
+        <button type="button" onClick={() => pressed.push('U')}>
+          U
+        </button>
+      </Field>,
+    )
+    expect(screen.getByRole('group', { name: 'People may' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'R' })).toBeInTheDocument()
+    await userEvent.click(screen.getByText('People may'))
+    await userEvent.click(screen.getByText('Allow less if you like.'))
+    expect(pressed).toEqual([])
+  })
+})

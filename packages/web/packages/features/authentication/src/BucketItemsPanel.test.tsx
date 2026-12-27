@@ -100,6 +100,15 @@ describe("BucketItemsPanel", () => {
     await waitFor(() => expect(api.place).toHaveBeenLastCalledWith(`p${bucket}`, "t1", "r1", "R"));
   });
 
+  it("names its letters each by itself, and a click on the caption switches none", async () => {
+    show();
+    const choice = await screen.findByRole("group", { name: "What this item allows" });
+    fireEvent.click(screen.getByText("People on the bucket may"));
+    fireEvent.click(screen.getByText(/Allow less if you like/));
+    for (const name of ["R", "U"])
+      expect(within(choice).getByRole("button", { name }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("says why a row was not put in, and keeps what was chosen", async () => {
     api.place.mockRejectedValue(new Error("only its owner puts a row in a bucket"));
     show([{ id: "r1", label: "Plan" }]);

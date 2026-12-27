@@ -2678,6 +2678,9 @@ importers:
       '@adh-sdk/auth':
         specifier: workspace:*
         version: link:../../auth
+      '@adh-sdk/authentication':
+        specifier: workspace:*
+        version: link:../authentication
       '@adh-sdk/crud':
         specifier: workspace:*
         version: link:../../crud

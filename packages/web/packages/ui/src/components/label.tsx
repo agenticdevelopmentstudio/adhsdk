@@ -2,13 +2,17 @@ import * as React from "react"
 
 import { cn } from "../lib/utils"
 
+/** What a caption looks like, for a group of controls that no one `<label>` can name (blocks/field's `group`). */
+const labelClass =
+  "flex items-center gap-2 text-sm font-medium leading-none text-apt-text select-none"
+
 function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
     // eslint-disable-next-line jsx-a11y/label-has-associated-control -- reusable Label primitive; htmlFor/nesting is supplied by consumers via ...props
     <label
       data-slot="label"
       className={cn(
-        "flex items-center gap-2 text-sm font-medium leading-none text-apt-text select-none",
+        labelClass,
         "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
         className
       )}
@@ -17,4 +21,4 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
   )
 }
 
-export { Label }
+export { Label, labelClass }

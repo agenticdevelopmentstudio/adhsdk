@@ -81,11 +81,22 @@ export const interestDocumentsApi = {
     listAllV1<InterestDocumentRow>(
       actingAs(withV1Query(base(typeId), { bucket: bucketId }), personaId),
     ),
-  create: (bucketId: string, typeId: string, personaId: string, body: InterestDocumentBody) =>
-    authedJson<InterestDocumentRow>(actingAs(base(typeId), personaId), {
-      method: "POST",
-      body: JSON.stringify({ bucket: bucketId, title: body.title, content: body.content }),
-    }),
+  /** `permission` is what the document allows the others on the bucket, as letters of C,R,U,D: what new items
+   *  get there, or less (see `bucketItemsApi` in ../security). Left out, it takes what new items get. */
+  create: (
+    bucketId: string,
+    typeId: string,
+    personaId: string,
+    body: InterestDocumentBody,
+    permission?: string,
+  ) =>
+    authedJson<InterestDocumentRow>(
+      actingAs(withV1Query(base(typeId), permission === undefined ? {} : { permission }), personaId),
+      {
+        method: "POST",
+        body: JSON.stringify({ bucket: bucketId, title: body.title, content: body.content }),
+      },
+    ),
   update: (
     bucketId: string,
     typeId: string,

@@ -1,64 +1,17 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
-import { useResourceList } from "@adh-sdk/data";
-import { bucketItemsApi, type BucketItem } from "@adh-sdk/data/security";
+import { bucketItemsApi } from "@adh-sdk/data/security";
 import { Field, FieldGroup } from "@adh-sdk/ui/blocks";
 import { Button } from "@adh-sdk/ui/components/button";
-import {
-  clampToParent,
-  eitherAllows,
-  formatCrud,
-  parseCrud,
-  type Crud,
-} from "@adh-sdk/ui/components/crud";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Input } from "@adh-sdk/ui/components/input";
 import { List, ListItem } from "@adh-sdk/ui/components/list";
-import { PermissionToggles } from "@adh-sdk/ui/components/permission-toggles";
 import { Select } from "@adh-sdk/ui/components/select";
-import { itemsKey, useNewItemPermission } from "./useNewItemPermission";
-
-/**
- * What an item being added allows: what new items get, or less. A letter new items do not get is not
- * offered. `value` null means "what new items get", so an item nobody narrowed takes it as it is when the
- * item is added.
- */
-export function NewItemPermissionChoice({
-  most,
-  value,
-  disabled,
-  onChange,
-}: {
-  /** What new items get, as the backend's letters. */
-  most: string;
-  value: string | null;
-  disabled?: boolean;
-  onChange: (next: string) => void;
-}) {
-  const ceiling = parseCrud(most);
-  return (
-    <Field
-      label="People on the bucket may"
-      hint={
-        most
-          ? "Allow less if you like. With nothing on, only you see it here."
-          : "This bucket gives new items nothing, so only you will see it here."
-      }
-    >
-      <PermissionToggles
-        label="What this item allows"
-        value={value === null ? ceiling : parseCrud(value)}
-        parent={ceiling}
-        hideBlocked
-        disabled={disabled}
-        onChange={(next: Crud) => onChange(formatCrud(next))}
-      />
-    </Field>
-  );
-}
+import { ItemPermission, NewItemPermissionChoice } from "./ItemPermission";
+import { useBucketItems } from "./useNewItemPermission";
 
 /**
  * The items people have put in a bucket's type, each with what it allows. Its owner, and nobody else,
@@ -79,19 +32,7 @@ export function BucketItemsPanel({
   /** The caller's own rows to pick from. Without them a row is named by its id. */
   candidates?: { id: string; label: string }[];
 }) {
-  const newItems = useNewItemPermission(bucketId, typeId);
-  const most = newItems.value?.permission ?? "";
-  const holds = parseCrud(newItems.value?.yours ?? "");
-  const load = useCallback(
-    async () => (newItems.value && holds.read ? bucketItemsApi.list(bucketId, typeId) : []),
-    // `yours` in place of `holds`, which is a new object on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bucketId, typeId, newItems.value === null, newItems.value?.yours],
-  );
-  const { items, reload, error: loadError } = useResourceList<BucketItem>(
-    `${itemsKey(bucketId, typeId)}:${newItems.value?.yours ?? ""}`,
-    load,
-  );
+  const { newItems, most, holds, items, reload, error: loadError } = useBucketItems(bucketId, typeId);
   const [adding, setAdding] = useState("");
   const [allowing, setAllowing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -128,47 +69,40 @@ export function BucketItemsPanel({
         <EmptyState title="Nothing is shared here yet." />
       ) : (
         <List>
-          {items.map((item) => {
-            const has = parseCrud(item.permission);
-            return (
-              <ListItem key={item.id} className="flex-wrap justify-between gap-3">
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm text-apt-text">{name(item.id)}</span>
-                  <span className="text-xs text-apt-text-muted">
-                    {item.mine ? "Yours" : "Somebody else’s"}
-                    {item.byKind ? ", shared with its kind" : ""}
-                  </span>
+          {items.map((item) => (
+            <ListItem key={item.id} className="flex-wrap justify-between gap-3">
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm text-apt-text">{name(item.id)}</span>
+                <span className="text-xs text-apt-text-muted">
+                  {item.mine ? "Yours" : "Somebody else’s"}
+                  {item.byKind ? ", shared with its kind" : ""}
                 </span>
-                <span className="flex items-center gap-2">
-                  <PermissionToggles
-                    label={`What ${name(item.id)} allows`}
-                    value={has}
-                    // Up to what new items get now; what it has already may stay.
-                    parent={item.mine ? eitherAllows(parseCrud(most), has) : undefined}
-                    hideBlocked={item.mine}
-                    disabled={!item.mine || busy}
-                    onChange={(next) =>
-                      void run(() =>
-                        bucketItemsApi.setPermission(bucketId, typeId, item.id, formatCrud(next)),
-                      )
-                    }
-                  />
-                  {(item.mine || item.placedByMe || holds.delete) && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void run(() => bucketItemsApi.takeOut(bucketId, typeId, item.id))}
-                      aria-label={`Take ${name(item.id)} out of the bucket`}
-                    >
-                      Take out
-                    </Button>
-                  )}
-                </span>
-              </ListItem>
-            );
-          })}
+              </span>
+              <span className="flex items-center gap-2">
+                <ItemPermission
+                  item={item}
+                  name={name(item.id)}
+                  most={most}
+                  disabled={busy}
+                  onChange={(permission) =>
+                    void run(() => bucketItemsApi.setPermission(bucketId, typeId, item.id, permission))
+                  }
+                />
+                {(item.mine || item.placedByMe || holds.delete) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void run(() => bucketItemsApi.takeOut(bucketId, typeId, item.id))}
+                    aria-label={`Take ${name(item.id)} out of the bucket`}
+                  >
+                    Take out
+                  </Button>
+                )}
+              </span>
+            </ListItem>
+          ))}
         </List>
       )}
 
@@ -196,7 +130,7 @@ export function BucketItemsPanel({
           </Field>
           <NewItemPermissionChoice
             most={most}
-            value={allowing === null ? null : formatCrud(clampToParent(parseCrud(allowing), parseCrud(most)))}
+            value={allowing}
             disabled={busy}
             onChange={setAllowing}
           />

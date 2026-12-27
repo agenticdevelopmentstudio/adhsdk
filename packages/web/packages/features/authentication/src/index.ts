@@ -18,8 +18,9 @@
 export { AccessPane, type AccessDirectoryApp, type AccessDirectoryUser } from "./AccessPane";
 export { TokensPanel } from "./TokensPanel";
 // What people share through a bucket of the hub, for a screen that shows a bucket's rows.
-export { BucketItemsPanel, NewItemPermissionChoice } from "./BucketItemsPanel";
-export { revalidateBucketItems, useNewItemPermission } from "./useNewItemPermission";
+export { BucketItemsPanel } from "./BucketItemsPanel";
+export { ItemPermission, NewItemPermissionChoice, NewItemPermissionField } from "./ItemPermission";
+export { revalidateBucketItems, useBucketItems, useNewItemPermission } from "./useNewItemPermission";
 export { TokensFeature } from "./TokensFeature";
 export {
   parseTokensPath,

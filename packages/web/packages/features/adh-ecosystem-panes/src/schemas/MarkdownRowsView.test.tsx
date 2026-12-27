@@ -258,6 +258,49 @@ describe("MarkdownRowsView — a document made in a shared bucket", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  const open = async () => {
+    bucket += 1;
+    render(<MarkdownRowsView type="content.markdown" ecosystemId="hub" bucketId={`m${bucket}`} typeId="t1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "New" }));
+    const dialog = await screen.findByRole("dialog", { name: "New row" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Markdown" }), { target: { value: "# Hello" } });
+    return dialog;
+  };
+  const button = (dialog: HTMLElement) =>
+    within(dialog).getByRole<HTMLButtonElement>("button", { name: "Save" });
+
+  it("waits to be saved until it is known what new items get", async () => {
+    let answer: (value: unknown) => void = () => {};
+    bucketItemsApi.newItems.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const dialog = await open();
+    expect(within(dialog).getByRole("status").textContent).toMatch(/Checking what this bucket gives/);
+    expect(button(dialog).disabled).toBe(true);
+    await act(async () => answer(said));
+    await waitFor(() => expect(button(dialog).disabled).toBe(false));
+    await save(dialog);
+    expect(bucketItemsApi.place).toHaveBeenCalledTimes(1);
+  });
+
+  it("says when that could not be read, and waits until it was on a second try", async () => {
+    bucketItemsApi.newItems.mockRejectedValueOnce(new Error("offline"));
+    const dialog = await open();
+    expect(await within(dialog).findByText(/Could not read what this bucket gives new items: offline/)).toBeTruthy();
+    expect(button(dialog).disabled).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(button(dialog).disabled).toBe(false));
+    await save(dialog);
+    expect(bucketItemsApi.place).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that somebody who may not add to the bucket shares nothing", async () => {
+    bucketItemsApi.newItems.mockResolvedValue({ ...said, yours: "R" });
+    const dialog = await open();
+    expect(await within(dialog).findByText(/You can’t add to this bucket/)).toBeTruthy();
+    await save(dialog);
+    expect(markdownApi.create).toHaveBeenCalled();
+    expect(bucketItemsApi.place).not.toHaveBeenCalled();
+  });
+
   it("asks nothing in a bucket that holds no items, or without a bucket", async () => {
     bucketItemsApi.newItems.mockResolvedValue(null);
     bucket += 1;

@@ -28,7 +28,7 @@ import { useExitGate } from "@adh-sdk/ui/hooks/useExitGate";
 import { bucketItemsApi } from "@adh-sdk/data/security";
 import {
   BucketItemsPanel,
-  NewItemPermissionChoice,
+  NewItemPermissionField,
   revalidateBucketItems,
   useNewItemPermission,
 } from "@adh-sdk/authentication";
@@ -133,8 +133,11 @@ export function MarkdownRowsView({
 }) {
   // What a new document allows the people on the bucket: undefined while read, null where a bucket holds
   // no items. Only of `content.markdown`: a row of a shelf's table is its marker, not the document made here.
-  const newItems = useNewItemPermission(bucketId, typeId);
-  const shares = type === "content.markdown" && !!bucketId && !!newItems.value?.yours.includes("C");
+  // A new one waits until that is known: saved before, it would be made and not shared, and nothing said.
+  const goesIn = type === "content.markdown" && !!bucketId;
+  const newItems = useNewItemPermission(goesIn ? bucketId : "", typeId);
+  const waits = goesIn && newItems.value === undefined;
+  const shares = goesIn && !!newItems.value?.yours.includes("C");
   const [allowing, setAllowing] = useState<string | null>(null);
   const spec = MARKDOWN_TYPES[type]!;
   const { api, list } = spec;
@@ -191,6 +194,7 @@ export function MarkdownRowsView({
   }, [editing?.id]);
 
   async function save() {
+    if (!editing?.id && waits) return;
     setBusy(true);
     setActionError(null);
     try {
@@ -298,9 +302,9 @@ export function MarkdownRowsView({
             // A failed read says so below; "Loading…" would claim it is still coming.
             placeholder={loaded ? "# Title" : actionError ? undefined : "Loading…"}
           />
-          {shares && editing?.id === "" && (
-            <NewItemPermissionChoice
-              most={newItems.value?.permission ?? ""}
+          {goesIn && editing?.id === "" && (
+            <NewItemPermissionField
+              newItems={newItems}
               value={allowing}
               disabled={busy}
               onChange={setAllowing}
@@ -312,7 +316,7 @@ export function MarkdownRowsView({
               {spec.canCreate ? "Cancel" : "Close"}
             </Button>
             {spec.canCreate && (
-              <Button onClick={() => void save()} disabled={busy || !loaded || !content.trim()}>
+              <Button onClick={() => void save()} disabled={busy || !loaded || !content.trim() || (editing?.id === "" && waits)}>
                 Save
               </Button>
             )}
