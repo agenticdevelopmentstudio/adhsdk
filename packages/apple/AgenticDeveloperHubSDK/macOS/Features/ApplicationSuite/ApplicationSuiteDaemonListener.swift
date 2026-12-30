@@ -223,6 +223,9 @@ public final class ApplicationSuiteDaemonListener: NSObject, @unchecked Sendable
     }
 
     fileprivate func accepted(_ connection: NSXPCConnection, for session: Session) {
+        // Safe to hand to `queue`: it is only stored and looked up there, and
+        // the one call made on it later, `invalidate()`, may come from any thread.
+        nonisolated(unsafe) let connection = connection
         queue.async {
             self.sawConnection = true
             self.connections[ObjectIdentifier(session)] = connection
