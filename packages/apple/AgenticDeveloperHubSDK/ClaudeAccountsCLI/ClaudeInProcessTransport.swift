@@ -8,8 +8,9 @@ import Foundation
 /// The wording is the custodian's (the app's answer to a relayed request) for
 /// the keychain operations and the daemon's for `token`, with the program's
 /// name where theirs named the host app's, so the same command reads the same
-/// whichever transport it runs on. What it cannot give is what only a daemon
-/// measures: `usage` carries no quota readings.
+/// whichever transport it runs on. `usage` measures the saved accounts' quota
+/// every time it is asked (``ClaudeQuotaMeasurer``), and is the one operation
+/// that does.
 public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     public let engine: ClaudeAccountEngine
     public let program: ClaudeCommandProgram
@@ -22,14 +23,26 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     /// holds that lock; a renewer served by another process that took it would
     /// wait on the switch waiting on it (see `ClaudeAccountEngine.Renewer`).
     public let renew: ClaudeAccountEngine.Renewer?
+    private let measurer: ClaudeQuotaMeasurer
 
+    /// Sends one quota probe. Ephemeral, so nothing of one run is kept for the next.
+    public static let liveSend: @Sendable (URLRequest) async throws -> (Data, URLResponse) = {
+        try await probeSession.data(for: $0)
+    }
+    private static let probeSession = URLSession(configuration: .ephemeral)
+
+    /// - Parameter send: the network step of `usage`'s quota probes, so a test
+    ///   feeds replies and counts probes.
     public init(
         engine: ClaudeAccountEngine = ClaudeAccountEngine(), program: ClaudeCommandProgram = .claudeAccounts,
-        renew: ClaudeAccountEngine.Renewer? = nil
+        renew: ClaudeAccountEngine.Renewer? = nil,
+        send: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse) = ClaudeInProcessTransport.liveSend
     ) {
         self.engine = engine
         self.program = program
         self.renew = renew
+        // The program's own name: a probe of `claude-accounts` is not a host app's.
+        measurer = ClaudeQuotaMeasurer(engine: engine, userAgent: "\(program.name) (macOS)", send: send)
     }
 
     /// The caller trust `usage` reports: there is no boundary to judge.
@@ -56,9 +69,20 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
             case .saveLogin: return try await saveLogin()
             case .forget: return try await forget(request)
             case .token: return await token(request)
-            case .usage: return .success(try await usage())
+            case .usage: return .success(try await usage(account: request.account))
             case .refresh: return try await refresh(request)
             }
+        } catch {
+            return .failure(.refused(error.localizedDescription))
+        }
+    }
+
+    /// The saved accounts and their token states from the listing alone: no
+    /// probe, no refresh, no read of the live login's token.
+    public func accountStates()
+        async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        do {
+            return .success(accounts(try await engine.listing().accounts, quotas: [], measuredAt: nil))
         } catch {
             return .failure(.refused(error.localizedDescription))
         }
@@ -152,13 +176,25 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         }
     }
 
-    private func usage() async throws -> ClaudeAccountsWire.ClaudeAccountResponseDTO {
+    /// Measures `account`'s saved credentials, or every one when nil.
+    private func usage(account: String?) async throws -> ClaudeAccountsWire.ClaudeAccountResponseDTO {
+        let records = try await engine.listing().accounts.filter { account == nil || $0.name == account }
+        let measured = await measurer.measure(records)
+        // Measuring refreshes expired logins, so the states come from a second
+        // look. It only improves the answer: the readings stand without it.
+        let after = (try? await engine.listing().accounts) ?? []
+        let current = Dictionary(after.map { ($0.itemKey, $0) }, uniquingKeysWith: { first, _ in first })
+        return accounts(
+            records.map { current[$0.itemKey] ?? $0 }, quotas: measured.readings, measuredAt: measured.measuredAt)
+    }
+
+    private func accounts(
+        _ records: [ClaudeAccountRecord], quotas: [ClaudeAccountsWire.AccountQuotaReadingDTO], measuredAt: Double?
+    ) -> ClaudeAccountsWire.ClaudeAccountResponseDTO {
         let now = engine.now().timeIntervalSince1970
-        let tokens = try await engine.listing().accounts.map { record in
-            Self.tokenStatus(record, now: now)
-        }
         return .init(
-            accounts: ClaudeAccountsWire.ClaudeAccountsDTO(tokens: tokens, quotas: [], measuredAt: nil),
+            accounts: ClaudeAccountsWire.ClaudeAccountsDTO(
+                tokens: records.map { Self.tokenStatus($0, now: now) }, quotas: quotas, measuredAt: measuredAt),
             custodianConnected: true, callerTrust: Self.callerTrust)
     }
 

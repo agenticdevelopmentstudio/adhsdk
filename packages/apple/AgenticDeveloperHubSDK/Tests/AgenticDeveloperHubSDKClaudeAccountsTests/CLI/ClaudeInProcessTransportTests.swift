@@ -18,11 +18,11 @@ final class ClaudeInProcessTransportTests: XCTestCase {
 
     private func transport(
         vault: FakeVault, live: FakeLiveLogin = FakeLiveLogin(), refresher: FakeRefresher = FakeRefresher(),
-        lock: FakeLock = FakeLock()
+        lock: FakeLock = FakeLock(), probe: StandInProbe = StandInProbe()
     ) -> ClaudeInProcessTransport {
         ClaudeInProcessTransport(
             engine: FakeAccounts.engine(vault: vault, live: live, refresher: refresher, lock: lock),
-            program: .claudeAccounts)
+            program: .claudeAccounts, send: probe.send)
     }
 
     private func answer(
@@ -127,7 +127,8 @@ final class ClaudeInProcessTransportTests: XCTestCase {
             renew: { credential in
                 seen.append(credential)
                 return .refreshed(renewed)
-            })
+            },
+            send: StandInProbe().send)
 
         let response = try answer(await sut.send(Request(operation: .switchLogin, account: "bob@x.com")))
 
@@ -375,7 +376,7 @@ final class ClaudeInProcessTransportTests: XCTestCase {
         let engine = FakeAccounts.engine(
             vault: FakeVault([FakeAccounts.login("a@x.com", expiresIn: -10)]), refresher: refresher, lock: lock,
             lockTimeout: .milliseconds(30))
-        let sut = ClaudeInProcessTransport(engine: engine, program: .claudeAccounts)
+        let sut = ClaudeInProcessTransport(engine: engine, program: .claudeAccounts, send: StandInProbe().send)
         let request = Request(operation: .token, itemKey: "oauth:a@x.com", minimumLifetime: 60)
         let reason = try refusal(await sut.send(request))
         // The waiter hears about the lock, not about a refresh that never ran.
@@ -453,9 +454,11 @@ final class ClaudeInProcessTransportTests: XCTestCase {
     func testUsageWhenTheVaultFailsIsRefused() async throws {
         let vault = FakeVault([FakeAccounts.login("a@x.com")])
         vault.failure = TransportVaultError()
-        let sut = transport(vault: vault)
+        let probe = StandInProbe()
+        let sut = transport(vault: vault, probe: probe)
         let reason = try refusal(await sut.send(Request(operation: .usage)))
         XCTAssertEqual(reason, TransportVaultError().localizedDescription)
+        XCTAssertEqual(probe.tokens, [])
     }
 
     func testUsageFieldsMatchTheDaemon() async throws {
@@ -463,14 +466,15 @@ final class ClaudeInProcessTransportTests: XCTestCase {
             FakeAccounts.login("fresh@x.com", expiresIn: 3600), FakeAccounts.login("old@x.com", expiresIn: -100),
             FakeAccounts.login("open@x.com", expiresIn: nil), FakeAccounts.setupToken("tok@x.com")
         ])
-        let sut = transport(vault: vault)
+        // `old@x.com` is refreshed before it is measured; here that fails, so it stays expired.
+        let sut = transport(vault: vault, refresher: FakeRefresher(failure: ClaudeOAuthRefreshError.spent))
         let response = try answer(await sut.send(Request(operation: .usage)))
         XCTAssertEqual(response.callerTrust, "in-process")
         XCTAssertEqual(response.callerTrust, ClaudeInProcessTransport.callerTrust)
         XCTAssertEqual(response.custodianConnected, true)
         let accounts = try XCTUnwrap(response.accounts)
-        XCTAssertTrue(accounts.quotas.isEmpty)
-        XCTAssertNil(accounts.measuredAt)
+        XCTAssertEqual(accounts.quotas.map(\.account), ["fresh@x.com", "old@x.com", "open@x.com", "tok@x.com"])
+        XCTAssertEqual(accounts.measuredAt, now)
         XCTAssertEqual(accounts.tokens.map(\.tokenState), [.usable, .expired, .unknown, .unknown])
         let fresh = accounts.tokens[0]
         XCTAssertEqual(fresh.credentialKind, "oauth")

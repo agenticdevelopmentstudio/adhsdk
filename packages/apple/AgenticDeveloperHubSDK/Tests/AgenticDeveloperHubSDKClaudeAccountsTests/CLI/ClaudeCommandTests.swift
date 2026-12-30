@@ -243,7 +243,7 @@ final class ClaudeCommandTests: XCTestCase {
     func testWhichStandaloneNamesThePinnedAccountFromTheSavedTokens() async {
         let transport = ClaudeInProcessTransport(
             engine: FakeAccounts.engine(vault: FakeVault([FakeAccounts.login("me@work.example")])),
-            program: .claudeAccounts)
+            program: .claudeAccounts, send: StandInProbe().send)
         let result = await runStandalone(["which"], transport: transport, pinned: "access-me@work.example")
         XCTAssertEqual(result.code, 0)
         XCTAssertEqual(result.stdout, "👈 this terminal: me@work.example\n")
@@ -252,7 +252,7 @@ final class ClaudeCommandTests: XCTestCase {
     func testWhichStandaloneWithATokenNoSavedAccountHoldsSaysUnrecognized() async {
         let transport = ClaudeInProcessTransport(
             engine: FakeAccounts.engine(vault: FakeVault([FakeAccounts.login("me@work.example")])),
-            program: .claudeAccounts)
+            program: .claudeAccounts, send: StandInProbe().send)
         let result = await runStandalone(["which"], transport: transport, pinned: "access-someone-else")
         XCTAssertEqual(result.stdout, "👈 this terminal: a token no saved account recognizes\n")
     }
@@ -262,7 +262,8 @@ final class ClaudeCommandTests: XCTestCase {
     func testWhichStandaloneWhenTheSavedAccountsCannotBeReadSaysUnknown() async {
         let vault = FakeVault([FakeAccounts.login("me@work.example")])
         vault.failure = CommandVaultError()
-        let transport = ClaudeInProcessTransport(engine: FakeAccounts.engine(vault: vault), program: .claudeAccounts)
+        let transport = ClaudeInProcessTransport(
+            engine: FakeAccounts.engine(vault: vault), program: .claudeAccounts, send: StandInProbe().send)
         let result = await runStandalone(["which"], transport: transport, pinned: "access-me@work.example")
         XCTAssertEqual(result.code, 0)
         XCTAssertEqual(result.stdout, "👈 this terminal: a token whose account is unknown\n")
@@ -278,7 +279,7 @@ final class ClaudeCommandTests: XCTestCase {
     func testUsageStandaloneMarksThePinnedAccountFromTheSavedTokens() async {
         let transport = ClaudeInProcessTransport(
             engine: FakeAccounts.engine(vault: FakeVault([FakeAccounts.login("me@work.example")])),
-            program: .claudeAccounts)
+            program: .claudeAccounts, send: StandInProbe().send)
         let result = await runStandalone(["usage"], transport: transport, pinned: "access-me@work.example")
         XCTAssertEqual(result.code, 0)
         XCTAssertTrue(result.stdout.contains("👈 me@work.example"), result.stdout)

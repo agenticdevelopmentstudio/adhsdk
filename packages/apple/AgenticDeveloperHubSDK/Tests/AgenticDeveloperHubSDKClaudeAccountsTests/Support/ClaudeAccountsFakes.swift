@@ -27,6 +27,10 @@ final class FakeVault: ClaudeAccountVault, @unchecked Sendable {
     var failure: Error?
     /// When set, `save` alone throws it (reads and deletes still work).
     var saveFailure: Error?
+    /// Called at the start of each `all()` with its number, from 1, so a test can
+    /// change something between two reads.
+    var onRead: (@Sendable (Int) -> Void)?
+    private var reads = 0
 
     init(_ accounts: [ClaudeSavedAccount] = [], log: FakeLog? = nil) {
         self.log = log
@@ -47,6 +51,7 @@ final class FakeVault: ClaudeAccountVault, @unchecked Sendable {
 
     func all() async throws -> [ClaudeAccountKeychainStore.Located] {
         log?.append("read")
+        onRead?(lock.withLock { reads += 1; return reads })
         if let failure { throw failure }
         return lock.withLock { order.compactMap { records[$0] } }
     }
@@ -77,6 +82,8 @@ final class FakeLiveLogin: ClaudeLiveLogin, @unchecked Sendable {
     private var block: String?
     let log: FakeLog?
     private(set) var switches: [(to: ClaudeOAuthCredential, accountBlock: String)] = []
+    /// When set, reading the live login's credential throws it.
+    var credentialFailure: Error?
 
     init(
         identity: ClaudeLoginIdentity = ClaudeLoginIdentity(), credential: ClaudeOAuthCredential? = nil,
@@ -91,7 +98,18 @@ final class FakeLiveLogin: ClaudeLiveLogin, @unchecked Sendable {
     var switchCount: Int { lock.withLock { switches.count } }
 
     func identity() -> ClaudeLoginIdentity { lock.withLock { current } }
-    func credential() async throws -> ClaudeOAuthCredential? { lock.withLock { login } }
+    func credential() async throws -> ClaudeOAuthCredential? {
+        if let credentialFailure { throw credentialFailure }
+        return lock.withLock { login }
+    }
+
+    /// Another process's switch: this Mac is now logged in as someone else.
+    func become(_ identity: ClaudeLoginIdentity, credential: ClaudeOAuthCredential) {
+        lock.withLock {
+            current = identity
+            login = credential
+        }
+    }
     func accountBlock() -> String? { lock.withLock { block } }
 
     func switchLogin(

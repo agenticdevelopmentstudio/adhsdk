@@ -37,6 +37,12 @@ public protocol ClaudeAccountsTransport: Sendable {
         _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
     ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
 
+    /// The `usage` reply for a command that needs the saved accounts and their
+    /// token states, not a measurement. The default sends a plain `usage`
+    /// request, which a daemon answers from its cache; a transport that would
+    /// measure to answer `usage` answers this one without measuring.
+    func accountStates() async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
+
     /// Which saved account holds `token`, asked of the store this transport
     /// reaches. A transport that reads the saved tokens answers `.account` or
     /// `.unrecognized`; one that never sees them (a daemon that relays to an
@@ -46,5 +52,10 @@ public protocol ClaudeAccountsTransport: Sendable {
 }
 
 extension ClaudeAccountsTransport {
+    public func accountStates()
+        async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        await send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .usage))
+    }
+
     public func owner(ofToken token: String) async -> ClaudeTokenOwner { .unknown }
 }

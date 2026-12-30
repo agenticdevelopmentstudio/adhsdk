@@ -18,6 +18,14 @@ public enum ClaudeCommand {
     /// before the first reply.
     public static let terminalTokenLifetime: TimeInterval = 30 * 60
 
+    /// How long `usage --loop` waits between passes when the caller doesn't say.
+    /// A program with an app asks a daemon, which answers from its cache; one
+    /// without sends real probes each pass, so it waits as long as the daemon
+    /// does between its own.
+    public static func defaultLoopInterval(for program: ClaudeCommandProgram) -> Duration {
+        program.appName == nil ? .seconds(300) : .seconds(60)
+    }
+
     /// The help `program` prints. The wording with an app is the host CLI's,
     /// unchanged; without one the lines about the app and its menu go.
     public static func helpText(for program: ClaudeCommandProgram) -> String {
@@ -73,11 +81,11 @@ public struct ClaudeCommandRun: Sendable {
     public static func run(
         arguments: [String], program: ClaudeCommandProgram, transport: any ClaudeAccountsTransport,
         terminal: any ClaudeTerminal, stdout: ClaudeOutput, stderr: ClaudeOutput,
-        now: @escaping @Sendable () -> Date = { Date() }, loopInterval: Duration = .seconds(60)
+        now: @escaping @Sendable () -> Date = { Date() }, loopInterval: Duration? = nil
     ) async -> Int32 {
         await ClaudeCommandRun(
             program: program, transport: transport, terminal: terminal, stdout: stdout, stderr: stderr,
-            now: now, loopInterval: loopInterval
+            now: now, loopInterval: loopInterval ?? ClaudeCommand.defaultLoopInterval(for: program)
         ).run(arguments)
     }
 
@@ -115,7 +123,23 @@ public struct ClaudeCommandRun: Sendable {
         var remeasure = args.contains("--remeasure")
         let name = positional(args)
         repeat {
-            guard let accounts = await fetchAccounts(remeasure: remeasure) else {
+            var account: String?
+            var fetched: ClaudeAccountsWire.ClaudeAccountsDTO?
+            if let name {
+                // Resolved before anything is measured, so a mistyped name
+                // costs no account a probe.
+                if let states = await fetchAccountStates() {
+                    let refs = ClaudeAccountsPresentation.refs(from: states)
+                    switch ClaudeAccountsPresentation.resolve(name, among: refs) {
+                    case .success(let hit): account = hit.account
+                    case .failure(let failure): return fail(failure)
+                    }
+                    fetched = await fetchUsage(account: account, remeasure: remeasure)
+                }
+            } else {
+                fetched = await fetchUsage(account: nil, remeasure: remeasure)
+            }
+            guard let accounts = fetched else {
                 // A loop outlives a daemon restart: the reason is printed, and
                 // the next tick asks again.
                 guard loop else { return 1 }
@@ -124,16 +148,11 @@ public struct ClaudeCommandRun: Sendable {
             }
             remeasure = false
             var shown = accounts
-            if let name {
-                let ref: ClaudeCredentialRef
-                let refs = ClaudeAccountsPresentation.refs(from: accounts)
-                switch ClaudeAccountsPresentation.resolve(name, among: refs) {
-                case .success(let hit): ref = hit
-                case .failure(let failure): return fail(failure)
-                }
+            if let account {
+                // A daemon may answer with every account it holds.
                 shown = ClaudeAccountsWire.ClaudeAccountsDTO(
-                    tokens: accounts.tokens.filter { $0.account == ref.account },
-                    quotas: accounts.quotas.filter { $0.account == ref.account },
+                    tokens: accounts.tokens.filter { $0.account == account },
+                    quotas: accounts.quotas.filter { $0.account == account },
                     measuredAt: accounts.measuredAt)
             }
             if wantsJSON(args) {
@@ -216,7 +235,7 @@ public struct ClaudeCommandRun: Sendable {
 
     private func launch(_ name: String, arguments: [String]) async -> Int32 {
         guard requireTerminal("run claude as a saved account") else { return 1 }
-        guard let accounts = await fetchAccounts(remeasure: false) else { return 1 }
+        guard let accounts = await fetchAccountStates() else { return 1 }
         let refs = ClaudeAccountsPresentation.refs(from: accounts)
         let ref: ClaudeCredentialRef
         switch ClaudeAccountsPresentation.resolve(name, among: refs) {
@@ -332,7 +351,7 @@ public struct ClaudeCommandRun: Sendable {
             stdout.write("\(passed ? "✓" : "✗") \(text)\n")
             if !passed { healthy = false }
         }
-        switch await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .usage)) {
+        switch await transport.accountStates() {
         case .success(let response):
             let count = response.accounts?.tokens.count ?? 0
             let credentials = "\(count) saved credential\(count == 1 ? "" : "s")"
@@ -373,9 +392,23 @@ public struct ClaudeCommandRun: Sendable {
 
     // MARK: - Fetching
 
-    private func fetchAccounts(remeasure: Bool) async -> ClaudeAccountsWire.ClaudeAccountsDTO? {
-        switch await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .usage,
-            remeasure: remeasure ? true : nil)) {
+    /// The saved accounts with their quota measured. Only `usage` asks for this:
+    /// the in-process transport sends a real probe for each.
+    private func fetchUsage(account: String?, remeasure: Bool) async -> ClaudeAccountsWire.ClaudeAccountsDTO? {
+        accounts(in: await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(
+            operation: .usage, account: account, remeasure: remeasure ? true : nil)))
+    }
+
+    /// The saved accounts and their token states, measuring nothing.
+    private func fetchAccountStates() async -> ClaudeAccountsWire.ClaudeAccountsDTO? {
+        accounts(in: await transport.accountStates())
+    }
+
+    /// The accounts a reply carries, or nil after saying why there are none.
+    private func accounts(
+        in reply: Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
+    ) -> ClaudeAccountsWire.ClaudeAccountsDTO? {
+        switch reply {
         case .success(let response):
             guard let accounts = response.accounts else {
                 stderr.write("\(program.answerer) sent no accounts.\n")
@@ -417,7 +450,7 @@ public struct ClaudeCommandRun: Sendable {
     /// The named credential, or — with no name — one picked from a numbered
     /// list typed at the terminal.
     private func pick(_ typed: String?, kind: ClaudeCredentialKind?) async -> ClaudeCredentialRef? {
-        guard let accounts = await fetchAccounts(remeasure: false) else { return nil }
+        guard let accounts = await fetchAccountStates() else { return nil }
         let refs = ClaudeAccountsPresentation.refs(from: accounts)
         if let typed {
             switch ClaudeAccountsPresentation.resolve(typed, among: refs, kind: kind) {
