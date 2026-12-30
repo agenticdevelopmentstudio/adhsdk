@@ -2,11 +2,11 @@
 id: 50bc989e-11ef-4580-883c-364e294583db
 title: "Claude Account Engine"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-07
+modified: 2026-12-30
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -63,6 +63,7 @@ The code is the existing keychain files moved into the framework target, `Agenti
 - **engine-init-seams**: Its `public init` MUST take, each with a default: `vault: any ClaudeAccountVault = ClaudeKeychainVault()`, `liveLogin: any ClaudeLiveLogin = ClaudeMachineLogin()`, `refresher: any ClaudeCredentialRefresher = ClaudeOAuthRefresher()`, `lock: any ClaudeCredentialLocking = ClaudeCredentialLock()`, `lockTimeout: Duration = .seconds(30)` and `now: @escaping @Sendable () -> Date = Date.init`.
 - **vault-seam**: `ClaudeAccountVault` MUST offer `all`, `save` and `delete`; its live implementation `ClaudeKeychainVault` MUST forward to `ClaudeAccountKeychainStore`.
 - **live-login-seam**: `ClaudeLiveLogin` MUST offer `identity`, `credential`, `accountBlock` and `switchLogin`; its live implementation `ClaudeMachineLogin` MUST forward to `ClaudeLoginIdentity` and `ClaudeAccountKeychainStore`. In the reference code those are `ClaudeLoginIdentity.current()`, `ClaudeAccountKeychainStore.currentLogin()`, `ClaudeLoginIdentity.currentAccountBlock()` and `ClaudeAccountKeychainStore.switchLiveLogin(from:in:to:accountBlock:)`.
+- **live-read-failure-text**: When `ClaudeCodeKeychainItem` cannot read Claude Code's login, its error MUST be worded from the keychain tool's error stream alone. The tool's output MUST NOT be quoted, even when the error stream is empty, because that output is the login itself.
 - **refresher-seam**: `ClaudeCredentialRefresher` MUST be the network seam; its live implementation `ClaudeOAuthRefresher` MUST call the foundation framework's `ClaudeTokenRefresher.refresh`.
 - **lock-seam**: The engine MUST take its lock as `ClaudeCredentialLocking`, whose single operation is `withLock(timeout:_:)`; the lock itself is specified by `adhsdk.ingredient.foundation.claude-accounts.claude-credential-lock`.
 - **vault-fake-can-fail**: The test fake of the vault MUST be able to be told to fail, so a vault error path can be exercised.
@@ -180,6 +181,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-036 | renewal-refreshed-empty | `.refreshed(nil)` | `renewalUncertain(name, "the renewal came back with no login")` thrown |
 | engine-037 | switch-needs-profile, switch-target | A target with no `configAccount`, and a name with only a setup token | `noSavedProfile(name)` and `noSavedLogin(name)`, with no write |
 | engine-038 | account-holding-token | A vault with logins `a@x.com`, `b@x.com` and setup token `t@x.com`, asked for `access-b@x.com`, `setup-t@x.com`, a stranger and `""`; a failing vault (through `ClaudeInProcessTransportTests.testOwner*`) | `b@x.com`, `t@x.com`, nil, nil; the failing vault's error propagates; the lock is taken once per lookup |
+| engine-039 | live-read-failure-text | A failed read whose output holds a stand-in token, with an empty error stream and with one line on it | "Couldn't read Claude Code's login from the keychain.", and the same with that line; the token is in neither |
 
 ## Edge Cases
 
@@ -313,6 +315,7 @@ The engine separates the logic from the UI and the keychain by tier and by four 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-30 | Mike Fullerton | A failed read of the live login is worded without the output of the keychain tool |
 | 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core; accountName(holdingToken:) names the saved account a token belongs to, under the lock |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; refresh never spends the machine-wide login's token (throws machineLogin), settling the NEEDS REVIEW marker; token lifecycle passes |
 | 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation, written from the phase 1 design before the code exists |
