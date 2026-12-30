@@ -6,11 +6,12 @@
 - **persona-value-shape**: a persona record MUST carry every field of a persona row: `id`, `slug`,
   `name`, `description`, `visibility`, `model`, `serviceId`, `appId`, `avatarAttachmentId`,
   `modelPrompt`, `voice`, `character`, `examples`, `cannedChat` (opaque JSON), `chatStatus` (opaque
-  JSON), `createdAt`, `updatedAt`, `ownedEcosystemId`, `corpusEcosystemId`.
+  JSON), `createdAt`, `updatedAt`, `ownedEcosystemId`, `corpusEcosystemId`, and the profile switches
+  (#requirements/profile-switches-shape).
 - **persona-body-projection**: deriving a persona's create/update payload from its full record
   MUST use exactly `slug, name, description, modelPrompt, voice, character, examples,
   avatarAttachmentId, serviceId, model, visibility, cannedChat, chatStatus` — the same fields both
-  implementations send — and MUST exclude the server-owned fields `id`, `createdAt`, `updatedAt`,
+  implementations send — with, on the web, the profile switches, and MUST exclude the server-owned fields `id`, `createdAt`, `updatedAt`,
   `ownedEcosystemId`, `corpusEcosystemId`.
 - **persona-decode-tolerates-unknown-fields**: decoding a persona record from a payload that
   carries fields the record does not declare (e.g. `userId`, `ownerKind`, `ownerId`) MUST succeed
@@ -26,6 +27,34 @@
   changed when it is not. One implementation MAY pass this tree through untouched, without
   parsing, validating, or resolving its shape (see Chat status resolution below, which does parse
   and resolve it on another implementation) — the two need not share an internal representation.
+
+### The profile of a persona
+
+- **profile-switches-shape**: a persona record MUST carry a boolean for each part of its profile, `showDescription`,
+  `showAvatar`, `showPrompt`, `showVoice`, `showCharacter`, `showExamples`, `showModel`, `showChat` and
+  `showStatistics`, and `showPrivateProfile`, whether a private persona has a public profile. A new persona has
+  every part on and `showPrivateProfile` off, the backend's column defaults, and a record from a backend that
+  sends none MUST be read as that.
+- **profile-switches-saved-as-fields**: the switches MUST be draft fields like any other: described once in the
+  field table, armed by the editor's dirty check, sent in the create/update payload as they are, off included,
+  and read back from what the backend stored. An implementation that does not offer them MUST leave them out of
+  its payload, which leaves them as they are stored; it MUST NOT send null.
+- **profile-topic**: the web editor MUST have a Profile topic, after Identity, with one switch for each part,
+  in the order of the profile, each with its name and a line that says what showing or hiding it does. The
+  lines for the prompt and for the provider and model MUST say that, with either off, only the people who run
+  the persona run it on a device; the line for the chat MUST say that only they can chat with it then.
+- **profile-topic-says-who**: the topic MUST say who sees the profile at the persona's current visibility, that
+  the name and address are always shown, and that the people who run the persona see every part.
+- **private-profile-choice**: for a private persona the topic MUST also offer its two profiles, each with what
+  it does: none, where its address answers as if there were no such persona, and one with only its name. It
+  MUST NOT offer them at another visibility.
+- **public-url-when-there-is-one**: the public URL MUST be offered for a public persona and for a private one
+  with a public profile, and MUST NOT be for any other.
+- **public-persona-hidden-parts**: a public persona's record MUST admit null for each part its owner hides, an
+  empty `model`, `visibility` `private` with a null `createdAt`, and a `chatEnabled` that an older backend omits.
+- **profile-card-not-kept**: the server-side read of a person's or an organization's card, which lists their
+  personas, MUST ask the backend each time and keep no copy between requests, so that a hidden part is gone at
+  the next read.
 
 ### Facet navigation
 

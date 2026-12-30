@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.6.0 | 2026-12-30 | Mike Fullerton | A persona's owner chooses in the editor which parts of its profile are shown, and whether a private one has a profile (tenant isolation phase 24) |
 | 1.5.0 | 2026-12-27 | Mike Fullerton | A document added to an interest's corpus can allow the others who read it less than new items get there |
 | 1.4.0 | 2026-12-26 | Mike Fullerton | A persona somebody runs and does not control is in the list and opens to read, its prompt included. |
 | 1.3.0 | 2026-12-03 | Mike Fullerton | Idle warmer: the persona list's read becomes personasListQuery, and warmPersonas warms it and the services list, reporting no failed warm read. |

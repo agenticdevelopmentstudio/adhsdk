@@ -4,11 +4,11 @@
     "id": "4af83bb1-0178-462a-b0fc-ae009b63133f",
     "title": "Personas",
     "type": "ingredient",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-27",
+    "modified": "2026-12-30",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -70,7 +70,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3b2246e69a2c3a37",
+  "synced": "d83353fcc9c72f94",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

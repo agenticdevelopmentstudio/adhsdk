@@ -7224,9 +7224,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:a4a59ad80b7ba51858b546784815fc8193527afba61843195b1377cb22580d41",
+            "hash": "sha256:434714f82cb9d3dcd655544d37e50a02d4e19f5bb2679b37fcdab05e92b56ac8",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.6.0"
           },
           "location": "packages/web/packages/data/src/personas/",
           "platform": "web"
@@ -7235,16 +7235,16 @@
           "conformance": {
             "hash": "sha256:5a8aeec8886ce055455e29e169af4fb62c394bd1a8e7d9bedafb464052d19324",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.6.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Personas/",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:f3a8976547112a3a2584b42cdf6a339d650c0a44e5a0861be07a4a37e130d4c6",
+            "hash": "sha256:8cda2767a37bef419d926fd50e848fa0dfb6fe15c4064ae6f5f06f088589d538",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.6.0"
           },
           "location": "packages/web/packages/features/personas/",
           "platform": "web"
