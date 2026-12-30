@@ -54,12 +54,16 @@ public enum ClaudeCodeKeychainItem {
         let output = try await ClaudeAuthCLI.run(
             executable: securityTool, arguments: readArguments(account: account), timeout: 30)
         if output.status == itemNotFoundExit { return nil }
-        guard output.isSuccess else {
-            throw ItemError.failed(
-                operation: "read Claude Code's login from the keychain",
-                message: output.message.trimmingCharacters(in: .whitespacesAndNewlines))
-        }
+        guard output.isSuccess else { throw readFailure(output) }
         return blob(fromReadOutput: output.stdout)
+    }
+
+    /// A failed read's error, from stderr alone: this command's stdout is the
+    /// login itself, so it is never put in front of anyone.
+    static func readFailure(_ output: ClaudeAuthCLI.Output) -> ItemError {
+        .failed(
+            operation: "read Claude Code's login from the keychain",
+            message: output.stderr.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Replaces the stored blob **in place**.

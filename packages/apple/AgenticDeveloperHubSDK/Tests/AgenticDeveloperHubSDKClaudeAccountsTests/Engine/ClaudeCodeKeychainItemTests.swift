@@ -14,6 +14,19 @@ final class ClaudeCodeKeychainItemTests: XCTestCase {
             ["find-generic-password", "-w", "-s", "Claude Code-credentials", "-a", "someone"])
     }
 
+    /// The read's stdout is the login itself, so a failed read never quotes it.
+    func testAFailedReadNeverQuotesWhatSecurityPrintedOnStdout() {
+        let silent = ClaudeAuthCLI.Output(stdout: #"{"accessToken":"stand-in-token"}"#, stderr: "", status: 1)
+        XCTAssertEqual(
+            ClaudeCodeKeychainItem.readFailure(silent).localizedDescription,
+            "Couldn't read Claude Code's login from the keychain.")
+        let refused = ClaudeAuthCLI.Output(
+            stdout: "stand-in-token", stderr: "User interaction is not allowed.\n", status: 36)
+        XCTAssertEqual(
+            ClaudeCodeKeychainItem.readFailure(refused).localizedDescription,
+            "Couldn't read Claude Code's login from the keychain: User interaction is not allowed.")
+    }
+
     /// `-U` is what keeps the item's ACL and partition list — without it the
     /// write would fail on the existing item, and a delete-then-add would lock
     /// `claude` out of its own login.
