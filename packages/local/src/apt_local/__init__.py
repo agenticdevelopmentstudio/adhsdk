@@ -1,0 +1,9 @@
+"""apt_local: standard-library Python for local tools.
+
+Import it from a checkout by putting ``packages/local/src`` on ``sys.path``;
+nothing needs installing. Its modules:
+
+- ``apt_local.database``: open a SQLite database at a path the caller gives.
+- ``apt_local.migrations``: apply numbered migrations per namespace.
+- ``apt_local.clock``: the UTC clock those use when the caller gives none.
+"""

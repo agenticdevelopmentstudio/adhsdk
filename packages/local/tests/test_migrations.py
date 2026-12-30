@@ -1,0 +1,496 @@
+"""Numbered migrations per namespace (apt_local.migrations)."""
+from __future__ import annotations
+
+import sqlite3
+import unittest
+from pathlib import Path
+from typing import List
+
+from apt_local.migrations import (
+    LEDGER_TABLE,
+    Migration,
+    MigrationListError,
+    MigrationTransactionError,
+    SchemaTooNewError,
+    apply_migrations,
+    migration_history,
+    schema_version,
+)
+
+from support import TemporaryDirectoryTestCase, failing, recording, table_names, user_version
+
+
+def creating(log: List[int], *numbers: int) -> List[Migration]:
+    """Migrations that each create the table ``step_<number>`` and log their number."""
+    return [recording(n, log, [f"CREATE TABLE step_{n} (a)"]) for n in numbers]
+
+
+def ledger_rows(conn: sqlite3.Connection) -> List[tuple]:
+    rows = conn.execute(
+        f"SELECT namespace, version, applied_at FROM {LEDGER_TABLE} ORDER BY namespace, version"
+    )
+    return [tuple(row) for row in rows]
+
+
+class MigrationTestCase(TemporaryDirectoryTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.path: Path = self.tmp / "store.db"
+        self.conn = self.open(self.path)
+        self.log: List[int] = []
+
+
+class ApplyInOrderTests(MigrationTestCase):
+    def test_a_new_database_has_1_2_3_applied_in_that_order(self) -> None:
+        applied = apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
+        self.assertEqual(self.log, [1, 2, 3])
+        self.assertEqual(applied, [1, 2, 3])
+        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "step_1", "step_2", "step_3"])
+
+    def test_the_recorded_version_is_3_after_1_2_3(self) -> None:
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
+        self.assertEqual(schema_version(self.conn, "alpha"), 3)
+        self.assertEqual([number for number, _ in migration_history(self.conn, "alpha")], [1, 2, 3])
+
+    def test_the_ledger_is_a_table_in_the_same_file(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
+        self.conn.close()
+        self.assertEqual([entry.name for entry in self.tmp.iterdir()], ["store.db"])
+        other = self.plain(self.path)
+        rows = other.execute(f"SELECT namespace, version FROM {LEDGER_TABLE} ORDER BY version")
+        self.assertEqual(rows.fetchall(), [("alpha", 1), ("alpha", 2), ("alpha", 3)])
+
+    def test_migrations_given_out_of_order_are_applied_by_number(self) -> None:
+        applied = apply_migrations(self.conn, "alpha", creating(self.log, 3, 1, 2))
+        self.assertEqual(self.log, [1, 2, 3])
+        self.assertEqual(applied, [1, 2, 3])
+        self.assertEqual(schema_version(self.conn, "alpha"), 3)
+
+    def test_applying_the_same_migrations_again_runs_none(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
+        again: List[int] = []
+        applied = apply_migrations(self.conn, "alpha", creating(again, 1, 2, 3))
+        self.assertEqual(again, [])
+        self.assertEqual(applied, [])
+        self.assertEqual(schema_version(self.conn, "alpha"), 3)
+
+    def test_applying_again_leaves_the_ledger_rows_as_they_were(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3), clock=lambda: "first")
+        before = ledger_rows(self.conn)
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3), clock=lambda: "second")
+        self.assertEqual(ledger_rows(self.conn), before)
+        self.assertEqual(len(before), 3)
+
+    def test_adding_migration_4_runs_only_migration_4(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
+        later: List[int] = []
+        applied = apply_migrations(self.conn, "alpha", creating(later, 1, 2, 3, 4))
+        self.assertEqual(later, [4])
+        self.assertEqual(applied, [4])
+        self.assertEqual(schema_version(self.conn, "alpha"), 4)
+
+    def test_an_empty_list_applies_nothing_and_creates_nothing(self) -> None:
+        self.assertEqual(apply_migrations(self.conn, "alpha", []), [])
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(table_names(self.conn), [])
+
+    def test_a_database_with_no_ledger_table_gets_one(self) -> None:
+        self.conn.execute("CREATE TABLE theirs (id INTEGER PRIMARY KEY)")
+        self.assertNotIn(LEDGER_TABLE, table_names(self.conn))
+        apply_migrations(self.conn, "alpha", creating(self.log, 1))
+        self.assertIn(LEDGER_TABLE, table_names(self.conn))
+        self.assertEqual(schema_version(self.conn, "alpha"), 1)
+
+    def test_reading_a_version_creates_no_ledger_table(self) -> None:
+        before = self.path.read_bytes()
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertEqual(table_names(self.conn), [])
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_tables_the_helper_does_not_own_are_untouched(self) -> None:
+        self.conn.execute("CREATE TABLE theirs (id INTEGER PRIMARY KEY, body TEXT)")
+        self.conn.execute("INSERT INTO theirs (id, body) VALUES (1, 'kept'), (2, 'also kept')")
+        self.conn.commit()
+        definition = self.conn.execute(
+            "SELECT sql FROM sqlite_master WHERE name = 'theirs'"
+        ).fetchone()[0]
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2))
+        self.assertEqual(
+            self.conn.execute("SELECT sql FROM sqlite_master WHERE name = 'theirs'").fetchone()[0],
+            definition,
+        )
+        rows = self.conn.execute("SELECT id, body FROM theirs ORDER BY id").fetchall()
+        self.assertEqual([tuple(row) for row in rows], [(1, "kept"), (2, "also kept")])
+
+    def test_a_read_only_connection_reads_a_namespaces_version(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2))
+        reader = self.open_readonly(self.path)
+        self.assertEqual(schema_version(reader, "alpha"), 2)
+        self.assertEqual(schema_version(reader, "beta"), 0)
+
+
+class NamespaceTests(MigrationTestCase):
+    def test_two_namespaces_in_one_file_hold_different_versions(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2))
+        beta = [recording(n, self.log, [f"CREATE TABLE beta_{n} (a)"]) for n in range(1, 6)]
+        apply_migrations(self.conn, "beta", beta)
+        self.assertEqual(schema_version(self.conn, "alpha"), 2)
+        self.assertEqual(schema_version(self.conn, "beta"), 5)
+
+    def test_one_namespaces_new_migration_leaves_the_others_version(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2), clock=lambda: "early")
+        beta = [recording(n, self.log, [f"CREATE TABLE beta_{n} (a)"]) for n in range(1, 6)]
+        apply_migrations(self.conn, "beta", beta, clock=lambda: "early")
+        beta_rows = migration_history(self.conn, "beta")
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3), clock=lambda: "late")
+        self.assertEqual(schema_version(self.conn, "alpha"), 3)
+        self.assertEqual(schema_version(self.conn, "beta"), 5)
+        self.assertEqual(migration_history(self.conn, "beta"), beta_rows)
+
+    def test_two_namespaces_use_the_same_numbers_independently(self) -> None:
+        alpha_log: List[int] = []
+        beta_log: List[int] = []
+        apply_migrations(self.conn, "alpha", creating(alpha_log, 1, 2))
+        beta = [recording(n, beta_log, [f"CREATE TABLE beta_{n} (a)"]) for n in (1, 2)]
+        applied = apply_migrations(self.conn, "beta", beta)
+        self.assertEqual(alpha_log, [1, 2])
+        self.assertEqual(beta_log, [1, 2])
+        self.assertEqual(applied, [1, 2])
+        self.assertEqual(
+            [(namespace, version) for namespace, version, _ in ledger_rows(self.conn)],
+            [("alpha", 1), ("alpha", 2), ("beta", 1), ("beta", 2)],
+        )
+
+    def test_a_namespace_must_be_a_non_empty_string(self) -> None:
+        for namespace in ("", None, 7):
+            with self.subTest(namespace=namespace):
+                with self.assertRaises(ValueError):
+                    apply_migrations(self.conn, namespace, creating(self.log, 1))
+                with self.assertRaises(ValueError):
+                    schema_version(self.conn, namespace)
+        self.assertEqual(self.log, [])
+        self.assertEqual(table_names(self.conn), [])
+
+
+class UserVersionTests(MigrationTestCase):
+    def test_a_user_version_of_9_still_reads_9_after_the_migrations(self) -> None:
+        self.conn.execute("PRAGMA user_version = 9")
+        self.assertEqual(user_version(self.conn), 9)
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
+        self.assertEqual(user_version(self.conn), 9)
+        self.conn.close()
+        self.assertEqual(user_version(self.plain(self.path)), 9)
+
+    def test_the_user_version_of_a_new_database_stays_0(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
+        self.assertEqual(user_version(self.conn), 0)
+
+    def test_a_user_version_of_9_still_reads_9_after_a_failed_migration(self) -> None:
+        self.conn.execute("PRAGMA user_version = 9")
+        with self.assertRaises(RuntimeError):
+            apply_migrations(self.conn, "alpha", [failing(1, RuntimeError("stop"))])
+        self.assertEqual(user_version(self.conn), 9)
+
+
+class FailureTests(MigrationTestCase):
+    def test_a_migration_that_raises_leaves_the_namespace_at_its_earlier_version(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2))
+        migrations = creating(self.log, 1, 2) + [failing(3, RuntimeError("stop"))]
+        with self.assertRaises(RuntimeError):
+            apply_migrations(self.conn, "alpha", migrations)
+        self.assertEqual(schema_version(self.conn, "alpha"), 2)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_none_of_a_failing_migrations_changes_are_in_the_file(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1))
+        broken = failing(2, RuntimeError("stop"), ["CREATE TABLE half_made (a)"])
+        with self.assertRaises(RuntimeError):
+            apply_migrations(self.conn, "alpha", creating(self.log, 1) + [broken])
+        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "step_1"])
+        self.conn.close()
+        self.assertEqual(table_names(self.plain(self.path)), [LEDGER_TABLE, "step_1"])
+
+    def test_a_failing_migration_that_mixes_schema_and_data_rolls_back_whole(self) -> None:
+        setup = recording(
+            1,
+            self.log,
+            [
+                "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT)",
+                "INSERT INTO notes (id, body) VALUES (1, 'first'), (2, 'second')",
+            ],
+        )
+        apply_migrations(self.conn, "alpha", [setup])
+        broken = failing(
+            2,
+            RuntimeError("stop"),
+            [
+                "CREATE TABLE half_made (a)",
+                "INSERT INTO half_made (a) VALUES (1)",
+                "ALTER TABLE notes ADD COLUMN extra TEXT",
+                "UPDATE notes SET body = 'changed', extra = 'x'",
+                "CREATE INDEX notes_body ON notes (body)",
+                "DELETE FROM notes WHERE id = 2",
+                "DROP TABLE half_made",
+                "CREATE TABLE made_last (a)",
+            ],
+        )
+        with self.assertRaises(RuntimeError):
+            apply_migrations(self.conn, "alpha", [setup, broken])
+        self.conn.close()
+        after = self.plain(self.path)
+        self.assertEqual(table_names(after), [LEDGER_TABLE, "notes"])
+        self.assertEqual(
+            [row[1] for row in after.execute("PRAGMA table_info(notes)")], ["id", "body"]
+        )
+        self.assertEqual(
+            after.execute("SELECT id, body FROM notes ORDER BY id").fetchall(),
+            [(1, "first"), (2, "second")],
+        )
+        self.assertEqual(
+            after.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'notes_body'").fetchall(),
+            [],
+        )
+        self.assertEqual(schema_version(after, "alpha"), 1)
+
+    def test_the_migrations_own_error_reaches_the_caller(self) -> None:
+        error = KeyError("the migration's own error")
+        with self.assertRaises(KeyError) as raised:
+            apply_migrations(self.conn, "alpha", [failing(1, error)])
+        self.assertIs(raised.exception, error)
+
+    def test_a_failing_sql_statement_reaches_the_caller_as_sqlites_error(self) -> None:
+        broken = recording(1, self.log, ["CREATE TABLE made (a)", "INSERT INTO no_such_table VALUES (1)"])
+        with self.assertRaises(sqlite3.OperationalError):
+            apply_migrations(self.conn, "alpha", [broken])
+        self.assertEqual(table_names(self.conn), [])
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+
+    def test_earlier_migrations_of_the_same_call_stay_applied_and_recorded(self) -> None:
+        migrations = creating(self.log, 1, 2) + [
+            failing(3, RuntimeError("stop"), ["CREATE TABLE half_made (a)"])
+        ]
+        with self.assertRaises(RuntimeError):
+            apply_migrations(self.conn, "alpha", migrations)
+        self.conn.close()
+        after = self.plain(self.path)
+        self.assertEqual(table_names(after), [LEDGER_TABLE, "step_1", "step_2"])
+        self.assertEqual(schema_version(after, "alpha"), 2)
+
+    def test_a_failure_in_migration_2_of_3_leaves_3_unrun(self) -> None:
+        migrations = [
+            recording(1, self.log, ["CREATE TABLE step_1 (a)"]),
+            failing(2, RuntimeError("stop")),
+            recording(3, self.log, ["CREATE TABLE step_3 (a)"]),
+        ]
+        with self.assertRaises(RuntimeError):
+            apply_migrations(self.conn, "alpha", migrations)
+        self.assertEqual(self.log, [1])
+        self.assertEqual(schema_version(self.conn, "alpha"), 1)
+        self.assertNotIn("step_3", table_names(self.conn))
+
+    def test_a_first_migration_that_fails_leaves_no_ledger_table(self) -> None:
+        with self.assertRaises(RuntimeError):
+            apply_migrations(
+                self.conn, "alpha", [failing(1, RuntimeError("stop"), ["CREATE TABLE half_made (a)"])]
+            )
+        self.assertEqual(table_names(self.conn), [])
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+
+    def test_a_migration_that_failed_is_applied_by_the_next_call_once_it_works(self) -> None:
+        with self.assertRaises(RuntimeError):
+            apply_migrations(
+                self.conn,
+                "alpha",
+                creating(self.log, 1) + [failing(2, RuntimeError("stop"), ["CREATE TABLE step_2 (a)"])],
+            )
+        retried: List[int] = []
+        applied = apply_migrations(self.conn, "alpha", creating(retried, 1, 2))
+        self.assertEqual(retried, [2])
+        self.assertEqual(applied, [2])
+        self.assertEqual(schema_version(self.conn, "alpha"), 2)
+
+    def test_a_failure_in_one_namespace_leaves_another_namespaces_version(self) -> None:
+        beta = [recording(n, self.log, [f"CREATE TABLE beta_{n} (a)"]) for n in (1, 2)]
+        apply_migrations(self.conn, "beta", beta)
+        with self.assertRaises(RuntimeError):
+            apply_migrations(self.conn, "alpha", [failing(1, RuntimeError("stop"))])
+        self.assertEqual(schema_version(self.conn, "beta"), 2)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+
+
+class RefusedListTests(MigrationTestCase):
+    def assert_refused_before_anything_runs(self, numbers: List[int]) -> None:
+        before = self.path.read_bytes()
+        with self.assertRaises(MigrationListError):
+            apply_migrations(self.conn, "alpha", creating(self.log, *numbers))
+        self.assertEqual(self.log, [])
+        self.assertEqual(table_names(self.conn), [])
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_a_list_with_a_gap_is_refused_before_any_migration_runs(self) -> None:
+        self.assert_refused_before_anything_runs([1, 3])
+
+    def test_a_list_with_a_repeated_number_is_refused_before_any_migration_runs(self) -> None:
+        self.assert_refused_before_anything_runs([1, 2, 2])
+
+    def test_a_list_that_does_not_start_at_1_is_refused(self) -> None:
+        self.assert_refused_before_anything_runs([2, 3])
+        self.assert_refused_before_anything_runs([0, 1])
+
+    def test_a_refused_list_leaves_the_file_with_no_ledger_table(self) -> None:
+        with self.assertRaises(MigrationListError):
+            apply_migrations(self.conn, "alpha", creating(self.log, 1, 3))
+        self.conn.close()
+        self.assertEqual(table_names(self.plain(self.path)), [])
+
+    def test_a_refused_list_is_a_value_error_that_names_the_numbers(self) -> None:
+        with self.assertRaises(ValueError) as raised:
+            apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 4))
+        self.assertIn("[1, 2, 4]", str(raised.exception))
+
+    def test_a_gap_is_refused_on_a_namespace_that_already_has_a_version(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2))
+        rows = ledger_rows(self.conn)
+        later: List[int] = []
+        with self.assertRaises(MigrationListError):
+            apply_migrations(self.conn, "alpha", creating(later, 1, 2, 4))
+        self.assertEqual(later, [])
+        self.assertEqual(ledger_rows(self.conn), rows)
+
+    def test_a_number_that_is_not_an_integer_is_refused(self) -> None:
+        for number in (True, 1.0, "1", None):
+            with self.subTest(number=number):
+                with self.assertRaises(MigrationListError):
+                    apply_migrations(self.conn, "alpha", [recording(number, self.log)])
+        self.assertEqual(self.log, [])
+
+
+class TooNewTests(MigrationTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        apply_migrations(self.conn, "alpha", creating(self.log, *range(1, 8)))
+        self.log.clear()
+
+    def test_a_recorded_version_above_the_highest_migration_given_is_refused(self) -> None:
+        with self.assertRaises(SchemaTooNewError):
+            apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3, 4))
+        self.assertEqual(self.log, [])
+
+    def test_the_error_names_the_recorded_version_and_the_highest_given(self) -> None:
+        with self.assertRaises(SchemaTooNewError) as raised:
+            apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3, 4))
+        message = str(raised.exception)
+        self.assertIn("schema version 7", message)
+        self.assertIn("highest migration given is 4", message)
+        self.assertEqual(raised.exception.recorded, 7)
+        self.assertEqual(raised.exception.highest, 4)
+        self.assertEqual(raised.exception.namespace, "alpha")
+
+    def test_nothing_in_the_file_changes_after_the_refusal(self) -> None:
+        before_bytes = self.path.read_bytes()
+        before_rows = ledger_rows(self.conn)
+        before_tables = table_names(self.conn)
+        with self.assertRaises(SchemaTooNewError):
+            apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3, 4))
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(ledger_rows(self.conn), before_rows)
+        self.assertEqual(table_names(self.conn), before_tables)
+        self.assertEqual(schema_version(self.conn, "alpha"), 7)
+        self.assertEqual(self.path.read_bytes(), before_bytes)
+
+    def test_an_empty_list_is_refused_for_a_namespace_with_a_recorded_version(self) -> None:
+        with self.assertRaises(SchemaTooNewError) as raised:
+            apply_migrations(self.conn, "alpha", [])
+        self.assertEqual((raised.exception.recorded, raised.exception.highest), (7, 0))
+
+    def test_another_namespace_in_the_same_file_is_not_refused(self) -> None:
+        applied = apply_migrations(
+            self.conn, "beta", [recording(1, self.log, ["CREATE TABLE beta_1 (a)"])]
+        )
+        self.assertEqual(applied, [1])
+        self.assertEqual(schema_version(self.conn, "alpha"), 7)
+
+
+class CommitTests(MigrationTestCase):
+    def test_applied_migrations_are_in_the_file_after_a_close_without_a_commit(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
+        self.assertFalse(self.conn.in_transaction)
+        self.conn.close()
+        reopened = self.open(self.path)
+        self.assertEqual(table_names(reopened), [LEDGER_TABLE, "step_1", "step_2", "step_3"])
+        self.assertEqual(schema_version(reopened, "alpha"), 3)
+
+    def test_each_migration_is_committed_before_the_next_one_runs(self) -> None:
+        seen_by_another_connection: List[tuple] = []
+
+        def look_from_outside(conn: sqlite3.Connection) -> None:
+            outside = sqlite3.connect(str(self.path), timeout=1.0)
+            try:
+                seen_by_another_connection.append(
+                    (schema_version(outside, "alpha"), table_names(outside))
+                )
+            finally:
+                outside.close()
+            conn.execute("CREATE TABLE step_2 (a)")
+
+        migrations = creating(self.log, 1) + [Migration(2, look_from_outside)]
+        apply_migrations(self.conn, "alpha", migrations)
+        self.assertEqual(seen_by_another_connection, [(1, [LEDGER_TABLE, "step_1"])])
+        self.assertEqual(schema_version(self.conn, "alpha"), 2)
+
+    def test_a_connection_with_a_transaction_open_is_refused(self) -> None:
+        self.conn.execute("CREATE TABLE theirs (a)")
+        self.conn.execute("INSERT INTO theirs (a) VALUES (1)")
+        self.assertTrue(self.conn.in_transaction)
+        with self.assertRaises(MigrationTransactionError):
+            apply_migrations(self.conn, "alpha", creating(self.log, 1))
+        self.assertEqual(self.log, [])
+        self.assertTrue(self.conn.in_transaction)
+        self.conn.rollback()
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM theirs").fetchone()[0], 0)
+
+    def test_a_migration_that_commits_is_refused_and_not_recorded(self) -> None:
+        def commits(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            conn.commit()
+            conn.execute("INSERT INTO made (a) VALUES (1)")
+
+        with self.assertRaises(MigrationTransactionError):
+            apply_migrations(self.conn, "alpha", [Migration(1, commits)])
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_migration_that_calls_executescript_is_refused_and_not_recorded(self) -> None:
+        def scripted(conn: sqlite3.Connection) -> None:
+            conn.executescript("CREATE TABLE made (a); INSERT INTO made (a) VALUES (1);")
+
+        with self.assertRaises(MigrationTransactionError):
+            apply_migrations(self.conn, "alpha", [Migration(1, scripted)])
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_migration_that_rolls_back_is_refused_and_not_recorded(self) -> None:
+        def rolls_back(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            conn.rollback()
+
+        with self.assertRaises(MigrationTransactionError):
+            apply_migrations(self.conn, "alpha", [Migration(1, rolls_back)])
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(table_names(self.conn), [])
+
+    def test_a_migration_cannot_be_applied_on_a_read_only_connection(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1))
+        reader = self.open_readonly(self.path)
+        later: List[int] = []
+        with self.assertRaises(sqlite3.OperationalError):
+            apply_migrations(reader, "alpha", creating(later, 1, 2))
+        self.assertEqual(later, [])
+        self.assertEqual(schema_version(self.conn, "alpha"), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

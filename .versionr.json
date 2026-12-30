@@ -65,6 +65,14 @@
       ]
     },
     {
+      "name": "apt-local",
+      "path": "packages/local",
+      "version": {
+        "format": "pyproject",
+        "file": "packages/local/pyproject.toml"
+      }
+    },
+    {
       "name": "adhsdk",
       "path": "packages/web",
       "version": {

@@ -1212,6 +1212,18 @@
       "holds": "apt, the Python CLI for the Agentic Developer backend (pyproject.toml), built on a generated openapi-python-client client. Named terminal-toolkit, not terminal, to keep the tier name off any import specifier."
     },
     {
+      "name": "local-toolkit",
+      "paths": [
+        "packages/local/"
+      ],
+      "depends_on": [],
+      "shared": true,
+      "holds": "apt_local, the standard-library Python package for local tools (pyproject.toml, Python 3.9 and later, no install): a SQLite helper (open a database at a caller-given path, numbered migrations per namespace) and the record store. Named local-toolkit, beside terminal-toolkit, to keep the tier name off any import specifier.",
+      "imported_as": [
+        "apt_local"
+      ]
+    },
+    {
       "name": "platform-stubs",
       "paths": [
         "packages/android/",

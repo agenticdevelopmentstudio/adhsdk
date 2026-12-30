@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "apt-local"
+version = "0.1.0"
+description = "Standard-library Python for local tools: a SQLite helper and a record store"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Mike Fullerton", email = "mike@mikefullerton.com" }]
+# None, and none may be added: the package is imported from a checkout with
+# nothing installed (tests/test_imports.py holds the modules to that).
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/apt_local"]
