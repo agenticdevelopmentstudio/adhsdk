@@ -1,0 +1,11 @@
+
+- **An empty migration list** applies nothing and returns `[]` for a namespace at 0; for a namespace with a recorded version it is the too-new case.
+- **A database with no ledger table** reads as version 0 for every namespace, and reading the version creates nothing; the table is made inside the first migration's transaction, so a first migration that fails leaves no ledger table either.
+- **Tables the helper does not own** (another tool's, in the same file) are never read or changed by it.
+- **Two processes migrating at once**: `BEGIN IMMEDIATE` takes the write lock before the version is read again, so the second process sees what the first applied and skips it.
+- **Python 3.9's `sqlite3` module** opens a transaction by itself only before `INSERT`, `UPDATE`, `DELETE` and `REPLACE`, so a schema statement outside a transaction commits at once. The helper's explicit `BEGIN IMMEDIATE` is what puts a migration's schema statements in the transaction that a failure rolls back.
+- **`executescript`** commits before it runs, which ends the helper's transaction; a migration runs its statements one `execute` at a time.
+- **`PRAGMA foreign_keys`** does nothing inside a transaction, so a migration cannot turn enforcement on or off; a caller that needs it changed does so before `apply_migrations`.
+- **A connection in a mode that is always inside a transaction** (Python 3.12's `autocommit=False`) is refused as having an open transaction; use a connection from `open_database`.
+- **A read-only connection** can read a namespace's version; applying a migration on one fails with SQLite's own error when the transaction begins.
+- **A dangling symlink** at the path reads as nothing there for `open_database_readonly`.

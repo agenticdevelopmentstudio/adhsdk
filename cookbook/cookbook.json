@@ -1073,6 +1073,12 @@
       "kind": "logic",
       "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ApplicationSuite",
       "platform": "macos"
+    },
+    {
+      "group": "apt-local",
+      "kind": "logic",
+      "path": "packages/local/src/apt_local",
+      "platform": "python"
     }
   ],
   "format": 3,

@@ -1894,6 +1894,20 @@
       "path": "workspace/projects/git-repo",
       "rdid": "adhsdk.ingredient.workspace.projects.git-repo"
     },
+    "14853ef3-f4a2-428d-b77a-749bc5f001c5": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/local/src/apt_local",
+          "platform": "python"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/apt-local/sqlite-database",
+      "rdid": "adhsdk.ingredient.apt-local.sqlite-database"
+    },
     "14a8624d-5527-47e5-9513-1727910a5f47": {
       "implementations": [
         {

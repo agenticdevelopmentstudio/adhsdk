@@ -1,0 +1,188 @@
+---
+title: "SQLite Database"
+type: ingredient
+language: en
+license: MIT
+summary: "apt_local's SQLite helper: open a database file at a path the caller gives (or read-only, None when it is missing), apply numbered migrations per namespace, each committed in its own transaction and recorded in a ledger table that leaves PRAGMA user_version alone, and a UTC clock the caller can replace."
+platforms:
+  - python
+tags:
+  - sqlite
+  - migrations
+  - database
+  - python
+depends-on: []
+related: []
+references: []
+approved-by: ""
+approved-date: ""
+id: 14853ef3-f4a2-428d-b77a-749bc5f001c5
+version: 1.0.0
+status: draft
+created: 2026-12-30
+modified: 2026-12-30
+author: Mike Fullerton
+copyright: 2026 Mike Fullerton
+---
+
+# SQLite Database
+
+A SQLite helper for local tools: open a database file at a path the caller gives, and apply numbered migrations per namespace.
+## Overview
+
+`apt_local` (package `apt-local`, `packages/local/`) is a Python package that uses only the standard library, runs on Python 3.9 and later, and is imported from the checkout by putting `packages/local/src` on `sys.path`. This ingredient is its SQLite helper, in three modules:
+
+- **`apt_local/database.py`**: `open_database(path)` opens a database for reading and writing, creating the file and its parent directories; `open_database_readonly(path)` opens one that can only be read, and returns `None` when nothing is at the path. Both return a `sqlite3.Connection` whose rows are `sqlite3.Row`.
+- **`apt_local/migrations.py`**: `apply_migrations(conn, namespace, migrations, clock=None)` applies a namespace's numbered migrations in order, each in a transaction of its own that the helper commits, and records each one in a ledger table in the same file. `schema_version(conn, namespace)` reads a namespace's version and `migration_history(conn, namespace)` its ledger rows. A migration is a `Migration(number, apply)`, where `apply` is a function that takes the connection.
+- **`apt_local/clock.py`**: `utc_now()` returns the current time as an ISO-8601 UTC string. It is the clock `apply_migrations` uses when the caller gives none.
+
+Several tools can keep their tables in one file: each takes a namespace of its own, and a namespace's version is independent of every other namespace's and of `PRAGMA user_version`, which the helper never reads or writes. The path always comes from the caller; the helper reads no setting, no environment variable and no home directory.
+## Behavioral Requirements
+
+**Package**
+
+- **stdlib-only**: Every module under `src/apt_local/` MUST import only the standard library and `apt_local` itself.
+- **python-3-9**: The package MUST import and run under Python 3.9; `pyproject.toml` declares `requires-python = ">=3.9"` and no dependency.
+- **no-install**: `import apt_local` MUST work with `packages/local/src` on `sys.path` and nothing installed.
+
+**Opening**
+
+- **path-from-caller**: Both open functions MUST use the path the caller passes (a `str` or a `pathlib.Path`) and MUST read no path from a setting, an environment variable or the user's home directory.
+- **open-creates**: `open_database` MUST create the file's missing parent directories, at any depth, and the file itself.
+- **open-leaves-existing**: `open_database` on an existing database MUST leave its tables, its rows and its `PRAGMA user_version` as they were.
+- **rows-by-name**: A connection from either open function MUST return rows whose values are read by column name (`sqlite3.Row`).
+- **no-pragma**: Neither open function sets a pragma: `foreign_keys`, `journal_mode` and the rest stay as SQLite gives them.
+- **lock-timeout**: Both open functions MUST wait up to `timeout` seconds for another connection's lock before failing; the default is `DEFAULT_TIMEOUT`, 60 seconds.
+- **readonly-missing**: `open_database_readonly` MUST return `None` when nothing is at the path, and MUST create neither the file nor a directory.
+- **readonly-refuses-writes**: A connection from `open_database_readonly` MUST refuse every statement that writes (`sqlite3.OperationalError`) and MUST leave the file's bytes as they were.
+- **readonly-any-path**: `open_database_readonly` MUST open a path that holds spaces, `?`, `#` or `%`, and a relative path, as the same file `open_database` opens.
+- **not-a-database**: Either open function MUST raise `sqlite3.DatabaseError` at once, with the connection closed, when the path holds something that is not a SQLite database (a directory, a file of other bytes), not at the caller's first query.
+
+**Migrations**
+
+- **numbered-from-one**: A namespace's migrations MUST be numbered 1, 2, 3 and so on with no gap and no repeat. `apply_migrations` MUST refuse any other list (`MigrationListError`) before it reads or writes the database. The list may be given in any order; migrations are applied by number.
+- **apply-in-order**: `apply_migrations` MUST run each migration numbered above the namespace's recorded version, lowest first, and MUST run no other. It returns the numbers it applied, in order.
+- **ledger**: Each applied migration MUST be recorded as one row (`namespace`, `version`, `applied_at`) of the table `apt_local_migrations` in the same file, created the first time a migration is applied. A namespace's version is its highest `version` there, and 0 when it has none or the table is absent.
+- **namespaces-apart**: Applying one namespace's migrations MUST leave every other namespace's rows as they were. Two namespaces may use the same numbers.
+- **never-user-version**: The helper MUST never read or write `PRAGMA user_version`.
+- **one-transaction-each**: Each migration MUST run in a transaction of its own, begun with `BEGIN IMMEDIATE`, that holds the migration's changes and its ledger row, and the helper MUST commit it. What was applied stays in the file when the caller never commits.
+- **failure-rolls-back**: When a migration raises, the helper MUST roll back that migration whole, its schema statements included, leave the namespace at the version before it, run no later migration, and let the same exception reach the caller. Migrations applied earlier in the call stay applied.
+- **too-new**: When the namespace's recorded version is higher than the highest migration given, `apply_migrations` MUST raise `SchemaTooNewError`, whose message names both numbers, and MUST change nothing in the file.
+- **no-open-transaction**: `apply_migrations` MUST refuse a connection that already has a transaction open (`MigrationTransactionError`): the helper's commit would commit the caller's work with it.
+- **migration-must-not-commit**: A migration MUST NOT commit, roll back or call `executescript`. When one has ended the helper's transaction, `apply_migrations` MUST raise `MigrationTransactionError` and record nothing for it.
+- **namespace-name**: A namespace MUST be a non-empty string; anything else is refused with `ValueError` before the database is touched.
+
+**Clock**
+
+- **utc-iso**: `utc_now()` MUST return a string that `datetime.fromisoformat` reads as a time in UTC and that ends `+00:00`.
+- **caller-clock**: `apply_migrations` MUST record as each migration's `applied_at` the value its `clock` returned for that migration, called once per applied migration; with no `clock` it uses `utc_now`.
+- **clock-returns-text**: A `clock` that returns anything but a non-empty string MUST fail that migration with `TypeError`, rolled back like any other failure.
+## Appearance
+
+Not applicable: this is a library with no rendered surface.
+## States
+
+Not applicable as a visual-state table. A namespace's only state is its recorded version: 0 (never migrated), then the number of its last applied migration.
+## Accessibility
+
+Not applicable: this is a library with no rendered surface.
+## Conformance Test Vectors
+
+| ID | Requirements | Input | Expected |
+|----|-------------|-------|----------|
+| sqlite-database-001 | open-creates, rows-by-name | `open_database` on `<tmp>/a/b/c/x.db`, nothing there | the directories and the file exist; a selected row reads by column name |
+| sqlite-database-002 | open-leaves-existing | a database with one table, one row and `user_version` 9 | the table, the row and 9 after `open_database` |
+| sqlite-database-003 | readonly-missing | `open_database_readonly` on `<tmp>/none/x.db` | `None`; `<tmp>/none` does not exist |
+| sqlite-database-004 | readonly-refuses-writes | `INSERT` and `CREATE TABLE` on a read-only connection | `sqlite3.OperationalError`; the file's bytes are unchanged |
+| sqlite-database-005 | readonly-any-path | a file named `my data #1?.db` | opens, and reads the row written through `open_database` |
+| sqlite-database-006 | not-a-database | a file holding `not a database, just text` repeated | `sqlite3.DatabaseError` from the open call |
+| sqlite-database-007 | apply-in-order, ledger | new database, namespace `a`, migrations 1, 2, 3 | they run in the order 1, 2, 3; `schema_version` is 3; the call returns `[1, 2, 3]` |
+| sqlite-database-008 | apply-in-order | the same call again | runs none; returns `[]`; the ledger rows are the same |
+| sqlite-database-009 | apply-in-order | migrations 1 to 4 on a namespace at 3 | runs only 4; returns `[4]` |
+| sqlite-database-010 | namespaces-apart | namespace `a` at 2 and `b` at 5; `a` gains migration 3 | `a` is 3, `b` is 5 |
+| sqlite-database-011 | never-user-version | `user_version` 9, then migrations | `user_version` is 9; on a new database it stays 0 |
+| sqlite-database-012 | failure-rolls-back | migration 2 of 3 creates a table, inserts a row, then raises `RuntimeError` | `RuntimeError` reaches the caller; version 1; no such table; migration 3 never ran |
+| sqlite-database-013 | numbered-from-one | numbers 1, 3; numbers 1, 2, 2; numbers 2, 3 | `MigrationListError` each time; no migration ran and the file has no ledger table |
+| sqlite-database-014 | too-new | namespace at 3, migrations 1 and 2 given | `SchemaTooNewError` naming 3 and 2; the file is unchanged |
+| sqlite-database-015 | one-transaction-each | apply, then close without committing, then reopen | the tables and the version are there |
+| sqlite-database-016 | caller-clock | a clock returning `2026-01-02T03:04:05+00:00` | that string is the migration's `applied_at` |
+| sqlite-database-017 | utc-iso | `utc_now()` | parses with `datetime.fromisoformat`, offset zero, ends `+00:00` |
+| sqlite-database-018 | migration-must-not-commit | a migration that calls `conn.commit()` | `MigrationTransactionError`; the namespace's version is unchanged |
+## Edge Cases
+
+- **An empty migration list** applies nothing and returns `[]` for a namespace at 0; for a namespace with a recorded version it is the too-new case.
+- **A database with no ledger table** reads as version 0 for every namespace, and reading the version creates nothing; the table is made inside the first migration's transaction, so a first migration that fails leaves no ledger table either.
+- **Tables the helper does not own** (another tool's, in the same file) are never read or changed by it.
+- **Two processes migrating at once**: `BEGIN IMMEDIATE` takes the write lock before the version is read again, so the second process sees what the first applied and skips it.
+- **Python 3.9's `sqlite3` module** opens a transaction by itself only before `INSERT`, `UPDATE`, `DELETE` and `REPLACE`, so a schema statement outside a transaction commits at once. The helper's explicit `BEGIN IMMEDIATE` is what puts a migration's schema statements in the transaction that a failure rolls back.
+- **`executescript`** commits before it runs, which ends the helper's transaction; a migration runs its statements one `execute` at a time.
+- **`PRAGMA foreign_keys`** does nothing inside a transaction, so a migration cannot turn enforcement on or off; a caller that needs it changed does so before `apply_migrations`.
+- **A connection in a mode that is always inside a transaction** (Python 3.12's `autocommit=False`) is refused as having an open transaction; use a connection from `open_database`.
+- **A read-only connection** can read a namespace's version; applying a migration on one fails with SQLite's own error when the transaction begins.
+- **A dangling symlink** at the path reads as nothing there for `open_database_readonly`.
+## Configuration
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `timeout` (both open functions) | seconds, `float` | `DEFAULT_TIMEOUT`, 60.0 | How long the connection waits for another connection's lock before failing. |
+| `clock` (`apply_migrations`) | function returning `str` | `utc_now` | The time recorded for each applied migration. |
+
+There is no setting, environment variable or file the helper reads.
+## Deep Linking
+
+Not applicable: a library, with no URL scheme or route.
+## Localization
+
+Not applicable: the only strings are error messages for the developer, in English.
+## Accessibility Options
+
+Not applicable: this is a library with no rendered surface.
+## Feature Flags
+
+Not applicable: no flag gates any of this.
+## Analytics
+
+Not applicable: nothing here emits an analytics event.
+## Privacy
+
+- **Data collected**: None.
+- **Storage**: The ledger table holds a namespace name, a migration number and a time per applied migration, in the caller's database file.
+- **Transmission**: None.
+- **Retention**: Ledger rows are never removed.
+## Logging
+
+Not applicable: the helper logs nothing; it reports through return values and exceptions.
+## Platform Notes
+
+- **Python**: `sqlite3`, `pathlib`, `datetime`, `dataclasses` and `typing` from the standard library, and nothing else. Written for Python 3.9: no `match`, no `X | Y` in an annotation that is evaluated, no parenthesised `with` items. The read-only open is `sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)`; `as_uri` does the percent-encoding.
+- **Swift**: the same per-store ledger exists for the Apple stores as `SchemaHistory` (`packages/apple/AgenticDeveloperHubSDK/Database/SchemaHistory.swift`), one table per store; here it is one table with a `namespace` column.
+
+<!-- No `## Reference Implementations` section is authored. Record the code that implements this
+ingredient with `cookbook-project ingredients implements <uuid|rdid> <location> --platform <p>` and
+`cookbook-project ingredients confirm <uuid|rdid>`;
+a compiled doc or skill shows those rows as a derived section here. -->
+## Reference Implementations
+
+| Platform | Location | Conformance |
+|----------|----------|-------------|
+| python | `packages/local/src/apt_local` | planned |
+
+## Design Decisions
+
+- **A ledger table, not `PRAGMA user_version`.** A file has one `user_version`, and a tool that already keeps its schema version there would be disturbed by a second writer. A ledger row per namespace lets several tools share a file.
+- **One ledger table with a `namespace` column**, where the Swift stores have one table per store: a namespace is then a value, never part of a table's name.
+- **One row per applied migration**, not one row per namespace: the row holds when each migration was applied, and the version is the highest row.
+- **The helper commits migrations; nothing else in the package commits.** A migration that is half applied and uncommitted when a process stops would be lost with the rest of the caller's transaction; committing each one makes the schema a fact before any write depends on it.
+- **A migration is a function, not SQL text.** A table rebuild needs code between its statements, and running SQL text needs `executescript`, which commits.
+- **A savepoint detects a migration that ended the transaction.** The helper opens `SAVEPOINT` before the migration and releases it after; the release fails when the migration committed or rolled back, whatever it did next.
+- **No pragma on open.** The first consumer sets none today, and a pragma such as `journal_mode=WAL` changes the file for every other tool that opens it.
+- **A 60 second lock timeout by default.** The first consumer runs a long writer beside short readers, and the module's 5 second default failed there.
+- **The clock is a function for migrations.** One call may apply several migrations, and each records the time of its own turn.
+## Compliance
+
+Not assessed yet: the code is written after this draft.
+## Change History
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 1.0.0 | 2026-12-30 | Mike Fullerton | Initial creation |
