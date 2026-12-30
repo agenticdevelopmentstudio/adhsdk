@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": "",
     "id": "ae480b9d-6aa4-4f83-a338-ef3c2fae49f9",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "status": "draft",
     "created": "2026-12-30",
     "modified": "2026-12-30",
@@ -38,7 +38,7 @@
     "copyright": "2026 Mike Fullerton"
   },
   "names_hosts": "The subject is Claude account quota; the product name is the thing being modelled.",
-  "synced": "7ad7952ef715662b",
+  "synced": "fe59791a9f56cb28",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

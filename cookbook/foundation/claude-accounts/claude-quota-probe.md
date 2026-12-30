@@ -24,7 +24,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: ae480b9d-6aa4-4f83-a338-ef3c2fae49f9
-version: 1.0.0
+version: 1.1.0
 status: draft
 created: 2026-12-30
 modified: 2026-12-30
@@ -64,6 +64,7 @@ The reading itself is `AccountQuotaReadingDTO`, and its header parsing belongs t
 - **shared-signatures**: The shared functions MUST be:
   - `ClaudeQuotaProbe.request(token: String, userAgent: String) -> URLRequest`
   - `ClaudeQuotaProbe.headers(from: URLResponse, token: String) throws -> [String: String]`
+  - `ClaudeQuotaProbe.isRefusal(_: Error) -> Bool`, true only for the error that `headers(from:token:)` throws for a 401 or 403, so the daemon's last-good-reading rule names no domain or status of its own
   - `ClaudeQuotaProbe.errorText(for: Error, token: String) -> String`
   - `ClaudeQuotaBurnRate.rate(pct: Double?, resetsAt: Int?, windowSeconds: Int, now: Double) -> Double?`
 
@@ -111,7 +112,7 @@ These rules are the standalone measurement's. Each saved credential is prepared 
 - **token-current-read-only**: Measuring the current machine login MUST NOT refresh it, spend its refresh token, or write to the live item or the saved record. Only Claude Code refreshes it.
 - **token-current-same-login**: The live token MUST be read under one hold of the credentials lock that also confirms the saved record is still the current login, so a switch in between cannot put one account's numbers under another's name. A record that is no longer current is prepared as `token-saved-login` says.
 - **token-current-expired**: When the live login's own access token has expired, its reading MUST carry the error text `login expired; Claude Code renews it when it next runs` and no percentage, and no probe is sent for it. A live login with no recorded expiry, or one that expires at this very second, counts as having time left, as a saved login does.
-- **token-current-unreadable**: When the live item cannot be read, or holds no login, that reading MUST carry the error's description and no percentage. The saved copy MUST NOT be used instead.
+- **token-current-unreadable**: When the live item cannot be read, or holds no login, that reading MUST carry the error's description and no percentage. The saved copy MUST NOT be used instead. The description of a failed read MUST come from the keychain tool's error stream alone, never from its output, because its output is the login itself.
 - **token-none**: A saved record with no token in it MUST give the error text `no saved token`, and MUST send no request.
 
 ### Measuring saved credentials
@@ -354,4 +355,5 @@ This is judged from the design; no code exists yet. `separation-of-concerns` pas
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-30 | Mike Fullerton | The shared refusal test isRefusal joins the shared functions, and a failed read of the live login is worded without the tool's output |
 | 1.0.0 | 2026-12-30 | Mike Fullerton | Initial creation, written before the code exists: the shared probe request, reply, error texts and burn rate, and the standalone measurement with its refresh of expired saved logins |
