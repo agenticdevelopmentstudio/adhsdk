@@ -2,12 +2,12 @@ import Foundation
 
 extension ClaudeAccountsWire {
 
-    /// One saved account's live quota reading, as the daemon measured it.
+    /// One saved account's live quota reading, with the burn rate of each window.
     ///
-    /// The daemon probes, with credentials the app pushed in as
-    /// `ClaudeCredentialDTO`; it is the side every consumer of the answer already
-    /// reads from — the status line, the widget, the HTTP API — and the app is a
-    /// viewer that only hands over what it has custody of.
+    /// Two things measure, both with ``ClaudeQuotaProbe``: the daemon, whose
+    /// answer the status line, the widget and the HTTP API read, with credentials
+    /// the app pushed in as `ClaudeCredentialDTO`; and `claude-accounts usage`, in
+    /// its own process.
     ///
     /// Percentages are normalized to 0-100. `errorText` is set (and the quota fields
     /// nil) when the probe for that account failed.
@@ -24,9 +24,14 @@ extension ClaudeAccountsWire {
         public let fiveHourPct: Double?
         public let fiveHourResetsAt: Int?
         public let fiveHourStatus: String?
+        /// The window's ``ClaudeQuotaBurnRate`` at the instant it was measured, or
+        /// nil when it had none. A view that draws a live pace computes its own.
+        public let fiveHourBurnRate: Double?
         public let sevenDayPct: Double?
         public let sevenDayResetsAt: Int?
         public let sevenDayStatus: String?
+        /// See `fiveHourBurnRate`.
+        public let sevenDayBurnRate: Double?
         /// Anthropic's own Fable bucket — the `7d_oi` window
         /// (`seven_day_overage_included`), which Claude Code labels "Fable limit" —
         /// as a percentage (0-100) of what the tier may spend, normalized like the
@@ -55,9 +60,11 @@ extension ClaudeAccountsWire {
             fiveHourPct: Double? = nil,
             fiveHourResetsAt: Int? = nil,
             fiveHourStatus: String? = nil,
+            fiveHourBurnRate: Double? = nil,
             sevenDayPct: Double? = nil,
             sevenDayResetsAt: Int? = nil,
             sevenDayStatus: String? = nil,
+            sevenDayBurnRate: Double? = nil,
             fableLimitPct: Double? = nil,
             fableLimitResetsAt: Int? = nil,
             fableLimitStatus: String? = nil,
@@ -68,17 +75,20 @@ extension ClaudeAccountsWire {
             self.fiveHourPct = Self.finite(fiveHourPct)
             self.fiveHourResetsAt = fiveHourResetsAt
             self.fiveHourStatus = fiveHourStatus
+            // A failed reading measured nothing, so it has no pace either.
+            self.fiveHourBurnRate = errorText == nil ? Self.finite(fiveHourBurnRate) : nil
             self.sevenDayPct = Self.finite(sevenDayPct)
             self.sevenDayResetsAt = sevenDayResetsAt
             self.sevenDayStatus = sevenDayStatus
+            self.sevenDayBurnRate = errorText == nil ? Self.finite(sevenDayBurnRate) : nil
             self.fableLimitPct = Self.finite(fableLimitPct)
             self.fableLimitResetsAt = fableLimitResetsAt
             self.fableLimitStatus = fableLimitStatus
             self.errorText = errorText
         }
 
-        /// `value` when it is a finite number, else nil. A percentage that is NaN
-        /// or infinite is never stored, so it never reaches JSON or the UI.
+        /// `value` when it is a finite number, else nil. A percentage or rate that is
+        /// NaN or infinite is never stored, so it never reaches JSON or the UI.
         static func finite(_ value: Double?) -> Double? {
             guard let value, value.isFinite else { return nil }
             return value
@@ -93,10 +103,12 @@ extension ClaudeAccountsWire {
         /// `value <= 1 ? value * 100 : value` heuristic hit the `else` branch for
         /// over-quota fractions and silently truncated them (1.05 rendered "1.0%").
         ///
-        /// Lives here, on the type both sides share, because the reading is the wire
-        /// shape: the daemon builds it straight off the response it probed for, and
-        /// the app decodes the same struct to draw it.
-        public init(account: String, credentialKind: String? = nil, headers: [String: String]) {
+        /// Lives here, on the type every side shares, because the reading is the
+        /// wire shape: whoever probed builds it straight off the response, and the
+        /// app decodes the same struct to draw it.
+        ///
+        /// `now` is the instant of the reading, which its burn rates are computed at.
+        public init(account: String, credentialKind: String? = nil, headers: [String: String], now: Date = Date()) {
             func pct(_ prefix: String) -> Double? {
                 guard let raw = headers["anthropic-ratelimit-unified-\(prefix)-utilization"],
                       let value = Double(raw) else { return nil }
@@ -114,21 +126,29 @@ extension ClaudeAccountsWire {
                 let seconds = (value > 1e12 ? value / 1000 : value).rounded(.towardZero)
                 return Int(exactly: seconds)
             }
-            self.account = account
-            self.credentialKind = credentialKind
-            self.fiveHourPct = pct("5h")
-            self.fiveHourResetsAt = reset("5h")
-            self.fiveHourStatus = headers["anthropic-ratelimit-unified-5h-status"]
-            self.sevenDayPct = pct("7d")
-            self.sevenDayResetsAt = reset("7d")
-            self.sevenDayStatus = headers["anthropic-ratelimit-unified-7d-status"]
-            self.fableLimitPct = pct("7d_oi")
-            self.fableLimitResetsAt = reset("7d_oi")
-            self.fableLimitStatus = headers["anthropic-ratelimit-unified-7d_oi-status"]
-            // Neither window answered: the call came back, and told us nothing. That
-            // is a failed reading, not a reading of zero.
-            self.errorText = (pct("5h") == nil && pct("7d") == nil)
-                ? "no usage readings in response" : nil
+            func status(_ prefix: String) -> String? { headers["anthropic-ratelimit-unified-\(prefix)-status"] }
+            func burnRate(_ prefix: String, windowSeconds: Int) -> Double? {
+                ClaudeQuotaBurnRate.rate(
+                    pct: pct(prefix), resetsAt: reset(prefix), windowSeconds: windowSeconds,
+                    now: now.timeIntervalSince1970)
+            }
+            self.init(
+                account: account,
+                credentialKind: credentialKind,
+                fiveHourPct: pct("5h"),
+                fiveHourResetsAt: reset("5h"),
+                fiveHourStatus: status("5h"),
+                fiveHourBurnRate: burnRate("5h", windowSeconds: ClaudeQuotaBurnRate.fiveHourWindowSeconds),
+                sevenDayPct: pct("7d"),
+                sevenDayResetsAt: reset("7d"),
+                sevenDayStatus: status("7d"),
+                sevenDayBurnRate: burnRate("7d", windowSeconds: ClaudeQuotaBurnRate.sevenDayWindowSeconds),
+                fableLimitPct: pct("7d_oi"),
+                fableLimitResetsAt: reset("7d_oi"),
+                fableLimitStatus: status("7d_oi"),
+                // Neither window answered: the call came back, and told us nothing.
+                // That is a failed reading, not a reading of zero.
+                errorText: pct("5h") == nil && pct("7d") == nil ? "no usage readings in response" : nil)
         }
     }
 }

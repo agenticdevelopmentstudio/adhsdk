@@ -515,7 +515,7 @@ extension Sessions {
         /// 5h window. One value on the wire's shared layer, so the pace and the
         /// projection it explains switch on at the same moment: a run-out shown
         /// with no pace beside it is a warning the reader cannot check.
-        public static let minimumProjectionElapsed = 0.01
+        public static let minimumProjectionElapsed = ClaudeQuotaBurnRate.minimumElapsedShare
 
         /// The `label` of a spend-limit row.
         ///
@@ -538,12 +538,12 @@ extension Sessions {
         /// producer and consumer share one, which is what these are for.
         public static let sevenDayLabel = "7d quota"
         /// Seconds in the `sevenDayLabel` window.
-        public static let sevenDayWindowSeconds = 7 * 86_400
+        public static let sevenDayWindowSeconds = ClaudeQuotaBurnRate.sevenDayWindowSeconds
 
         /// The `label` of the five-hour rate-limit window. See `sevenDayLabel`.
         public static let fiveHourLabel = "5h quota"
         /// Seconds in the `fiveHourLabel` window.
-        public static let fiveHourWindowSeconds = 5 * 3_600
+        public static let fiveHourWindowSeconds = ClaudeQuotaBurnRate.fiveHourWindowSeconds
 
         /// How wide this row's window is, falling back to the label when the daemon
         /// that sent the row predates `windowSeconds`.
