@@ -27,6 +27,10 @@
 **Rationale**: The header is a 0 to 1 fraction that exceeds 1 when over quota; the earlier "multiply only when at most 1" heuristic rendered 105% as 1.0%. `AccountQuotaTests.testReadingOverQuotaFractionIsNotTruncated` records the evidence.
 **Approved**: pending
 
+**Decision**: The burn rate is a stored field of the reading, computed when the reading is made.
+**Rationale**: `claude-accounts usage --json` gives it to scripts that should not carry the formula. A view that shows a live pace computes its own from the percentage and the reset with the same function.
+**Approved**: pending
+
 **Decision**: `oneSectionPerAccount` keeps the login over a setup token for one address.
 **Rationale**: A usage display is a list of accounts, and the login is the credential Claude Code runs as, so its bucket is the one the next session draws down; an address with only a token keeps the token so it is not dropped from the display.
 **Approved**: pending

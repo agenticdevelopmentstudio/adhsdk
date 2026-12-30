@@ -8,4 +8,5 @@
 | `ClaudeCredentialDTO.refreshWithin` | Double (seconds) | nil | Per-evaluation expiry margin override, set only when a token is handed to a terminal. |
 | `UsageQuotaRowDTO.minimumProjectionElapsed` | Double | `0.01` | Share of a window elapsed before pace and run-out are projected. |
 | `headers` (`AccountQuotaReadingDTO`) | String-to-String map | required | One probe's response headers with lower-cased keys. |
+| `now` (`AccountQuotaReadingDTO` header initializer) | Date | the current time | The instant the burn rates are computed at. |
 

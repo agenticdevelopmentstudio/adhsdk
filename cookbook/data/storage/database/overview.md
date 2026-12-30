@@ -36,7 +36,10 @@ account router, moved out of stenographerd so any daemon can host it:
   touch the Keychain.
 - `AccountQuotaProbe` is the daemon's one custodian of those credentials and
   its live per-account quota cache: it judges a relayed set, keeps the probe
-  halves, and measures each account's rate-limit headers on demand.
+  halves, and measures each account's rate-limit headers on demand. The
+  request it sends, the meaning of the reply and the burn rate are the shared
+  ones of Claude Quota Probe
+  ([adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9)).
 - `AccountRouterServer`, configured by `AccountRouterConfiguration`, is the
   local proxy that routes Claude Code's API traffic across the saved accounts
   and records each exchange; `RouterHistoryRetentionTask` trims that history.

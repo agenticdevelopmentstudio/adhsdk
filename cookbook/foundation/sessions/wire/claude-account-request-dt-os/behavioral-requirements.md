@@ -10,8 +10,9 @@
 - **operation-raw-values**: The raw strings MUST be `"usage"`, `"token"`, `"saved"`, `"switch"`, `"save_token"`, `"save_login"`, `"forget"` and `"refresh"` respectively; `switchLogin`, `saveToken` and `saveLogin` MUST NOT encode as their Swift case names.
 - **operation-unknown-raw**: Constructing an operation from a raw string that is not one of the eight MUST yield no value, and decoding a request whose `operation` is such a string MUST fail with a decoding error; the enum has no fallback case.
 - **operation-codable-sendable**: `ClaudeAccountOperation` MUST conform to `Codable` and `Sendable`.
-- **operation-daemon-answered**: `usage` and `token` MUST be documented as answered by the daemon from state it already holds, so that they work while the app is not running.
-- **operation-app-relayed**: `saved`, `switchLogin`, `saveToken`, `saveLogin`, `forget` and `refresh` MUST be documented as relayed to the app, because each touches a keychain item the app keeps custody of.
+- **operation-daemon-answered**: Under a daemon transport, `usage` and `token` MUST be documented as answered by the daemon from state it already holds, so that they work while the app is not running.
+- **operation-in-process-answered**: Every operation MUST be documented as also answerable in process, with no daemon and no app. There `usage` measures the saved accounts when it is asked, instead of serving a cache.
+- **operation-app-relayed**: Under a daemon transport, `saved`, `switchLogin`, `saveToken`, `saveLogin`, `forget` and `refresh` MUST be documented as relayed to the app, because each touches a keychain item the app keeps custody of.
 - **operation-saved-never-mints**: The `saved` operation MUST be documented as listing accounts without minting a token, so that listing cannot spend a refresh token.
 - **operation-token-refresh-first**: The `token` operation MUST be documented as asking the app to refresh first when the saved token has less than `minimumLifetime` seconds left; the daemon sends `refresh` itself in that case.
 
@@ -25,12 +26,12 @@
 - **request-json-keys**: The encoded JSON keys MUST be the property names as spelled in the source (`operation`, `account`, `credentialKind`, `itemKey`, `token`, `minimumLifetime`, `remeasure`); the type declares no custom coding keys.
 - **request-nil-omitted**: Encoding MUST omit a key whose optional value is `nil`, and decoding MUST yield `nil` for any optional key that is absent.
 - **request-relay-unchanged**: For a relayed operation the daemon MUST forward the request to the app unchanged, as the type's doc comment declares.
-- **request-account-meaning**: `account` MUST hold the account name (an email) when the operation names an account.
+- **request-account-meaning**: `account` MUST hold the account name (an email) when the operation names an account. For `usage` it is optional and narrows the answer to that account; the in-process transport then measures only it, and a daemon MAY ignore it, so the caller still filters the reply.
 - **request-credential-kind-meaning**: `credentialKind` MUST hold a Claude Credential Kind raw value (`"oauth"` or `"long-lived"`) when the account has both kinds saved and the operation must pick one.
 - **request-item-key-meaning**: `itemKey` MUST hold the addressed keychain item in the form `"<kind>:<account>"`, and is documented for `token` and `refresh`.
 - **request-token-meaning**: `token` MUST hold the token to store, and is documented for `saveToken` only.
 - **request-minimum-lifetime-meaning**: `minimumLifetime` MUST be a count of seconds of life the handed-out token must still have, and is documented for `token` and `refresh`.
-- **request-remeasure-meaning**: `remeasure`, for `usage`, MUST mean re-probe every account now instead of serving the cache.
+- **request-remeasure-meaning**: `remeasure`, for `usage`, MUST mean re-probe every account now instead of serving the cache. In process there is no cache and every `usage` measures once, so it changes nothing.
 - **request-no-validation**: The type MUST NOT validate which optional fields are present for a given operation; a request with any combination of fields encodes and decodes, and enforcing the per-operation fields falls to the daemon's and the app's handlers.
 
 **Saved-account summary**
@@ -132,6 +133,6 @@
 - **accounts-fields**: `ClaudeAccountsDTO` MUST carry `tokens` (array of `ClaudeAccountTokenStatusDTO`), `quotas` (array of `AccountQuotaReadingDTO`) and `measuredAt` (`Double?`), all immutable.
 - **accounts-init-defaults**: The initializer MUST require `tokens` and `quotas` and default `measuredAt` to `nil`.
 - **accounts-conformances**: `ClaudeAccountsDTO` MUST conform to `Codable` and `Sendable`; the source declares no `Equatable` conformance.
-- **accounts-measured-at**: `measuredAt` MUST be the epoch seconds of the last completed probe round, or `nil` if none has run.
+- **accounts-measured-at**: `measuredAt` MUST be the epoch seconds of the last completed probe round, or `nil` if none has run. It belongs to the whole document and not to each reading. In process the round is the one this `usage` ran, and it counts as completed even when every probe in it failed; with no saved accounts, or an answer that did not measure, it is `nil`.
 - **accounts-one-document**: Token statuses and quota readings MUST be served together in one document, not through two endpoints a caller has to correlate.
 

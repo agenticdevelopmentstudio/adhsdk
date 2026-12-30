@@ -107,6 +107,14 @@
 - **set-credentials-save-failure**: A store that throws on save MUST be logged; the in-memory set still changes.
 - **held-token**: `heldToken(itemKey:)` MUST be the only read of a secret the probe allows, for the account router; it returns nil when nothing probeable is held under that key.
 - **probe-on-demand**: Probes MUST run on a private utility queue and only when a consumer asks while the cache is past its TTL (`refreshIfStale`); the default TTL is 300 seconds (`defaultTTL`).
+- **probe-shared-request**: The probe MUST build its request and judge its reply with the shared `ClaudeQuotaProbe` functions that `claude-accounts usage` also uses, and MUST hold no request-building code of its own: no address, header, body, model or status mapping. The queue, the synchronous send, the replaceable session and the injectable header source stay the daemon's.
+- **probe-user-agent**: Every probe MUST send the user agent the daemon was built with.
+- **probe-refusal-error**: A 401 or 403 MUST reach the round as an error of domain `AccountQuota` with the status as its code, and a transport failure as an error of domain `NSURLErrorDomain`; `probe-network-retry` and `probe-last-good-reading` depend on those domains.
+- **probe-network-retry**: After a round in which a probe failed in transport, the readings MUST count as stale after 30 seconds (`networkRetryTTL`) or the TTL, whichever is shorter, and the next round MUST start on a new session. A 401 or 403 is an answer and waits the whole TTL.
+- **probe-last-good-reading**: When the login Claude Code is using (relayed probe-only, with no refresh pair) answers 401 or 403, the round MUST keep that credential's last reading that has no error text, when there is one, instead of an error. The daemon MUST NOT refresh that login.
+- **probe-error-text**: A failed probe's text, in the reading and in the log, MUST be the shared function's, which removes the token.
+- **probe-burn-rate**: Each reading of a round MUST carry its windows' burn rates, computed when the reply is read. A kept reading keeps the rates it was measured with.
+- **observe-burn-rate**: When a routed response's headers are folded into a held reading (`observe`), a window whose percentage the response carried MUST have its rate recomputed from the merged percentage and reset at that instant. A window whose percentage it did not carry MUST keep the rate it had.
 
 ### Account Router Routes
 

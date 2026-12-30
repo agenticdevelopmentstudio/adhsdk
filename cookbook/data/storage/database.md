@@ -2,11 +2,11 @@
 id: ea580796-8b16-4832-b11d-ad3cae991ecd
 title: "Database"
 type: ingredient
-version: 1.8.0
+version: 1.9.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-14
+modified: 2026-12-30
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -75,7 +75,10 @@ account router, moved out of stenographerd so any daemon can host it:
   touch the Keychain.
 - `AccountQuotaProbe` is the daemon's one custodian of those credentials and
   its live per-account quota cache: it judges a relayed set, keeps the probe
-  halves, and measures each account's rate-limit headers on demand.
+  halves, and measures each account's rate-limit headers on demand. The
+  request it sends, the meaning of the reply and the burn rate are the shared
+  ones of Claude Quota Probe
+  ([adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9)).
 - `AccountRouterServer`, configured by `AccountRouterConfiguration`, is the
   local proxy that routes Claude Code's API traffic across the saved accounts
   and records each exchange; `RouterHistoryRetentionTask` trims that history.
@@ -192,6 +195,14 @@ account router, moved out of stenographerd so any daemon can host it:
 - **set-credentials-save-failure**: A store that throws on save MUST be logged; the in-memory set still changes.
 - **held-token**: `heldToken(itemKey:)` MUST be the only read of a secret the probe allows, for the account router; it returns nil when nothing probeable is held under that key.
 - **probe-on-demand**: Probes MUST run on a private utility queue and only when a consumer asks while the cache is past its TTL (`refreshIfStale`); the default TTL is 300 seconds (`defaultTTL`).
+- **probe-shared-request**: The probe MUST build its request and judge its reply with the shared `ClaudeQuotaProbe` functions that `claude-accounts usage` also uses, and MUST hold no request-building code of its own: no address, header, body, model or status mapping. The queue, the synchronous send, the replaceable session and the injectable header source stay the daemon's.
+- **probe-user-agent**: Every probe MUST send the user agent the daemon was built with.
+- **probe-refusal-error**: A 401 or 403 MUST reach the round as an error of domain `AccountQuota` with the status as its code, and a transport failure as an error of domain `NSURLErrorDomain`; `probe-network-retry` and `probe-last-good-reading` depend on those domains.
+- **probe-network-retry**: After a round in which a probe failed in transport, the readings MUST count as stale after 30 seconds (`networkRetryTTL`) or the TTL, whichever is shorter, and the next round MUST start on a new session. A 401 or 403 is an answer and waits the whole TTL.
+- **probe-last-good-reading**: When the login Claude Code is using (relayed probe-only, with no refresh pair) answers 401 or 403, the round MUST keep that credential's last reading that has no error text, when there is one, instead of an error. The daemon MUST NOT refresh that login.
+- **probe-error-text**: A failed probe's text, in the reading and in the log, MUST be the shared function's, which removes the token.
+- **probe-burn-rate**: Each reading of a round MUST carry its windows' burn rates, computed when the reply is read. A kept reading keeps the rates it was measured with.
+- **observe-burn-rate**: When a routed response's headers are folded into a held reading (`observe`), a window whose percentage the response carried MUST have its rate recomputed from the merged percentage and reset at that instant. A window whose percentage it did not carry MUST keep the rate it had.
 
 ### Account Router Routes
 
@@ -318,6 +329,11 @@ Not applicable — this is a database access layer and storage-path helper, not 
 | sed-044 | read-only-open, read-only-exposed | an owner database left open after a write creates a table and inserts `1`, `2`, `3` (so the rows are in its log); a second bounded database opened read-only on the same path reads them; the owner then inserts `4` | the read-only database reports read-only and reads `[1, 2, 3]`, then a count of `4` (`BoundedDatabaseTests.testReadOnlyReadsRowsFromAnExistingWALDatabase`) |
 | sed-045 | read-only-refuses-writes, error-type | on sed-044's read-only database: a write, a transaction-free write, and a write nested inside a read | each raises the read-only error carrying the path; the owner still counts `3` rows (`testReadOnlyRefusesEveryWritePath`) |
 | sed-046 | read-only-open | the bytes of the database file and its log taken before sed-044's read-only database opens, runs five reads and a refused write, and closes | the bytes are unchanged (`testReadOnlyLeavesTheFilesBytesUnchanged`) |
+| sed-047 | probe-shared-request, probe-user-agent | the source of `AccountQuotaProbe`, and the request it sends for a stand-in token | the source holds no address, header name, body, model or 401/403 mapping; the request equals the shared builder's with the daemon's user agent |
+| sed-048 | probe-refusal-error, probe-network-retry | one round whose header source throws `URLError(.notConnectedToInternet)`; one that throws the shared refusal | the first is stale after 30 seconds; the second only after the TTL |
+| sed-049 | probe-last-good-reading | a probe-only login with a held reading, then a shared refusal for 401 and for 403; the same for a saved login with a refresh pair | the first keeps its reading, rates included; the second carries `token invalid or expired` |
+| sed-050 | probe-burn-rate, observe-burn-rate | a held reading with both rates, then a routed response carrying only the 5-hour window | the 5-hour rate is recomputed from the new percentage; the 7-day rate is unchanged |
+| sed-051 | probe-error-text | a header source that throws an error whose description holds the stand-in token | neither the reading nor the log line holds it |
 ## Edge Cases
 
 - **Empty display name**: The token-deriving operation applied to an empty string, or to a name made only of spaces or punctuation, MUST return `"AgenticDeveloperHubSDK"`; a missing or empty declared display name MUST make the display-name reader return `"AgenticDeveloperHubSDK"`.
@@ -531,6 +547,7 @@ The module keeps storage mechanics (pool, deadlines, metrics) and storage naming
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.0 | 2026-12-30 | Mike Fullerton | The daemon's quota probe uses the shared probe request, reply reader and burn rate; its errors, network retry, user agent and last-good-reading rule are stated and stay its own |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.7.1 | 2026-12-09 | Mike Fullerton | AppStorageLocation.isTestHome tells the toolkit a copy runs under APP_TEST_HOME, so it writes none of the owner's defaults (Phase 10). |
 | 1.7.0 | 2026-12-08 | Mike Fullerton | Notations store: one active per branch, archive, restore, delete archived only, changes |

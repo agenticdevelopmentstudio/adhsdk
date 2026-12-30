@@ -1,0 +1,4 @@
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 1.0.0 | 2026-12-30 | Mike Fullerton | Initial creation, written before the code exists: the shared probe request, reply, error texts and burn rate, and the standalone measurement with its refresh of expired saved logins |

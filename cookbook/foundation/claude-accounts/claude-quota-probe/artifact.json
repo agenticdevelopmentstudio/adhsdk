@@ -1,0 +1,64 @@
+{
+  "format": 2,
+  "meta": {
+    "title": "Claude Quota Probe",
+    "type": "ingredient",
+    "language": "en",
+    "license": "MIT",
+    "summary": "The one request that measures a saved Claude credential's quota, how its reply becomes a reading or an error, and the burn rate of each quota window; shared by the daemon and claude-accounts.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "foundation",
+      "claude-accounts",
+      "quota",
+      "burn-rate"
+    ],
+    "depends-on": [
+      "50bc989e-11ef-4580-883c-364e294583db",
+      "94bac7a5-3fc6-463d-86d1-7c59350cd7cb"
+    ],
+    "related": [
+      "762008bf-160b-4b64-abc5-c317a382ce90",
+      "3f1efb26-3dfb-4e6c-bbbc-32609151ce78",
+      "ea580796-8b16-4832-b11d-ad3cae991ecd",
+      "d457c4d4-005c-4fcb-a3a6-3e1680bcb561"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": "",
+    "id": "ae480b9d-6aa4-4f83-a338-ef3c2fae49f9",
+    "version": "1.0.0",
+    "status": "draft",
+    "created": "2026-12-30",
+    "modified": "2026-12-30",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton"
+  },
+  "names_hosts": "The subject is Claude account quota; the product name is the thing being modelled.",
+  "synced": "7ad7952ef715662b",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

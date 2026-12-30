@@ -2,11 +2,11 @@
 id: 3f1efb26-3dfb-4e6c-bbbc-32609151ce78
 title: "Claude Account Request DTOs"
 type: ingredient
-version: 1.3.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-11-21
-modified: 2026-12-07
+modified: 2026-12-30
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -58,7 +58,7 @@ Two files in the `Sessions` namespace define the wire contract between the `sten
 - `ClaudeLoginRenewalDTO`, the daemon's answer to a request to renew one saved login before the app installs it as Claude Code's own.
 - `ClaudeAccountsDTO`, the whole account picture: token statuses and quota readings in one document.
 
-The source's doc comment states the split the request envelope serves: the daemon answers `usage` and `token` from what it already holds, so they work with the app shut, and every operation that has to touch a keychain item is relayed to the app, "which keeps custody of those items and runs the very code its own menus run."
+Two kinds of host answer the envelope. Under Stenographer the daemon answers `usage` and `token` from what it already holds, so they work with the app shut, and every operation that has to touch a keychain item is relayed to the app, "which keeps custody of those items and runs the very code its own menus run." The standalone `claude-accounts` has neither: its in-process transport ([adhsdk.ingredient.foundation.claude-accounts.claude-accounts-command](cookbook:762008bf-160b-4b64-abc5-c317a382ce90)) answers every operation itself, and measures quota for `usage` with the shared probe ([adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9)).
 
 The credential kind fields carry the raw value of Claude Credential Kind ([adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561)), and `itemKey` carries that recipe's `"<kind>:<account>"` key spelling. Rotated and renewed logins carry a Claude OAuth Credential ([adhsdk.ingredient.foundation.claude-accounts.claude-o-auth-credential](cookbook:2b552bde-d0bd-425a-9e79-fc624b52f516)). Quota readings are `AccountQuotaReadingDTO` from Status Line DTOs ([adhsdk.ingredient.foundation.sessions.wire.status-line-dt-os](cookbook:94bac7a5-3fc6-463d-86d1-7c59350cd7cb)). The bundle identifier comes from Stenographer Instance ([adhsdk.ingredient.foundation.stenographer.stenographer-instance](cookbook:fe798f91-076e-41fc-9713-907b744c5539)).
 
@@ -75,8 +75,9 @@ The credential kind fields carry the raw value of Claude Credential Kind ([adhsd
 - **operation-raw-values**: The raw strings MUST be `"usage"`, `"token"`, `"saved"`, `"switch"`, `"save_token"`, `"save_login"`, `"forget"` and `"refresh"` respectively; `switchLogin`, `saveToken` and `saveLogin` MUST NOT encode as their Swift case names.
 - **operation-unknown-raw**: Constructing an operation from a raw string that is not one of the eight MUST yield no value, and decoding a request whose `operation` is such a string MUST fail with a decoding error; the enum has no fallback case.
 - **operation-codable-sendable**: `ClaudeAccountOperation` MUST conform to `Codable` and `Sendable`.
-- **operation-daemon-answered**: `usage` and `token` MUST be documented as answered by the daemon from state it already holds, so that they work while the app is not running.
-- **operation-app-relayed**: `saved`, `switchLogin`, `saveToken`, `saveLogin`, `forget` and `refresh` MUST be documented as relayed to the app, because each touches a keychain item the app keeps custody of.
+- **operation-daemon-answered**: Under a daemon transport, `usage` and `token` MUST be documented as answered by the daemon from state it already holds, so that they work while the app is not running.
+- **operation-in-process-answered**: Every operation MUST be documented as also answerable in process, with no daemon and no app. There `usage` measures the saved accounts when it is asked, instead of serving a cache.
+- **operation-app-relayed**: Under a daemon transport, `saved`, `switchLogin`, `saveToken`, `saveLogin`, `forget` and `refresh` MUST be documented as relayed to the app, because each touches a keychain item the app keeps custody of.
 - **operation-saved-never-mints**: The `saved` operation MUST be documented as listing accounts without minting a token, so that listing cannot spend a refresh token.
 - **operation-token-refresh-first**: The `token` operation MUST be documented as asking the app to refresh first when the saved token has less than `minimumLifetime` seconds left; the daemon sends `refresh` itself in that case.
 
@@ -90,12 +91,12 @@ The credential kind fields carry the raw value of Claude Credential Kind ([adhsd
 - **request-json-keys**: The encoded JSON keys MUST be the property names as spelled in the source (`operation`, `account`, `credentialKind`, `itemKey`, `token`, `minimumLifetime`, `remeasure`); the type declares no custom coding keys.
 - **request-nil-omitted**: Encoding MUST omit a key whose optional value is `nil`, and decoding MUST yield `nil` for any optional key that is absent.
 - **request-relay-unchanged**: For a relayed operation the daemon MUST forward the request to the app unchanged, as the type's doc comment declares.
-- **request-account-meaning**: `account` MUST hold the account name (an email) when the operation names an account.
+- **request-account-meaning**: `account` MUST hold the account name (an email) when the operation names an account. For `usage` it is optional and narrows the answer to that account; the in-process transport then measures only it, and a daemon MAY ignore it, so the caller still filters the reply.
 - **request-credential-kind-meaning**: `credentialKind` MUST hold a Claude Credential Kind raw value (`"oauth"` or `"long-lived"`) when the account has both kinds saved and the operation must pick one.
 - **request-item-key-meaning**: `itemKey` MUST hold the addressed keychain item in the form `"<kind>:<account>"`, and is documented for `token` and `refresh`.
 - **request-token-meaning**: `token` MUST hold the token to store, and is documented for `saveToken` only.
 - **request-minimum-lifetime-meaning**: `minimumLifetime` MUST be a count of seconds of life the handed-out token must still have, and is documented for `token` and `refresh`.
-- **request-remeasure-meaning**: `remeasure`, for `usage`, MUST mean re-probe every account now instead of serving the cache.
+- **request-remeasure-meaning**: `remeasure`, for `usage`, MUST mean re-probe every account now instead of serving the cache. In process there is no cache and every `usage` measures once, so it changes nothing.
 - **request-no-validation**: The type MUST NOT validate which optional fields are present for a given operation; a request with any combination of fields encodes and decodes, and enforcing the per-operation fields falls to the daemon's and the app's handlers.
 
 **Saved-account summary**
@@ -197,7 +198,7 @@ The credential kind fields carry the raw value of Claude Credential Kind ([adhsd
 - **accounts-fields**: `ClaudeAccountsDTO` MUST carry `tokens` (array of `ClaudeAccountTokenStatusDTO`), `quotas` (array of `AccountQuotaReadingDTO`) and `measuredAt` (`Double?`), all immutable.
 - **accounts-init-defaults**: The initializer MUST require `tokens` and `quotas` and default `measuredAt` to `nil`.
 - **accounts-conformances**: `ClaudeAccountsDTO` MUST conform to `Codable` and `Sendable`; the source declares no `Equatable` conformance.
-- **accounts-measured-at**: `measuredAt` MUST be the epoch seconds of the last completed probe round, or `nil` if none has run.
+- **accounts-measured-at**: `measuredAt` MUST be the epoch seconds of the last completed probe round, or `nil` if none has run. It belongs to the whole document and not to each reading. In process the round is the one this `usage` ran, and it counts as completed even when every probe in it failed; with no saved accounts, or an answer that did not measure, it is `nil`.
 - **accounts-one-document**: Token statuses and quota readings MUST be served together in one document, not through two endpoints a caller has to correlate.
 
 ## Appearance
@@ -249,7 +250,7 @@ Not applicable — this is a set of wire data types, not a visual component.
 | claude-account-request-031 | relay-named-instance-refusal | `ClaudeAccountRelay.namedInstanceRefusal(instance: .default)` | `nil` |
 | claude-account-request-032 | relay-named-instance-refusal, relay-named-instance-no-launch | `namedInstanceRefusal(instance:)` for an instance resolved from a definition named `dev` | Exactly `Saved Claude accounts belong to the installed Stenographer; instance 'dev' has no access to them. Unset STENOGRAPHER_INSTANCE to use them.`; it contains `'dev'` and is not equal to `noCustodianReason` |
 
-No test file for these types exists in the SDK's test targets; the vectors are derived from the source declarations alone. The documentation-only requirements (operation-daemon-answered, operation-app-relayed, operation-saved-never-mints, operation-token-refresh-first, request-relay-unchanged, response-custodian-connected, response-caller-trust, response-no-refusal-field, relay-reason-exact-match, relay-launch-on-reason, token-state-meanings, token-state-spent-distinct, token-state-rate-limited-not-dead, status-detail-no-token, rotated-only-copy, rotated-return-path, evaluation-changed-meaning, evaluation-store-rotated-first, evaluation-no-summary, evaluation-acceptance, renewal-documented-states, renewal-oauth-only-copy, renewal-detail-no-token, renewal-untouched-meaning, renewal-no-install-unless-untouched, accounts-measured-at, accounts-one-document) describe what the daemon, the app and `steno` do with these types; their vectors belong to those handlers' tests (the daemon's credential evaluator and the app's keychain code), not to this data contract.
+No test file for these types exists in the SDK's test targets; the vectors are derived from the source declarations alone. The documentation-only requirements (operation-daemon-answered, operation-in-process-answered, operation-app-relayed, operation-saved-never-mints, operation-token-refresh-first, request-relay-unchanged, response-custodian-connected, response-caller-trust, response-no-refusal-field, relay-reason-exact-match, relay-launch-on-reason, token-state-meanings, token-state-spent-distinct, token-state-rate-limited-not-dead, status-detail-no-token, rotated-only-copy, rotated-return-path, evaluation-changed-meaning, evaluation-store-rotated-first, evaluation-no-summary, evaluation-acceptance, renewal-documented-states, renewal-oauth-only-copy, renewal-detail-no-token, renewal-untouched-meaning, renewal-no-install-unless-untouched, accounts-measured-at, accounts-one-document) describe what the daemon, the app and `steno` do with these types; their vectors belong to those handlers' tests (the daemon's credential evaluator and the app's keychain code), not to this data contract.
 
 ## Edge Cases
 
@@ -354,8 +355,8 @@ a compiled doc or skill shows those rows as a derived section here. -->
 **Rationale**: The source's doc comment records that the two kinds of operation share one envelope, and the request's doc comment says the daemon forwards a relayed request to the app unchanged. One shape means the daemon never re-encodes what it relays and `steno` has one type to send.
 **Approved**: pending
 
-**Decision**: Keychain-touching operations are answered by the app, not the daemon; only `usage` and `token` are served by the daemon.
-**Rationale**: The app keeps custody of the keychain items and runs the same code its own menus run, while the daemon answers from state it already holds so those two work with the app shut. `saved` never mints a token, so listing cannot spend a refresh token.
+**Decision**: Under Stenographer, keychain-touching operations are answered by the app, not the daemon; only `usage` and `token` are served by the daemon. `claude-accounts` answers all of them in its own process.
+**Rationale**: The app keeps custody of the keychain items and runs the same code its own menus run, while the daemon answers from state it already holds so those two work with the app shut. `saved` never mints a token, so listing cannot spend a refresh token. A signed command-line tool can read its own keychain items, so it needs neither the daemon nor the app.
 **Approved**: pending
 
 **Decision**: A refusal travels as the reply's reason string, not as a field of the response, and the no-app refusal is a shared exact sentence.
@@ -410,6 +411,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-30 | Mike Fullerton | usage is answered by the daemon or, for claude-accounts, in process; account narrows a usage request there; measuredAt covers both |
 | 1.3.0 | 2026-12-07 | Mike Fullerton | The account wire types are declared in the foundation framework's ClaudeAccountsWire; Sessions aliases them |
 | 1.2.0 | 2026-12-06 | Mike Fullerton | ClaudeAccountRelay also holds namedInstanceRefusal(instance:), the named-instance refusal sentence |
 | 1.1.0 | 2026-11-21 | Mike Fullerton | Cover ClaudeAccountTokenDTOs.swift: token states, secret-free status with counting(from:), rotated credentials, evaluation, login renewal and the accounts document |

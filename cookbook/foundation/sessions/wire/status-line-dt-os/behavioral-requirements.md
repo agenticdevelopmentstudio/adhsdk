@@ -37,7 +37,7 @@
 - **quota-row-init-defaults**: The quota-row initializer MUST require `label` and `pctText`, default the two other Strings to `""` and the two Bools to `false`, and default every optional to nil.
 - **quota-row-color-hints**: `pctColor` and `trailingColor` are hints carried as any String; the source documents `"red"` or `"yellow"` for `pctColor` and `"red"` for `trailingColor`, and the type does not check them.
 - **quota-row-labels**: The type MUST expose the shared label spellings `fableLabel = "fable quota"`, `spendLabel = "spend"`, `sevenDayLabel = "7d quota"` and `fiveHourLabel = "5h quota"`, and the window widths `sevenDayWindowSeconds = 604800` and `fiveHourWindowSeconds = 18000`.
-- **quota-row-min-projection**: The type MUST expose `minimumProjectionElapsed = 0.01`: the share of a window that must have elapsed before a pace or run-out is projected.
+- **quota-row-min-projection**: The type MUST expose `minimumProjectionElapsed = 0.01`: the share of a window that must have elapsed before a pace or run-out is projected. This constant and the two window widths MUST take their values from the shared burn-rate type, so each has one definition.
 - **quota-row-spend-not-window**: A consumer MUST NOT treat a row labelled `spend` as window consumption; its `pct` is a share of a dollar cap and MAY exceed 100. The label is the only marker on the wire.
 - **quota-row-fable-not-window**: A consumer MUST NOT treat a row labelled `fable quota` as window consumption; it measures Fable's spend against the 50 points of the weekly window it may use.
 - **resolved-window-explicit**: `resolvedWindowSeconds` MUST return `windowSeconds` when it is set.
@@ -67,7 +67,7 @@
 
 **Account quota readings**
 
-- **reading-fields**: `AccountQuotaReadingDTO` MUST carry `account` (String) and the optionals `credentialKind`, `fiveHourStatus`, `sevenDayStatus`, `fableLimitStatus`, `errorText` (String), `fiveHourPct`, `sevenDayPct`, `fableLimitPct` (Double) and `fiveHourResetsAt`, `sevenDayResetsAt`, `fableLimitResetsAt` (Int). Only `account` is required on decode.
+- **reading-fields**: `AccountQuotaReadingDTO` MUST carry `account` (String) and the optionals `credentialKind`, `fiveHourStatus`, `sevenDayStatus`, `fableLimitStatus`, `errorText` (String), `fiveHourPct`, `sevenDayPct`, `fableLimitPct`, `fiveHourBurnRate`, `sevenDayBurnRate` (Double) and `fiveHourResetsAt`, `sevenDayResetsAt`, `fableLimitResetsAt` (Int). Only `account` is required on decode.
 - **reading-header-names**: The header initializer MUST read, for each window prefix `5h`, `7d` and `7d_oi`, the headers `anthropic-ratelimit-unified-<prefix>-utilization`, `-reset` and `-status`, by exact lower-case key; the caller MUST lower-case the keys first.
 - **reading-pct-times-100**: A utilization header that parses as a Double MUST become that value times 100, with no branch on its size, so `0.27` is 27 and `1.05` is 105, as long as the product is finite (`reading-pct-non-finite`).
 - **reading-pct-unparsable**: A missing or non-numeric utilization header MUST leave its percentage nil.
@@ -76,7 +76,10 @@
 - **reading-status-verbatim**: Each `-status` header MUST be carried verbatim, nil when absent.
 - **reading-fable-window**: The `7d_oi` window MUST fill `fableLimitPct`, `fableLimitResetsAt` and `fableLimitStatus`, which are nil when the response does not carry that window.
 - **reading-no-windows-error**: When neither the `5h` nor the `7d` utilization yields a percentage, `errorText` MUST be `"no usage readings in response"`; otherwise it MUST be nil. A `7d_oi` reading alone does not count.
-- **reading-pct-non-finite**: A utilization that parses as NaN or an infinity (`nan`, `inf`, `-inf`, `infinity`), or whose product with 100 overflows to an infinity (`1e308`), MUST leave its percentage nil, so a non-finite percentage never reaches the UI or the wire. Such a value MUST NOT count as a reading, so when neither the `5h` nor the `7d` window yields a finite percentage `errorText` is `"no usage readings in response"`. The memberwise initializer MUST drop a non-finite `fiveHourPct`, `sevenDayPct` or `fableLimitPct` to nil as well, so every `AccountQuotaReadingDTO` encodes with `StenographerWire.encoder()`.
+- **reading-burn-rate**: The header initializer MUST take the instant of the reading as `now`, defaulting to the current time, and set `fiveHourBurnRate` and `sevenDayBurnRate` with the shared burn-rate function from that window's percentage as read, its reset and its width (18000 and 604800 seconds). A window the function gives no rate for leaves its field nil, and a negative percentage gives 0. The Fable window has no burn-rate field.
+- **reading-burn-rate-wire**: The rates MUST travel as `five_hour_burn_rate` and `seven_day_burn_rate`, as plain ratios (1.0 is exactly on pace), and MUST be omitted when nil. A payload from an older peer without them MUST decode with both nil.
+- **reading-burn-rate-error**: A reading with an `errorText` MUST have neither rate; the memberwise initializer MUST drop both when it is given an `errorText`.
+- **reading-pct-non-finite**: A utilization that parses as NaN or an infinity (`nan`, `inf`, `-inf`, `infinity`), or whose product with 100 overflows to an infinity (`1e308`), MUST leave its percentage nil, so a non-finite percentage never reaches the UI or the wire. Such a value MUST NOT count as a reading, so when neither the `5h` nor the `7d` window yields a finite percentage `errorText` is `"no usage readings in response"`. The memberwise initializer MUST drop a non-finite `fiveHourPct`, `sevenDayPct`, `fableLimitPct`, `fiveHourBurnRate` or `sevenDayBurnRate` to nil as well, so every `AccountQuotaReadingDTO` encodes with `StenographerWire.encoder()`.
 
 **ClaudeCredentialDTO**
 

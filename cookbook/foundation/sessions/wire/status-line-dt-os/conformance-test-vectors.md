@@ -33,4 +33,9 @@
 | status-line-dtos-030 | reading-pct-non-finite, reading-no-windows-error | Header init with `5h-utilization` `"nan"` and `7d-utilization` `"0.27"` (`testOneFiniteWindowStillCountsAsAReading`) | `fiveHourPct` nil; `sevenDayPct` 27; `errorText` nil |
 | status-line-dtos-031 | reading-pct-non-finite | Memberwise init with `fiveHourPct` NaN, `sevenDayPct` infinity, `fableLimitPct` minus infinity (`testMemberwiseInitDropsNonFinitePercentages`) | All three nil |
 | status-line-dtos-032 | reading-pct-non-finite | Header init with `5h-utilization` `"inf"` and `7d-utilization` `"nan"`, encoded with `StenographerWire.encoder()` (`testAReadingFromNonFiniteHeadersEncodesWithTheWireCoder`) | Encodes; the JSON contains neither `nan` nor `inf` |
+| status-line-dtos-033 | reading-burn-rate, reading-burn-rate-wire | Header init with `5h-utilization` `"0.5"` and a reset 9000 seconds after `now`, `7d-utilization` `"0.3"` with no reset; encoded with the snake_case encoder | `fiveHourBurnRate` 1.0, `sevenDayBurnRate` nil; the JSON has `five_hour_burn_rate` and no `seven_day_burn_rate` key |
+| status-line-dtos-034 | reading-burn-rate | Header init with `5h-utilization` `"0"` at half the window; then `"1.05"` at half the window | 0.0, present; then 2.1 |
+| status-line-dtos-035 | reading-burn-rate-error | Header init with no window headers; memberwise init with an `errorText` and both rates | Both rates nil |
+| status-line-dtos-036 | reading-burn-rate-wire, reading-fields | Decode a reading's JSON without the burn-rate keys | Decodes; both rates nil |
+| status-line-dtos-037 | reading-pct-non-finite | Memberwise init with `fiveHourBurnRate` infinity and `sevenDayBurnRate` NaN | Both nil |
 

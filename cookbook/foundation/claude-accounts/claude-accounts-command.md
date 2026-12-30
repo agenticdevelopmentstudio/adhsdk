@@ -2,11 +2,11 @@
 id: 762008bf-160b-4b64-abc5-c317a382ce90
 title: "Claude Accounts Command"
 type: ingredient
-version: 2.0.0
+version: 3.0.0
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-07
+modified: 2026-12-30
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -33,11 +33,11 @@ approved-date: ""
 
 ## Overview
 
-The command library `AgenticDeveloperHubSDKClaudeAccountsCLI`: one implementation of the saved-Claude-accounts command line, run under two program names. Stenographer's `steno claude` runs it with a daemon-and-app transport; the standalone `claude-accounts` tool runs it with an in-process transport that answers from the account engine. The library parses arguments, resolves account names, prints tables, gates secret-bearing commands to a person at a terminal, pins a terminal to an account through a shell function, and returns an exit code. It never calls `exit`, never names a DaemonKit or Stenographer type, and holds no `steno` literal: everything that used to be one is a field of `ClaudeCommandProgram`, supplied by the caller. The `steno claude` value of that program is built by Stenographer (phase 2 of the account-manager contract) and, until then, by the library's tests.
+The command library `AgenticDeveloperHubSDKClaudeAccountsCLI`: one implementation of the saved-Claude-accounts command line, run under two program names. Stenographer's `steno claude` runs it with a daemon-and-app transport; the standalone `claude-accounts` tool runs it with an in-process transport that answers from the account engine and, for `usage`, measures each saved account's quota itself, as [adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9) specifies. The library parses arguments, resolves account names, prints tables, gates secret-bearing commands to a person at a terminal, pins a terminal to an account through a shell function, and returns an exit code. It never calls `exit`, never names a DaemonKit or Stenographer type, and holds no `steno` literal: everything that used to be one is a field of `ClaudeCommandProgram`, supplied by the caller. The `steno claude` value of that program is built by Stenographer (phase 2 of the account-manager contract) and, until then, by the library's tests.
 
 The code is ported from Stenographer's `stenographer-cli/Sources/Claude/` with its wording kept byte for byte, with the program name substituted. The library depends on the engine target and on the foundation framework, not on Core. The engine is specified by `adhsdk.ingredient.foundation.claude-accounts.claude-account-engine` and its cross-process lock by `adhsdk.ingredient.foundation.claude-accounts.claude-credential-lock`. The request and response shapes it sends are specified by [adhsdk.ingredient.foundation.sessions.wire.claude-account-request-dt-os](cookbook:3f1efb26-3dfb-4e6c-bbbc-32609151ce78); the credential kinds and item-key spelling it addresses by [adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561); and the named instance Stenographer's transport refuses for by [adhsdk.ingredient.foundation.stenographer.stenographer-instance](cookbook:fe798f91-076e-41fc-9713-907b744c5539).
 
-This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 to 1.7) and the reference code; the library's files are `ClaudeCommand.swift`, `ClaudeCommandProgram.swift`, `ClaudeAccountsPresentation.swift`, `ClaudeTerminal.swift`, `ClaudeShellInit.swift`, `ClaudeAccountsTransport.swift`, `ClaudeCLIOutput.swift` and `ClaudeInProcessTransport.swift`.
+This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 to 1.7) and the reference code; the library's files are `ClaudeQuotaMeasurer.swift` (specified by the quota-probe recipe), `ClaudeCommand.swift`, `ClaudeCommandProgram.swift`, `ClaudeAccountsPresentation.swift`, `ClaudeTerminal.swift`, `ClaudeShellInit.swift`, `ClaudeAccountsTransport.swift`, `ClaudeCLIOutput.swift` and `ClaudeInProcessTransport.swift`.
 
 ## Behavioral Requirements
 
@@ -60,6 +60,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 - **entry-point**: `ClaudeCommandRun.run(arguments:program:transport:terminal:stdout:stderr:now:loopInterval:)` MUST be `async` and MUST return an `Int32` exit code.
 - **entry-never-exits**: The entry point MUST NOT call `exit`.
 - **entry-takes-everything**: The entry point MUST take its program name, transport, terminal, output sinks, clock and loop interval from its parameters and MUST read none of them from a global.
+- **loop-interval-default**: `loopInterval` MUST be optional. When the caller gives none it MUST be 60 seconds for a program with an `appName`, whose daemon answers from its cache, and 300 seconds for one without, because each pass there sends real probes; 300 seconds is the daemon's own measuring interval.
 - **output-type**: `ClaudeOutput` MUST wrap one `@Sendable (String) -> Void` and MUST be what `stdout` and `stderr` are.
 - **token-lifetime**: A token fetched for `use`, `token` or running as an account MUST be requested with `minimumLifetime` 1800 seconds (`terminalTokenLifetime`, 30 minutes).
 
@@ -77,9 +78,11 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 ### Reads
 
 - **usage-fetch**: `usage` MUST send a `usage` request, with `remeasure` true only when `--remeasure` was given, and it is cleared after the first fetch that succeeds (a failed fetch in a loop keeps it); otherwise `remeasure` is omitted.
-- **usage-name-filter**: `usage <name>` MUST resolve the name and show only the tokens and quotas of the resolved account, keeping `measuredAt`.
-- **usage-json**: `usage --json` MUST print the (filtered) accounts as JSON instead of the table.
-- **usage-loop**: `usage --loop` MUST clear the screen with `ESC[H ESC[2J` before each table (not before JSON output), sleep for `loopInterval` after each pass, and repeat until the task is cancelled.
+- **usage-name-filter**: `usage <name>` MUST resolve the name through `accountStates()` first, then send `usage` with `account` set to the exact account name, and show only the tokens and quotas of that account, keeping `measuredAt`. An account with both a login and a setup token keeps both rows and both readings. A name that does not resolve MUST fail before the measuring request is sent, so no account is probed for a mistyped name.
+- **usage-only-measures**: `usage` (and no arguments, which is `usage`) MUST be the only command that sends a measuring `usage` request. A daemon transport's `accountStates()` also travels as a plain `usage` request, which the daemon answers from its cache. `use`, `token`, running as an account and `doctor` MUST read the accounts through `accountStates()`; `list`, `switch` and `forget` send `saved`; `which`, `clear`, `save`, `save-login`, `shell-init`, `help` and an unknown option ask for no account states. None of them probes, and none refreshes a login because of measuring.
+- **usage-partial-failure**: A reading with an error text MUST NOT make `usage` fail: it prints every reading and returns 0, even when every reading failed.
+- **usage-json**: `usage --json` MUST print the (filtered) accounts as JSON instead of the table: snake_case `tokens`, `quotas` and `measured_at`, with `five_hour_burn_rate` and `seven_day_burn_rate` in a reading that has them. An absent value's key is omitted, never null or 0.
+- **usage-loop**: `usage --loop` MUST clear the screen with `ESC[H ESC[2J` before each table (not before JSON output), sleep for `loopInterval` after each pass, and repeat until the task is cancelled. Each pass measures once.
 - **usage-loop-survives-failure**: In a loop a failed fetch MUST print its reason, wait `loopInterval` and ask again; without `--loop` a failed fetch MUST return 1.
 - **list**: `list` MUST send a `saved` request, print the saved table (or JSON with `--json`) and return 0; a failed fetch MUST return 1.
 - **which-pinned**: `which` with a pinned token MUST print `👈 this terminal: <name>`; when a lookup ran and no saved account holds the token, `👈 this terminal: a token no saved account recognizes`; and when no lookup could run, `👈 this terminal: a token whose account is unknown`.
@@ -124,8 +127,8 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 ### Doctor
 
 - **doctor-checks**: `doctor` MUST print one `✓` or `✗` line per check and return 0 only when every check passed, else 1.
-- **doctor-daemon-lines**: When `appName` is not nil, `doctor` MUST send `usage` and, on success, print `✓ daemon answers`; the trust line `the daemon trusts this steno (<trust>)` (`<trust>` is `callerTrust`, `unknown` when absent; a `✗` only when it is `rejected`); the app line, `the <appName> app is connected to switch, save and forget` (`✓`) when `custodianConnected` is true and `the <appName> app isn't connected — switch, save and forget will launch it` (`✗`) otherwise; and `<N> saved credential` (plural `s` unless N is 1) ` held by the daemon` (`✓` only when N is above 0). On failure it MUST print the failure's message as the only daemon line, marked `✗`. The reference trust line holds the word `steno`, which the library may not hold; the design names no field for it (see Edge Cases).
-- **doctor-in-process**: When `appName` is nil, `doctor` MUST print no daemon line and no app line.
+- **doctor-daemon-lines**: When `appName` is not nil, `doctor` MUST ask `accountStates()` and, on success, print `✓ daemon answers`; the trust line `the daemon trusts this steno (<trust>)` (`<trust>` is `callerTrust`, `unknown` when absent; a `✗` only when it is `rejected`); the app line, `the <appName> app is connected to switch, save and forget` (`✓`) when `custodianConnected` is true and `the <appName> app isn't connected — switch, save and forget will launch it` (`✗`) otherwise; and `<N> saved credential` (plural `s` unless N is 1) ` held by the daemon` (`✓` only when N is above 0). On failure it MUST print the failure's message as the only daemon line, marked `✗`. The reference trust line holds the word `steno`, which the library may not hold; the design names no field for it (see Edge Cases).
+- **doctor-in-process**: When `appName` is nil, `doctor` MUST ask `accountStates()`, which probes and refreshes nothing, and print no daemon line and no app line: on success `✓ the saved accounts answer` and `<N> saved credential` (plural `s` unless N is 1; `✓` only when N is above 0), and on failure the failure's message as one `✗` line.
 - **doctor-shell**: `doctor` MUST report whether shell-init is loaded (``shell-init is loaded — `use` and `clear` work here`` as a `✓` line, or `shell-init isn't loaded — open a new terminal, or run eval` followed by the program's shell-init command as a `✗` line), then print `  this terminal: <account|an unrecognized token|a token whose account is unknown|not pinned>` and `  machine-wide login: <email|none>`.
 
 ### Terminal
@@ -152,6 +155,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 
 - **transport-protocol**: `ClaudeAccountsTransport` MUST be a `Sendable` protocol whose `send` takes a `ClaudeAccountsWire.ClaudeAccountRequestDTO` and returns `Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>` (Core's `Sessions` aliases name the same types), asynchronously, and whose `owner(ofToken:) async -> ClaudeTokenOwner` says which saved account holds a token.
 - **transport-owner-default**: `owner(ofToken:)` MUST default to `.unknown`, so a transport that never sees the saved tokens (a daemon relay) needs no change. `ClaudeTokenOwner` MUST be `.account(name)`, `.unrecognized` (a lookup ran and no saved account holds the token) or `.unknown` (no lookup could run).
+- **transport-account-states**: `ClaudeAccountsTransport` MUST also have `accountStates() async`, with the same result type as `send`: the `usage` reply for a caller that needs the saved accounts and not a measurement. It MUST default to sending a plain `usage` request, so a daemon transport needs no change and the daemon keeps answering from its cache under its own rule.
 - **transport-error-unreachable**: `ClaudeAccountsTransportError.unreachable(reason, service:)` MUST read `cannot reach <service>: <reason>`.
 - **transport-error-refused**: `ClaudeAccountsTransportError.refused(reason)` MUST read as its reason.
 - **transport-error-exit**: A transport failure MUST write its message and a newline to stderr and return 1.
@@ -161,7 +165,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 
 ### In-process transport
 
-`ClaudeInProcessTransport(engine:)` answers every `ClaudeAccountOperation` from the engine (`adhsdk.ingredient.foundation.claude-accounts.claude-account-engine`), with the wording of `ClaudeAccountCustodian` and of the daemon's `ClaudeAccountService`. It starts no daemon and no app. Each engine or vault error is a refusal carrying the error's description; none crashes.
+`ClaudeInProcessTransport(engine:)` answers every `ClaudeAccountOperation` from the engine (`adhsdk.ingredient.foundation.claude-accounts.claude-account-engine`), with quota readings from its own probe ([adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9)), with the wording of `ClaudeAccountCustodian` and of the daemon's `ClaudeAccountService`. It starts no daemon and no app. Each engine or vault error is a refusal carrying the error's description; none crashes.
 
 - **inproc-saved**: `saved` MUST answer `saved: [summary]`, each built field for field as `ClaudeAccountCustodian.summary` builds it: `name`, `credentialKind` (the kind raw value), `itemKey`, `addedAt`, `expiresAt`, `refreshExpiresAt`, `isCurrentLogin`, `location` (the location raw value).
 - **inproc-saved-error**: A vault error in `saved` MUST be a refusal with its description, never an empty list.
@@ -180,9 +184,14 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 - **inproc-token-machine-login**: `token` for the machine-wide login MUST be refused with the daemon's `machineLoginReason` sentence in which `steno claude` is replaced by the program name, and MUST never hand the login's token out.
 - **inproc-token-unavailable**: `token` for an unknown item, or one whose refresh failed, MUST be refused ``<itemKey> has no token with N minutes of life left, and refreshing it failed — see `<program> usage` for its state.``, N being the requested lifetime in minutes, rounded.
 - **inproc-token-valid**: `token` for a saved token with enough life MUST answer it as `token`, refreshing under the lock first when it has less than `minimumLifetime` left.
-- **inproc-usage**: `usage` MUST answer `accounts` with one token status per saved record, `quotas: []`, `measuredAt: nil`, `custodianConnected: true` and `callerTrust: "in-process"`.
+- **inproc-usage**: `usage` MUST measure on every call, with or without `remeasure`, and answer `accounts` with one token status and one quota reading per saved record, both in the saved listing's order, `measuredAt` set to the measurement's instant, `custodianConnected: true` and `callerTrust: "in-process"`. With no saved records it MUST answer empty `tokens` and `quotas` and a nil `measuredAt`, and send no probe.
+- **inproc-usage-account**: A `usage` request that names an `account` MUST measure and answer only that account's records. A name no record has is an empty answer, not a refusal.
+- **inproc-usage-refresh**: `usage` MUST refresh an expired saved login through the engine before probing it, and MUST measure the current machine login with Claude Code's live token and never refresh it, by the rules under "Getting a token to probe with" in the quota-probe recipe.
+- **inproc-usage-tokens-after**: The token statuses MUST describe the records as they are after the refreshes, so a login `usage` just refreshed reads `usable`. When that second listing fails, the first one MUST be used. The current login's status is still judged from its saved record, so it can read `expired` beside a good reading.
+- **inproc-account-states**: `accountStates()` MUST answer as `usage` does but with `quotas: []` and `measuredAt: nil`, from the listing alone: no probe, no refresh and no read of the live token.
+- **inproc-probe-seam**: The transport's initializer MUST take the probe's send step, defaulting to the real one, so a test counts probes and feeds replies without a network.
 - **inproc-usage-states**: A token status MUST be `unknown` for a setup token or a record with no expiry, `expired` when the expiry is past, and otherwise `usable` with `secondsRemaining`.
-- **inproc-usage-error**: A vault failure in `usage` MUST be a refusal with its description.
+- **inproc-usage-error**: A vault or lock failure in the listing MUST refuse `usage` and `accountStates()` with its description, and no probe is sent. A failure that belongs to one account's refresh or probe MUST be that account's reading and not a refusal.
 - **inproc-owner**: `ClaudeInProcessTransport.owner(ofToken:)` MUST answer from `engine.accountName(holdingToken:)`: `.account(name)` when a saved record's revealable token is the token, `.unrecognized` when none is, and `.unknown` when the engine throws (the lock or the vault refused). It reads no fingerprints file.
 - **inproc-refresh**: `refresh` MUST refresh the item under the lock and answer `Refreshed <itemKey>.`
 - **inproc-undecodable**: A request that fails to decode in `send(encoded:)` MUST be refused `The request didn't decode — is the caller older or newer than this library?`
@@ -245,7 +254,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-038 | inproc-save-login-success, inproc-save-login-none | `testSaveLoginWithALogin`, `testSaveLoginReplaces`, `testSaveLoginWithNoLoginIsRefused`, `testSaveLoginFieldsMatchTheCustodian`. | `Saved the machine-wide login (<email>).`; no login refused with `ClaudeCredentialBlobError.noLogin`'s description. |
 | claude-accounts-command-039 | inproc-forget-gone, inproc-forget-ambiguous, inproc-forget-success, inproc-forget-no-name | `testForgetLoginOnly`, `testForgetTokenOnly`, `testForgetBothWithNoKindIsRefused`, `testForgetBothWithKindLogin`, `testForgetBothWithKindToken`, `testForgetAlreadyForgotten`, `testForgetKindTheAccountLacks`, `testForgetFieldsMatchTheCustodian`. | `Forgot <itemKey>.`; both kinds with no kind `<name> has both a login and a setup token saved — say which: --login or --token.`; gone or lacking kind `<name> is already forgotten.` |
 | claude-accounts-command-040 | inproc-token-valid, inproc-token-unavailable, inproc-token-no-item, inproc-token-machine-login | `testTokenValid`, `testTokenNeedingRefreshGoesThroughTheLock`, `testTokenUnsavedIsRefused`, `testTokenFieldsMatchTheDaemon`. | A fresh token is answered; a short one is refreshed under the lock first; an unsaved item gets the `has no token with N minutes of life left` refusal naming the program's `usage` command. |
-| claude-accounts-command-041 | inproc-usage, inproc-usage-states, inproc-usage-error | `testUsageForASavedAccount`, `testUsageWhenTheVaultFailsIsRefused`, `testUsageFieldsMatchTheDaemon`. | One status per record, `quotas: []`, `measuredAt: nil`, `custodianConnected: true`, `callerTrust: "in-process"`; a vault failure is a refusal. |
+| claude-accounts-command-041 | inproc-usage, inproc-usage-states, inproc-usage-error | `testUsageForASavedAccount`, `testUsageWhenTheVaultFailsIsRefused`, `testUsageFieldsMatchTheDaemon`, with a stand-in send. | One status and one reading per record, `measuredAt` set, `custodianConnected: true`, `callerTrust: "in-process"`; a vault failure is a refusal and no probe is sent. |
 | claude-accounts-command-042 | inproc-usage, launch-unknown-name | `testUsageForAnUnsavedAccountThroughTheCommand`. | The command's own refusal (`No saved account matches "<name>".`), as today. |
 | claude-accounts-command-043 | inproc-refresh | A `refresh` request for a saved login with an expired token (`testTokenNeedingRefreshGoesThroughTheLock` and the refresh operation test). | `Refreshed <itemKey>.` after the engine refreshed under the lock. |
 | claude-accounts-command-044 | inproc-undecodable | Undecodable bytes passed to `send(encoded:)` (`testUndecodableOperationIsADefinedRefusal`). | Refused `The request didn't decode — is the caller older or newer than this library?` |
@@ -261,6 +270,14 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-054 | which-pinned, pinned-owner | `.claudeAccounts` (no fingerprints path) over an in-process transport, pinned to a saved login's access token, to a stranger, and with a failing vault (`ClaudeCommandTests.testWhichStandaloneNamesThePinnedAccountFromTheSavedTokens`, `testWhichStandaloneWithATokenNoSavedAccountHoldsSaysUnrecognized`, `testWhichStandaloneWhenTheSavedAccountsCannotBeReadSaysUnknown`). | `👈 this terminal: me@work.example`; `… a token no saved account recognizes`; `… a token whose account is unknown`. |
 | claude-accounts-command-055 | which-pinned, pinned-owner | `.claudeAccounts` over a transport with no lookup; the steno program (a fingerprints path) whose file misses (`ClaudeCommandTests.testWhichWithNoFileAndNoLookupSaysUnknown`, `testWhichWithAFingerprintsFileThatMissesSaysUnrecognized`). | `… a token whose account is unknown`; `… a token no saved account recognizes`. |
 | claude-accounts-command-056 | pinned-owner, program-fields | `usage` from `.claudeAccounts` pinned to a saved login; `.claudeAccounts`'s fields, help and shell-init (`ClaudeCommandTests.testUsageStandaloneMarksThePinnedAccountFromTheSavedTokens`, `testTheStandaloneProgramNamesNothingOfStenographers`). | The table marks `👈 me@work.example`; no field, help line or script line names Stenographer or `com.agenticdevelopmentstudio.stenographer`. |
+| claude-accounts-command-057 | usage-only-measures, inproc-account-states, transport-account-states | An in-process transport with a counting send, a counting refresher and an expired saved login: `list`, `list --json`, `which` pinned and unpinned, `doctor`, `use`, `token` declined, `forget` declined, `save`, `save-login`, `clear`, `shell-init`, `help`, an unknown option and an unknown name. | No probe and no refresher call from any of them. |
+| claude-accounts-command-058 | usage-only-measures, usage-fetch | The same transport: `usage`, no arguments, `usage --remeasure`; then starting `claude` as an account and `switch`. | One probe per saved credential for each of the first three; none for the last two, whose refreshes are the ones they made before. |
+| claude-accounts-command-059 | usage-name-filter, inproc-usage-account | `usage work --json` where that account has a login and a setup token beside another account; then `usage nobody`. | Two probes, two `tokens` and two `quotas`, all of that account; the unknown name is refused, exit 1, with no probe. |
+| claude-accounts-command-060 | usage-partial-failure, usage-json, window-text | `usage` and `usage --json` with every probe failing. | Exit 0; the 5-HOUR column reads `error`; each JSON reading has `error_text` and no percentage or burn-rate key. |
+| claude-accounts-command-061 | usage-json | `usage --json` with 50 percent used at half of each window. | `five_hour_burn_rate` and `seven_day_burn_rate` are 1, and `measured_at` is the measurement's instant. |
+| claude-accounts-command-062 | inproc-usage | `usage --json` with nothing saved. | Empty `tokens` and `quotas`, no `measured_at`, no probe, exit 0. |
+| claude-accounts-command-063 | inproc-usage-refresh, inproc-usage-tokens-after | `usage` with an expired saved login that refreshes. | One refresher call, one probe, and that login's status reads `usable`. |
+| claude-accounts-command-064 | loop-interval-default, usage-loop | The default interval of `.claudeAccounts` and of a program with an `appName`; `usage --loop` for two passes. | 300 seconds and 60 seconds; one probe per credential per pass. |
 
 ## Edge Cases
 
@@ -268,7 +285,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 - **Boundary values**: a reset time at or before now shows no `↻` suffix; a token whose seconds remaining are 0 or less reads `expired`; any duration under a minute compacts to `1m`; `padRight` truncates a value longer than its width to width minus one characters plus `…` (all MUST).
 - **Concurrent access**: the run holds no shared mutable state; each invocation is independent. Mutual exclusion between two processes changing saved accounts belongs to the credential lock under the in-process transport, not to the command (MUST: the transport calls the engine, which takes the lock).
 - **Error states**: a transport failure prints its message and returns 1; a vault failure in the in-process transport is a refusal with its description, never a crash; a failed exec of `claude` returns 1 with `Couldn't start claude: <strerror>` (MUST).
-- **Offline or disconnected state**: with the Stenographer transport an unreachable daemon prints `cannot reach <service>: <reason>` and exits 1, and a `usage --loop` keeps asking at `loopInterval` until the daemon returns (MUST). The in-process transport uses no network except what the engine's refresher does for a refresh, whose failure is a refusal.
+- **Offline or disconnected state**: with the Stenographer transport an unreachable daemon prints `cannot reach <service>: <reason>` and exits 1, and a `usage --loop` keeps asking at `loopInterval` until the daemon returns (MUST). The in-process transport uses the network only for the engine's refresher and for the probes of `usage`. A failed refresh is a refusal for `token`, `refresh` and `switch`; for `usage` it is that account's error text, as a failed probe is, and `usage` offline still prints every account and returns 0 (MUST).
 - **Cancellation**: `usage --loop` stops when its task is cancelled; no other command checks for cancellation, and a loop sleep that is cancelled ends at the next check (MUST for the loop; the other commands are single-pass).
 - **Machine-wide login from a terminal**: the library hands out no token for the machine-wide login in the in-process transport (`inproc-token-machine-login`); a terminal with no pin uses that login without one (MUST).
 - **Program-specific sentences with `appName` nil**: the reference sentences that name Stenographer (the `use` refusal's mention of Stenographer adding the function to `~/.zshrc`, and doctor's app lines) are keyed to the program; the design states only that a nil `appName` removes the daemon and app lines from `doctor` (SHOULD be read that way for the other sentences, since the `claude-accounts` outputs must contain no `steno`).
@@ -283,7 +300,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | `terminal` | `any ClaudeTerminal` | none | The terminal the run reads from and execs from; a scripted fake in tests. |
 | `stdout`, `stderr` | `ClaudeOutput` | none | The sinks for output. |
 | `now` | `Date` | none | The instant used for table durations and expiry arithmetic. |
-| `loopInterval` | `Duration` | none (the Stenographer command used 60 seconds) | The wait between `usage --loop` passes. |
+| `loopInterval` | optional `Duration` | 60 seconds with an `appName`, 300 seconds without | The wait between `usage --loop` passes. |
 | `terminalTokenLifetime` | `TimeInterval` | 1800 | Seconds of life a handed-out token must have. |
 | `CLAUDE_CODE_OAUTH_TOKEN` | environment | unset | The pin, read by the terminal. |
 | the program's `shellInitVariable` and `clearedVariable` | environment | unset | The wrapper flag and the cleared-shell pid. |
@@ -328,7 +345,7 @@ Not applicable: the library emits no analytics event; the design names none.
 
 - **Data handled**: saved account names (emails), credential kinds and expiry times in tables; a saved account's bearer token, which `use`, `token` and a launch fetch; a setup token read by `save`; the machine-wide login's email.
 - **Storage**: none by the command; a read token is held in memory only, and `readSecret` zeroes its buffer after use. Saved credentials live in the keychain behind the engine.
-- **Transmission**: the command sends the request DTOs to its transport. The token printed by `use` and `token` goes only to stdout, and only after a controlling terminal is confirmed (and, for `token`, after a typed `y`), because any process running as the user could otherwise collect every saved account's token. The machine-wide login's token is never handed out in-process.
+- **Transmission**: the command sends the request DTOs to its transport. In process, `usage` sends one probe per saved credential to the Anthropic API with that credential's token, and no output, error text or log holds a token. The token printed by `use` and `token` goes only to stdout, and only after a controlling terminal is confirmed (and, for `token`, after a typed `y`), because any process running as the user could otherwise collect every saved account's token. The machine-wide login's token is never handed out in-process.
 - **Retention**: none beyond the process's lifetime; a launch replaces the process.
 
 ## Logging
@@ -337,7 +354,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 ## Platform Notes
 
-- **SwiftUI**: Not a view layer; nothing in the library imports SwiftUI. A SwiftUI host can call the entry point with its own sinks. The files are the eight under `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/`; `ClaudeTerminal.swift` uses Darwin (`isatty`, `/dev/tty`, `readpassphrase`, `execvp`), which is what is specific to macOS.
+- **SwiftUI**: Not a view layer; nothing in the library imports SwiftUI. A SwiftUI host can call the entry point with its own sinks. The files are the nine under `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/`; `ClaudeTerminal.swift` uses Darwin (`isatty`, `/dev/tty`, `readpassphrase`, `execvp`), which is what is specific to macOS.
 - **Compose**: Port the program as a data class and the entry point as a suspend function returning an Int; model the transport as an interface returning a result type, and the terminal as an interface so tests script it. A JVM CLI would read the TTY through `System.console()` or JNA.
 - **React/Web**: A Node CLI would use `process.stdout`/`process.stdin` with `isTTY` for the TTY checks, `readline` or `read` for prompts, and `child_process.spawn` with `stdio: inherit` for the launch (no exec replacement exists).
 - **AppKit / UIKit**: Not applicable to presentation; the library has no AppKit dependency and the host app never calls it (the macOS app's `ClaudeAuthStore` calls the engine directly).
@@ -371,8 +388,16 @@ Not applicable: the library makes no logging call; its only output is the two `C
 **Rationale**: It is wire wording both ends compare on, so it belongs beside `noCustodianReason`; the request-DTO recipe owns it.
 **Approved**: pending
 
-**Decision**: The in-process `usage` has no quotas and no measurement time, and reports `custodianConnected: true` and `callerTrust: "in-process"`.
-**Rationale**: Quota readings need the daemon's probe, which the standalone tool lacks; the two fixed values keep `doctor` and the usage table well-formed.
+**Decision**: The in-process `usage` measures each saved account itself, and reports `custodianConnected: true` and `callerTrust: "in-process"`.
+**Rationale**: Unattended work chooses an account by its quota on a Mac where Stenographer may not run, so the standalone tool sends the shared probe. The two fixed values keep `doctor` and the usage table well-formed. The owner decided this in the claude-accounts-unattended contract.
+**Approved**: yes
+
+**Decision**: Measuring is separated from reading the accounts by a second transport function, `accountStates()`, and not by a new field on the request.
+**Rationale**: Starting `claude`, `use`, `token` and `doctor` send `usage` only to learn which accounts exist. A field would change the wire and every daemon that reads it; a function with a default changes neither, as `owner(ofToken:)` already showed. Sending `saved` instead would launch the host app for a daemon transport.
+**Approved**: pending
+
+**Decision**: `usage <name>` measures only the named account.
+**Rationale**: A probe spends a little quota and starts an idle account's 5-hour window, so an account nobody asked about is left alone.
 **Approved**: pending
 
 **Decision**: The machine-wide login's token is never handed out, in process or by the daemon, and its refresh token is never spent.
@@ -399,6 +424,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.0.0 | 2026-12-30 | Mike Fullerton | usage measures: the in-process transport answers with quota readings and burn rates from its own probe; every other command reads the accounts through accountStates, which never probes or refreshes |
 | 2.0.0 | 2026-12-07 | Mike Fullerton | The library depends on the foundation framework, not Core; the program names the fingerprints file, a required initializer parameter with no default; the transport names a pinned token's account from the saved tokens, so claude-accounts names it with no fingerprints file, and which says unknown when no lookup could run |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; adds ClaudeCommandProgram.swift to the library's file list |
 | 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation, written from the phase 1 design before the code exists |

@@ -17459,6 +17459,34 @@
       "path": "status/service/status-server",
       "rdid": "adhsdk.ingredient.status.service.status-server"
     },
+    "ae480b9d-6aa4-4f83-a338-ef3c2fae49f9": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeQuotaProbe.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeQuotaBurnRate.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/ClaudeQuotaMeasurer.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "foundation/claude-accounts/claude-quota-probe",
+      "rdid": "adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe"
+    },
     "ae6b1991-6aed-4d8b-83e1-5d5e02470150": {
       "implementations": [
         {

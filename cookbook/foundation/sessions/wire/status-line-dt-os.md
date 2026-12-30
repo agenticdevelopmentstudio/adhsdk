@@ -2,11 +2,11 @@
 id: 94bac7a5-3fc6-463d-86d1-7c59350cd7cb
 title: "Status Line DTOs"
 type: ingredient
-version: 1.0.2
+version: 2.0.0
 status: review
 language: en
 created: 2026-11-21
-modified: 2026-12-07
+modified: 2026-12-30
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -41,10 +41,10 @@ The records fall into four groups:
 
 - **Raw query rows**: `TurnAggregateDTO` (one row of a `/turns` aggregation), `ActiveHoursDTO` (the `/insights/active-hours` reply), `RateLimitSnapshotDTO` (one `rate_limit_snapshots` row) and `ClaudeVersionDTO` (one `/claude-versions` row).
 - **The rendered usage table**: `UsageRowsDTO` (the `GET /insights/usage-rows` reply) and the rows it holds: `UsageQuotaRowDTO`, `UsageWeekRowDTO`, `UsageHoursRowDTO` with its per-metric `UsageHoursMetricDTO`, the HUD projection `UsageHUDDTO`, and per-account `UsageAccountSectionDTO`. The daemon formats every display string so the Python status line and the Swift Usage window render byte-identical text; clients only add color or dim styling.
-- **Per-account quota**: `AccountQuotaReadingDTO`, one live reading built straight from an Anthropic response's `anthropic-ratelimit-unified-*` headers.
+- **Per-account quota**: `AccountQuotaReadingDTO`, one live reading built straight from an Anthropic response's `anthropic-ratelimit-unified-*` headers, with the burn rate of each window.
 - **The credential hand-off**: `ClaudeCredentialDTO`, the one record that carries a secret: a saved login the app pushes to the daemon so the daemon can refresh and probe it.
 
-A few behaviors live on the types themselves: the tolerant decoders of `RateLimitSnapshotDTO`, `UsageRowsDTO`, `UsageHoursRowDTO` and `UsageHoursMetricDTO`; the header parser `AccountQuotaReadingDTO.init(account:credentialKind:headers:)`; the de-duplication `UsageAccountSectionDTO.oneSectionPerAccount(_:)` and the key `UsageAccountSectionDTO.identity`; the window-width fallback `UsageQuotaRowDTO.resolvedWindowSeconds`; and the credential projections `ClaudeCredentialDTO.carrying(_:)` and `probeOnly`. Everything else (queries, formatting, thresholds, probing, refresh) belongs to the daemon, specified by the database recipe ([adhsdk.ingredient.data.storage.database](cookbook:ea580796-8b16-4832-b11d-ad3cae991ecd)). The JSON coders are the shared wire spelling ([adhsdk.ingredient.foundation.stenographer.stenographer-wire](cookbook:e8286557-84ee-4f45-b78c-f1d184c51a37)); the credential kind is specified by [adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561) and the login by [adhsdk.ingredient.foundation.claude-accounts.claude-o-auth-credential](cookbook:2b552bde-d0bd-425a-9e79-fc624b52f516).
+A few behaviors live on the types themselves: the tolerant decoders of `RateLimitSnapshotDTO`, `UsageRowsDTO`, `UsageHoursRowDTO` and `UsageHoursMetricDTO`; the header parser `AccountQuotaReadingDTO.init(account:credentialKind:headers:)`; the de-duplication `UsageAccountSectionDTO.oneSectionPerAccount(_:)` and the key `UsageAccountSectionDTO.identity`; the window-width fallback `UsageQuotaRowDTO.resolvedWindowSeconds`; and the credential projections `ClaudeCredentialDTO.carrying(_:)` and `probeOnly`. Everything else belongs elsewhere: queries, formatting and thresholds to the daemon, specified by the database recipe ([adhsdk.ingredient.data.storage.database](cookbook:ea580796-8b16-4832-b11d-ad3cae991ecd)); the probe request and the burn-rate formula to [adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9), which the daemon and `claude-accounts usage` both use. The JSON coders are the shared wire spelling ([adhsdk.ingredient.foundation.stenographer.stenographer-wire](cookbook:e8286557-84ee-4f45-b78c-f1d184c51a37)); the credential kind is specified by [adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561) and the login by [adhsdk.ingredient.foundation.claude-accounts.claude-o-auth-credential](cookbook:2b552bde-d0bd-425a-9e79-fc624b52f516).
 
 ## Behavioral Requirements
 
@@ -86,7 +86,7 @@ A few behaviors live on the types themselves: the tolerant decoders of `RateLimi
 - **quota-row-init-defaults**: The quota-row initializer MUST require `label` and `pctText`, default the two other Strings to `""` and the two Bools to `false`, and default every optional to nil.
 - **quota-row-color-hints**: `pctColor` and `trailingColor` are hints carried as any String; the source documents `"red"` or `"yellow"` for `pctColor` and `"red"` for `trailingColor`, and the type does not check them.
 - **quota-row-labels**: The type MUST expose the shared label spellings `fableLabel = "fable quota"`, `spendLabel = "spend"`, `sevenDayLabel = "7d quota"` and `fiveHourLabel = "5h quota"`, and the window widths `sevenDayWindowSeconds = 604800` and `fiveHourWindowSeconds = 18000`.
-- **quota-row-min-projection**: The type MUST expose `minimumProjectionElapsed = 0.01`: the share of a window that must have elapsed before a pace or run-out is projected.
+- **quota-row-min-projection**: The type MUST expose `minimumProjectionElapsed = 0.01`: the share of a window that must have elapsed before a pace or run-out is projected. This constant and the two window widths MUST take their values from the shared burn-rate type, so each has one definition.
 - **quota-row-spend-not-window**: A consumer MUST NOT treat a row labelled `spend` as window consumption; its `pct` is a share of a dollar cap and MAY exceed 100. The label is the only marker on the wire.
 - **quota-row-fable-not-window**: A consumer MUST NOT treat a row labelled `fable quota` as window consumption; it measures Fable's spend against the 50 points of the weekly window it may use.
 - **resolved-window-explicit**: `resolvedWindowSeconds` MUST return `windowSeconds` when it is set.
@@ -116,7 +116,7 @@ A few behaviors live on the types themselves: the tolerant decoders of `RateLimi
 
 **Account quota readings**
 
-- **reading-fields**: `AccountQuotaReadingDTO` MUST carry `account` (String) and the optionals `credentialKind`, `fiveHourStatus`, `sevenDayStatus`, `fableLimitStatus`, `errorText` (String), `fiveHourPct`, `sevenDayPct`, `fableLimitPct` (Double) and `fiveHourResetsAt`, `sevenDayResetsAt`, `fableLimitResetsAt` (Int). Only `account` is required on decode.
+- **reading-fields**: `AccountQuotaReadingDTO` MUST carry `account` (String) and the optionals `credentialKind`, `fiveHourStatus`, `sevenDayStatus`, `fableLimitStatus`, `errorText` (String), `fiveHourPct`, `sevenDayPct`, `fableLimitPct`, `fiveHourBurnRate`, `sevenDayBurnRate` (Double) and `fiveHourResetsAt`, `sevenDayResetsAt`, `fableLimitResetsAt` (Int). Only `account` is required on decode.
 - **reading-header-names**: The header initializer MUST read, for each window prefix `5h`, `7d` and `7d_oi`, the headers `anthropic-ratelimit-unified-<prefix>-utilization`, `-reset` and `-status`, by exact lower-case key; the caller MUST lower-case the keys first.
 - **reading-pct-times-100**: A utilization header that parses as a Double MUST become that value times 100, with no branch on its size, so `0.27` is 27 and `1.05` is 105, as long as the product is finite (`reading-pct-non-finite`).
 - **reading-pct-unparsable**: A missing or non-numeric utilization header MUST leave its percentage nil.
@@ -125,7 +125,10 @@ A few behaviors live on the types themselves: the tolerant decoders of `RateLimi
 - **reading-status-verbatim**: Each `-status` header MUST be carried verbatim, nil when absent.
 - **reading-fable-window**: The `7d_oi` window MUST fill `fableLimitPct`, `fableLimitResetsAt` and `fableLimitStatus`, which are nil when the response does not carry that window.
 - **reading-no-windows-error**: When neither the `5h` nor the `7d` utilization yields a percentage, `errorText` MUST be `"no usage readings in response"`; otherwise it MUST be nil. A `7d_oi` reading alone does not count.
-- **reading-pct-non-finite**: A utilization that parses as NaN or an infinity (`nan`, `inf`, `-inf`, `infinity`), or whose product with 100 overflows to an infinity (`1e308`), MUST leave its percentage nil, so a non-finite percentage never reaches the UI or the wire. Such a value MUST NOT count as a reading, so when neither the `5h` nor the `7d` window yields a finite percentage `errorText` is `"no usage readings in response"`. The memberwise initializer MUST drop a non-finite `fiveHourPct`, `sevenDayPct` or `fableLimitPct` to nil as well, so every `AccountQuotaReadingDTO` encodes with `StenographerWire.encoder()`.
+- **reading-burn-rate**: The header initializer MUST take the instant of the reading as `now`, defaulting to the current time, and set `fiveHourBurnRate` and `sevenDayBurnRate` with the shared burn-rate function from that window's percentage as read, its reset and its width (18000 and 604800 seconds). A window the function gives no rate for leaves its field nil, and a negative percentage gives 0. The Fable window has no burn-rate field.
+- **reading-burn-rate-wire**: The rates MUST travel as `five_hour_burn_rate` and `seven_day_burn_rate`, as plain ratios (1.0 is exactly on pace), and MUST be omitted when nil. A payload from an older peer without them MUST decode with both nil.
+- **reading-burn-rate-error**: A reading with an `errorText` MUST have neither rate; the memberwise initializer MUST drop both when it is given an `errorText`.
+- **reading-pct-non-finite**: A utilization that parses as NaN or an infinity (`nan`, `inf`, `-inf`, `infinity`), or whose product with 100 overflows to an infinity (`1e308`), MUST leave its percentage nil, so a non-finite percentage never reaches the UI or the wire. Such a value MUST NOT count as a reading, so when neither the `5h` nor the `7d` window yields a finite percentage `errorText` is `"no usage readings in response"`. The memberwise initializer MUST drop a non-finite `fiveHourPct`, `sevenDayPct`, `fableLimitPct`, `fiveHourBurnRate` or `sevenDayBurnRate` to nil as well, so every `AccountQuotaReadingDTO` encodes with `StenographerWire.encoder()`.
 
 **ClaudeCredentialDTO**
 
@@ -185,6 +188,11 @@ Not applicable — these are wire data transfer objects, not a visual component.
 | status-line-dtos-030 | reading-pct-non-finite, reading-no-windows-error | Header init with `5h-utilization` `"nan"` and `7d-utilization` `"0.27"` (`testOneFiniteWindowStillCountsAsAReading`) | `fiveHourPct` nil; `sevenDayPct` 27; `errorText` nil |
 | status-line-dtos-031 | reading-pct-non-finite | Memberwise init with `fiveHourPct` NaN, `sevenDayPct` infinity, `fableLimitPct` minus infinity (`testMemberwiseInitDropsNonFinitePercentages`) | All three nil |
 | status-line-dtos-032 | reading-pct-non-finite | Header init with `5h-utilization` `"inf"` and `7d-utilization` `"nan"`, encoded with `StenographerWire.encoder()` (`testAReadingFromNonFiniteHeadersEncodesWithTheWireCoder`) | Encodes; the JSON contains neither `nan` nor `inf` |
+| status-line-dtos-033 | reading-burn-rate, reading-burn-rate-wire | Header init with `5h-utilization` `"0.5"` and a reset 9000 seconds after `now`, `7d-utilization` `"0.3"` with no reset; encoded with the snake_case encoder | `fiveHourBurnRate` 1.0, `sevenDayBurnRate` nil; the JSON has `five_hour_burn_rate` and no `seven_day_burn_rate` key |
+| status-line-dtos-034 | reading-burn-rate | Header init with `5h-utilization` `"0"` at half the window; then `"1.05"` at half the window | 0.0, present; then 2.1 |
+| status-line-dtos-035 | reading-burn-rate-error | Header init with no window headers; memberwise init with an `errorText` and both rates | Both rates nil |
+| status-line-dtos-036 | reading-burn-rate-wire, reading-fields | Decode a reading's JSON without the burn-rate keys | Decodes; both rates nil |
+| status-line-dtos-037 | reading-pct-non-finite | Memberwise init with `fiveHourBurnRate` infinity and `sevenDayBurnRate` NaN | Both nil |
 
 ## Edge Cases
 
@@ -192,13 +200,13 @@ Not applicable — these are wire data transfer objects, not a visual component.
 - **Version skew, newer daemon and older app**: An older app decoding a newer payload ignores unknown keys. A newly added key MUST stay optional on decode, which is why `hudQuota` is a new key rather than a reshaped `hud` and why `isCurrent` is still encoded (see Design Decisions).
 - **Version skew, older daemon and newer app**: A payload missing `account_email`, the spend pair, `hours_rows`, `hud_quota`, `account_sections`, `oauth_email`, the per-metric fields, or the quota-row optionals MUST decode with defaults. A payload missing a required key fails the whole decode, including the enclosing `UsageRowsDTO`.
 - **Nested strictness**: A key missing inside a nested type's own required set propagates out through the enclosing tolerant decoder. A present `hud_quota` without `account_email`, or an account section without `is_current`, MUST fail the whole `UsageRowsDTO` decode.
-- **Boundary values**: Percentages are not clamped anywhere: a reading of `1.05` is 105, `spendPct` MAY exceed 100, and negative utilizations pass through. A reset at exactly 1e12 is not divided; only values above it are. A negative reset is kept as a negative Int.
+- **Boundary values**: Percentages are not clamped anywhere (the burn rate alone counts a negative one as 0): a reading of `1.05` is 105, `spendPct` MAY exceed 100, and negative utilizations pass through. A reset at exactly 1e12 is not divided; only values above it are. A negative reset is kept as a negative Int.
 - **Malformed headers**: A non-numeric utilization or reset MUST yield nil for that field. A non-finite utilization, or one that overflows when scaled, MUST yield nil and does not count as a reading (`reading-pct-non-finite`).
 - **Whitespace in addresses**: `oneSectionPerAccount` trims spaces and tabs only; an address with a trailing newline is a different key from the same address without one.
 - **Unknown credential kinds**: A section or reading whose `credentialKind` this build does not know MUST still decode; in `oneSectionPerAccount` it counts as a login.
 - **Concurrent access**: The values are immutable and `Sendable`, so they MAY be shared across threads and actors; `oneSectionPerAccount` is a pure function.
 - **Error states**: Decoding errors are the standard decoding errors and are thrown, not swallowed. A failed probe is data, not an error: `errorText` is set on the reading or section.
-- **Offline or disconnected state**: Not applicable: the types perform no I/O; the clients that fetch them and the daemon that probes Anthropic own connectivity.
+- **Offline or disconnected state**: Not applicable: the types perform no I/O; the clients that fetch them and the daemon and `claude-accounts`, which probe Anthropic, own connectivity.
 
 ## Configuration
 
@@ -211,6 +219,7 @@ Not applicable — these are wire data transfer objects, not a visual component.
 | `ClaudeCredentialDTO.refreshWithin` | Double (seconds) | nil | Per-evaluation expiry margin override, set only when a token is handed to a terminal. |
 | `UsageQuotaRowDTO.minimumProjectionElapsed` | Double | `0.01` | Share of a window elapsed before pace and run-out are projected. |
 | `headers` (`AccountQuotaReadingDTO`) | String-to-String map | required | One probe's response headers with lower-cased keys. |
+| `now` (`AccountQuotaReadingDTO` header initializer) | Date | the current time | The instant the burn rates are computed at. |
 
 ## Deep Linking
 
@@ -295,6 +304,10 @@ Not applicable: this code makes no log calls.
 **Rationale**: The header is a 0 to 1 fraction that exceeds 1 when over quota; the earlier "multiply only when at most 1" heuristic rendered 105% as 1.0%. `AccountQuotaTests.testReadingOverQuotaFractionIsNotTruncated` records the evidence.
 **Approved**: pending
 
+**Decision**: The burn rate is a stored field of the reading, computed when the reading is made.
+**Rationale**: `claude-accounts usage --json` gives it to scripts that should not carry the formula. A view that shows a live pace computes its own from the percentage and the reset with the same function.
+**Approved**: pending
+
 **Decision**: `oneSectionPerAccount` keeps the login over a setup token for one address.
 **Rationale**: A usage display is a list of accounts, and the login is the credential Claude Code runs as, so its bucket is the one the next session draws down; an address with only a token keeps the token so it is not dropped from the display.
 **Approved**: pending
@@ -326,5 +339,6 @@ separation-of-concerns passes: the file declares shapes, the tolerant decoders, 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-30 | Mike Fullerton | Account quota readings carry each window's burn rate, from the shared function; probing has two callers, the daemon and claude-accounts, over one shared request |
 | 1.0.2 | 2026-12-07 | Mike Fullerton | AccountQuotaReadingDTO is declared in the foundation framework; Sessions aliases it |
 | 1.0.1 | 2026-11-21 | Mike Fullerton | Resolved reading-pct-non-finite: a NaN, infinite or overflowing utilization is nil and no reading, and the memberwise init drops non-finite percentages; input-sanitization passes; added vectors 029 to 032. |

@@ -6,7 +6,7 @@
 | `terminal` | `any ClaudeTerminal` | none | The terminal the run reads from and execs from; a scripted fake in tests. |
 | `stdout`, `stderr` | `ClaudeOutput` | none | The sinks for output. |
 | `now` | `Date` | none | The instant used for table durations and expiry arithmetic. |
-| `loopInterval` | `Duration` | none (the Stenographer command used 60 seconds) | The wait between `usage --loop` passes. |
+| `loopInterval` | optional `Duration` | 60 seconds with an `appName`, 300 seconds without | The wait between `usage --loop` passes. |
 | `terminalTokenLifetime` | `TimeInterval` | 1800 | Seconds of life a handed-out token must have. |
 | `CLAUDE_CODE_OAUTH_TOKEN` | environment | unset | The pin, read by the terminal. |
 | the program's `shellInitVariable` and `clearedVariable` | environment | unset | The wrapper flag and the cleared-shell pid. |

@@ -3,8 +3,8 @@
 **Rationale**: The source's doc comment records that the two kinds of operation share one envelope, and the request's doc comment says the daemon forwards a relayed request to the app unchanged. One shape means the daemon never re-encodes what it relays and `steno` has one type to send.
 **Approved**: pending
 
-**Decision**: Keychain-touching operations are answered by the app, not the daemon; only `usage` and `token` are served by the daemon.
-**Rationale**: The app keeps custody of the keychain items and runs the same code its own menus run, while the daemon answers from state it already holds so those two work with the app shut. `saved` never mints a token, so listing cannot spend a refresh token.
+**Decision**: Under Stenographer, keychain-touching operations are answered by the app, not the daemon; only `usage` and `token` are served by the daemon. `claude-accounts` answers all of them in its own process.
+**Rationale**: The app keeps custody of the keychain items and runs the same code its own menus run, while the daemon answers from state it already holds so those two work with the app shut. `saved` never mints a token, so listing cannot spend a refresh token. A signed command-line tool can read its own keychain items, so it needs neither the daemon nor the app.
 **Approved**: pending
 
 **Decision**: A refusal travels as the reply's reason string, not as a field of the response, and the no-app refusal is a shared exact sentence.

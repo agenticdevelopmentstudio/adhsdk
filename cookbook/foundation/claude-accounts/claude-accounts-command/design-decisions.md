@@ -19,8 +19,16 @@
 **Rationale**: It is wire wording both ends compare on, so it belongs beside `noCustodianReason`; the request-DTO recipe owns it.
 **Approved**: pending
 
-**Decision**: The in-process `usage` has no quotas and no measurement time, and reports `custodianConnected: true` and `callerTrust: "in-process"`.
-**Rationale**: Quota readings need the daemon's probe, which the standalone tool lacks; the two fixed values keep `doctor` and the usage table well-formed.
+**Decision**: The in-process `usage` measures each saved account itself, and reports `custodianConnected: true` and `callerTrust: "in-process"`.
+**Rationale**: Unattended work chooses an account by its quota on a Mac where Stenographer may not run, so the standalone tool sends the shared probe. The two fixed values keep `doctor` and the usage table well-formed. The owner decided this in the claude-accounts-unattended contract.
+**Approved**: yes
+
+**Decision**: Measuring is separated from reading the accounts by a second transport function, `accountStates()`, and not by a new field on the request.
+**Rationale**: Starting `claude`, `use`, `token` and `doctor` send `usage` only to learn which accounts exist. A field would change the wire and every daemon that reads it; a function with a default changes neither, as `owner(ofToken:)` already showed. Sending `saved` instead would launch the host app for a daemon transport.
+**Approved**: pending
+
+**Decision**: `usage <name>` measures only the named account.
+**Rationale**: A probe spends a little quota and starts an idle account's 5-hour window, so an account nobody asked about is left alone.
 **Approved**: pending
 
 **Decision**: The machine-wide login's token is never handed out, in process or by the daemon, and its refresh token is never spent.
