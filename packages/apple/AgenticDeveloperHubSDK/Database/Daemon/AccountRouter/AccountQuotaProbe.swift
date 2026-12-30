@@ -6,10 +6,8 @@ import OSLog
 /// Live per-account quota probe + cache, and the daemon's custody of the Claude
 /// account credentials its client relays to it.
 ///
-/// For every held credential it sends a `max_tokens=1` `/v1/messages` request
-/// and reads the subscription rate-limit headers off the response. Nothing
-/// cheaper works: the `anthropic-ratelimit-unified-*` headers ride on a real
-/// completion, and no metadata endpoint carries them.
+/// For every held credential it sends the shared ``ClaudeQuotaProbe`` request and
+/// reads the subscription rate-limit headers off the response.
 ///
 /// **One per daemon.** A Claude refresh token is single-use, so two processes
 /// (or two probes in one) judging the same expired login both spend it, and
@@ -37,15 +35,6 @@ import OSLog
 /// machine probes nothing.
 public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
 
-    /// The cheapest model that still produces the unified rate-limit headers, one
-    /// token of output, just to get the response headers back. The
-    /// `anthropic-beta` value is the header the official client sends for
-    /// OAuth-token calls.
-    private static let messagesURL = URL(string: "https://api.anthropic.com/v1/messages")!
-    private static let anthropicVersion = "2023-06-01"
-    private static let oauthBeta = "oauth-2025-04-20"
-    private static let probeModel = "claude-haiku-4-5"
-    private static let timeout: TimeInterval = 15
     public static let defaultTTL: TimeInterval = 300
     /// How soon a round the *network* failed is measured again. A dropped Wi-Fi
     /// is over in a minute, and the cards it turned into "offline" must not wait
@@ -93,6 +82,8 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
     /// and on every ``remeasure(completion:)``, so the next round opens new
     /// connections rather than reusing ones from an interface that went away.
     private let sessions: ProbeSessions
+    /// Where a failed probe's line goes: this type's logger, or a test's list.
+    private let logFailure: @Sendable (String) -> Void
 
     /// - Parameters:
     ///   - label: the daemon's label; names the probe queue.
@@ -113,12 +104,16 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
         label: String = "account-quota",
         credentials: any AccountCredentialStore = InMemoryAccountCredentialStore(),
         userAgent: String = ClaudeTokenRefresher.userAgent,
-        prober: (@Sendable (String) throws -> [String: String])?
+        prober: (@Sendable (String) throws -> [String: String])?,
+        logFailure: @escaping @Sendable (String) -> Void = {
+            AccountQuotaProbe.logger.warning("\($0, privacy: .public)")
+        }
     ) {
         let sessions = ProbeSessions()
         self.sessions = sessions
         self.store = credentials
         self.userAgent = userAgent
+        self.logFailure = logFailure
         self.probeQueue = DispatchQueue(label: "\(label).account-quota", qos: .utility)
         self.prober = prober ?? { try Self.probeHeaders(token: $0, userAgent: userAgent, session: sessions.current) }
         do {
@@ -205,14 +200,22 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
     /// lands while a round is in flight can be overwritten by that round's
     /// result; that is accepted, because both are real readings of the same bucket.
     public func observe(account: String, credentialKind: String?, headers: [String: String]) {
-        let fresh = Sessions.AccountQuotaReadingDTO(account: account, credentialKind: credentialKind, headers: headers)
+        observe(account: account, credentialKind: credentialKind, headers: headers, now: Date())
+    }
+
+    /// ``observe(account:credentialKind:headers:)`` at `now`, which the burn rates
+    /// are computed at.
+    func observe(account: String, credentialKind: String?, headers: [String: String], now: Date) {
+        let fresh = Sessions.AccountQuotaReadingDTO(
+            account: account, credentialKind: credentialKind, headers: headers, now: now)
         guard fresh.carriesAnyWindow else { return }
         lock.lock(); defer { lock.unlock() }
         if let index = readings.firstIndex(where: { $0.account == account && $0.credentialKind == credentialKind }) {
-            readings[index] = readings[index].merging(fresh)
+            readings[index] = readings[index].merging(fresh, now: now)
         } else {
             readings.append(
-                Sessions.AccountQuotaReadingDTO(account: account, credentialKind: credentialKind).merging(fresh))
+                Sessions.AccountQuotaReadingDTO(account: account, credentialKind: credentialKind)
+                    .merging(fresh, now: now))
         }
     }
 
@@ -420,13 +423,11 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
                     continue
                 }
                 if (error as NSError).domain == NSURLErrorDomain { lostTheNetwork = true }
-                let reason = error.localizedDescription
-                Self.logger.warning(
-                    "account-quota probe failed for \(name, privacy: .public): \(reason, privacy: .public)"
-                )
+                let reason = ClaudeQuotaProbe.errorText(for: error, token: credential.token)
+                logFailure("account-quota probe failed for \(name): \(reason)")
                 fresh.append(Sessions.AccountQuotaReadingDTO(
                     account: name, credentialKind: credential.credentialKind,
-                    errorText: reason.shortened()
+                    errorText: reason
                 ))
             }
         }
@@ -453,10 +454,9 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
         for credential: Sessions.ClaudeCredentialDTO, after error: Error,
         in previous: [Sessions.AccountQuotaReadingDTO]
     ) -> Sessions.AccountQuotaReadingDTO? {
-        let failure = error as NSError
         guard credential.oauth == nil,
               credential.credentialKind == ClaudeCredentialKind.oauth.rawValue,
-              failure.domain == "AccountQuota", [401, 403].contains(failure.code)
+              ClaudeQuotaProbe.isRefusal(error)
         else { return nil }
         return previous.first {
             $0.account == credential.account && $0.credentialKind == credential.credentialKind
@@ -496,58 +496,27 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
 
     // MARK: - Network probe
 
-    /// Synchronous single-credential probe (runs on `probeQueue`). A 429 still
-    /// carries the usage headers, so it is a success for our purposes — it is the
-    /// account being *out* of quota, which is a reading; 401/403 mean the
-    /// credential needs re-minting or re-saving in the client.
+    /// Synchronous single-credential probe (runs on `probeQueue`). The request and
+    /// what its reply means are ``ClaudeQuotaProbe``'s; only the send is here. A
+    /// transport failure is thrown as it came, so `refreshNow` can tell it from a
+    /// refusal.
     private static func probeHeaders(
         token: String, userAgent: String, session: URLSession
     ) throws -> [String: String] {
-        var request = URLRequest(url: messagesURL, timeoutInterval: timeout)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.setValue(anthropicVersion, forHTTPHeaderField: "anthropic-version")
-        request.setValue(oauthBeta, forHTTPHeaderField: "anthropic-beta")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        request.httpBody = try JSONSerialization.data(withJSONObject: [
-            "model": probeModel,
-            "max_tokens": 1,
-            "messages": [["role": "user", "content": "."]]
-        ])
-
         let semaphore = DispatchSemaphore(value: 0)
-        nonisolated(unsafe) var result: Result<[String: String], Error> = .failure(
-            URLError(.unknown)
-        )
+        nonisolated(unsafe) var result: Result<URLResponse, Error> = .failure(URLError(.unknown))
+        let request = ClaudeQuotaProbe.request(token: token, userAgent: userAgent)
         let task = session.dataTask(with: request) { _, response, error in
             defer { semaphore.signal() }
             if let error {
                 result = .failure(error)
-                return
+            } else {
+                result = response.map(Result.success) ?? .failure(URLError(.badServerResponse))
             }
-            guard let http = response as? HTTPURLResponse else {
-                result = .failure(URLError(.badServerResponse))
-                return
-            }
-            if http.statusCode == 401 || http.statusCode == 403 {
-                result = .failure(NSError(
-                    domain: "AccountQuota", code: http.statusCode,
-                    userInfo: [NSLocalizedDescriptionKey: "token invalid or expired"]
-                ))
-                return
-            }
-            var headers: [String: String] = [:]
-            for (key, value) in http.allHeaderFields {
-                if let name = key as? String, let text = value as? String {
-                    headers[name.lowercased()] = text
-                }
-            }
-            result = .success(headers)
         }
         task.resume()
         semaphore.wait()
-        return try result.get()
+        return try ClaudeQuotaProbe.headers(from: result.get(), token: token)
     }
 }
 

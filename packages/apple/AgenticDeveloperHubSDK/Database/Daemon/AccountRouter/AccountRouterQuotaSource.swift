@@ -26,16 +26,31 @@ extension Sessions.AccountQuotaReadingDTO {
 
     /// `newer`'s fields where it has them, this reading's elsewhere. Any window
     /// in `newer` is a live answer, so it clears a stale `errorText`.
-    func merging(_ newer: Sessions.AccountQuotaReadingDTO) -> Sessions.AccountQuotaReadingDTO {
+    ///
+    /// A window whose percentage `newer` carries has its burn rate recomputed at
+    /// `now` from the merged percentage and reset, since `newer` may have come
+    /// without the reset. A window it doesn't carry keeps the rate it had.
+    func merging(_ newer: Sessions.AccountQuotaReadingDTO, now: Date = Date()) -> Sessions.AccountQuotaReadingDTO {
+        func burnRate(_ pct: Double?, resetsAt: Int?, windowSeconds: Int, held: Double?) -> Double? {
+            guard let pct else { return held }
+            return ClaudeQuotaBurnRate.rate(
+                pct: pct, resetsAt: resetsAt, windowSeconds: windowSeconds, now: now.timeIntervalSince1970)
+        }
         return Sessions.AccountQuotaReadingDTO(
             account: account,
             credentialKind: credentialKind,
             fiveHourPct: newer.fiveHourPct ?? fiveHourPct,
             fiveHourResetsAt: newer.fiveHourResetsAt ?? fiveHourResetsAt,
             fiveHourStatus: newer.fiveHourStatus ?? fiveHourStatus,
+            fiveHourBurnRate: burnRate(
+                newer.fiveHourPct, resetsAt: newer.fiveHourResetsAt ?? fiveHourResetsAt,
+                windowSeconds: ClaudeQuotaBurnRate.fiveHourWindowSeconds, held: fiveHourBurnRate),
             sevenDayPct: newer.sevenDayPct ?? sevenDayPct,
             sevenDayResetsAt: newer.sevenDayResetsAt ?? sevenDayResetsAt,
             sevenDayStatus: newer.sevenDayStatus ?? sevenDayStatus,
+            sevenDayBurnRate: burnRate(
+                newer.sevenDayPct, resetsAt: newer.sevenDayResetsAt ?? sevenDayResetsAt,
+                windowSeconds: ClaudeQuotaBurnRate.sevenDayWindowSeconds, held: sevenDayBurnRate),
             fableLimitPct: newer.fableLimitPct ?? fableLimitPct,
             fableLimitResetsAt: newer.fableLimitResetsAt ?? fableLimitResetsAt,
             fableLimitStatus: newer.fableLimitStatus ?? fableLimitStatus,
