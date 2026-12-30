@@ -6,3 +6,4 @@ export * from "./personas";
 export * from "./special-interests";
 export * from "./interest-documents";
 export * from "./fields";
+export * from "./profile-switches";

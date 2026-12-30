@@ -906,6 +906,62 @@ describe("PersonaEditor visibility control — shared privacy control wire words
   });
 });
 
+// The Profile topic's own controls are ProfileFacet.test's; these are the editor's half: the switches are draft
+// fields, so they arm Save, travel in the body and are read back from what was stored.
+describe("PersonaEditor Profile topic", () => {
+  const SHOWN = { ...PERSONA, visibility: "public", showPrompt: true, showChat: false } as Persona;
+
+  it("shows the stored switches, a persona from a backend without them as all shown", () => {
+    renderEditor("profile", SHOWN);
+    expect(screen.getByRole("switch", { name: "Prompt" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Chat" })).not.toBeChecked();
+    cleanup();
+    renderEditor("profile", PERSONA);
+    for (const s of screen.getAllByRole("switch")) expect(s).toBeChecked();
+  });
+
+  it("a switch enables Save, Save sends it with the others as they were, and the editor takes what was stored", async () => {
+    updatePersona.mockClear();
+    updatePersona.mockResolvedValue({ ...SHOWN, showPrompt: false });
+    renderEditor("profile", SHOWN);
+    const save = screen.getByRole("button", { name: /save/i });
+    expect(save).toBeDisabled();
+    fireEvent.click(screen.getByRole("switch", { name: "Prompt" }));
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() => expect(updatePersona).toHaveBeenCalledTimes(1));
+    expect(updatePersona).toHaveBeenCalledWith(
+      PERSONA.id,
+      expect.objectContaining({ showPrompt: false, showChat: false, showVoice: true }),
+      { workspace: undefined },
+    );
+    expect(await screen.findByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Prompt" })).not.toBeChecked();
+  });
+
+  it("Identity shows the public URL of a private persona only while it has a public profile", () => {
+    const at = (over: object) => {
+      cleanup();
+      render(
+        <PersonaEditor
+          persona={{ ...PERSONA, visibility: "private", ...over } as Persona}
+          services={[]}
+          onSaved={vi.fn()}
+          onCancel={vi.fn()}
+          activeSubtab="identity"
+          onSubtabChange={vi.fn()}
+          profileUrlFor={(slug) => `https://registry.example/${slug}`}
+        />,
+      );
+      return screen.queryByRole("link", { name: "https://registry.example/bob" });
+    };
+    expect(at({ showPrivateProfile: false })).toBeNull();
+    expect(at({ showPrivateProfile: true })).not.toBeNull();
+    expect(at({ visibility: "public" })).not.toBeNull();
+    expect(at({ visibility: "hub", showPrivateProfile: true })).toBeNull();
+  });
+});
+
 // The persona FORM's own unsaved-work guard. The file's other `useRailExitGuard` belongs to
 // PersonaMemoryPane (the Memory facet's CrudDataView), so before this the persona form — name,
 // slug, prompt, character, voice — published NOTHING: switching personas in the rail, clicking

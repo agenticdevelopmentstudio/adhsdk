@@ -7832,10 +7832,12 @@
           },
           "created": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           },
           "updated": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           },
           "deleted_at": {
@@ -12197,6 +12199,7 @@
           "owner",
           "demo_enabled"
         ],
+        "description": "What the profile of a persona shows. Its owner shows or hides each part (`showDescription` to `showStatistics` on the persona), and a hidden part is null here, for every caller. The name, the slug, the owner, `createdAt` and `visibility` are always shown, but for a private persona, which has its name, its slug and `visibility` alone.",
         "properties": {
           "slug": {
             "type": "string"
@@ -12206,18 +12209,22 @@
           },
           "description": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Null when hidden or not written."
           },
           "model_prompt": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "The prompt. Null when hidden."
           },
           "provider": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Null when no service is configured, or when the provider and model are hidden."
           },
           "model": {
-            "type": "string"
+            "type": "string",
+            "description": "The model the persona runs on. Empty when it is hidden, which does not make the persona a scripted demo: `demoEnabled` says that."
           },
           "avatar_url": {
             "type": "string",
@@ -12239,15 +12246,21 @@
             "type": "string",
             "enum": [
               "public",
-              "hub"
+              "hub",
+              "private"
             ]
           },
           "created": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           },
           "owner": {
             "$ref": "#/components/schemas/PublicOwner"
+          },
+          "chat_enabled": {
+            "type": "boolean",
+            "description": "Whether to offer a chat with the persona: its owner has not hidden it, and there is a model (named here or not) or a scripted demo to answer. A backend from before this field sends none; offer the chat then when there is a `model` or `demoEnabled`."
           },
           "demo_enabled": {
             "type": "boolean"
@@ -15818,7 +15831,8 @@
         ],
         "properties": {
           "system": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty when the persona's owner hides its prompt from whoever presents the token."
           },
           "voice": {
             "type": "string",
@@ -18463,10 +18477,12 @@
           },
           "created": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           },
           "updated": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           },
           "document": {
@@ -21982,6 +21998,7 @@
           },
           "updated": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           }
         }
@@ -22023,6 +22040,7 @@
           },
           "updated": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           }
         }
@@ -22071,6 +22089,7 @@
           },
           "created": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           }
         }
@@ -22281,6 +22300,7 @@
           },
           "updated": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           }
         }
@@ -22320,6 +22340,7 @@
           },
           "updated": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           }
         }
@@ -22441,6 +22462,7 @@
           },
           "updated": {
             "type": "integer",
+            "nullable": true,
             "description": "Unix timestamp, in seconds."
           },
           "can_manage": {
@@ -28801,7 +28823,7 @@
               },
               "allow_device_runtime": {
                 "type": "boolean",
-                "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. With `showPrompt` or `showModel` off, only the people who run the persona run it on a device."
               },
               "memory_default_on": {
                 "type": "boolean",
@@ -28814,6 +28836,46 @@
               "updated": {
                 "type": "integer",
                 "description": "Unix timestamp, in seconds."
+              },
+              "show_description": {
+                "type": "boolean",
+                "description": "Whether the persona's profile, and each page and list that shows it, has its description. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_avatar": {
+                "type": "boolean",
+                "description": "Whether the persona's profile has its avatar. Off, a placeholder is shown. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_prompt": {
+                "type": "boolean",
+                "description": "Whether the persona's profile has its prompt (`modelPrompt`). Off, only the people who run the persona run it on a device, which needs the prompt; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_voice": {
+                "type": "boolean",
+                "description": "Whether the persona's profile has its voice. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_character": {
+                "type": "boolean",
+                "description": "Whether the persona's profile has its character. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_examples": {
+                "type": "boolean",
+                "description": "Whether the persona's profile has its examples. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_model": {
+                "type": "boolean",
+                "description": "Whether the persona's profile names its provider and model. Off, only the people who run the persona run it on a device, which needs the model; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_chat": {
+                "type": "boolean",
+                "description": "Whether other people chat with the persona, its scripted demo included, and see its status line. Off, a chat is refused to everybody but the people who run the persona, in a conversation they already have too. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_statistics": {
+                "type": "boolean",
+                "description": "Whether the persona's profile has its statistics, level, badges and weekly recap, and leaderboards list it. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+              },
+              "show_private_profile": {
+                "type": "boolean",
+                "description": "For a persona whose `visibility` is `private`: whether its address has a public profile, which says its name and that it is private, and nothing else. Off by default: the address then answers as one nobody has. Either way it is listed nowhere, and only the people allowed to use it chat with it. No effect on a persona that is not private."
               },
               "owned_ecosystem_id": {
                 "anyOf": [
@@ -28866,7 +28928,17 @@
               "allow_device_runtime",
               "memory_default_on",
               "created",
-              "updated"
+              "updated",
+              "show_description",
+              "show_avatar",
+              "show_prompt",
+              "show_voice",
+              "show_character",
+              "show_examples",
+              "show_model",
+              "show_chat",
+              "show_statistics",
+              "show_private_profile"
             ],
             "additionalProperties": false
           },
@@ -99725,7 +99797,7 @@
           "gamification"
         ],
         "summary": "Ranked leaderboard by summed points for a subject kind",
-        "description": "Replaces GET /gamification/leaderboard.",
+        "description": "Without whoever opted out, and without a persona that is private or hides its statistics, but for the ones the caller is or runs.\n\nReplaces GET /gamification/leaderboard.",
         "operationId": "getV1GamificationLeaderboards",
         "security": [
           {
@@ -100358,7 +100430,7 @@
           "gamification"
         ],
         "summary": "A subject’s gamification summary (points, level, badges, opt-out)",
-        "description": "Replaces GET /gamification/subjects/{subjectType}/{subjectId}, GET /gamification/subjects/{subjectType}/{subjectId}/points (include points).",
+        "description": "Zero points and no badges for a persona that is private or hides its statistics, unless the caller runs it.\n\nReplaces GET /gamification/subjects/{subjectType}/{subjectId}, GET /gamification/subjects/{subjectType}/{subjectId}/points (include points).",
         "operationId": "getV1GamificationSubjectsByTypeById",
         "security": [
           {
@@ -135090,7 +135162,7 @@
                           },
                           "allow_device_runtime": {
                             "type": "boolean",
-                            "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                            "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. With `showPrompt` or `showModel` off, only the people who run the persona run it on a device."
                           },
                           "memory_default_on": {
                             "type": "boolean",
@@ -135103,6 +135175,46 @@
                           "updated": {
                             "type": "integer",
                             "description": "Unix timestamp, in seconds."
+                          },
+                          "show_description": {
+                            "type": "boolean",
+                            "description": "Whether the persona's profile, and each page and list that shows it, has its description. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_avatar": {
+                            "type": "boolean",
+                            "description": "Whether the persona's profile has its avatar. Off, a placeholder is shown. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_prompt": {
+                            "type": "boolean",
+                            "description": "Whether the persona's profile has its prompt (`modelPrompt`). Off, only the people who run the persona run it on a device, which needs the prompt; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_voice": {
+                            "type": "boolean",
+                            "description": "Whether the persona's profile has its voice. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_character": {
+                            "type": "boolean",
+                            "description": "Whether the persona's profile has its character. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_examples": {
+                            "type": "boolean",
+                            "description": "Whether the persona's profile has its examples. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_model": {
+                            "type": "boolean",
+                            "description": "Whether the persona's profile names its provider and model. Off, only the people who run the persona run it on a device, which needs the model; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_chat": {
+                            "type": "boolean",
+                            "description": "Whether other people chat with the persona, its scripted demo included, and see its status line. Off, a chat is refused to everybody but the people who run the persona, in a conversation they already have too. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_statistics": {
+                            "type": "boolean",
+                            "description": "Whether the persona's profile has its statistics, level, badges and weekly recap, and leaderboards list it. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                          },
+                          "show_private_profile": {
+                            "type": "boolean",
+                            "description": "For a persona whose `visibility` is `private`: whether its address has a public profile, which says its name and that it is private, and nothing else. Off by default: the address then answers as one nobody has. Either way it is listed nowhere, and only the people allowed to use it chat with it. No effect on a persona that is not private."
                           },
                           "owned_ecosystem_id": {
                             "anyOf": [
@@ -135155,7 +135267,17 @@
                           "allow_device_runtime",
                           "memory_default_on",
                           "created",
-                          "updated"
+                          "updated",
+                          "show_description",
+                          "show_avatar",
+                          "show_prompt",
+                          "show_voice",
+                          "show_character",
+                          "show_examples",
+                          "show_model",
+                          "show_chat",
+                          "show_statistics",
+                          "show_private_profile"
                         ],
                         "additionalProperties": false
                       }
@@ -135378,11 +135500,51 @@
                   },
                   "allow_device_runtime": {
                     "type": "boolean",
-                    "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                    "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. With `showPrompt` or `showModel` off, only the people who run the persona run it on a device."
                   },
                   "memory_default_on": {
                     "type": "boolean",
                     "description": "Whether memory is on by default for the users this persona acts for. Only the owner (its named customer or creator, an admin of the owning organization, or an operator) may change it, and anyone else gets 403; resending the stored value is allowed. Off by default. When on, a user who has a relationship with the persona (owns it, belongs to the organization that owns it, or has turned one of its tools on) and has no grant row for the memory tools gets `recallMemory` and `remember` as allowed (in `GET /access/personas/{id}/user-tools` and on every turn), provided the owner has granted those tools to the persona. A user with no relationship gets no default. A user who has switched memory off keeps it off: their own choice always wins over this default."
+                  },
+                  "show_description": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile, and each page and list that shows it, has its description. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_avatar": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its avatar. Off, a placeholder is shown. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_prompt": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its prompt (`modelPrompt`). Off, only the people who run the persona run it on a device, which needs the prompt; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_voice": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its voice. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_character": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its character. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_examples": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its examples. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_model": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile names its provider and model. Off, only the people who run the persona run it on a device, which needs the model; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_chat": {
+                    "type": "boolean",
+                    "description": "Whether other people chat with the persona, its scripted demo included, and see its status line. Off, a chat is refused to everybody but the people who run the persona, in a conversation they already have too. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_statistics": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its statistics, level, badges and weekly recap, and leaderboards list it. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_private_profile": {
+                    "type": "boolean",
+                    "description": "For a persona whose `visibility` is `private`: whether its address has a public profile, which says its name and that it is private, and nothing else. Off by default: the address then answers as one nobody has. Either way it is listed nowhere, and only the people allowed to use it chat with it. No effect on a persona that is not private."
                   },
                   "id": {
                     "type": "string"
@@ -135599,7 +135761,7 @@
                     },
                     "allow_device_runtime": {
                       "type": "boolean",
-                      "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                      "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. With `showPrompt` or `showModel` off, only the people who run the persona run it on a device."
                     },
                     "memory_default_on": {
                       "type": "boolean",
@@ -135612,6 +135774,46 @@
                     "updated": {
                       "type": "integer",
                       "description": "Unix timestamp, in seconds."
+                    },
+                    "show_description": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile, and each page and list that shows it, has its description. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_avatar": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its avatar. Off, a placeholder is shown. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_prompt": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its prompt (`modelPrompt`). Off, only the people who run the persona run it on a device, which needs the prompt; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_voice": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its voice. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_character": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its character. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_examples": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its examples. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_model": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile names its provider and model. Off, only the people who run the persona run it on a device, which needs the model; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_chat": {
+                      "type": "boolean",
+                      "description": "Whether other people chat with the persona, its scripted demo included, and see its status line. Off, a chat is refused to everybody but the people who run the persona, in a conversation they already have too. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_statistics": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its statistics, level, badges and weekly recap, and leaderboards list it. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_private_profile": {
+                      "type": "boolean",
+                      "description": "For a persona whose `visibility` is `private`: whether its address has a public profile, which says its name and that it is private, and nothing else. Off by default: the address then answers as one nobody has. Either way it is listed nowhere, and only the people allowed to use it chat with it. No effect on a persona that is not private."
                     },
                     "owned_ecosystem_id": {
                       "anyOf": [
@@ -135664,7 +135866,17 @@
                     "allow_device_runtime",
                     "memory_default_on",
                     "created",
-                    "updated"
+                    "updated",
+                    "show_description",
+                    "show_avatar",
+                    "show_prompt",
+                    "show_voice",
+                    "show_character",
+                    "show_examples",
+                    "show_model",
+                    "show_chat",
+                    "show_statistics",
+                    "show_private_profile"
                   ],
                   "additionalProperties": false
                 }
@@ -135704,7 +135916,7 @@
           "registry"
         ],
         "summary": "Everything a persona implementation needs to start, from its token alone",
-        "description": "Requires a persona or visitor API token (`tmp_…`) in the Authorization header — NOT a user session JWT, which is a 400, and not an application token, which is a 403. The token identifies the persona; there is nothing to pass.\n\nA visitor token gets the same shape with the anonymous floor applied: no tools, no memory, read-only buckets, and the public conversation URL. If the persona has since been made non-public, a visitor token stops working (403) even though it has not expired.\n\nReplaces GET /persona/bootstrap.",
+        "description": "Requires a persona or visitor API token (`tmp_…`) in the Authorization header — NOT a user session JWT, which is a 400, and not an application token, which is a 403. The token identifies the persona; there is nothing to pass.\n\nA visitor token gets the same shape with the anonymous floor applied: no tools, no memory, read-only buckets, and the public conversation URL. If the persona has since been made non-public, or its chat hidden, a visitor token stops working (403) even though it has not expired.\n\nA part of the profile its owner hides is null (`prompt.system` is empty) for a visitor, and for a `user` token of somebody who does not run the persona.\n\nReplaces GET /persona/bootstrap.",
         "operationId": "getV1PersonasBootstrap",
         "security": [
           {
@@ -136296,7 +136508,7 @@
                         },
                         "allow_device_runtime": {
                           "type": "boolean",
-                          "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                          "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. With `showPrompt` or `showModel` off, only the people who run the persona run it on a device."
                         },
                         "memory_default_on": {
                           "type": "boolean",
@@ -136309,6 +136521,46 @@
                         "updated": {
                           "type": "integer",
                           "description": "Unix timestamp, in seconds."
+                        },
+                        "show_description": {
+                          "type": "boolean",
+                          "description": "Whether the persona's profile, and each page and list that shows it, has its description. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_avatar": {
+                          "type": "boolean",
+                          "description": "Whether the persona's profile has its avatar. Off, a placeholder is shown. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_prompt": {
+                          "type": "boolean",
+                          "description": "Whether the persona's profile has its prompt (`modelPrompt`). Off, only the people who run the persona run it on a device, which needs the prompt; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_voice": {
+                          "type": "boolean",
+                          "description": "Whether the persona's profile has its voice. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_character": {
+                          "type": "boolean",
+                          "description": "Whether the persona's profile has its character. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_examples": {
+                          "type": "boolean",
+                          "description": "Whether the persona's profile has its examples. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_model": {
+                          "type": "boolean",
+                          "description": "Whether the persona's profile names its provider and model. Off, only the people who run the persona run it on a device, which needs the model; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_chat": {
+                          "type": "boolean",
+                          "description": "Whether other people chat with the persona, its scripted demo included, and see its status line. Off, a chat is refused to everybody but the people who run the persona, in a conversation they already have too. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_statistics": {
+                          "type": "boolean",
+                          "description": "Whether the persona's profile has its statistics, level, badges and weekly recap, and leaderboards list it. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                        },
+                        "show_private_profile": {
+                          "type": "boolean",
+                          "description": "For a persona whose `visibility` is `private`: whether its address has a public profile, which says its name and that it is private, and nothing else. Off by default: the address then answers as one nobody has. Either way it is listed nowhere, and only the people allowed to use it chat with it. No effect on a persona that is not private."
                         },
                         "owned_ecosystem_id": {
                           "anyOf": [
@@ -136361,7 +136613,17 @@
                         "allow_device_runtime",
                         "memory_default_on",
                         "created",
-                        "updated"
+                        "updated",
+                        "show_description",
+                        "show_avatar",
+                        "show_prompt",
+                        "show_voice",
+                        "show_character",
+                        "show_examples",
+                        "show_model",
+                        "show_chat",
+                        "show_statistics",
+                        "show_private_profile"
                       ],
                       "additionalProperties": false
                     },
@@ -136603,11 +136865,51 @@
                   },
                   "allow_device_runtime": {
                     "type": "boolean",
-                    "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                    "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. With `showPrompt` or `showModel` off, only the people who run the persona run it on a device."
                   },
                   "memory_default_on": {
                     "type": "boolean",
                     "description": "Whether memory is on by default for the users this persona acts for. Only the owner (its named customer or creator, an admin of the owning organization, or an operator) may change it, and anyone else gets 403; resending the stored value is allowed. Off by default. When on, a user who has a relationship with the persona (owns it, belongs to the organization that owns it, or has turned one of its tools on) and has no grant row for the memory tools gets `recallMemory` and `remember` as allowed (in `GET /access/personas/{id}/user-tools` and on every turn), provided the owner has granted those tools to the persona. A user with no relationship gets no default. A user who has switched memory off keeps it off: their own choice always wins over this default."
+                  },
+                  "show_description": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile, and each page and list that shows it, has its description. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_avatar": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its avatar. Off, a placeholder is shown. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_prompt": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its prompt (`modelPrompt`). Off, only the people who run the persona run it on a device, which needs the prompt; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_voice": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its voice. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_character": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its character. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_examples": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its examples. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_model": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile names its provider and model. Off, only the people who run the persona run it on a device, which needs the model; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_chat": {
+                    "type": "boolean",
+                    "description": "Whether other people chat with the persona, its scripted demo included, and see its status line. Off, a chat is refused to everybody but the people who run the persona, in a conversation they already have too. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_statistics": {
+                    "type": "boolean",
+                    "description": "Whether the persona's profile has its statistics, level, badges and weekly recap, and leaderboards list it. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                  },
+                  "show_private_profile": {
+                    "type": "boolean",
+                    "description": "For a persona whose `visibility` is `private`: whether its address has a public profile, which says its name and that it is private, and nothing else. Off by default: the address then answers as one nobody has. Either way it is listed nowhere, and only the people allowed to use it chat with it. No effect on a persona that is not private."
                   }
                 },
                 "additionalProperties": false
@@ -136815,7 +137117,7 @@
                     },
                     "allow_device_runtime": {
                       "type": "boolean",
-                      "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                      "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. With `showPrompt` or `showModel` off, only the people who run the persona run it on a device."
                     },
                     "memory_default_on": {
                       "type": "boolean",
@@ -136828,6 +137130,46 @@
                     "updated": {
                       "type": "integer",
                       "description": "Unix timestamp, in seconds."
+                    },
+                    "show_description": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile, and each page and list that shows it, has its description. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_avatar": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its avatar. Off, a placeholder is shown. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_prompt": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its prompt (`modelPrompt`). Off, only the people who run the persona run it on a device, which needs the prompt; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_voice": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its voice. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_character": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its character. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_examples": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its examples. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_model": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile names its provider and model. Off, only the people who run the persona run it on a device, which needs the model; chat through the hub is not affected. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_chat": {
+                      "type": "boolean",
+                      "description": "Whether other people chat with the persona, its scripted demo included, and see its status line. Off, a chat is refused to everybody but the people who run the persona, in a conversation they already have too. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_statistics": {
+                      "type": "boolean",
+                      "description": "Whether the persona's profile has its statistics, level, badges and weekly recap, and leaderboards list it. On by default. The people who run the persona (its owner, whoever administers the organization that owns it, and whoever is on its list) see and use every part whatever is hidden."
+                    },
+                    "show_private_profile": {
+                      "type": "boolean",
+                      "description": "For a persona whose `visibility` is `private`: whether its address has a public profile, which says its name and that it is private, and nothing else. Off by default: the address then answers as one nobody has. Either way it is listed nowhere, and only the people allowed to use it chat with it. No effect on a persona that is not private."
                     },
                     "owned_ecosystem_id": {
                       "anyOf": [
@@ -136880,7 +137222,17 @@
                     "allow_device_runtime",
                     "memory_default_on",
                     "created",
-                    "updated"
+                    "updated",
+                    "show_description",
+                    "show_avatar",
+                    "show_prompt",
+                    "show_voice",
+                    "show_character",
+                    "show_examples",
+                    "show_model",
+                    "show_chat",
+                    "show_statistics",
+                    "show_private_profile"
                   ],
                   "additionalProperties": false
                 }
@@ -139528,7 +139880,7 @@
           "persona"
         ],
         "summary": "What a device needs to run this persona’s turn itself",
-        "description": "Anyone who may chat with the persona may call this while its `allowDeviceRuntime` is on, and reads its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. That exposure is what switching `allowDeviceRuntime` on opts into.\n\nReplaces GET /persona/personas/{id}/turn-context.",
+        "description": "Anyone who may chat with the persona may call this while its `allowDeviceRuntime` is on, and reads its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. That exposure is what switching `allowDeviceRuntime` on opts into. While the persona’s owner hides its prompt or its model, only the people who run it get this, and anybody else the same 403; a hidden voice, character or example is left out of the prompt they get.\n\nReplaces GET /persona/personas/{id}/turn-context.",
         "operationId": "getV1PersonasByIdTurnContext",
         "security": [
           {
@@ -139990,7 +140342,7 @@
           "public"
         ],
         "summary": "Mint an anonymous visitor token for a public persona",
-        "description": "Unauthenticated, and the only way to obtain a visitor token. The token is returned once and never again — nothing server-side can reproduce it.\n\nSlugs are unique per owner, not globally, so a slug shared by two *public* personas is a 409 rather than an arbitrary pick. A persona that is not public, does not exist, or whose owner cannot be resolved is uniformly a 404.\n\nRefused with 403 when the owning ecosystem has not enabled visitor chat, 503 when visitor chat is switched off globally, and 429 past the per-IP hourly mint limit.\n\nReplaces POST /public/personas/{slug}/visitor-tokens.",
+        "description": "Unauthenticated, and the only way to obtain a visitor token. The token is returned once and never again — nothing server-side can reproduce it.\n\nSlugs are unique per owner, not globally, so a slug shared by two *public* personas is a 409 rather than an arbitrary pick. A persona that is not public, does not exist, whose chat its owner has hidden, or whose owner cannot be resolved is uniformly a 404.\n\nRefused with 403 when the owning ecosystem has not enabled visitor chat, 503 when visitor chat is switched off globally, and 429 past the per-IP hourly mint limit.\n\nReplaces POST /public/personas/{slug}/visitor-tokens.",
         "operationId": "postV1PersonasByIdVisitorTokens",
         "security": [],
         "parameters": [
@@ -172311,7 +172663,7 @@
           "public"
         ],
         "summary": "Read a visitor conversation and its messages",
-        "description": "Scoped to the token that created it: another visitor's conversation, or an expired one, is a 404 — the same answer as one that never existed.\n\nReplaces GET /public/visitor-chat/conversations/{id}.",
+        "description": "Scoped to the token that created it: another visitor's conversation, or an expired one, is a 404 — the same answer as one that never existed. A 403 once the persona is no longer public or its chat is hidden.\n\nReplaces GET /public/visitor-chat/conversations/{id}.",
         "operationId": "getV1VisitorChatsById",
         "security": [
           {

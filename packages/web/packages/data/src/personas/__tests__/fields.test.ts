@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PERSONA_FIELDS, personaBlank, personaToBody } from "../fields";
 import type { CannedChatConfig } from "../personas";
 import { CHAT_STATUS_DEFAULT } from "../chat-status";
+import { PROFILE_SWITCH_DEFAULTS, profileSwitchesOf } from "../profile-switches";
 
 describe("persona field descriptors", () => {
   it("produces the same blank draft the editor used to hardcode", () => {
@@ -15,6 +16,13 @@ describe("persona field descriptors", () => {
       // and `blank` being the prepopulated set is what implements that with no
       // create-time special case anywhere.
       chatStatus: CHAT_STATUS_DEFAULT,
+      // Every part shown once it is made public, and no profile while it is private.
+      ...PROFILE_SWITCH_DEFAULTS,
+    });
+    expect(PROFILE_SWITCH_DEFAULTS).toEqual({
+      showDescription: true, showAvatar: true, showPrompt: true, showVoice: true,
+      showCharacter: true, showExamples: true, showModel: true, showChat: true,
+      showStatistics: true, showPrivateProfile: false,
     });
   });
 
@@ -78,6 +86,22 @@ describe("persona field descriptors", () => {
     expect(body.serviceId).toBe("svc_1");
     expect(body).toHaveProperty("model", null);
     expect(body.visibility).toBe("hub");
+  });
+
+  it("sends the profile switches as they are, off included", () => {
+    const body = personaToBody({ ...personaBlank(), showPrompt: false, showPrivateProfile: true });
+    expect(body).toMatchObject({ showPrompt: false, showPrivateProfile: true, showVoice: true });
+  });
+
+  it("describes each profile switch once, under the Profile topic, with what it does", () => {
+    const switches = PERSONA_FIELDS.filter((f) => f.facet === "profile");
+    expect(switches.map((f) => f.key).sort()).toEqual(Object.keys(PROFILE_SWITCH_DEFAULTS).sort());
+    for (const f of switches) expect(f.hint).toMatch(/\w+.*\.$/);
+  });
+
+  it("reads a row from a backend without the switches as a new persona has them", () => {
+    expect(profileSwitchesOf({})).toEqual(PROFILE_SWITCH_DEFAULTS);
+    expect(profileSwitchesOf({ showChat: false })).toEqual({ ...PROFILE_SWITCH_DEFAULTS, showChat: false });
   });
 
   it("describes every field exactly once", () => {

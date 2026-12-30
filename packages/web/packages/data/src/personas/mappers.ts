@@ -6,6 +6,7 @@ import type {
   ApprovalRow,
   ConnectionSpec,
   MeRow,
+  PersonaProfileSwitches,
   PersonaRow,
   PublicPersonaRow,
   PublicUserRow,
@@ -18,6 +19,7 @@ import type {
   V1ConnectionSpec,
   V1Persona,
   V1PersonaApproval,
+  V1PersonaProfileSwitches,
   V1PersonaTool,
   V1PersonaToolGrant,
   V1ProviderTemplate,
@@ -131,11 +133,46 @@ export function publicPersonaFromWire(p: V1PublicPersona): PublicPersonaRow {
     character: p.character,
     examples: p.examples,
     visibility: p.visibility,
-    createdAt: unixToIso(p.created),
+    createdAt: p.created === null ? null : unixToIso(p.created),
     owner: ownerFromWire(p.owner),
     demoEnabled: p.demo_enabled,
   };
+  if (p.chat_enabled !== undefined) out.chatEnabled = p.chat_enabled;
   if (p.chat_status !== undefined) out.chatStatus = p.chat_status;
+  return out;
+}
+
+/** Each profile switch and its name on the wire. A `Record` over both, so a switch left out of it does
+ *  not compile. */
+const PROFILE_SWITCHES = Object.entries({
+  showDescription: "show_description",
+  showAvatar: "show_avatar",
+  showPrompt: "show_prompt",
+  showVoice: "show_voice",
+  showCharacter: "show_character",
+  showExamples: "show_examples",
+  showModel: "show_model",
+  showChat: "show_chat",
+  showStatistics: "show_statistics",
+  showPrivateProfile: "show_private_profile",
+} satisfies Record<keyof PersonaProfileSwitches, keyof V1PersonaProfileSwitches>) as [
+  keyof PersonaProfileSwitches,
+  keyof V1PersonaProfileSwitches,
+][];
+
+function profileSwitchesFromWire(p: Partial<V1PersonaProfileSwitches>): Partial<PersonaProfileSwitches> {
+  const out: Partial<PersonaProfileSwitches> = {};
+  for (const [key, wire] of PROFILE_SWITCHES) if (p[wire] !== undefined) out[key] = p[wire];
+  return out;
+}
+
+/** The switches a body carries, in the wire's names. One it does not carry is not sent, so it stays as
+ *  it is stored. */
+export function profileSwitchesToWire(
+  body: Partial<PersonaProfileSwitches>,
+): Partial<V1PersonaProfileSwitches> {
+  const out: Partial<V1PersonaProfileSwitches> = {};
+  for (const [key, wire] of PROFILE_SWITCHES) if (body[key] !== undefined) out[wire] = body[key];
   return out;
 }
 
@@ -159,6 +196,7 @@ export function personaFromWire(p: V1Persona): PersonaRow {
     examples: p.examples,
     createdAt: unixToIso(p.created),
     updatedAt: unixToIso(p.updated),
+    ...profileSwitchesFromWire(p),
   };
   if (p.owned_ecosystem_id !== undefined) out.ownedEcosystemId = p.owned_ecosystem_id;
   if (p.corpus_ecosystem_id !== undefined) out.corpusEcosystemId = p.corpus_ecosystem_id;

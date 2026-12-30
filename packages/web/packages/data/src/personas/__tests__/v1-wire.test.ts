@@ -200,6 +200,27 @@ describe("public lookups", () => {
   });
 });
 
+describe("a persona's profile", () => {
+  const wire = {
+    object: "persona", slug: "bob", name: "Bob", description: null, model_prompt: null, provider: null,
+    model: "", avatar_url: null, voice: null, character: null, examples: null, visibility: "private",
+    created: null, owner: null, chat_enabled: false, demo_enabled: false, chat_status: null,
+  };
+
+  it("reads a private persona's profile: its name, no date, and no chat", async () => {
+    respond(wire);
+    expect(await api.publicPersona("bob")).toMatchObject({
+      name: "Bob", visibility: "private", createdAt: null, modelPrompt: null, chatEnabled: false,
+    });
+  });
+
+  it("says nothing of the chat for a backend that does not", async () => {
+    const { chat_enabled: _none, ...before } = wire;
+    respond(before);
+    expect(await api.publicPersona("bob")).not.toHaveProperty("chatEnabled");
+  });
+});
+
 describe("personas", () => {
   const personaRow = (slug: string) => ({
     object: "persona",
@@ -254,6 +275,17 @@ describe("personas", () => {
       service_id: "s1",
       canned_chat: null,
     });
+  });
+
+  it("carries the profile switches both ways, and sends none the body does not have", async () => {
+    respond({ ...personaRow("bob"), show_prompt: false, show_private_profile: true });
+    const row = await api.personas.update("persona.acme.bob", {
+      slug: "bob", name: "Bob", modelPrompt: "p", showPrompt: false, showPrivateProfile: true,
+    });
+    expect(bodyOf()).toMatchObject({ show_prompt: false, show_private_profile: true });
+    expect(bodyOf()).not.toHaveProperty("show_voice");
+    expect(row).toMatchObject({ showPrompt: false, showPrivateProfile: true });
+    expect(row).not.toHaveProperty("showVoice");
   });
 
   it("deletes by id", async () => {

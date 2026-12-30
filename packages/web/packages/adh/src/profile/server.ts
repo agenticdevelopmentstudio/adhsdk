@@ -1,6 +1,10 @@
 import { principalFromOrgCard, principalFromUserCard, type OrgCardBody, type UserCardBody } from './normalize'
 import type { ProfilePrincipal } from './types'
 
+/** No copy is kept between requests: the card lists the principal's personas with the parts their owner
+ *  shows, and one hidden is gone at the next read (tenant isolation phase 24). */
+const FRESH: RequestInit = { cache: 'no-store' }
+
 /**
  * A principal's public card, fetched on the SERVER for `/<slug>/profile`.
  *
@@ -16,7 +20,7 @@ import type { ProfilePrincipal } from './types'
  * ALWAYS ANONYMOUS. It calls `/v1/users` and `/v1/organizations` with no Authorization
  * header, so it carries no viewer identity, because a server component in this fleet has no way to hold one: the access token lives in localStorage and the
  * only auth cookie is an opaque HttpOnly refresh cookie. That is a feature here rather than a
- * limitation — it is what keeps this response cacheable and safe to share, and it is why a `hub`
+ * limitation — it is what makes this response the same for everybody, and it is why a `hub`
  * profile reads as null at this layer. `useViewerPrincipal` is the other half; the signed-in body
  * is fetched in the browser, from the authed twin, and never enters a server cache.
  *
@@ -53,13 +57,13 @@ export async function fetchPublicPrincipal(slug: string): Promise<ProfilePrincip
     )
   }
   const encoded = encodeURIComponent(slug)
-  const users = await fetch(`${backend}/v1/users?handle=${encoded}`, { next: { revalidate: 30 } })
+  const users = await fetch(`${backend}/v1/users?handle=${encoded}`, FRESH)
   if (users.ok) {
     return principalFromUserCard((await users.json()) as UserCardBody)
   }
   if (users.status !== 404) throw new Error(`Failed to fetch profile: ${users.status}`)
 
-  const orgs = await fetch(`${backend}/v1/organizations?slug=${encoded}`, { next: { revalidate: 30 } })
+  const orgs = await fetch(`${backend}/v1/organizations?slug=${encoded}`, FRESH)
   if (orgs.ok) {
     return principalFromOrgCard((await orgs.json()) as OrgCardBody)
   }

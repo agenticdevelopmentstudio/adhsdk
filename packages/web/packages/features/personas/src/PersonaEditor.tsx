@@ -6,6 +6,7 @@ import {
   BookOpen,
   Brain,
   Drama,
+  Eye,
   FolderKanban,
   IdCard,
   KeyRound,
@@ -49,6 +50,7 @@ import { InterestsEditor } from "./InterestsEditor";
 import { KnowledgeFacet } from "./InterestDocumentsPane";
 import { DemoFacet } from "./DemoFacet";
 import { ChatStatusFacet } from "./ChatStatusFacet";
+import { ProfileFacet } from "./ProfileFacet";
 import { ItemAccessPanel, workspaceSubjectsDirectory } from "@adh-sdk/teams";
 import {
   api,
@@ -272,7 +274,7 @@ export function PersonaEditor({
     onSelect: (modelId: string | null) => void;
   }) => ReactNode;
   /** The persona's public profile URL for a given slug. Omit to hide the Public URL affordance
-   *  entirely (it stays gated on `visibility === "public"` and a non-empty slug either way). */
+   *  entirely (it stays gated on the persona having a public profile and a non-empty slug). */
   profileUrlFor?: (slug: string) => string;
   /** Renders the Knowledge Bases browser scoped to the persona's OWNED ecosystem (the Knowledge
    *  facet). Omit to show a "not available in this view" notice instead. */
@@ -307,6 +309,9 @@ export function PersonaEditor({
   const persisted = persona ?? created;
 
   const isNew = persisted === null;
+  const hasPublicAddress =
+    draft.visibility === "public" ||
+    (draft.visibility === "private" && draft.showPrivateProfile);
   const block = saveBlockedReason(draft);
   const valid = block === null;
   const idPrefix = rdidPrefix(persisted?.id);
@@ -452,10 +457,11 @@ export function PersonaEditor({
                 onChange={(next) => set("visibility", PRIVACY_WIRE_VALUE[next])}
               />
             </Field>
-            {/* Public personas have a live profile page; surface the full URL so
+            {/* A public persona has a live profile page, and so does a private one its owner
+                gave a profile (the Profile topic); surface the full URL so
                 the owner can open/share it. Opens in a new tab. Hidden entirely
                 when the host doesn't inject a profile-URL resolver. */}
-            {profileUrlFor && draft.visibility === "public" && draft.slug.trim() !== "" && (
+            {profileUrlFor && hasPublicAddress && draft.slug.trim() !== "" && (
               <div className="flex flex-col items-start gap-1.5">
                 <span className="font-mono text-[0.7rem] uppercase tracking-wider text-apt-text-muted">
                   Public URL
@@ -474,6 +480,13 @@ export function PersonaEditor({
           {persisted && renderTransferOwnership && renderTransferOwnership(persisted)}
         </TopicPane>
       ),
+    },
+    {
+      id: "profile",
+      label: "Profile",
+      icon: <Eye size={16} aria-hidden />,
+      description: "Which parts of this persona other people see.",
+      render: () => <ProfileFacet draft={draft} onChange={set} />,
     },
     {
       id: "description",

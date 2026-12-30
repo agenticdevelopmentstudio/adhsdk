@@ -16,6 +16,7 @@ import {
   connectionSpecBodyToWire,
   meFromWire,
   personaFromWire,
+  profileSwitchesToWire,
   providerTemplateFromWire,
   publicPersonaFromWire,
   publicUserFromWire,
@@ -29,6 +30,7 @@ import type {
   PublicUserRow,
   ServiceTemplateRow,
   ServiceRow,
+  PersonaProfileSwitches,
   PersonaRow,
   PublicPersonaRow,
   ConnectionSpec,
@@ -51,6 +53,7 @@ import type {
   RunnablePersonaDetailRow,
 } from "./wire";
 import type { ChatStatusConfig } from "./chat-status";
+import { profileSwitchesOf } from "./profile-switches";
 
 const V1 = "/api/v1";
 
@@ -147,6 +150,7 @@ function personaBodyToWire(body: PersonaBody): V1PersonaBody {
     visibility: body.visibility,
     canned_chat: body.cannedChat,
     chat_status: body.chatStatus,
+    ...profileSwitchesToWire(body),
   };
 }
 
@@ -397,7 +401,7 @@ export type PersonaVisibility = "public" | "hub" | "private";
 // The editable draft PersonaEditor works with: user-settable fields only — no
 // server-assigned userId/appId, `model` nullable while unset, and the
 // precise `visibility` union (the spec response types it as a plain string).
-export type PersonaDraft = {
+export type PersonaDraft = PersonaProfileSwitches & {
   id: string;
   slug: string;
   name: string;
@@ -436,12 +440,14 @@ export function toPersonaDraft(p: Persona): PersonaDraft {
     visibility,
     cannedChat: p.cannedChat ?? null,
     chatStatus: p.chatStatus ?? null,
+    ...profileSwitchesOf(p),
   };
 }
+
 export type PublicPersona = PublicPersonaRow;
 export type RunnablePersona = RunnablePersonaRow;
 export type RunnablePersonaDetail = RunnablePersonaDetailRow;
-export type PersonaBody = {
+export type PersonaBody = Partial<PersonaProfileSwitches> & {
   slug: string;
   name: string;
   description?: string;

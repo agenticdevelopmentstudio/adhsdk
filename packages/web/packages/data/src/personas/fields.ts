@@ -1,7 +1,8 @@
 import type { PersonaBody, PersonaDraft } from "./personas";
 import { chatStatusBlank } from "./chat-status";
+import { PROFILE_SWITCH_DEFAULTS } from "./profile-switches";
 
-export type PersonaFieldKind = "text" | "longText" | "select" | "canned" | "chatStatus";
+export type PersonaFieldKind = "text" | "longText" | "select" | "switch" | "canned" | "chatStatus";
 
 /** How a field is serialized onto the wire body. */
 export type PersonaFieldWire = "trimRequired" | "trimOptional" | "raw" | "omit";
@@ -14,7 +15,7 @@ export type PersonaFieldWire = "trimRequired" | "trimOptional" | "raw" | "omit";
  * silently rendering the field nowhere.
  */
 export type PersonaFacetId =
-  | "identity" | "description" | "personality" | "purpose" | "demo" | "llm" | "chatStatus";
+  | "identity" | "profile" | "description" | "personality" | "purpose" | "demo" | "llm" | "chatStatus";
 
 /**
  * One editable field. Distributed over `keyof PersonaDraft` so `blank` is typed against the
@@ -64,6 +65,18 @@ export const PERSONA_FIELDS = [
   { key: "visibility", label: "Visibility", kind: "select", facet: "identity", blank: "private", wire: "raw" },
   { key: "cannedChat", label: "Demo chat", hint: "A scripted conversation visitors can hold without an LLM service.", kind: "canned", facet: "demo", blank: null, wire: "raw" },
   { key: "chatStatus", label: "Chat status", hint: "The words and glyph shown while this persona works.", kind: "chatStatus", facet: "chatStatus", blank: chatStatusBlank(), wire: "raw" },
+  // The parts of the persona its profile shows, in the order the profile has them, then what a private
+  // persona has instead. `hint` says what each does.
+  { key: "showDescription", label: "Description", hint: "The line under its name, here and wherever the persona is listed.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showDescription, wire: "raw" },
+  { key: "showAvatar", label: "Avatar", hint: "Its picture. Off, a placeholder stands in for it.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showAvatar, wire: "raw" },
+  { key: "showPrompt", label: "Prompt", hint: "What it is told, from Purpose. Off, only the people who run this persona can run it on a device, which needs the prompt. Chat in the hub works as before.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showPrompt, wire: "raw" },
+  { key: "showVoice", label: "Voice", hint: "How it speaks, from Personality.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showVoice, wire: "raw" },
+  { key: "showCharacter", label: "Character", hint: "Its personality, quirks and values, from Personality.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showCharacter, wire: "raw" },
+  { key: "showExamples", label: "Examples", hint: "The example exchanges, from Personality.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showExamples, wire: "raw" },
+  { key: "showModel", label: "Provider and model", hint: "Which model it runs on. Off, only the people who run this persona can run it on a device, which needs the model. Chat in the hub works as before.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showModel, wire: "raw" },
+  { key: "showChat", label: "Chat", hint: "A chat with the persona, its scripted demo and its status line. Off, only the people who run this persona can chat with it.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showChat, wire: "raw" },
+  { key: "showStatistics", label: "Statistics", hint: "Its counts, level, badges and weekly recap, and its place on leaderboards.", kind: "switch", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showStatistics, wire: "raw" },
+  { key: "showPrivateProfile", label: "Public profile", hint: "What anybody who opens a private persona's address sees.", kind: "select", facet: "profile", blank: PROFILE_SWITCH_DEFAULTS.showPrivateProfile, wire: "raw" },
 ] as const satisfies readonly PersonaFieldDescriptor[];
 
 /** Compile-time exhaustiveness: every PersonaDraft key must be described above. */
@@ -73,7 +86,7 @@ const _exhaustive: Undescribed extends never ? true : ["undescribed persona fiel
 void _exhaustive;
 
 export function personaBlank(): PersonaDraft {
-  const out = {} as Record<string, unknown>;
+  const out: Partial<Record<keyof PersonaDraft, unknown>> = {};
   for (const f of PERSONA_FIELDS) out[f.key] = f.blank;
   // The only non-primitive blank in the table: shared by reference, one editor session's
   // rows would be every future draft's rows.

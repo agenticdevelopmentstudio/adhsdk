@@ -325,8 +325,24 @@ export interface CannedChatConfig {
   ink?: CannedInk | null;
 }
 
-/** Backend row for `GET /persona/personas` (and a single persona). */
-export interface PersonaRow {
+/** Which parts of a persona its profile shows, and whether a private one has a public profile. Whoever
+ *  runs the persona sees every part whatever is hidden. */
+export interface PersonaProfileSwitches {
+  showDescription: boolean;
+  showAvatar: boolean;
+  showPrompt: boolean;
+  showVoice: boolean;
+  showCharacter: boolean;
+  showExamples: boolean;
+  showModel: boolean;
+  showChat: boolean;
+  showStatistics: boolean;
+  showPrivateProfile: boolean;
+}
+
+/** Backend row for `GET /persona/personas` (and a single persona). The switches are absent from a
+ *  backend that does not have them yet. */
+export interface PersonaRow extends Partial<PersonaProfileSwitches> {
   id: string;
   userId: string | null;
   ownerKind: string;
@@ -356,21 +372,24 @@ export interface PersonaRow {
 
 /** Backend row for `GET /public/personas/{slug}` and `GET
  *  /public/users/{ownerSlug}/personas/{personaSlug}` — same public-persona shape
- *  either route. */
+ *  either route. A part its owner hides is null (`model`, a string, is empty). A private persona
+ *  with a public profile has its name, slug and `visibility` and nothing else. */
 export interface PublicPersonaRow {
   slug: string;
   name: string;
   description: string | null;
-  modelPrompt: string;
+  modelPrompt: string | null;
   provider: string | null;
   model: string;
   avatarUrl: string | null;
   voice: string | null;
   character: string | null;
   examples: string | null;
-  visibility: "public" | "hub";
-  createdAt: string;
+  visibility: "public" | "hub" | "private";
+  createdAt: string | null;
   owner: PublicOwnerRow | null;
+  /** Whether to offer a chat with it. A backend from before this sends none. */
+  chatEnabled?: boolean;
   demoEnabled: boolean;
   chatStatus?: ChatStatusConfig | null;
 }
@@ -483,23 +502,38 @@ export interface V1PublicPersona {
   slug: string;
   name: string;
   description: string | null;
-  model_prompt: string;
+  model_prompt: string | null;
   provider: string | null;
   model: string;
   avatar_url: string | null;
   voice: string | null;
   character: string | null;
   examples: string | null;
-  visibility: "public" | "hub";
-  created: number;
+  visibility: "public" | "hub" | "private";
+  created: number | null;
   owner: V1PublicOwner | null;
+  chat_enabled?: boolean;
   demo_enabled: boolean;
   chat_status?: ChatStatusConfig | null;
 }
 
+/** {@link PersonaProfileSwitches} on the wire. */
+export interface V1PersonaProfileSwitches {
+  show_description: boolean;
+  show_avatar: boolean;
+  show_prompt: boolean;
+  show_voice: boolean;
+  show_character: boolean;
+  show_examples: boolean;
+  show_model: boolean;
+  show_chat: boolean;
+  show_statistics: boolean;
+  show_private_profile: boolean;
+}
+
 /** `/v1/personas` row. `canned_chat` / `chat_status` are JSON columns: their inner keys
  *  pass through the gateway unchanged (camelCase). */
-export interface V1Persona {
+export interface V1Persona extends Partial<V1PersonaProfileSwitches> {
   object?: "persona";
   id: string;
   user_id: string | null;
@@ -580,7 +614,7 @@ export interface RunnablePersonaRow {
 }
 
 /** `POST /v1/personas` / `POST /v1/personas/{id}` body. */
-export interface V1PersonaBody {
+export interface V1PersonaBody extends Partial<V1PersonaProfileSwitches> {
   slug: string;
   name: string;
   description?: string | null;
