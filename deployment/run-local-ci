@@ -7,6 +7,7 @@ its suites run AT THE SOURCE, not only inside a consumer's CI at whatever pinned
 consumer happens to hold. Steps run in order and stop at the first failure.
 """
 import argparse
+import os
 import subprocess
 import sys
 import time
@@ -23,9 +24,9 @@ class StepFailed(Exception):
     pass
 
 
-def sh(cmd: list[str], cwd: str = ".") -> None:
-    """Run one command; on failure print it and raise."""
-    r = subprocess.run(cmd, cwd=ROOT / cwd)
+def sh(cmd: list[str], cwd: str = ".", env: dict[str, str] | None = None) -> None:
+    """Run one command; on failure print it and raise. `env` adds to the inherited environment."""
+    r = subprocess.run(cmd, cwd=ROOT / cwd, env={**os.environ, **env} if env else None)
     if r.returncode != 0:
         print(f"FAILED: {' '.join(cmd)}  (cwd: {cwd}, exit {r.returncode})", file=sys.stderr)
         raise StepFailed
@@ -91,6 +92,23 @@ def no_retired_names() -> None:
     sh([PY, "tools/check_no_retired_names.py"])
 
 
+# apt-local (packages/local) is standard library only and is imported from the
+# checkout, so its unit tests need no install: `src` on PYTHONPATH and unittest's own
+# discovery. Before `install`, with the other pure-Python steps. It runs twice where it
+# can: under PY, and under the system interpreter, which on macOS is Python 3.9, the
+# oldest the package supports and the one a newer-only syntax or API fails on.
+SYSTEM_PYTHON = "/usr/bin/python3"
+
+
+def apt_local() -> None:
+    discover = ["-m", "unittest", "discover", "-s", "tests"]
+    sh([PY, *discover], "packages/local", {"PYTHONPATH": "src"})
+    if Path(SYSTEM_PYTHON).is_file():
+        sh([SYSTEM_PYTHON, *discover], "packages/local", {"PYTHONPATH": "src"})
+    else:
+        print(f"apt-local: SKIPPING the run under {SYSTEM_PYTHON}: no such interpreter", flush=True)
+
+
 def install() -> None:
     sh(["pnpm", "install", "--frozen-lockfile"], "packages/web")
 
@@ -135,6 +153,7 @@ STEPS = [
     ("chat-contract", chat_contract),
     ("product-site-handles", product_site_handles),
     ("no-retired-names", no_retired_names),
+    ("apt-local", apt_local),
     ("install", install),
     ("build", build),
     ("lint", lint),

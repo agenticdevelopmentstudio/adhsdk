@@ -28,6 +28,7 @@ system** — its conventional manifest file lives there.
 | Web (TS) | `packages/web/` | `package.json` (pnpm workspace) | active |
 | Apple | `packages/apple/` | `AgenticDeveloperHubSDK.xcworkspace` + one `project.yml` (XcodeGen) per project | active |
 | Terminal (Python) | `packages/terminal/` | `pyproject.toml` | active |
+| Local (Python) | `packages/local/` | `pyproject.toml` | active |
 | Android | `packages/android/` | (Gradle, planned) | [port plan](docs/planning/ports/android-coordinator.md) |
 | Windows | `packages/windows/` | (`.csproj`, planned) | [port plan](docs/planning/ports/windows-coordinator.md) |
 | Demo site | `websites/demo/` | `package.json` | active |
@@ -112,6 +113,7 @@ use.
   (it does not regenerate `SampleSuite`; run `xcodegen generate` there)
 - Web build / test: `cd packages/web && pnpm build` / `pnpm test`
 - Terminal: `cd packages/terminal && pip install -e .` then `pytest`
+- Local (`apt_local`, standard library only, nothing to install): `cd packages/local && PYTHONPATH=src python3 -m unittest discover -s tests`
 - Apple: `open packages/apple/AgenticDeveloperHubSDK.xcworkspace`
   (`xcodebuild` commands in `.claude/CLAUDE.md`)
 - Demo site: `cd websites/demo && python3 scripts/build.py` (or

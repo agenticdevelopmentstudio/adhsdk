@@ -34,6 +34,7 @@ platform.
 | Web (TS) | `packages/web/` | `package.json` (pnpm workspace) | active |
 | Apple | `packages/apple/` | `AgenticDeveloperHubSDK.xcworkspace` + one `project.yml` (XcodeGen) per project | active |
 | Terminal (Python) | `packages/terminal/` | `pyproject.toml` | active |
+| Local (Python) | `packages/local/` | `pyproject.toml` | active |
 | Android | `packages/android/` | (TBD) | placeholder |
 | Windows | `packages/windows/` | (TBD) | placeholder |
 | Demo site | `websites/demo/` | `package.json` | active |
@@ -130,6 +131,9 @@ cd packages/web && pnpm test
 
 # Terminal (Python)
 cd packages/terminal && pip install -e . && pytest
+
+# Local (Python): apt_local, standard library only, nothing to install
+cd packages/local && PYTHONPATH=src python3 -m unittest discover -s tests
 
 # Apple
 open packages/apple/AgenticDeveloperHubSDK.xcworkspace

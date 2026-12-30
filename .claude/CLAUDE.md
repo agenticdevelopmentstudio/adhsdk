@@ -60,6 +60,10 @@ TypeScript and Swift; Windows and Android are planned in
   frameworks also build for iOS.
 - **Terminal**: Python, the `apt` CLI for the Agentic Developer backend's `/v1`
   API (`packages/terminal/`).
+- **Local**: Python 3.9 and later, standard library only: `apt_local`, a SQLite
+  helper for local tools (`packages/local/`), imported from the checkout with
+  `packages/local/src` on `sys.path`. Tests:
+  `cd packages/local && PYTHONPATH=src python3 -m unittest discover -s tests`.
 - Windows / Android: port plans only.
 
 ## Repo layout: per-platform top-level dirs
@@ -73,6 +77,7 @@ there. See `AGENTS.md` at the repo root for the layout map.
 | Web (TS) | `packages/web/` | `package.json` (pnpm workspace) |
 | Apple | `packages/apple/` | `AgenticDeveloperHubSDK.xcworkspace` + one `project.yml` (XcodeGen) per project |
 | Terminal (Python) | `packages/terminal/` | `pyproject.toml` |
+| Local (Python) | `packages/local/` | `pyproject.toml` |
 | Android | `packages/android/` | (Gradle — planned, see `docs/planning/ports/`) |
 | Windows | `packages/windows/` | (`.csproj` — planned, see `docs/planning/ports/`) |
 | Demo site | `websites/demo/` | `package.json` |
