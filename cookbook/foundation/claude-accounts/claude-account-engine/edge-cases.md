@@ -15,5 +15,8 @@
 - **A second write that fails** (MUST): an account with a login and a setup token takes two writes. When the second throws, the error reaches the caller and the first stays written; the same call again finishes it.
 - **A leftover copy** (MUST): a file-keychain or legacy copy of a forgotten account may bring the account back into the list, as today, but never marked.
 - **Offline** (MUST): a refresher whose request never left the Mac reports an untouched refresh token, so a switch installs the saved credential; a lost reply is uncertain and stops the switch.
+- **A login being written** (MUST): `login-claim-settle` waits for it. Claude Code can still write between the last look and the engine's own write; the lock is not Claude Code's, so that gap of milliseconds stays.
+- **A file that stays wrong** (MUST): `login-claim-limit`. The usual way there, a crash during a switch, is caught as long as the renewed target could be saved, because its record then holds the token.
+- **An unreadable live item** (MUST): a saved login is neither refreshed nor handed out until it can be read, whoever the file names. A setup token still is. A switch could never go through then, since it edits that item; it now stops before renewing.
 - **Machine-wide login** (MUST): `token` answers `.machineLogin` and `refresh` throws `machineLogin`; neither spends its refresh token (`refresh-machine-login`).
 

@@ -50,6 +50,7 @@ no `ClaudeAccountKeychainStore` call.
 
 Files: `ClaudeAccountEngine`, `ClaudeAccountEngineError`, `ClaudeAccountVault`
 (vault, live-login and refresher protocols plus their live implementations),
+`ClaudeLiveLoginClaim`, `ClaudeLiveLoginAccess` (with `ClaudeLiveLoginError`),
 `ClaudeCredentialLock`, `ClaudeLoginRenewal`, `ClaudeAuthStoreError`, and the
 keychain code moved from macOS: `ClaudeKeychain`, `ClaudeSavedAccount`
 (`ClaudeAccountKeychainStore`), `ClaudeCodeKeychainItem`, `ClaudeCredentialBlob`,
@@ -58,9 +59,9 @@ keychain code moved from macOS: `ClaudeKeychain`, `ClaudeSavedAccount`
 
 ### `ClaudeAccountEngine` (public struct, Sendable)
 
-`init(vault:liveLogin:refresher:lock:lockTimeout:now:)`. Every argument has a
+`init(vault:liveLogin:refresher:lock:lockTimeout:now:settle:)`. Every argument has a
 live default (`ClaudeKeychainVault`, `ClaudeMachineLogin`, `ClaudeOAuthRefresher`,
-`ClaudeCredentialLock`, 30 s, `{ Date() }`). `now` is a `@Sendable () -> Date`,
+`ClaudeCredentialLock`, 30 s, `{ Date() }`, a wait of two seconds). `now` is a `@Sendable () -> Date`,
 so `usage --loop` counts each tick against the time it draws. Tests pass fakes
 for all four seams and never touch a real account.
 
@@ -69,7 +70,7 @@ for all four seams and never touch a real account.
 | `listing() async throws -> ClaudeAccountListing` | Every saved account that could be read, each marked when it is the machine-wide login. Never refreshes. `readFailure` says why some could not be read; `completeListing()` throws it instead. `currentLoginFailure`, which neither throws, says why it could not be read who is logged in; a `saved` reply carries it in `message`. |
 | `revealToken(itemKey:)` | The token one item holds, for someone who asked to see it. |
 | `accountName(holdingToken:)` | The saved account whose own token is the given one (a login's current access token or a setup token), else nil. Compares tokens in-process. |
-| `machineLoginMatch(_:) -> ClaudeMachineLoginMatch` | Whether a saved login is the one Claude Code uses on this Mac, by account and then by token: `.named`, `.sameToken`, `.notCurrent` or `.unknown`. |
+| `machineLoginMatch(_:) -> ClaudeMachineLoginMatch` | Whether a saved login is the one Claude Code uses on this Mac, by account and then by token: `.named`, `.sameToken`, `.notCurrent` or `.unknown`, which includes any login while Claude Code's item can't be read. |
 | `saveToken(name:token:)` | Stores a `claude setup-token` token; a login under the same name stays. |
 | `saveLogin()` and `saveLoginReporting()` | Copies the machine-wide login into the saved store under the name the account reports; the second also says whether it was saved before. Fails when `~/.claude.json` cannot be read. |
 | `setUnattended(_:account:) -> Bool` | Marks or unmarks every record saved under a name, and says whether anything changed. Refreshes nothing. |
@@ -112,6 +113,34 @@ Rules the code enforces:
   holds it. The lock is re-entrant only inside the switch's own task tree, so a
   renewer served by another process (stenographerd renewing for the app) that
   took it would wait on the switch that waits on it.
+
+### Whose login Claude Code holds
+
+Claude Code writes its keychain item and `~/.claude.json` apart. During a
+`/login`, or after a crash between the two, the file names one account while the
+item holds another's login. `ClaudeLiveLoginClaim` is the one check of that, and
+the sync (`syncSavedCopyOfLiveLogin`), a switch and `saveLogin` each ask it
+before they file the login or write over it.
+
+- A saved record that holds the login's token says whose it is. Otherwise the
+  name is believed only when a second look, two seconds later
+  (`ClaudeAccountEngine.settle`, injected in tests), finds the same account and
+  the same login. That is a wait of two seconds each time Claude Code has
+  refreshed its token, and none when the saved copy is in step.
+- In doubt the sync logs and leaves both sides alone. A switch or a save throws
+  a `ClaudeLiveLoginError`; a switch does so before the target is renewed.
+- A login another account's record holds is never saved under the name. A switch
+  still goes ahead, because that login is saved already.
+- A saved login that is newer is written into Claude Code's item only when both
+  hold the same refresh token. That write dates from logins shared between Macs
+  through iCloud Keychain, which are kept on one Mac now.
+- The check needs every saved record, so a partial read stops all three.
+
+**The limit.** A file that names the wrong account for good, while the item
+holds a token no record knows, looks like an ordinary refresh, and the login is
+filed under the wrong name. Only Anthropic could say whose the token is; no call
+is made to ask. Claude Code does not take the credentials lock either, so what it
+writes in the moment between the last look and the engine's write is not seen.
 
 ### The unattended mark
 

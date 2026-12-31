@@ -63,7 +63,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-058 | mark-older-build | A marked record encoded by a type without the field, then decoded | `unattended` false |
 | engine-059 | mark-set | `setUnattended` for an account with both records where the second write fails; the same call again | The vault's error with the first record written; then both hold the value |
 | engine-060 | machine-login-match | An empty identity, or a file that cannot be read, with a live item holding the record's refresh token; its access token alone; another login's; none; and one that cannot be read | `.sameToken`, `.sameToken`, `.unknown`, `.notCurrent`, `.unknown` |
-| engine-061 | machine-login-match | The file names another account: a live item holding the record's token; another's; one that cannot be read, for a record that names its account and for one that names none | `.sameToken`, `.notCurrent`, `.notCurrent`, `.unknown` |
+| engine-061 | machine-login-match | The file names another account: a live item holding the record's token; another's; one that cannot be read, for a record that names its account and for one that names none | `.sameToken`, `.notCurrent`, `.unknown`, `.unknown` |
 | engine-062 | machine-login-one-answer, machine-login-unknown | An expired saved login that is `.sameToken` and one that is `.unknown`, through `refresh`, `token` and `switchTo` | `machineLogin`, `.machineLogin` and a switch that renews nothing; `currentLoginUnknown` from all three. No refresher call and no vault write |
 | engine-063 | machine-login-match, token-held | A setup token, and a saved login on a Mac with no Claude Code login, while the file names no account | Both are handed out; the expired login is refreshed |
 | engine-064 | live-profile | A file that is missing, names no account, holds half a document for good, and holds half a document until just after the first read | Empty; empty; `unreadable`; the account it then names |
@@ -76,6 +76,16 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-071 | outranking-list, child-environment | A parent environment with the pin, every listed name, `LANG` and `ANTHROPIC_BASE_URL` | The pin and every listed name are gone; the other two are kept |
 | engine-072 | login-window-environment | The login window's script run by `/bin/sh` with the pin and every listed name set, its command printing the environment | None of them is there; an unrelated variable still is |
 | engine-073 | listing-login-unread | `listing()` and `completeListing()` with a live login whose profile cannot be read, then with one that names nobody | Every account, none current, and `currentLoginFailure` set with `readFailure` nil, from both; then `currentLoginFailure` nil |
+| engine-074 | login-claim-settle, login-claim-expected, sync-live-login, switch-doubt | The file names A and the item holds B's new login, with B not saved, saved with an earlier token and saved with that token; the file turns to B during the wait. A sync, and a switch to C | No write, no refresher call, item and records as they were; the switch throws `changing` |
+| engine-075 | login-claim-settle, save-login-claim | The same with a save; and the other order, the file already B while the item still holds A's login, saved or not | B's login is saved under B; A's record is untouched |
+| engine-076 | login-claim-owner, switch-doubt, switch-same-token, save-login-claim | After a crash between the writes of a switch from A to B: a sync, a save, a switch to B and a switch to C | Nothing; `anotherAccounts(holder: B, named: A)`; the name put right with no renewal; switched, with A's and B's saved logins intact |
+| engine-077 | sync-live-login, login-claim-newer | A saved login that is newer, with other tokens and with the same refresh token | Neither side written; written into the item with its other keys kept |
+| engine-078 | sync-live-login | Claude Code refreshed its own login; an equal pair | Filed after one wait, the mark kept; no wait and no second read |
+| engine-079 | login-claim-complete, complete-read-to-conclude | A partial read, through a sync, a switch and a save | Nil; the vault's failure from the other two; no write |
+| engine-080 | switch-claims-first | The outgoing login is refreshed, and another account logs in, while the target is renewed | Filed, then switched; `changing` with the new login left in place and the renewed target saved |
+| engine-081 | switch-doubt, save-login-claim | A live login older than the saved one with other tokens; nobody named, with another login under the user name | `savedCopyNewer` from a switch and a save; `nobodyNamed` |
+| engine-082 | login-claim-settle | A login that changes at every look | `changing` after two waits, no write |
+| engine-083 | machine-login-unknown | A switch while the live item cannot be read | `currentLoginUnknown`, no refresher call |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 

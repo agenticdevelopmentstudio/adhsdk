@@ -48,7 +48,7 @@ The code is the existing keychain files moved into the framework target, `Agenti
 - **engine-imports-no-ui**: No source file in the target's directory MUST import AppKit, SwiftUI or Combine, however the import is indented or attributed.
 - **engine-abstractr-tier**: The target MUST sit in a new abstractr tier, `apple-claudeaccounts`, which depends on `apple-adt` only; `apple-macos` and `apple-tests` MUST add it to their `depends_on`.
 - **engine-moved-files**: The keychain code (`ClaudeKeychain`, `ClaudeSavedAccount`, `ClaudeAccountsConfiguration`, `ClaudeCodeKeychainItem`, `ClaudeCredentialBlob`, `ClaudeLoginIdentity`, `ClaudeAccountRecord`, `ClaudeAuthCLI`, `ClaudeSetupTokenMinter`), `ClaudeLoginRenewal` (split out of `ClaudeAuthStoreDelegate.swift`) and `ClaudeAuthStoreError` (split out of `ClaudeAuthStore.swift`) MUST move into the target with `git mv`, so history is kept.
-- **engine-new-files**: The target MUST add `ClaudeAccountEngine.swift`, `ClaudeAccountVault.swift` (the vault and live-login protocols and their live implementations), `ClaudeCredentialLock.swift`, `ClaudeCredentialPrecedence.swift` and `ClaudeAccountEngineError.swift`.
+- **engine-new-files**: The target MUST add `ClaudeAccountEngine.swift`, `ClaudeAccountVault.swift` (the vault and live-login protocols and their live implementations), `ClaudeCredentialLock.swift`, `ClaudeCredentialPrecedence.swift`, `ClaudeAccountEngineError.swift`, `ClaudeLiveLoginClaim.swift` (whose login Claude Code's item holds) and `ClaudeLiveLoginAccess.swift` (where the sync and a switch read and write, and their errors).
 - **located-public-init**: `ClaudeAccountKeychainStore.Located` MUST gain a public memberwise initializer taking `account`, `location` and `itemKey`, so a fake vault can build listings.
 - **macos-reexport**: `AgenticDeveloperHubSDKMacOS` MUST depend on the engine target and re-export it with `@_exported import AgenticDeveloperHubSDKClaudeAccounts` in `macOS/Features/ClaudeAccounts/ClaudeAccountsReExports.swift`, so existing users (`PartnerController`, Stenographer) compile unchanged against the macOS module.
 - **auth-store-delegates**: `ClaudeAuthStore` MUST keep its observable and UI role (listing, busy state, Combine `changes`, the watcher, the snapshot, logout, minting, the login terminal) and hold an `engine: ClaudeAccountEngine`.
@@ -60,7 +60,7 @@ The code is the existing keychain files moved into the framework target, `Agenti
 ### Engine and seams
 
 - **engine-sendable-struct**: `ClaudeAccountEngine` MUST be a `public struct` conforming to `Sendable`.
-- **engine-init-seams**: Its `public init` MUST take, each with a default: `vault: any ClaudeAccountVault = ClaudeKeychainVault()`, `liveLogin: any ClaudeLiveLogin = ClaudeMachineLogin()`, `refresher: any ClaudeCredentialRefresher = ClaudeOAuthRefresher()`, `lock: any ClaudeCredentialLocking = ClaudeCredentialLock()`, `lockTimeout: Duration = .seconds(30)` and `now: @escaping @Sendable () -> Date = Date.init`.
+- **engine-init-seams**: Its `public init` MUST take, each with a default: `vault: any ClaudeAccountVault = ClaudeKeychainVault()`, `liveLogin: any ClaudeLiveLogin = ClaudeMachineLogin()`, `refresher: any ClaudeCredentialRefresher = ClaudeOAuthRefresher()`, `lock: any ClaudeCredentialLocking = ClaudeCredentialLock()`, `lockTimeout: Duration = .seconds(30)`, `now: @escaping @Sendable () -> Date = Date.init` and `settle: @escaping @Sendable () async throws -> Void = ClaudeAccountEngine.settle`, the two-second wait of `login-claim-settle`, injected so that no test sleeps.
 - **vault-seam**: `ClaudeAccountVault` MUST offer `all`, `contents`, `save` and `delete`; its live implementation `ClaudeKeychainVault` MUST forward to `ClaudeAccountKeychainStore`. `contents` MUST have a default that wraps `all`, so a vault written before it still compiles.
 - **live-login-seam**: `ClaudeLiveLogin` MUST offer `identity`, `credential`, `accountBlock`, `profile` and `switchLogin`; its live implementation `ClaudeMachineLogin` MUST forward to `ClaudeLoginIdentity` and `ClaudeAccountKeychainStore`. In the reference code those are `ClaudeLoginIdentity.current()`, `ClaudeAccountKeychainStore.currentLogin()`, `ClaudeLoginIdentity.currentAccountBlock()` and `ClaudeAccountKeychainStore.switchLiveLogin(from:in:to:accountBlock:)`.
 - **live-read-failure-text**: When `ClaudeCodeKeychainItem` cannot read Claude Code's login, its error MUST be worded from the keychain tool's error stream alone. The tool's output MUST NOT be quoted, even when the error stream is empty, because that output is the login itself.
@@ -90,6 +90,7 @@ The code is the existing keychain files moved into the framework target, `Agenti
 - **save-login-name**: `saveLogin` MUST file the login under the live identity's `displayName`, or `NSUserName()` when `~/.claude.json` is missing or names no account. A file that could not be read (`live-profile`) MUST fail the save with that error and write nothing: it says nothing about who is logged in.
 - **save-login-fields**: `saveLogin` MUST find the existing `.oauth` record for that name (or start a new one), set `oauth`, set `identity` to the identity's email, set `accountUUID` to its uuid, set `configAccount` to the live login's `accountBlock`, save through the vault and return the record. A setup token under the same name MUST be left exactly as it was.
 - **save-login-reporting**: `saveLoginReporting() async throws -> ClaudeSaveLoginResult` MUST do what `saveLogin` does and also say whether the record existed (`account`, `wasSaved`). `wasSaved` MUST be decided under the same hold of the lock as the write, by the `.oauth` record of that name the save updated; a setup token alone is not a saved login. `saveLogin` MUST be this call without the report.
+- **save-login-claim**: `saveLogin` MUST claim the live login (`login-claim`) and MUST refuse with `ClaudeLiveLoginError.anotherAccounts(holder:named:)` when another account's record holds it, whoever the file names. When the record it would update holds other tokens, it MUST refuse with `savedCopyNewer(name)` if that saved login is newer, and with `nobodyNamed(name)` if the file names no account, because nothing then shows the two are one account's. When both hold the same token, the newer pair is kept. A refusal writes nothing.
 - **forget**: `forget(itemKey:) async throws` MUST delete exactly that item through the vault. The other kind saved under the same name MUST stay, and the credential Claude Code itself is using MUST NOT be touched.
 - **writes-under-lock**: `saveToken`, `saveLogin`, `forget` and `setUnattended` MUST each hold the lock from their first read to their last write.
 
@@ -119,10 +120,23 @@ A saved login and Claude Code's own can hold the same single-use refresh token. 
   - `.named` when `isLogin(of:)` the identity of `live-profile`;
   - `.sameToken(live)` when the record holds the same non-empty refresh token or access token as Claude Code's live keychain item;
   - `.unknown` when the live item holds a login that is not the record's and `~/.claude.json` names no account or cannot be read;
-  - `.unknown` when the live item cannot be read, unless the file names an account and the record itself names another one;
+  - `.unknown` when the live item cannot be read, whoever the file names: the name may be the half of a login that was written last, and the token that would show it is what cannot be read;
   - `.notCurrent` otherwise, which includes a Mac whose live item is absent or holds no login.
 - **machine-login-one-answer**: `refresh`, `token`, the renewal in `switchTo` and the quota probe's measurer MUST all ask `machineLoginMatch`, under the same hold of the lock as what they do next. The live item is read as `live-login-seam` says, through `/usr/bin/security`, so asking never shows a dialog.
 - **machine-login-unknown**: For `.unknown`, a login MUST NOT be refreshed, renewed or handed out. A throwing operation throws `ClaudeAccountEngineError.currentLoginUnknown(itemKey)` and `token` answers `.currentLoginUnknown`.
+
+### Whose login Claude Code's item holds
+
+Claude Code writes its keychain item and `~/.claude.json` apart. During a `/login`, or after a crash between the two, the file names one account while the item holds another's login. What is then filed under the name, or written over the item, can be the end of a refresh token that exists nowhere else.
+
+- **login-claim**: `ClaudeLiveLoginClaim` MUST be the one answer to whose login the item holds, and the sync, `switchTo`, `switchLiveLogin` and `saveLogin` MUST each ask it before they file that login or write over it. No other code MUST decide it from the name.
+- **login-claim-owner**: The claim MUST look for the live login's non-empty refresh token or access token in every saved login. A record of the account the file names makes the owner `named`; when no such record holds it and another account's does, the owner is `another`; when none does, `unrecorded`. A record is the named account's by `isLogin(of:)`, so a second record of the same account is not another's. With nobody named, it is the record under the macOS user name.
+- **login-claim-settle**: Each look MUST read the item first and the file after it. A `named` owner needs no second look. An `unrecorded` one, and an `another`, MUST be accepted only when a look taken after a wait of two seconds finds the same identity (email and uuid) and the same login. Three looks that do not agree MUST throw `ClaudeLiveLoginError.changing`. File dates MUST NOT be compared. The sync does not wait for `another`, because it writes nothing then.
+- **login-claim-expected**: A caller that has already acted on who is logged in, which is the sync and a switch, MUST pass that identity, and any look that finds another one MUST throw `changing` at once. `saveLogin` passes none: it saves the login that settles, under that login's own name.
+- **login-claim-complete**: The records given to a claim MUST be all of them (`complete-read-to-conclude`), because the one that was not read may be the one that says whose the login is.
+- **login-claim-newer**: One pair is newer than another only when both expiries are known and its own is later. A saved login that is newer MUST NOT be replaced by the live one.
+- **sync-live-login**: `syncSavedCopyOfLiveLogin(_:in:)` MUST return the record unchanged, with no wait and no second read of the vault, when it already equals the live login. Otherwise it MUST read every saved record again and claim the login: `another` changes nothing; a live login that is not older is filed in the named account's record; a saved login that is newer is written into Claude Code's item only when both hold the same refresh token, and otherwise both sides stay as they are. A partial read and any `ClaudeLiveLoginError` MUST be logged, with no token, and answered with nil. Other errors propagate.
+- **login-claim-limit**: A file that names the wrong account for good, while the item holds a token no record knows, looks like an ordinary refresh, and the login is filed under the wrong name. Only Anthropic could say whose the token is, and the engine MUST NOT send it anywhere to ask.
 
 ### Switch
 
@@ -135,6 +149,9 @@ A saved login and Claude Code's own can hold the same single-use refresh token. 
 - **switch-needs-profile**: A target with no `configAccount` MUST be refused with `ClaudeAuthStoreError.noSavedProfile(name)` before anything is renewed or written.
 - **switch-renew-closure**: The `renew` parameter of `switchTo` MUST have the type `(@Sendable (ClaudeOAuthCredential) async -> ClaudeLoginRenewal)?`.
 - **switch-renew-nil**: With `renew` nil the engine MUST renew through its own refresher every time, also when the saved access token still has hours left. Only a refresh proves the refresh token alive, and a login installed with a dead one reports "login expired" as soon as its access token lapses.
+- **switch-claims-first**: Before the target is renewed, `switchTo` MUST claim the outgoing login (`login-claim`) and store it in its record when that is out of step, so that doubt ends the switch with no refresh token spent. `switchLiveLogin` MUST claim it again from the bytes it is about to edit, because a renewal takes seconds.
+- **switch-doubt**: A switch MUST stop with `ClaudeLiveLoginError.changing` when the login does not hold still, and with `savedCopyNewer(name)` when the outgoing account's saved login is newer and holds none of the live tokens: the live one may then be another account's only copy. Claude Code's item and file stay as they were. An outgoing login whose refresh token another record holds is saved already, so nothing is filed and the switch goes ahead; that is the way out after a crash between the two writes. An outgoing account that was never saved is not saved by a switch, as before.
+- **switch-keeps-held-login**: When the item already holds the login being installed, `switchLiveLogin` MUST leave the item alone and only write the account block.
 - **switch-install**: After renewal the engine MUST call the live login's `switchLogin` with the outgoing identity, the records read, the renewed credential and the target's `configAccount`. The reference `switchLiveLogin` files the outgoing login's current pair into its record first, and a failure to file it stops the switch before anything is written.
 - **renewal-unreached**: Outcome `.unreached` MUST install the saved credential as saved and log an error naming the account.
 - **renewal-lost**: Outcome `.lost(reason)` MUST throw `ClaudeAuthStoreError.renewalUncertain(name, reason)`.
@@ -166,7 +183,7 @@ A saved login and Claude Code's own can hold the same single-use refresh token. 
 
 ### Errors and ordering
 
-- **engine-error-type**: `ClaudeAccountEngineError` MUST carry the cases `noSuchItem`, `noLogin`, `machineLogin`, `currentLoginUnknown`, `noSuchAccount`, `notMarked` and `markNotStored`; `noLogin` is a refresh of a login record that holds no login. The lock's own errors (`timedOut`, `unavailable`) MUST reach the caller of every throwing operation unchanged, naming the lock path.
+- **engine-error-type**: `ClaudeAccountEngineError` MUST carry the cases `noSuchItem`, `noLogin`, `machineLogin`, `currentLoginUnknown`, `noSuchAccount`, `notMarked` and `markNotStored`; `noLogin` is a refresh of a login record that holds no login. `ClaudeLiveLoginError` is a type of its own, with the cases `changing`, `anotherAccounts`, `savedCopyNewer` and `nobodyNamed`, so a program that switches over `ClaudeAccountEngineError` needs no change; its texts name accounts and MUST hold no token. The lock's own errors (`timedOut`, `unavailable`) MUST reach the caller of every throwing operation unchanged, naming the lock path.
 - **lock-timeout-never-runs**: When the lock cannot be taken, the switch or refresh MUST write nothing and MUST NOT call the refresher.
 - **lock-release-on-failure**: A switch or refresh that throws MUST still release the lock.
 - **lock-ordering**: A refresh MUST order its effects acquire, read, refresh, write, release; a switch MUST order them acquire, read, renew, write, release.
@@ -251,7 +268,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-058 | mark-older-build | A marked record encoded by a type without the field, then decoded | `unattended` false |
 | engine-059 | mark-set | `setUnattended` for an account with both records where the second write fails; the same call again | The vault's error with the first record written; then both hold the value |
 | engine-060 | machine-login-match | An empty identity, or a file that cannot be read, with a live item holding the record's refresh token; its access token alone; another login's; none; and one that cannot be read | `.sameToken`, `.sameToken`, `.unknown`, `.notCurrent`, `.unknown` |
-| engine-061 | machine-login-match | The file names another account: a live item holding the record's token; another's; one that cannot be read, for a record that names its account and for one that names none | `.sameToken`, `.notCurrent`, `.notCurrent`, `.unknown` |
+| engine-061 | machine-login-match | The file names another account: a live item holding the record's token; another's; one that cannot be read, for a record that names its account and for one that names none | `.sameToken`, `.notCurrent`, `.unknown`, `.unknown` |
 | engine-062 | machine-login-one-answer, machine-login-unknown | An expired saved login that is `.sameToken` and one that is `.unknown`, through `refresh`, `token` and `switchTo` | `machineLogin`, `.machineLogin` and a switch that renews nothing; `currentLoginUnknown` from all three. No refresher call and no vault write |
 | engine-063 | machine-login-match, token-held | A setup token, and a saved login on a Mac with no Claude Code login, while the file names no account | Both are handed out; the expired login is refreshed |
 | engine-064 | live-profile | A file that is missing, names no account, holds half a document for good, and holds half a document until just after the first read | Empty; empty; `unreadable`; the account it then names |
@@ -264,6 +281,16 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-071 | outranking-list, child-environment | A parent environment with the pin, every listed name, `LANG` and `ANTHROPIC_BASE_URL` | The pin and every listed name are gone; the other two are kept |
 | engine-072 | login-window-environment | The login window's script run by `/bin/sh` with the pin and every listed name set, its command printing the environment | None of them is there; an unrelated variable still is |
 | engine-073 | listing-login-unread | `listing()` and `completeListing()` with a live login whose profile cannot be read, then with one that names nobody | Every account, none current, and `currentLoginFailure` set with `readFailure` nil, from both; then `currentLoginFailure` nil |
+| engine-074 | login-claim-settle, login-claim-expected, sync-live-login, switch-doubt | The file names A and the item holds B's new login, with B not saved, saved with an earlier token and saved with that token; the file turns to B during the wait. A sync, and a switch to C | No write, no refresher call, item and records as they were; the switch throws `changing` |
+| engine-075 | login-claim-settle, save-login-claim | The same with a save; and the other order, the file already B while the item still holds A's login, saved or not | B's login is saved under B; A's record is untouched |
+| engine-076 | login-claim-owner, switch-doubt, switch-same-token, save-login-claim | After a crash between the writes of a switch from A to B: a sync, a save, a switch to B and a switch to C | Nothing; `anotherAccounts(holder: B, named: A)`; the name put right with no renewal; switched, with A's and B's saved logins intact |
+| engine-077 | sync-live-login, login-claim-newer | A saved login that is newer, with other tokens and with the same refresh token | Neither side written; written into the item with its other keys kept |
+| engine-078 | sync-live-login | Claude Code refreshed its own login; an equal pair | Filed after one wait, the mark kept; no wait and no second read |
+| engine-079 | login-claim-complete, complete-read-to-conclude | A partial read, through a sync, a switch and a save | Nil; the vault's failure from the other two; no write |
+| engine-080 | switch-claims-first | The outgoing login is refreshed, and another account logs in, while the target is renewed | Filed, then switched; `changing` with the new login left in place and the renewed target saved |
+| engine-081 | switch-doubt, save-login-claim | A live login older than the saved one with other tokens; nobody named, with another login under the user name | `savedCopyNewer` from a switch and a save; `nobodyNamed` |
+| engine-082 | login-claim-settle | A login that changes at every look | `changing` after two waits, no write |
+| engine-083 | machine-login-unknown | A switch while the live item cannot be read | `currentLoginUnknown`, no refresher call |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 
@@ -285,6 +312,9 @@ Vectors are for accounts with one saved record unless the row says otherwise.
 - **A second write that fails** (MUST): an account with a login and a setup token takes two writes. When the second throws, the error reaches the caller and the first stays written; the same call again finishes it.
 - **A leftover copy** (MUST): a file-keychain or legacy copy of a forgotten account may bring the account back into the list, as today, but never marked.
 - **Offline** (MUST): a refresher whose request never left the Mac reports an untouched refresh token, so a switch installs the saved credential; a lost reply is uncertain and stops the switch.
+- **A login being written** (MUST): `login-claim-settle` waits for it. Claude Code can still write between the last look and the engine's own write; the lock is not Claude Code's, so that gap of milliseconds stays.
+- **A file that stays wrong** (MUST): `login-claim-limit`. The usual way there, a crash during a switch, is caught as long as the renewed target could be saved, because its record then holds the token.
+- **An unreadable live item** (MUST): a saved login is neither refreshed nor handed out until it can be read, whoever the file names. A setup token still is. A switch could never go through then, since it edits that item; it now stops before renewing.
 - **Machine-wide login** (MUST): `token` answers `.machineLogin` and `refresh` throws `machineLogin`; neither spends its refresh token (`refresh-machine-login`).
 
 ## Configuration
@@ -314,6 +344,10 @@ The engine's user-facing text is hardcoded English in `ClaudeAuthStoreError` and
 | none (literal) | "Couldn't tell whether \(itemKey) is the login Claude Code uses on this Mac, so it was neither refreshed nor handed out. Either ~/.claude.json names no account or Claude Code's login couldn't be read. Try again; if it goes on, log in with `claude`." | `currentLoginUnknown` |
 | none (literal) | "Couldn't read ~/.claude.json, so there is no telling who Claude Code is logged in as. Claude Code may have been writing it: try again." | `ClaudeLoginIdentity.ConfigError.unreadable`. It names no app, because a command that relays to one has no configuration to ask |
 | none (literal) | "\(count) saved login(s) are still in the login keychain, because they couldn't be moved: \(keys). Allow access when macOS asks, or delete them in Keychain Access." | A login left in the file-based keychain |
+| none (literal) | "Claude Code was changing its login while it was being read, so its login was left as it was. Try again in a moment." | `ClaudeLiveLoginError.changing` |
+| none (literal) | "Claude Code holds the login saved as “\(holder)”, but ~/.claude.json names “\(named)”, so nothing was saved. Switch to “\(holder)”, or log in with `claude`, then try again." | `anotherAccounts`; "no account" in place of an empty name |
+| none (literal) | "Claude Code holds an earlier login than the one saved as “\(name)”, and it may be another account's, so neither was replaced. Log in with `claude`, then try again." | `savedCopyNewer` |
+| none (literal) | "~/.claude.json names no account, and another login is already saved as “\(name)”, so it was not replaced. Log in with `claude`, or forget “\(name)”, then try again." | `nobodyNamed` |
 | none (literal) | "Nothing is saved for \(name)." | `noSuchAccount` |
 | none (literal) | "Couldn't change whether \(name) may run unattended: the keychain did not keep the change." | `markNotStored` |
 | none (literal) | "“\(name)” was saved without its Claude Code profile, so switching to it would leave Claude Code naming the wrong account. Log in as \(name) with `claude` once to save it again; you're still logged in as before." | `noSavedProfile` |
@@ -348,13 +382,15 @@ The engine logs through the SDK's logger, as `ClaudeAuthStore` does today, with 
 | Renewer unreached | error | `accounts: renewer unreachable; installing <name> as saved` |
 | Renewal not stored | error | `accounts: renewed <name> but couldn't store it (<error>); installing it anyway` |
 | Renewal failed, token untouched | error | `accounts: couldn't renew <name> (<reason>); installing it as saved` |
+| Sync skipped, whose login unsure | error | `accounts: left <item key> out of step with Claude Code's login: <reason>` |
+| Sync skipped, partial read | error | `accounts: left <item key> out of step with Claude Code's login, not every saved account could be read: <error>` |
 
 ## Platform Notes
 
 - **SwiftUI**: The engine has no UI. A SwiftUI app holds it behind an `@Observable` or `ObservableObject` model that calls the async methods from a `Task`, as `ClaudeAuthStore` does with `@MainActor` state and Combine.
 - **Compose**: Hold the engine in a `ViewModel` and call it from `viewModelScope`; suspend functions replace `async throws`, and a sealed class replaces `ClaudeTokenAnswer`.
 - **React/Web**: A browser has no Keychain or `flock`, so a port is a server-side or desktop-shell service. Use `async` functions and a `Promise`; a lock needs a file lock or a database row lock.
-- **AppKit / UIKit**: `AgenticDeveloperHubSDKMacOS` re-exports the engine, and `ClaudeAuthStore` (`@MainActor`, AppKit, Combine) is the UI layer; the engine's source files are the ones moved under `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/` plus `ClaudeAccountEngine.swift`, `ClaudeAccountVault.swift`, `ClaudeCredentialLock.swift`, `ClaudeCredentialPrecedence.swift` and `ClaudeAccountEngineError.swift`.
+- **AppKit / UIKit**: `AgenticDeveloperHubSDKMacOS` re-exports the engine, and `ClaudeAuthStore` (`@MainActor`, AppKit, Combine) is the UI layer; the engine's source files are the ones moved under `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/` plus `ClaudeAccountEngine.swift`, `ClaudeAccountVault.swift`, `ClaudeCredentialLock.swift`, `ClaudeCredentialPrecedence.swift`, `ClaudeAccountEngineError.swift`, `ClaudeLiveLoginClaim.swift` and `ClaudeLiveLoginAccess.swift`.
 - **WinUI 3**: Write the engine as a plain .NET class library (no WinUI reference) with `async Task<T>` methods and interfaces `IClaudeAccountVault`, `IClaudeLiveLogin`, `IClaudeCredentialRefresher` and `IClaudeCredentialLocking`. Use `Windows.Security.Credentials.PasswordVault` or the Credential Locker for the vault, `System.Text.Json` for records, `HttpClient` for the refresher, and a named `Mutex` or a `FileStream` opened with `FileShare.None` and polled every 25 ms against a `CancellationToken` for the lock. Model the outcomes as a `record` or an abstract class with sealed subclasses (`ClaudeTokenAnswer`, `ClaudeLoginRenewal`). The XAML view model implements `INotifyPropertyChanged` and calls the engine from the UI thread's `DispatcherQueue`; `ObservableCollection<ClaudeAccountRecord>` holds the listing.
 
 ## Reference Implementations
@@ -405,6 +441,14 @@ The engine logs through the SDK's logger, as `ClaudeAuthStore` does today, with 
 **Rationale**: The identity alone fails open. `~/.claude.json` can name nobody, or be half written while Claude Code rewrites it, and a login saved then carries no identity to match later. Refreshing such a record spends the token Claude Code is about to use and signs the Mac out, with nobody watching. Reading the live item costs one run of `security` per question, so the listing, which is drawn, does not ask.
 **Approved**: pending
 
+**Decision**: Whose login the item holds is shown by a saved token or by a second look, and doubt changes nothing.
+**Rationale**: The sync, the switch and the save each went by the name in `~/.claude.json`, and a name read between Claude Code's two writes filed one account's login over another's. The wait costs two seconds when a token is new, about three times a day for a login Claude Code refreshes, and nothing otherwise. The case it cannot see needs a call to Anthropic with the token, which the engine does not make.
+**Approved**: pending
+
+**Decision**: A newer saved login goes into Claude Code's item only over a pair with the same refresh token.
+**Rationale**: That write was made for logins several Macs shared through iCloud Keychain: another Mac's refresh voided this one's pair. Logins are kept on one Mac now. An earlier pair with other tokens may be an account saved nowhere, and the cost of leaving it is one login with `claude`.
+**Approved**: pending
+
 **Decision**: The listing stays partial and says so; everything that acts or concludes needs a complete read.
 **Rationale**: The app draws the listing, and hiding every account because iCloud Keychain did not answer would be worse than drawing the rest. A command that answers "not marked", "not saved" or "no such account" states a fact about all the records, so it needs them all.
 **Approved**: pending
@@ -433,7 +477,7 @@ The engine separates the logic from the UI and the keychain by tier and by four 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 3.0.0 | 2026-12-31 | Mike Fullerton | One answer to which saved record is the Mac's current login, partial keychain reads reported, and no arguments in a timed-out command's error; a token says when the refresh behind it could not be stored; a listing says when it could not read who is logged in; one list of the variables Claude Code prefers to the token or that turn it off, used by the app's children and the login window |
+| 3.0.0 | 2026-12-31 | Mike Fullerton | One answer to which saved record is the Mac's current login, partial keychain reads reported, and no arguments in a timed-out command's error; a token says when the refresh behind it could not be stored; a listing says when it could not read who is logged in; one list of the variables Claude Code prefers to the token or that turn it off, used by the app's children and the login window; one check of whose login Claude Code's item holds before a sync, a switch or a save files it or writes over it |
 | 2.0.0 | 2026-12-30 | Mike Fullerton | The unattended mark in the saved record: where it is kept, how it is set, what drops it; switchTo and token can require it; saveLoginReporting; a switch with no host renewer always renews, as the code does |
 | 1.2.0 | 2026-12-30 | Mike Fullerton | A failed read of the live login is worded without the output of the keychain tool |
 | 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core; accountName(holdingToken:) names the saved account a token belongs to, under the lock |

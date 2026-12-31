@@ -39,6 +39,14 @@
 **Rationale**: The identity alone fails open. `~/.claude.json` can name nobody, or be half written while Claude Code rewrites it, and a login saved then carries no identity to match later. Refreshing such a record spends the token Claude Code is about to use and signs the Mac out, with nobody watching. Reading the live item costs one run of `security` per question, so the listing, which is drawn, does not ask.
 **Approved**: pending
 
+**Decision**: Whose login the item holds is shown by a saved token or by a second look, and doubt changes nothing.
+**Rationale**: The sync, the switch and the save each went by the name in `~/.claude.json`, and a name read between Claude Code's two writes filed one account's login over another's. The wait costs two seconds when a token is new, about three times a day for a login Claude Code refreshes, and nothing otherwise. The case it cannot see needs a call to Anthropic with the token, which the engine does not make.
+**Approved**: pending
+
+**Decision**: A newer saved login goes into Claude Code's item only over a pair with the same refresh token.
+**Rationale**: That write was made for logins several Macs shared through iCloud Keychain: another Mac's refresh voided this one's pair. Logins are kept on one Mac now. An earlier pair with other tokens may be an account saved nowhere, and the cost of leaving it is one login with `claude`.
+**Approved**: pending
+
 **Decision**: The listing stays partial and says so; everything that acts or concludes needs a complete read.
 **Rationale**: The app draws the listing, and hiding every account because iCloud Keychain did not answer would be worse than drawing the rest. A command that answers "not marked", "not saved" or "no such account" states a fact about all the records, so it needs them all.
 **Approved**: pending
