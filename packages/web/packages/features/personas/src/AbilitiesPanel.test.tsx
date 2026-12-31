@@ -375,6 +375,53 @@ describe("AbilitiesPanel", () => {
     await waitFor(() => expect(box("toolA").getAttribute("aria-checked")).toBe("false"));
   });
 
+  // 22.5(a): somebody who only runs the persona, or controls it without administering it, reads which
+  // tools it holds. The backend refuses their write, so nothing here offers one.
+  describe("read-only", () => {
+    const readOnly = async () => {
+      expect(await screen.findByText("Web search")).not.toBeNull();
+      expect(screen.getByText("requires approval")).not.toBeNull();
+      expect(screen.queryByText("searchThreads")).toBeNull(); // not held
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(screen.queryByRole("switch")).toBeNull();
+      expect(screen.getByText(/Only the persona's owner, or an administrator/)).not.toBeNull();
+      expect(grant).not.toHaveBeenCalled();
+      expect(revoke).not.toHaveBeenCalled();
+      expect(setAutonomy).not.toHaveBeenCalled();
+    };
+    const held = { ...WEB_SEARCH, displayName: "Web search" };
+
+    it("a host that asks for it shows the tools the persona holds, and no box or switch", async () => {
+      list.mockResolvedValue([SEARCH_THREADS, held]);
+      render(<AbilitiesPanel personaId="p1" readOnly />);
+      await readOnly();
+    });
+
+    it("the catalog saying the caller may not change it does the same, with nothing asked by the host", async () => {
+      list.mockResolvedValue([SEARCH_THREADS, held].map((t) => ({ ...t, mayChange: false })));
+      render(<AbilitiesPanel personaId="p1" />);
+      await readOnly();
+    });
+
+    it("a persona that holds none says so", async () => {
+      list.mockResolvedValue([SEARCH_THREADS]);
+      render(<AbilitiesPanel personaId="p1" readOnly />);
+      expect(await screen.findByText("This persona holds no tools.")).not.toBeNull();
+      expect(screen.queryByRole("checkbox")).toBeNull();
+    });
+
+    it("the catalog saying they may change it, or an older backend saying nothing, leaves the boxes and switches", async () => {
+      for (const says of [{ mayChange: true }, {}]) {
+        list.mockResolvedValue([SEARCH_THREADS, WEB_SEARCH].map((t) => ({ ...t, ...says })));
+        render(<AbilitiesPanel personaId={`p-${JSON.stringify(says)}`} />);
+        await screen.findByRole("checkbox", { name: "searchThreads" });
+        expect(screen.getByRole("switch", { name: "autonomy for web.search" })).not.toBeNull();
+        expect(screen.queryByText(/Only the persona's owner/)).toBeNull();
+        cleanup();
+      }
+    });
+  });
+
   // The panel used to draw its own API affordance beside the "Abilities" title (FieldGroup
   // `trailing`); that button now lives once, in PersonaEditor's leafHeader (its ButtonBar `api`),
   // so this body must never render one of its own — two API buttons for one persona would say

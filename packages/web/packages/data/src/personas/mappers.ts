@@ -305,6 +305,7 @@ export function toolFromWire(t: V1PersonaTool): ToolCatalogItemRow {
     readOnly: t.read_only,
     granted: t.granted,
     autonomous: t.autonomous,
+    ...(t.may_change === undefined ? {} : { mayChange: t.may_change }),
   };
 }
 

@@ -13,9 +13,10 @@ import { runnablePersonaQuery } from "./first-read";
 
 /**
  * A persona open for somebody who may RUN it and does not control it: who it is and what it is told
- * (its prompt, character, voice and examples), to read, and its abilities, which are a runner's to
- * set. Not the editor with parts switched off: this view holds no draft, has no field to type in and
- * no Save, so nothing here can write over the persona. The backend refuses a runner's write to it too.
+ * (its prompt, character, voice and examples) and the abilities it holds, all of it to read. Not the
+ * editor with parts switched off: this view holds no draft, has no field to type in, no switch and no
+ * Save, so nothing here can write over the persona. The backend refuses a runner's write to it too,
+ * its abilities included: those are set by its owner or an administrator of its organization.
  *
  * The list row it opens from is light, so the prompt is read here, on opening; until it lands its
  * topics say so, and a failed read says why, rather than showing a prompt that looks empty.
@@ -68,7 +69,8 @@ export function RunnerPersonaView({
               <Fact label="Description" value={persona.description ?? "None"} />
             </dl>
             <p className="text-sm text-apt-text-muted">
-              You can run this persona and set its abilities. The people who manage it change the rest.
+              You can run this persona and see its abilities. The people who manage it change them and
+              the rest.
             </p>
           </FieldGroup>
         </div>
@@ -99,7 +101,7 @@ export function RunnerPersonaView({
       icon: <Wrench size={16} aria-hidden />,
       render: () => (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
-          <AbilitiesPanel personaId={persona.id} />
+          <AbilitiesPanel personaId={persona.id} readOnly />
         </div>
       ),
     },

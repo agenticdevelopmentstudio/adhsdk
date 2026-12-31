@@ -14199,6 +14199,10 @@
           "autonomous": {
             "type": "boolean",
             "description": "true = this grant skips the approval gate (except acting as self, which always gates); false when not granted"
+          },
+          "may_change": {
+            "type": "boolean",
+            "description": "whether the caller may grant, revoke or change this persona's tools: its owner, or an administrator of the organization that owns it. The same on every row"
           }
         }
       },
@@ -139410,7 +139414,7 @@
           "registry"
         ],
         "summary": "List a persona's grantable tool catalog + each tool's grant/autonomy state",
-        "description": "Replaces GET /access/personas/{id}/tools.",
+        "description": "For whoever may run the persona: its owner, an administrator of the organization that owns it, or somebody on its list. Each row says whether the caller may also change the tools.\n\nReplaces GET /access/personas/{id}/tools.",
         "operationId": "getV1PersonasByIdTools",
         "security": [
           {
@@ -139569,7 +139573,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Grant a tool to a persona (whoever may run it)",
+        "summary": "Grant a tool to a persona (its owner, or an administrator of its organization)",
         "description": "Replaces POST /access/personas/{id}/tools.",
         "operationId": "postV1PersonasByIdTools",
         "security": [
@@ -139682,7 +139686,7 @@
         "tags": [
           "registry"
         ],
-        "summary": "Revoke a tool from a persona (whoever may run it)",
+        "summary": "Revoke a tool from a persona (its owner, or an administrator of its organization)",
         "description": "Replaces DELETE /access/personas/{id}/tools/{toolName}.",
         "operationId": "deleteV1PersonasByIdToolsByToolName",
         "security": [
@@ -139760,7 +139764,7 @@
           "registry"
         ],
         "summary": "Set a tool grant's autonomy flag (404 if the tool isn't granted)",
-        "description": "Replaces PATCH /access/personas/{id}/tools/{toolName}.",
+        "description": "Only for the persona's owner or an administrator of the organization that owns it; 403 for anybody else, whoever only runs it included.\n\nReplaces PATCH /access/personas/{id}/tools/{toolName}.",
         "operationId": "postV1PersonasByIdToolsByToolName",
         "security": [
           {

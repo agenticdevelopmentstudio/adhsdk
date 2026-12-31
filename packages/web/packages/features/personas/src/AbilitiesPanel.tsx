@@ -23,10 +23,22 @@ import { useOptimisticRowActions } from "./useOptimisticRowActions";
  * busy-tracking + optimistic-mutate/revert machine is the shared `useOptimisticRowActions` hook
  * (#11) — see its doc comment for the race-safety guarantees on a persona switch. The catalog is
  * cached per persona, so clicking back to a persona shows its tools on the first frame and
- * re-reads behind them. Owner/admin-only usage is enforced by the backend (403); the panel just
- * surfaces the error.
+ * re-reads behind them.
+ *
+ * READ-ONLY for somebody who may not set them, since the backend refuses their write (403): only the
+ * persona's owner, or an administrator of the organization that owns it, sets its tools. It then lists
+ * the tools the persona holds and offers no box and no switch. `readOnly` is for a host that knows
+ * (the view of somebody who only runs the persona). The editor does not know: it opens for whoever
+ * controls the persona, its maker included, who may administer nothing, so there the catalog says it
+ * on its rows (`mayChange`). A backend that predates the field leaves the switches on.
  */
-export function AbilitiesPanel({ personaId }: { personaId: string }) {
+export function AbilitiesPanel({
+  personaId,
+  readOnly = false,
+}: {
+  personaId: string;
+  readOnly?: boolean;
+}) {
   // Base id for the per-tool rows (checkbox ↔ its tool-name label).
   const rowIdPrefix = useId();
   const { error, run } = useAction();
@@ -71,19 +83,32 @@ export function AbilitiesPanel({ personaId }: { personaId: string }) {
   }
 
   // Group the catalog by source so built-ins and each external source read as their own section.
-  const groups = useMemo(() => groupBySource(tools ?? [], (t) => t.source), [tools]);
+  const locked = readOnly || (tools ?? []).some((t) => t.mayChange === false);
+  const groups = useMemo(
+    () =>
+      groupBySource(locked ? (tools ?? []).filter((t) => t.granted) : (tools ?? []), (t) => t.source),
+    [tools, locked],
+  );
 
   return (
     <FieldGroup title="Abilities">
       {/* The API affordance for this persona lives in PersonaEditor's leafHeader (the persisted
           persona's ButtonBar `api`), one button per header — not here. */}
       <ErrorText error={loadError ?? error} />
+      {locked && (
+        <p className="text-sm text-apt-text-muted">
+          Only the persona&apos;s owner, or an administrator of the organization that owns it, changes
+          its abilities.
+        </p>
+      )}
       {tools === null ? (
         // A failed read leaves the catalog null too, and the banner above already says why — so
         // this must neither go on claiming the list is on its way nor call the catalog empty.
         loadError === null && <p className="text-sm text-apt-text-muted">Loading…</p>
       ) : tools.length === 0 ? (
         <p className="text-sm text-apt-text-muted">No tools available.</p>
+      ) : groups.length === 0 ? (
+        <p className="text-sm text-apt-text-muted">This persona holds no tools.</p>
       ) : (
         <div className="flex flex-col gap-4">
           {groups.map(([label, rows]) => (
@@ -103,21 +128,29 @@ export function AbilitiesPanel({ personaId }: { personaId: string }) {
                       className="flex items-start justify-between gap-3 rounded-lg border border-apt-border p-3"
                     >
                       <div className="flex min-w-0 flex-1 items-start gap-2">
-                        <Checkbox
-                          id={rowId}
-                          checked={tool.granted}
-                          disabled={rowBusy}
-                          onCheckedChange={(checked) => toggleGrant(tool, checked)}
-                          aria-label={`grant ${tool.displayName || tool.toolName}`}
-                        />
+                        {!locked && (
+                          <Checkbox
+                            id={rowId}
+                            checked={tool.granted}
+                            disabled={rowBusy}
+                            onCheckedChange={(checked) => toggleGrant(tool, checked)}
+                            aria-label={`grant ${tool.displayName || tool.toolName}`}
+                          />
+                        )}
                         {/* Human-readable label leads (the checkbox's accessible name); the
                             description + raw mono tool name are demoted siblings OUTSIDE the label
                             so the row reads as product copy, not an identifier. displayName falls
                             back to toolName for an uncataloged tool. */}
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <label htmlFor={rowId} className="text-sm text-apt-text">
-                            {tool.displayName || tool.toolName}
-                          </label>
+                          {locked ? (
+                            <span className="text-sm text-apt-text">
+                              {tool.displayName || tool.toolName}
+                            </span>
+                          ) : (
+                            <label htmlFor={rowId} className="text-sm text-apt-text">
+                              {tool.displayName || tool.toolName}
+                            </label>
+                          )}
                           {tool.description && (
                             <span className="text-[0.75rem] text-apt-text-muted">
                               {tool.description}
@@ -136,12 +169,14 @@ export function AbilitiesPanel({ personaId }: { personaId: string }) {
                           <span className="text-[0.7rem] text-apt-text-dim">
                             {tool.autonomous ? "autonomous" : "requires approval"}
                           </span>
-                          <Switch
-                            checked={tool.autonomous}
-                            disabled={rowBusy}
-                            onCheckedChange={(checked) => toggleAutonomy(tool, checked)}
-                            aria-label={`autonomy for ${tool.toolName}`}
-                          />
+                          {!locked && (
+                            <Switch
+                              checked={tool.autonomous}
+                              disabled={rowBusy}
+                              onCheckedChange={(checked) => toggleAutonomy(tool, checked)}
+                              aria-label={`autonomy for ${tool.toolName}`}
+                            />
+                          )}
                         </div>
                       )}
                     </li>

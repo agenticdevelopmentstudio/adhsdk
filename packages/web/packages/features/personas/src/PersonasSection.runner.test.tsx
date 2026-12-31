@@ -16,8 +16,8 @@ vi.mock("./PersonaEditor", () => ({
   ),
 }));
 vi.mock("./AbilitiesPanel", () => ({
-  AbilitiesPanel: ({ personaId }: { personaId: string }) => (
-    <div data-testid="abilities" data-persona-id={personaId} />
+  AbilitiesPanel: ({ personaId, readOnly }: { personaId: string; readOnly?: boolean }) => (
+    <div data-testid="abilities" data-persona-id={personaId} data-read-only={String(readOnly ?? false)} />
   ),
 }));
 vi.mock("@adh-sdk/ai-settings", () => ({
@@ -128,9 +128,13 @@ describe("22.7(e) a persona the person runs and does not control", () => {
     expect(api.personas.runnableOne).not.toHaveBeenCalled();
   });
 
-  it("has its abilities, which a runner sets", async () => {
+  it("22.5(a) shows its abilities to read, and says who changes them", async () => {
     open("p2", "abilities");
-    expect((await screen.findByTestId("abilities")).dataset.personaId).toBe("p2");
+    const { personaId, readOnly: locked } = (await screen.findByTestId("abilities")).dataset;
+    expect({ personaId, locked }).toEqual({ personaId: "p2", locked: "true" });
+    cleanup();
+    open("p2", "identity");
+    expect(await screen.findByText(/You can run this persona and see its abilities\./)).not.toBeNull();
   });
 
   it("one another person shares is in their own workspace's list, marked with whose it is, and a direct link opens it", async () => {

@@ -507,8 +507,8 @@ describe("persona grants and approvals", () => {
       granted: true,
       autonomous: false,
     });
-    respond(tool);
-    await personaToolsApi.grant("p1", "web");
+    respond({ ...tool, may_change: false });
+    expect((await personaToolsApi.grant("p1", "web")).mayChange).toBe(false);
     expect(bodyOf(1)).toEqual({ tool_name: "web" });
     respond({ object: "tool", tool_name: "web", autonomous: true, created: 1767225600 });
     const g = await personaToolsApi.setAutonomy("p1", "web", true);

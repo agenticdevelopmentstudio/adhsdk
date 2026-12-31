@@ -49,6 +49,10 @@ export interface ToolCatalogItemRow {
   /** true = this grant skips the approval gate (except acting as self, which always
    *  gates); false when not granted */
   autonomous: boolean;
+  /** Whether the caller may grant, revoke or change this persona's tools: its owner, or an
+   *  administrator of the organization that owns it. The same on every row. Absent from a backend
+   *  that predates it. */
+  mayChange?: boolean;
 }
 
 export interface ToolCatalogListRow {
@@ -746,6 +750,8 @@ export interface V1PersonaTool {
   read_only: boolean;
   granted: boolean;
   autonomous: boolean;
+  /** Absent from a backend that predates it. */
+  may_change?: boolean;
 }
 
 /** `POST /v1/personas/{id}/tools/{tool_name}` — the autonomy update's echo. */
