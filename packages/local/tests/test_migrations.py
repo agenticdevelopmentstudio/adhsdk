@@ -1574,5 +1574,144 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(schema_version(self.conn, "alpha"), 1)
 
 
+class ReportsJournalModeOff(sqlite3.Connection):
+    """A connection whose ``PRAGMA journal_mode`` read answers ``off``, for a
+    SQLite that keeps its journal mode when asked for OFF (macOS's own build,
+    under Python 3.9, which cannot turn its defensive setting off)."""
+
+    def execute(self, sql, *args):  # type: ignore[override]
+        if sql == "PRAGMA journal_mode":
+            return super().execute("SELECT 'off'")
+        return super().execute(sql, *args)
+
+
+class JournalModeTests(MigrationTestCase):
+    """What a found mark means under the caller's journal mode: under OFF,
+    SQLite's rollback is undefined, so a found mark proves no commit."""
+
+    def set_journal_mode(self, conn: sqlite3.Connection, mode: str) -> None:
+        """Ask for ``mode``; a SQLite that refuses OFF keeps the mode it had."""
+        conn.execute(f"PRAGMA journal_mode={mode}").fetchone()
+
+    def connection_in_journal_mode_off(self) -> sqlite3.Connection:
+        """A connection that asked for OFF and whose journal mode reads OFF:
+        truly OFF where SQLite allows it."""
+        conn = sqlite3.connect(str(self.path), factory=ReportsJournalModeOff)
+        self.addCleanup(conn.close)
+        self.set_journal_mode(conn, "OFF")
+        return conn
+
+    def apply_many_rows_then_raise(self, conn: sqlite3.Connection) -> None:
+        """Migration 1 does nothing; migration 2 writes more than a two-page
+        cache holds and raises; its own error reaches the caller."""
+        conn.execute("PRAGMA cache_size=2")
+        cause = RuntimeError("after many rows")
+
+        def many_rows_then_raises(c: sqlite3.Connection) -> None:
+            c.execute("CREATE TABLE big (a)")
+            for _ in range(300):
+                c.execute("INSERT INTO big (a) VALUES (?)", ("x" * 500,))
+            raise cause
+
+        migrations = [Migration(1, lambda c: None), Migration(2, many_rows_then_raises)]
+        with self.assertRaises(RuntimeError) as caught:
+            apply_migrations(conn, "alpha", migrations)
+        self.assertIs(caught.exception, cause)
+        self.assertEqual(schema_version(conn, "alpha"), 1)
+        self.assertFalse(conn.in_transaction)
+
+    def apply_commit_then_raise(self, conn: sqlite3.Connection) -> BaseException:
+        cause = RuntimeError("after commit")
+
+        def commits_then_raises(c: sqlite3.Connection) -> None:
+            c.execute("CREATE TABLE made (a)")
+            c.commit()
+            raise cause
+
+        with self.assertRaises(Exception) as caught:
+            apply_migrations(conn, "alpha", [Migration(1, commits_then_raises)])
+        self.assertEqual(schema_version(conn, "alpha"), 0)
+        self.assertFalse(conn.in_transaction)
+        return caught.exception
+
+    def apply_commit_then_return(self, conn: sqlite3.Connection) -> MigrationTransactionError:
+        def commits(c: sqlite3.Connection) -> None:
+            c.execute("CREATE TABLE made (a)")
+            c.commit()
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(conn, "alpha", [Migration(1, commits)])
+        self.assertIn("release of its savepoint then failed", str(caught.exception))
+        self.assertEqual(schema_version(conn, "alpha"), 0)
+        self.assertEqual(mark_count(conn), 0)
+        self.assertFalse(conn.in_transaction)
+        return caught.exception
+
+    def test_a_raise_after_many_rows_under_journal_mode_off_reaches_the_caller_as_itself(
+        self,
+    ) -> None:
+        # The reviewer's reproduction, on a connection from open_database.
+        # What is left of `big` is SQLite's to leave: its rollback is undefined.
+        self.set_journal_mode(self.conn, "OFF")
+        self.apply_many_rows_then_raise(self.conn)
+
+    def test_a_raise_after_many_rows_under_journal_mode_delete_reaches_the_caller_as_itself(
+        self,
+    ) -> None:
+        self.set_journal_mode(self.conn, "DELETE")
+        self.apply_many_rows_then_raise(self.conn)
+        self.assertNotIn("big", table_names(self.conn))
+
+    def test_a_commit_then_raise_under_journal_mode_off_keeps_its_own_error(self) -> None:
+        conn = self.connection_in_journal_mode_off()
+        raised = self.apply_commit_then_raise(conn)
+        self.assertIsInstance(raised, RuntimeError)
+        self.assertEqual(str(raised), "after commit")
+        # The found mark is deleted as cleanup all the same.
+        self.assertEqual(mark_count(conn), 0)
+
+    def test_a_commit_then_raise_under_journal_mode_delete_is_refused_from_its_error(
+        self,
+    ) -> None:
+        self.set_journal_mode(self.conn, "DELETE")
+        raised = self.apply_commit_then_raise(self.conn)
+        self.assertIsInstance(raised, MigrationTransactionError)
+        self.assertIsInstance(raised.__cause__, RuntimeError)
+        self.assertIn("may still be in the database", str(raised))
+        self.assertEqual(mark_count(self.conn), 0)
+
+    def test_a_commit_then_raise_whose_journal_mode_read_is_denied_keeps_its_own_error(
+        self,
+    ) -> None:
+        def deny_journal_mode(action, arg1, *_):
+            if action == sqlite3.SQLITE_PRAGMA and arg1 == "journal_mode":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        self.conn.set_authorizer(deny_journal_mode)
+        try:
+            raised = self.apply_commit_then_raise(self.conn)
+        finally:
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        self.assertIsInstance(raised, RuntimeError)
+        self.assertEqual(str(raised), "after commit")
+        # A read of the mode that fails is a cleanup that failed: the mark stays.
+        self.assertEqual(mark_count(self.conn), 1)
+
+    def test_a_commit_then_return_under_journal_mode_off_says_only_that_the_release_failed(
+        self,
+    ) -> None:
+        raised = self.apply_commit_then_return(self.connection_in_journal_mode_off())
+        self.assertNotIn("may still be in the database", str(raised))
+        self.assertIsInstance(raised.__cause__, sqlite3.OperationalError)
+
+    def test_a_commit_then_return_under_journal_mode_delete_says_what_it_committed_may_remain(
+        self,
+    ) -> None:
+        self.set_journal_mode(self.conn, "DELETE")
+        raised = self.apply_commit_then_return(self.conn)
+        self.assertIn("may still be in the database", str(raised))
+
 if __name__ == "__main__":
     unittest.main()
