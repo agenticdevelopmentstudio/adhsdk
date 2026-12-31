@@ -71,10 +71,11 @@ for all four seams and never touch a real account.
 | `accountName(holdingToken:)` | The saved account whose own token is the given one (a login's current access token or a setup token), else nil. Compares tokens in-process. |
 | `saveToken(name:token:)` | Stores a `claude setup-token` token; a login under the same name stays. |
 | `saveLogin()` | Copies the machine-wide login into the saved store under the name the account reports. |
+| `setUnattended(_:account:) -> Bool` | Marks or unmarks every record saved under a name, and says whether anything changed. Refreshes nothing. |
 | `forget(itemKey:)` | Drops one saved credential; never touches Claude Code's own login. |
-| `switchTo(account:renew:) -> ClaudeSwitchOutcome` | Installs a saved login as the machine-wide login (`.switched` or `.alreadyCurrent`). |
+| `switchTo(account:requiringMark:renew:) -> ClaudeSwitchOutcome` | Installs a saved login as the machine-wide login (`.switched` or `.alreadyCurrent`). `requiringMark` (default false) refuses an unmarked one. |
 | `refresh(itemKey:ensuringLifetime:)` and `refreshReporting(...) -> ClaudeRefreshResult` | Refreshes under the lock only when the access token has less than the lifetime left. The result says whether the endpoint was called (`ClaudeRefreshOutcome`: `.refreshed(stored:)`, `.alreadyFresh`, `.unknownExpiry`, `.setupToken`). |
-| `token(itemKey:minimumLifetime:) -> ClaudeTokenAnswer` | `.token`, `.machineLogin`, `.noSuchItem`, `.unavailable` or `.lockUnavailable(message)`. |
+| `token(itemKey:minimumLifetime:requiringMark:) -> ClaudeTokenAnswer` | `.token`, `.machineLogin`, `.notMarked` (only with `requiringMark`), `.noSuchItem`, `.unavailable` or `.lockUnavailable(message)`. |
 
 Rules the code enforces:
 
@@ -88,7 +89,8 @@ Rules the code enforces:
   call; a refresher throw leaves the record unchanged. A fresh pair is never
   dropped: if the vault write fails the error is logged and the pair is returned
   anyway, because the old refresh token is spent. `ClaudeAccountEngineError` also
-  has `.noLogin` and `.machineLogin`.
+  has `.noLogin` and `.machineLogin`, and for the mark `.noSuchAccount`,
+  `.notMarked` and `.markNotStored`.
 - **The machine-wide login is never refreshed or handed out by the engine.**
   `refresh` throws `.machineLogin` when it would have to refresh it, and `token`
   answers `.machineLogin`. Its refresh token is shared with Claude Code's live
@@ -105,6 +107,27 @@ Rules the code enforces:
   holds it. The lock is re-entrant only inside the switch's own task tree, so a
   renewer served by another process (stenographerd renewing for the app) that
   took it would wait on the switch that waits on it.
+
+### The unattended mark
+
+The owner marks the accounts that may be used with nobody at a terminal. The
+mark is `ClaudeSavedAccount.unattended`, in the record's own keychain item and
+nowhere else, and each record holds its own: an account's login and its setup
+token can differ. `ClaudeAccountEngine.countsAsMarked(_:)` is the one rule, and
+the listing, a switch and a token all ask it.
+
+- `setUnattended` sets every record under the name at that moment, reads them
+  back, and throws `.markNotStored` when the store lost the change. A record
+  added later is unmarked.
+- A refresh, a switch, a filing and a sync keep the mark. `saveToken` clears it
+  when the token differs. `saveLogin` clears it unless the saved and live account
+  uuids are both known and equal.
+- A missing or non-boolean value reads as unmarked. So does any record from the
+  file-based keychain, which any program can write to, from an item under a bare
+  account name, or from an item holding both credentials. The move to the
+  data-protection keychain takes the mark out of the bytes it stores.
+- A build that does not know the field drops the mark when it rewrites a record.
+  The account is then unmarked until the owner marks it again.
 
 ### The seams (`ClaudeAccountVault.swift`)
 
@@ -158,7 +181,8 @@ It runs the arguments after the program's own name, returns the exit code and
 never calls `exit`. `now` is `@Sendable () -> Date`; `loopInterval` defaults to
 60 s. Subcommands: `usage` (the default), `list`, `which`, `use`, `clear`,
 `<name> [args]` (run claude once as that account), `token`, `save`,
-`save-login`, `switch`, `forget`, `doctor`, `shell-init`, `help`. An unknown
+`save-login`, `switch`, `mark` and `unmark` (only where the program offers
+unattended use), `forget`, `doctor`, `shell-init`, `help`. An unknown
 `-x` option exits 2 with usage on stderr; an unknown bare word is an account
 name to launch. `ClaudeCommand.helpText(for:)` and `ClaudeShellInit.script(for:)`
 render the help and the shell function for a program.
@@ -179,14 +203,36 @@ at a terminal too, and under `steno claude`. A script named `claude`, such as
 a wrapper that starts the real one, is refused. The file can still be replaced between
 the check and the start; the command recipe's threat model covers that.
 
+### With nobody at a terminal
+
+A program whose `offersUnattended` is true, which only `claude-accounts` is,
+adds these. `steno claude` keeps the terminal rule for every start.
+
+- `mark <name>` and `unmark <name>` need a controlling terminal, checked before
+  anything is read. Nothing else is asked. They go through
+  `ClaudeAccountsTransport.setUnattended`, which is no wire operation, so no
+  relayed request can set a mark.
+- `<name>` with no terminal starts `claude` when the record whose token would be
+  used is marked. The name is looked up among all accounts first. The token
+  request carries `requiresMark`, so the engine looks at the mark again in the
+  read the token comes from. The machine-wide login is refused either way.
+- `switch <name>` goes to a marked login, at a terminal too. `--any` reaches an
+  unmarked one. This is a default, not a barrier: any process may pass `--any`.
+- `token` and `use` still need a terminal, marked or not.
+- `list` has an `UNATTENDED` column. `list --json` has `unattended` on every row
+  under both programs.
+
+What this does and does not protect against is in the command recipe's threat
+model.
+
 ### `ClaudeCommandProgram`: everything that used to be a `steno` literal
 
-Fields, all required in `init` with no defaults: `name` (how the command is
+Fields, all but the last required in `init`: `name` (how the command is
 typed), `shellFunction`, `commandWords` (words between binary and subcommand,
 `[]` for the standalone binary), `shellInitVariable`, `clearedVariable`,
 `appName` (nil means in-process: no daemon or app lines in help or `doctor`) and
 `accountFingerprintsPath` (where the host publishes token fingerprints, nil when
-it publishes none). The static `.claudeAccounts` is the standalone program
+it publishes none), and `offersUnattended` (false unless given). The static `.claudeAccounts` is the standalone program
 (`claude-accounts`, `CLAUDE_ACCOUNTS_SHELL_INIT`, `CLAUDE_ACCOUNTS_CLEARED`, no
 app, no fingerprints file). The `steno claude` value is built by Stenographer
 (`StenoClaudeProgram.swift`), which passes `AccountFingerprints.defaultPath`.
@@ -197,7 +243,8 @@ app, no fingerprints file). The `steno claude` value is built by Stenographer
 
 `ClaudeAccountsTransport.send(_:) async -> Result<ClaudeAccountResponseDTO,
 ClaudeAccountsTransportError>` plus `owner(ofToken:) -> ClaudeTokenOwner`
-(`.account(name)`, `.unrecognized`, `.unknown`; the default is `.unknown`).
+(`.account(name)`, `.unrecognized`, `.unknown`; the default is `.unknown`) and
+`setUnattended(_:account:)` (the default refuses).
 `ClaudeAccountsTransportError` is `.unreachable(reason, service:)` (reads
 "cannot reach <service>: <reason>"; Stenographer passes "the Stenographer
 daemon") or `.refused(reason)`. It replaced Stenographer's `StenoDaemonError`.
@@ -286,8 +333,8 @@ dropped both targets' Core dependency:
 
 ## Recipes
 
-`cookbook/foundation/claude-accounts/`: `claude-account-engine` (1.1.0),
-`claude-credential-lock` (1.1.0), `claude-accounts-command` (2.0.0),
+`cookbook/foundation/claude-accounts/`: `claude-account-engine` (2.0.0),
+`claude-credential-lock` (1.1.0), `claude-accounts-command` (4.0.0),
 `claude-credential-kind` (1.0.2), `claude-o-auth-credential` (1.0.2).
 `claude-accounts-command` went to 2.0.0 because removing the default for
 `accountFingerprintsPath` breaks every host's source.
