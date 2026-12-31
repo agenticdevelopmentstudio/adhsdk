@@ -291,6 +291,10 @@ re-exporting it until a later cleanup, and filters its model select by availabil
   a persona, which can be somebody who does not administer it (its maker), so the editor's panel goes
   by `mayChange`. A row with no `mayChange` comes from a backend that predates it and leaves the
   switches on.
+- **may-act-read-only**: when the may-act answer says `mayChange: false`, `PermissionsPanel` MUST offer
+  no may-act switch and send no may-act write: it shows each kind with Yes or No, and says who decides.
+  An answer with no `mayChange` comes from a backend that predates it and leaves the switches on. The
+  pending actions are not affected.
 - **persona-user-tools-is-layer-two-consent**: setting a user's allowed tools MUST replace the
   calling user's full allow-list for one persona's owner-granted tools in a single write; this
   consent layer is distinct from, and downstream of, the owner-level grants managed separately.
@@ -473,6 +477,7 @@ component.
 | `PersonasSection` with one persona in `list` and another in `runnable`; open the second | Both are listed; the second opens in the runner's view with its description, prompt (line breaks kept), character and examples to read and "None" for an absent voice, with no text field, no Save and no Memory, LLM Settings, Permissions or Access topic; `runnableOne` is called on opening and not for the list | `PersonasSection.runner.test.tsx` |
 | The same, with `runnableOne` rejecting | The Purpose topic shows the error, and no "None" | `PersonasSection.runner.test.tsx`, "a prompt that could not be read says so" |
 | `AbilitiesPanel` with `readOnly`, or rows with `mayChange: false`, over one held and one unheld tool | The held tool is listed with its approval state and the unheld one is not; no checkbox and no switch; no grant, revoke or autonomy request | `AbilitiesPanel.test.tsx`, "read-only" |
+| `PermissionsPanel` over `{ kinds: ["self", "user"], mayChange: false }` with one pending action | "May act for users" says Yes and "May act via teams" No, with no switch and no may-act write; the action is still approved from the queue | `PermissionsPanel.test.tsx`, "read-only" |
 | `AbilitiesPanel` over rows with no `mayChange` | The checkboxes and switches are offered | `AbilitiesPanel.test.tsx` |
 | `warmPersonas` for workspace `acme` under principal `user-1`, then with both reads failing | The persona list is cached under `["personas", "user-1", "acme"]` and the services under the services list key; on failure it resolves, neither key holds an entry, and nothing is reported | `first-read.test.ts`, "writes the persona list and the services list under the keys the section reads" and "never throws when a loader fails, and leaves no failed entry behind" |
 | The Profile topic of a public persona | Nine switches, all on, each named and described, and no choice of profile; pressing one changes that field alone | `ProfileFacet.test.tsx` |

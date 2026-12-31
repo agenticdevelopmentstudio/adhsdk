@@ -200,6 +200,10 @@
   a persona, which can be somebody who does not administer it (its maker), so the editor's panel goes
   by `mayChange`. A row with no `mayChange` comes from a backend that predates it and leaves the
   switches on.
+- **may-act-read-only**: when the may-act answer says `mayChange: false`, `PermissionsPanel` MUST offer
+  no may-act switch and send no may-act write: it shows each kind with Yes or No, and says who decides.
+  An answer with no `mayChange` comes from a backend that predates it and leaves the switches on. The
+  pending actions are not affected.
 - **persona-user-tools-is-layer-two-consent**: setting a user's allowed tools MUST replace the
   calling user's full allow-list for one persona's owner-granted tools in a single write; this
   consent layer is distinct from, and downstream of, the owner-level grants managed separately.
