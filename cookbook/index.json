@@ -3811,9 +3811,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:ed29e24c8c8fbdacbd4410cff9a62e69a91cfb3c44826cf6df82a98055cdaa5d",
+            "hash": "sha256:99b22419fdc6fd61698e74e966804f43223f6e0d6f9cf64895f0a2c369ccbacd",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserDeveloperMenu.swift",
           "platform": "macos"

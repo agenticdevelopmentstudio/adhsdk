@@ -458,7 +458,7 @@ Subsystem: the running app's bundle identifier | Category: `BrowserDeveloperMenu
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserDeveloperMenu.swift` | confirmed (1.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserDeveloperMenu.swift` | confirmed (1.2.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserWebInspector.swift` | confirmed (1.0.0) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Developer/BrowserPageSource.swift` | confirmed (1.0.0) |
 

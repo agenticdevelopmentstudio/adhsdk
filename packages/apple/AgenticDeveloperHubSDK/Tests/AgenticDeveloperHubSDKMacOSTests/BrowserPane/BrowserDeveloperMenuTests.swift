@@ -474,6 +474,7 @@ final class BrowserDeveloperMenuTests: XCTestCase {
                      "start-element-selection", "feature-flags"] {
             XCTAssertFalse(try item(slug, in: menu).isEnabled, slug)
             XCTAssertNil(try item(slug, in: menu).action, slug)
+            XCTAssertEqual(try item(slug, in: menu).submenu?.items.count ?? 0, 0, slug)
         }
     }
 

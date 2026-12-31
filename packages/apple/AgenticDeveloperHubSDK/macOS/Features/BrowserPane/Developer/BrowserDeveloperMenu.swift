@@ -249,6 +249,9 @@ public final class BrowserDeveloperMenu: NSObject, NSMenuDelegate {
                 item.accessibilityID(Self.identifier(entry.slug))
                 if entry.isSubmenu {
                     item.submenu = submenu(for: entry)
+                    // AppKit gives an item with a submenu `submenuAction:`; a
+                    // deferred item has no action at all.
+                    if entry.kind == .deferred { item.action = nil }
                 }
                 items[entry.slug] = item
                 menu.addItem(item)
