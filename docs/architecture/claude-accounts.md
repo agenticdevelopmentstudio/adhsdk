@@ -178,8 +178,12 @@ ClaudeCommandRun.run(arguments:program:transport:terminal:stdout:stderr:now:loop
 ```
 
 It runs the arguments after the program's own name, returns the exit code and
-never calls `exit`. `now` is `@Sendable () -> Date`; `loopInterval` defaults to
-60 s. Subcommands: `usage` (the default), `list`, `which`, `use`, `clear`,
+never calls `exit`. `now` is `@Sendable () -> Date`. `loopInterval`, the wait
+between `usage --loop` passes, defaults to 60 s for a program with an `appName`,
+whose daemon answers from its cache, and to 300 s for one without, whose every
+pass sends real probes (`ClaudeCommand.defaultLoopInterval(for:)`).
+
+Subcommands: `usage` (the default), `list`, `which`, `use`, `clear`,
 `<name> [args]` (run claude once as that account), `token`, `save`,
 `save-login`, `switch`, `mark` and `unmark` (only where the program offers
 unattended use), `forget`, `doctor`, `shell-init`, `help`. An unknown
@@ -197,7 +201,12 @@ A start hands the program a token, so `ClaudeProgramCheck` looks at the program
 first: it takes the first executable `claude` on `PATH`, resolves every link to
 one real file, and checks that file's signature in this process (Apple's root,
 team `Q6L2SF6YDW`, identifier `com.anthropic.claude-code`, bundle seal
-included). Only then is the token fetched, and `execv` starts that same path. A
+included). Only then is the token fetched, and `execv` starts that same path.
+`ProcessTerminal.startEnvironment` says what changes in the environment `claude`
+inherits: the token and `CLAUDE_ACCOUNTS_STARTED_AS` are set, and what Claude
+Code prefers to the token (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and the
+cloud provider switches such as `CLAUDE_CODE_USE_BEDROCK`), `BUN_OPTIONS` and
+`NODE_OPTIONS` are removed. The rest is passed on, `ANTHROPIC_BASE_URL` included. A
 first `claude` that fails is refused even when a later one would pass. It holds
 at a terminal too, and under `steno claude`. A script named `claude`, such as
 a wrapper that starts the real one, is refused. The file can still be replaced between
@@ -242,9 +251,15 @@ app, no fingerprints file). The `steno claude` value is built by Stenographer
 ### Transports
 
 `ClaudeAccountsTransport.send(_:) async -> Result<ClaudeAccountResponseDTO,
-ClaudeAccountsTransportError>` plus `owner(ofToken:) -> ClaudeTokenOwner`
-(`.account(name)`, `.unrecognized`, `.unknown`; the default is `.unknown`) and
-`setUnattended(_:account:)` (the default refuses).
+ClaudeAccountsTransportError>`, plus three functions with a default:
+
+- `accountStates()`: the `usage` reply for a command that needs the saved accounts
+  and their token states and no measurement. The default sends a plain `usage`
+  request, which a daemon answers from its cache.
+- `owner(ofToken:) -> ClaudeTokenOwner` (`.account(name)`, `.unrecognized`,
+  `.unknown`; the default is `.unknown`).
+- `setUnattended(_:account:)` (the default refuses).
+
 `ClaudeAccountsTransportError` is `.unreachable(reason, service:)` (reads
 "cannot reach <service>: <reason>"; Stenographer passes "the Stenographer
 daemon") or `.refused(reason)`. It replaced Stenographer's `StenoDaemonError`.
@@ -253,7 +268,7 @@ daemon") or `.refused(reason)`. It replaced Stenographer's `StenoDaemonError`.
   `stenographerd`, which asks the app, the keychain's custodian, to do the work.
   Not in adhsdk. It uses `Sessions.ClaudeAccountRelay.namedInstanceRefusal(instance:)`
   from Core, shared wire wording both ends compare on.
-- **`ClaudeInProcessTransport(engine:program:renew:)`** answers every operation
+- **`ClaudeInProcessTransport(engine:program:renew:send:)`** answers every operation
   from the engine in this process. `send(encoded:using:)` takes the JSONDecoder
   from the caller so the library names no Stenographer type; an undecodable body
   is refused ("The request didn't decode — is the caller older or newer than
@@ -261,12 +276,36 @@ daemon") or `.refused(reason)`. It replaced Stenographer's `StenoDaemonError`.
   custodian builds them; `switch` says "Claude Code is now logged in as <name>.";
   `forget` refuses a name that has both kinds unless a kind is given, and "already
   forgotten" is a success; `token` uses the daemon's wording with the program's
-  name; `refresh` reports whether the endpoint was called; `usage` builds token
-  states from the saved records alone (`quotas: []`, `measuredAt: nil`,
-  `custodianConnected: true`, `callerTrust: "in-process"`) because quota readings
-  need the daemon's probe. `owner(ofToken:)` asks `engine.accountName(holdingToken:)`.
-  Its `renew` (same rule: never take the lock) lets a host renew a switch's
-  target another way; nil uses the engine's refresher.
+  name; `refresh` reports whether the endpoint was called; `usage` measures (see
+  below), with `custodianConnected: true` and `callerTrust: "in-process"`;
+  `accountStates()` answers from the listing alone (`quotas: []`,
+  `measuredAt: nil`) and probes and refreshes nothing. `owner(ofToken:)` asks
+  `engine.accountName(holdingToken:)`. Its `renew` (same rule: never take the
+  lock) lets a host renew a switch's target another way; nil uses the engine's
+  refresher. `send` is the network step of the quota probes, the real one unless a
+  test gives its own.
+
+### What `usage` measures without a daemon
+
+Every in-process `usage` measures, `--remeasure` or not. Naming an account
+measures that account alone. No other command measures. The parts:
+
+- `ClaudeQuotaMeasurer` (`ClaudeAccountsCLI/`, internal) does a round. It first
+  gets a token for each saved credential, one at a time under the credentials
+  lock, then probes them all together with no lock held. An account with a login
+  and a setup token is probed twice. One that fails gets a reading with an
+  `errorText`, and the others are unaffected.
+- **It refreshes an expired saved login first**, through `engine.refresh`, which
+  spends that login's single-use refresh token and stores the new pair. It never
+  refreshes the login the Mac is using now: that one is measured with Claude
+  Code's own live token, and when that has expired the reading says so.
+- `ClaudeQuotaProbe` (`SDK/Sources/ClaudeAccounts/`) is the probe: a request for
+  one token of output from the cheapest model, and the reading of the
+  `anthropic-ratelimit-unified-*` headers of its reply. Nothing else carries a
+  subscription's 5-hour and 7-day use. The daemon's quota cache uses the same type.
+- `ClaudeQuotaBurnRate` (same folder) is the share of a window's quota used over
+  the share of the window elapsed: 1.0 uses it up exactly at the reset. It has no
+  value in the first 1% of a window, after the reset, or without a percentage.
 
 ### Naming the pinned token's account
 
@@ -287,7 +326,7 @@ so it asks the engine. The terminal never touches the keychain.
 prompts, `execClaude`); `ProcessTerminal(program:)` is the real one.
 `ClaudeAccountsPresentation` and `ClaudeCredentialRef` resolve an account name
 (and `--login` / `--token`) against the saved list. `ClaudeCLIOutput.swift` has
-the `padRight`, `formatDuration` and JSON printing helpers.
+the `padRight`, `formatDuration`, `wholeNumber` and JSON printing helpers.
 
 ## Account fingerprints
 
@@ -333,9 +372,10 @@ dropped both targets' Core dependency:
 
 ## Recipes
 
-`cookbook/foundation/claude-accounts/`: `claude-account-engine` (2.0.0),
-`claude-credential-lock` (1.1.0), `claude-accounts-command` (4.0.0),
-`claude-credential-kind` (1.0.2), `claude-o-auth-credential` (1.0.2).
+`cookbook/foundation/claude-accounts/`: `claude-account-engine`,
+`claude-credential-lock`, `claude-accounts-command`, `claude-quota-probe` (the
+probe, the burn rate and the measurer), `claude-credential-kind` and
+`claude-o-auth-credential`. Each file's header has its version.
 `claude-accounts-command` went to 2.0.0 because removing the default for
 `accountFingerprintsPath` breaks every host's source.
 
