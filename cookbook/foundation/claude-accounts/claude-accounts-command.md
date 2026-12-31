@@ -2,11 +2,11 @@
 id: 762008bf-160b-4b64-abc5-c317a382ce90
 title: "Claude Accounts Command"
 type: ingredient
-version: 5.0.1
+version: 5.0.0
 status: review
 language: en
 created: 2026-12-06
-modified: 2027-01-01
+modified: 2026-12-31
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -190,7 +190,8 @@ These subcommands exist only when the program offers unattended use.
 - **terminal-secret**: `readSecret` MUST read with echo off and clear its buffer afterwards.
 - **terminal-pinned-token**: `pinnedToken` MUST be `CLAUDE_CODE_OAUTH_TOKEN` from the process's own environment, else the nearest ancestor's, but when the program's `clearedVariable` holds a pid, MUST NOT read that process or any above it.
 - **terminal-wrapper-flag**: `hasShellWrapper` MUST be true only when the program's `shellInitVariable` is `1` in the environment.
-- **terminal-exec**: `execClaude(path:token:account:arguments:)` MUST set `CLAUDE_CODE_OAUTH_TOKEN` to the token, replacing an inherited one, set `CLAUDE_ACCOUNTS_STARTED_AS`, unset `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`, and exec the file at `path` with `execv`, `argv[0]` staying `claude`. It MUST NOT search `PATH`. A file gone or replaced by something that cannot run makes the exec fail with `Couldn't start claude: <strerror>`; no other `claude` is tried. Every other variable is passed on as it came (see the threat model).
+- **terminal-exec**: `execClaude(path:token:account:arguments:)` MUST set `CLAUDE_CODE_OAUTH_TOKEN` to the token, replacing an inherited one, set `CLAUDE_ACCOUNTS_STARTED_AS`, remove what `start-outranking` names, and exec the file at `path` with `execv`, `argv[0]` staying `claude`. It MUST NOT search `PATH`. A file gone or replaced by something that cannot run makes the exec fail with `Couldn't start claude: <strerror>`; no other `claude` is tried. Every other variable is passed on as it came (see the threat model).
+- **start-outranking**: A start MUST remove from the environment every variable Claude Code puts before `CLAUDE_CODE_OAUTH_TOKEN` when it picks a credential, and no variable it puts after. They are `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, and the six switches that send its requests to a cloud provider under that provider's own credentials: `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, `CLAUDE_CODE_USE_MANTLE`, `CLAUDE_CODE_USE_ANTHROPIC_AWS` and `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD`. With any of them left, `claude` would run as somebody other than the account the start named. The source is Claude Code's documentation as read on 2026-12-31: the order is under "Authentication precedence" at `code.claude.com/docs/en/authentication`, which puts cloud provider credentials first and names the first three switches; `code.claude.com/docs/en/env-vars` lists the other three as switches of the same kind. A provider's own settings and keys (`ANTHROPIC_AWS_API_KEY`, the `AWS_*` names) stay, because they do nothing without its switch. `ANTHROPIC_PROFILE` and the federation variables stay, because the documented order puts them after the token.
 
 ### Shell-init
 
@@ -377,6 +378,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-109 | mark, save, save-login | A record added by `save` or `save-login` beside a marked one. | The new row is not marked; the old one still is. |
 | claude-accounts-command-110 | save, save-login | `save work` with another token, and `save-login` as another account uuid, over a marked record; then a start without a terminal. | `list --json` shows it unmarked, and the start is refused. |
 | claude-accounts-command-111 | mark-terminal | `mark work` at a terminal whose stand-in answers no to every question. | Marked; nothing was asked. |
+| claude-accounts-command-112 | start-outranking, terminal-exec | The environment changes of a start. | `CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_ACCOUNTS_STARTED_AS` are set; the names `start-outranking` lists are removed; `ANTHROPIC_BASE_URL`, `ANTHROPIC_PROFILE` and a provider's own keys are not touched. |
 
 Vectors 065 and later are written before the code; their accounts have one saved record each unless the row says otherwise. A test uses `claude-accounts-test-*` services, temporary homes and stand-ins for the vault, the terminal and the verifier; only the row for `program-check-fails-closed` runs the real verifier, and none starts a real `claude`.
 
@@ -395,6 +397,7 @@ Vectors 065 and later are written before the code; their accounts have one saved
 - **A login whose email changed**: `which --json` names the login by its current email. When the saved copy was filed under an earlier one (same uuid), `saved` is true while that name is not the saved account's, so `switch` does not find it by that name; `save-login` then files a second record under the new email, says `Saved`, and does not carry the old record's mark over (MUST).
 - **An account removed or renewed after a start**: a process started as an account keeps its token and its name (`started-as`) when the account is forgotten, unmarked or refreshed afterwards. Unmarking stops the next start and ends nothing already running (MUST).
 - **`claude` replaced during a start**: an update that removes or swaps the checked file between the check and the exec either fails the exec or runs what is there now; this is the gap the accepted risk names (see the threat model). There is no second search (MUST).
+- **A cloud provider's switch in a pinned terminal**: `use` unsets `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` and leaves the cloud provider switches. A `claude` typed in a terminal that has one set still uses the provider, not the pinned account. `claude-accounts <name>` removes them for the `claude` it starts (`start-outranking`).
 - **An account inside an account**: `claude-accounts <b>` run from a process started as `<a>` applies `<b>`'s own mark and replaces the inherited token (MUST).
 
 ## Configuration
@@ -414,6 +417,7 @@ Vectors 065 and later are written before the code; their accounts have one saved
 | `CLAUDE_ACCOUNTS_STARTED_AS` | environment | unset | Set for a started `claude`: the fingerprint of its token and the account's name. |
 | the program's `shellInitVariable` and `clearedVariable` | environment | unset | The wrapper flag and the cleared-shell pid. |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` | environment | unset | Unset by `use` and by launch because Claude Code prefers them to the OAuth token. |
+| `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, `CLAUDE_CODE_USE_MANTLE`, `CLAUDE_CODE_USE_ANTHROPIC_AWS`, `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD` | environment | unset | Unset by launch for the same reason (`start-outranking`). |
 
 ## Deep Linking
 
@@ -509,6 +513,7 @@ What is protected: the saved tokens, the accounts' quota, and which accounts may
 | F2-E1 | F2 | Elevation of privilege | A mark is guessed from a value that is not a clear yes. | Mitigated: a missing or malformed value is unmarked (`mark-stored` in the engine recipe). |
 | F3-S1 | F3 | Spoofing | A stand-in `claude` earlier on the caller's `PATH` receives the token. | Mitigated: `program-check`, `program-find-once`, before any token is fetched. |
 | F3-S2 | F3 | Spoofing | An older `claude` that Anthropic did sign, with a known fault, is put first on the path. | Not addressed: the requirement names the signer and the program, not a version, and revocation is not asked for. |
+| F3-S3 | F3 | Spoofing | `claude` uses a credential other than the token it was given, so the run is billed elsewhere and whoever recorded it names the wrong account. | Mitigated for what the caller's environment can do: `start-outranking`. Not addressed for Claude Code's own settings, which a start does not read: an `apiKeyHelper` comes before the token in the documented order, the `env` block of a settings file can set the removed variables again, and a gateway sign-in replaces the token. |
 | F3-T1 | F3 | Tampering | The checked file is replaced between the check and the start. | Narrowed, not closed: the checked path itself is started and `PATH` is not searched again (`program-resolve`, `terminal-exec`). The owner accepted what remains, in the words below. |
 | F3-T2 | F3 | Tampering | Inherited `BUN_OPTIONS` or `NODE_OPTIONS` make the signed `claude` load the caller's code. | Not addressed: both are passed on. The signature check says nothing about them. |
 | F3-T3 | F3 | Tampering | Inherited `DYLD_*` variables load a library into the signed `claude`. | Not removed by this command. macOS is documented to ignore them for a program with the hardened runtime and without the entitlement that allows them, and `claude` 2.1.358 is signed that way. It does carry `disable-library-validation`, so a library it is led to load need not be Anthropic's. The check does not require either property of a later version. |
@@ -547,6 +552,7 @@ Not tested when this was written:
 
 - There was no code for marks, unattended starts or the `switch` default, so none of their mitigations had been run. The vectors above are the plan for it.
 - That `claude` honours `BUN_OPTIONS` or `NODE_OPTIONS` was not tried; the row assumes it may. Nor was `ANTHROPIC_BASE_URL` with a saved account's token.
+- That `claude` prefers a cloud provider's switch to the token rests on its documentation. No start with a switch set was tried.
 - That `DYLD_*` is ignored rests on Apple's documentation and on the entitlements `codesign` prints for version 2.1.358, not on an attempt.
 - That the `security` tool cannot write into the keychain group was not tried.
 - A swap of the file between the check and the start was not attempted.
@@ -660,8 +666,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 5.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
-| 5.0.0 | 2027-01-01 | Mike Fullerton | save-login answers one sentence, Saved <account-name> OAuth login, whether or not the login was saved before; inproc-save-login-updated is gone |
+| 5.0.0 | 2026-12-31 | Mike Fullerton | A start also removes the cloud provider switches, which Claude Code prefers to the token, and BUN_OPTIONS and NODE_OPTIONS; a number too large for the tables is drawn, not trapped on; the empty-reply, token and refresh messages are given per program and per outcome |
 | 4.0.0 | 2026-12-30 | Mike Fullerton | The owner marks accounts for unattended use: mark and unmark, starts without a terminal as a marked account, switch goes to marked logins unless --any; every start checks that claude is signed by Anthropic; which --json; save-login says whether it saved or updated; threat model |
 | 3.0.0 | 2026-12-30 | Mike Fullerton | usage measures: the in-process transport answers with quota readings and burn rates from its own probe; every other command reads the accounts through accountStates, which never probes or refreshes |
 | 2.0.0 | 2026-12-07 | Mike Fullerton | The library depends on the foundation framework, not Core; the program names the fingerprints file, a required initializer parameter with no default; the transport names a pinned token's account from the saved tokens, so claude-accounts names it with no fingerprints file, and which says unknown when no lookup could run |
