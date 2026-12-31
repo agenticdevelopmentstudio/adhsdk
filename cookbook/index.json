@@ -2820,7 +2820,7 @@
         },
         {
           "conformance": {
-            "hash": "sha256:38f25a85d11db635dac88a0261e5f68c30ebb21248ea09cef2b0f3ee8be57756",
+            "hash": "sha256:1298cffa82ef8bbb3b8fefe0286d4b39bd5b379ec5105408041fe32f1b957b7a",
             "state": "confirmed",
             "version": "2.0.0"
           },
