@@ -42,4 +42,19 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-037 | switch-needs-profile, switch-target | A target with no `configAccount`, and a name with only a setup token | `noSavedProfile(name)` and `noSavedLogin(name)`, with no write |
 | engine-038 | account-holding-token | A vault with logins `a@x.com`, `b@x.com` and setup token `t@x.com`, asked for `access-b@x.com`, `setup-t@x.com`, a stranger and `""`; a failing vault (through `ClaudeInProcessTransportTests.testOwner*`) | `b@x.com`, `t@x.com`, nil, nil; the failing vault's error propagates; the lock is taken once per lookup |
 | engine-039 | live-read-failure-text | A failed read whose output holds a stand-in token, with an empty error stream and with one line on it | "Couldn't read Claude Code's login from the keychain.", and the same with that line; the token is in neither |
+| engine-040 | mark-stored | Decode a record with no `unattended` key, one with `true`, and ones with `"yes"`, `1` and `null` | False, true, and false for the last three; every record decodes |
+| engine-041 | mark-set, mark-in-listing | `setUnattended(true, account: "a@x.com")` on one saved record, then a listing from a second engine over the same vault; then `false` | True returned and `unattended` true; then false |
+| engine-042 | mark-set | `setUnattended` to the value the record has, and for a name with no record | False returned with no write; `noSuchAccount` thrown with no write |
+| engine-043 | mark-set-only, mark-set | Recording vault, lock and refresher around `setUnattended` | Events acquire, read, write, read, release; every other field equal; no refresher call |
+| engine-044 | mark-set-verified | A vault that drops the key when it stores | `markNotStored` thrown |
+| engine-045 | mark-set, engine-error-type | A lock that times out; a vault whose write fails | The lock's error, the vault's error; the record unchanged |
+| engine-046 | mark-new-record | `saveLogin` and `saveToken` with no record there; `forget` a marked record and save the name again | `unattended` false each time |
+| engine-047 | mark-kept | A marked login through `refresh`, a switch to it, a switch away from it and a sync with the live login | `unattended` still true after each |
+| engine-048 | mark-not-from-outside | A file-keychain item, a bare-name item and an item with both credentials, each with `"unattended": true`, through the function that prepares each for the protected keychain | Every resulting record has `unattended` false and is otherwise the same |
+| engine-049 | switch-requires-mark, switch-target | A login that is not marked: `switchTo(account:)`, then with `requiringMark: true`; the live login with `requiringMark: true` | Switched; `notMarked(name)` with no refresher call and no write; `.alreadyCurrent` |
+| engine-050 | token-requires-mark | An expired login that is not marked, `requiringMark: true`; the machine-wide login, not marked | `.notMarked` with no refresher call; `.machineLogin` |
+| engine-051 | switch-renew-nil | `switchTo` with `renew` nil and an access token with hours left | One refresher call, and the renewed pair is installed |
+| engine-052 | save-login-reporting | `saveLoginReporting` with no record, with a setup token only, and with the login saved | `wasSaved` false, false, true |
+
+Vectors 040 and later are written before the code, for accounts with one saved record. An account with both records gets its vectors with the answer to `mark-scope`, and a changed credential with the answer to `mark-credential-change`.
 

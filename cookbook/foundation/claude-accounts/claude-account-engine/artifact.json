@@ -4,7 +4,7 @@
     "id": "50bc989e-11ef-4580-883c-364e294583db",
     "title": "Claude Account Engine",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
@@ -37,7 +37,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is saved Claude Code account credentials; the product name is the thing being modelled.",
-  "synced": "1487143fad61b343",
+  "synced": "2e7fafd633db9e96",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,7 +2,7 @@
 id: 762008bf-160b-4b64-abc5-c317a382ce90
 title: "Claude Accounts Command"
 type: ingredient
-version: 3.0.0
+version: 4.0.0
 status: review
 language: en
 created: 2026-12-06
@@ -33,11 +33,13 @@ approved-date: ""
 
 ## Overview
 
-The command library `AgenticDeveloperHubSDKClaudeAccountsCLI`: one implementation of the saved-Claude-accounts command line, run under two program names. Stenographer's `steno claude` runs it with a daemon-and-app transport; the standalone `claude-accounts` tool runs it with an in-process transport that answers from the account engine and, for `usage`, measures each saved account's quota itself, as [adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9) specifies. The library parses arguments, resolves account names, prints tables, gates secret-bearing commands to a person at a terminal, pins a terminal to an account through a shell function, and returns an exit code. It never calls `exit`, never names a DaemonKit or Stenographer type, and holds no `steno` literal: everything that used to be one is a field of `ClaudeCommandProgram`, supplied by the caller. The `steno claude` value of that program is built by Stenographer (phase 2 of the account-manager contract) and, until then, by the library's tests.
+The command library `AgenticDeveloperHubSDKClaudeAccountsCLI`: one implementation of the saved-Claude-accounts command line, run under two program names. Stenographer's `steno claude` runs it with a daemon-and-app transport; the standalone `claude-accounts` tool runs it with an in-process transport that answers from the account engine and, for `usage`, measures each saved account's quota itself, as [adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9) specifies. The library parses arguments, resolves account names, prints tables, gates secret-bearing commands to a person at a terminal, pins a terminal to an account through a shell function, and returns an exit code. Under `claude-accounts` alone it also lets the owner mark saved accounts for unattended use, starts `claude` without a terminal as a marked account, and switches to marked logins unless told otherwise. Under either name it starts only a `claude` signed by Anthropic. It never calls `exit`, never names a DaemonKit or Stenographer type, and holds no `steno` literal: everything that used to be one is a field of `ClaudeCommandProgram`, supplied by the caller. The `steno claude` value of that program is built by Stenographer (phase 2 of the account-manager contract) and, until then, by the library's tests.
 
 The code is ported from Stenographer's `stenographer-cli/Sources/Claude/` with its wording kept byte for byte, with the program name substituted. The library depends on the engine target and on the foundation framework, not on Core. The engine is specified by `adhsdk.ingredient.foundation.claude-accounts.claude-account-engine` and its cross-process lock by `adhsdk.ingredient.foundation.claude-accounts.claude-credential-lock`. The request and response shapes it sends are specified by [adhsdk.ingredient.foundation.sessions.wire.claude-account-request-dt-os](cookbook:3f1efb26-3dfb-4e6c-bbbc-32609151ce78); the credential kinds and item-key spelling it addresses by [adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561); and the named instance Stenographer's transport refuses for by [adhsdk.ingredient.foundation.stenographer.stenographer-instance](cookbook:fe798f91-076e-41fc-9713-907b744c5539).
 
-This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 to 1.7) and the reference code; the library's files are `ClaudeQuotaMeasurer.swift` (specified by the quota-probe recipe), `ClaudeCommand.swift`, `ClaudeCommandProgram.swift`, `ClaudeAccountsPresentation.swift`, `ClaudeTerminal.swift`, `ClaudeShellInit.swift`, `ClaudeAccountsTransport.swift`, `ClaudeCLIOutput.swift` and `ClaudeInProcessTransport.swift`.
+This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 to 1.7) and the reference code; the library's files are `ClaudeQuotaMeasurer.swift` (specified by the quota-probe recipe), `ClaudeCommand.swift`, `ClaudeCommandProgram.swift`, `ClaudeAccountsPresentation.swift`, `ClaudeTerminal.swift`, `ClaudeShellInit.swift`, `ClaudeAccountsTransport.swift`, `ClaudeCLIOutput.swift`, `ClaudeInProcessTransport.swift` and `ClaudeProgramCheck.swift` (planned: finding and checking the `claude` to start).
+
+Where the mark is kept, and which records it covers, is specified by the engine recipe ([adhsdk.ingredient.foundation.claude-accounts.claude-account-engine](cookbook:50bc989e-11ef-4580-883c-364e294583db)), under "The unattended mark". This recipe says a record *counts as marked* and leaves the meaning to `mark-scope` there. The threat model is under Privacy.
 
 ## Behavioral Requirements
 
@@ -48,30 +50,32 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 - **abstractr-tier**: The library MUST sit in the abstractr tier `apple-claudeaccountscli`, which depends on `apple-claudeaccounts` and `apple-adt`.
 - **no-foreign-types**: The library source MUST NOT name `CLICommand`, `CLIContext`, `CLIWriter`, `StenoDaemonError` or any other DaemonKit or Stenographer type.
 - **no-steno-literal**: The library source MUST NOT contain the literal `steno`; every place the reference code spelled it comes from a `ClaudeCommandProgram` field.
-- **ported-pieces**: The library MUST hold the command (`ClaudeCommand.swift`), the presentation (`ClaudeAccountsPresentation.swift`), the terminal (`ClaudeTerminal.swift`), the shell-init (`ClaudeShellInit.swift`), the transport protocol (`ClaudeAccountsTransport.swift`), the output helpers (`ClaudeCLIOutput.swift`) and the in-process transport (`ClaudeInProcessTransport.swift`).
+- **ported-pieces**: The library MUST hold the command (`ClaudeCommand.swift`), the presentation (`ClaudeAccountsPresentation.swift`), the terminal (`ClaudeTerminal.swift`), the shell-init (`ClaudeShellInit.swift`), the transport protocol (`ClaudeAccountsTransport.swift`), the output helpers (`ClaudeCLIOutput.swift`) and the in-process transport (`ClaudeInProcessTransport.swift`). Finding and checking `claude` is a new file, `ClaudeProgramCheck.swift`.
 
 ### Program parameters and entry point
 
-- **program-fields**: `ClaudeCommandProgram` MUST carry seven fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable`, `appName` and `accountFingerprintsPath`. `accountFingerprintsPath` MUST be a required initializer parameter with no default, so every host names its fingerprints file or nil where it builds its program: a host that publishes a file and forgot to pass it would otherwise lose the pinned token's account without a compile error.
-- **program-steno-values**: The `steno claude` program MUST have `name` `steno claude`, `shellFunction` `steno`, `commandWords` `["claude"]`, `shellInitVariable` `STENO_SHELL_INIT`, `clearedVariable` `STENO_CLAUDE_CLEARED` and `appName` `Stenographer`.
-- **program-standalone-values**: The `claude-accounts` program MUST have `name` `claude-accounts`, `shellFunction` `claude-accounts`, `commandWords` `[]`, and `appName` nil.
+- **program-fields**: `ClaudeCommandProgram` MUST carry eight fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable`, `appName`, `accountFingerprintsPath` and `offersUnattended`. `accountFingerprintsPath` MUST be a required initializer parameter with no default, so every host names its fingerprints file or nil where it builds its program: a host that publishes a file and forgot to pass it would otherwise lose the pinned token's account without a compile error. `offersUnattended` (`Bool`) MUST default to false in the initializer, so a host that says nothing keeps the terminal rule for every start.
+- **program-unattended**: `offersUnattended` MUST be true for the `claude-accounts` program and false for `steno claude`. It alone decides whether `mark` and `unmark` are subcommands, whether a start without a terminal is allowed for a marked account, whether `switch` goes to marked logins by default, and whether `--any` means anything. With it false, `mark` and `unmark` are account names like any other word, `--any` is ignored as an unknown flag of `switch` is, and every start needs a terminal, for a marked account too.
+- **program-steno-values**: The `steno claude` program MUST have `name` `steno claude`, `shellFunction` `steno`, `commandWords` `["claude"]`, `shellInitVariable` `STENO_SHELL_INIT`, `clearedVariable` `STENO_CLAUDE_CLEARED`, `appName` `Stenographer` and `offersUnattended` false.
+- **program-standalone-values**: The `claude-accounts` program MUST have `name` `claude-accounts`, `shellFunction` `claude-accounts`, `commandWords` `[]`, `appName` nil and `offersUnattended` true.
 - **program-built-by-caller**: The library MUST NOT define the `steno claude` program value; the caller builds it.
 - **appname-meaning**: `appName` MUST name what launches for relayed work and what `doctor` checks; nil MUST mean in-process, with no daemon line and no app line in `doctor`.
-- **entry-point**: `ClaudeCommandRun.run(arguments:program:transport:terminal:stdout:stderr:now:loopInterval:)` MUST be `async` and MUST return an `Int32` exit code.
+- **entry-point**: `ClaudeCommandRun.run(arguments:program:transport:terminal:stdout:stderr:now:loopInterval:programCheck:)` MUST be `async` and MUST return an `Int32` exit code. `programCheck` (`ClaudeProgramCheck`) MUST default to the real check, so a host's call compiles unchanged.
 - **entry-never-exits**: The entry point MUST NOT call `exit`.
-- **entry-takes-everything**: The entry point MUST take its program name, transport, terminal, output sinks, clock and loop interval from its parameters and MUST read none of them from a global.
+- **entry-takes-everything**: The entry point MUST take its program name, transport, terminal, output sinks, clock, loop interval and program check from its parameters and MUST read none of them from a global.
 - **loop-interval-default**: `loopInterval` MUST be optional. When the caller gives none it MUST be 60 seconds for a program with an `appName`, whose daemon answers from its cache, and 300 seconds for one without, because each pass there sends real probes; 300 seconds is the daemon's own measuring interval.
 - **output-type**: `ClaudeOutput` MUST wrap one `@Sendable (String) -> Void` and MUST be what `stdout` and `stderr` are.
 - **token-lifetime**: A token fetched for `use`, `token` or running as an account MUST be requested with `minimumLifetime` 1800 seconds (`terminalTokenLifetime`, 30 minutes).
 
 ### Subcommand dispatch
 
-- **dispatch**: The first argument MUST select the subcommand: `usage`, `list`, `which`, `use`, `clear`, `token`, `save`, `save-login`, `switch`, `forget`, `doctor`, `shell-init`, or `help`, `--help`, `-h`.
+- **dispatch**: The first argument MUST select the subcommand: `usage`, `list`, `which`, `use`, `clear`, `token`, `save`, `save-login`, `switch`, `forget`, `doctor`, `shell-init`, or `help`, `--help`, `-h`; and, when the program offers unattended use, `mark` and `unmark`. A subcommand's word always wins over an account saved under the same name: such an account is never started by that word, and stays reachable as the argument of `mark`, `unmark`, `forget` and the rest.
 - **no-arguments**: With no arguments the command MUST behave as `usage` with no arguments.
 - **help-output**: `help`, `--help` and `-h` MUST write the help text to stdout and return 0.
-- **help-text**: The help text MUST be the reference text with `steno claude` replaced by the program name and the shell-init line replaced by the program's own: it begins `usage: <name> [command]`, lists each subcommand with the reference descriptions, and ends with the legend `👈 this terminal's account   🔑 the machine-wide login`.
+- **help-text**: The help text MUST be the reference text with `steno claude` replaced by the program name and the shell-init line replaced by the program's own: it begins `usage: <name> [command]`, lists each subcommand with the reference descriptions, and ends with the legend `👈 this terminal's account   🔑 the machine-wide login`. The `steno claude` help MUST stay the reference text unchanged.
+- **help-unattended**: When the program offers unattended use the help text MUST also list `mark <name>` (`let <name> run claude with no terminal`) and `unmark <name>` (`stop that`), show `which [--json]` and `switch <name> [--any]` (`--any reaches a login that is not marked`), and add `✓ marked for unattended use` to the legend.
 - **unknown-option**: A first argument beginning with `-` that is not a help flag MUST write `unknown option <arg>`, a blank line and the help text to stderr and return 2.
-- **launch-fallthrough**: Any other first argument MUST be treated as an account name to run `claude` as once, with the remaining arguments passed through.
+- **launch-fallthrough**: Any other first argument MUST be treated as an account name to run `claude` as once, with the remaining arguments passed through byte for byte and never read by this command. `<account> --any` therefore passes `--any` to `claude` and changes no rule here, and `--any <account>` is an unknown option: there is no override for a start.
 - **usage-error-shape**: A usage error MUST write the message, a blank line and the help text to stderr and return 2.
 - **shell-init-output**: `shell-init` MUST write the shell script to stdout and return 0.
 
@@ -79,37 +83,80 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 
 - **usage-fetch**: `usage` MUST send a `usage` request, with `remeasure` true only when `--remeasure` was given, and it is cleared after the first fetch that succeeds (a failed fetch in a loop keeps it); otherwise `remeasure` is omitted.
 - **usage-name-filter**: `usage <name>` MUST resolve the name through `accountStates()` first, then send `usage` with `account` set to the exact account name, and show only the tokens and quotas of that account, keeping `measuredAt`. An account with both a login and a setup token keeps both rows and both readings. A name that does not resolve MUST fail before the measuring request is sent, so no account is probed for a mistyped name.
-- **usage-only-measures**: `usage` (and no arguments, which is `usage`) MUST be the only command that sends a measuring `usage` request. A daemon transport's `accountStates()` also travels as a plain `usage` request, which the daemon answers from its cache. `use`, `token`, running as an account and `doctor` MUST read the accounts through `accountStates()`; `list`, `switch` and `forget` send `saved`; `which`, `clear`, `save`, `save-login`, `shell-init`, `help` and an unknown option ask for no account states. None of them probes, and none refreshes a login because of measuring.
+- **usage-only-measures**: `usage` (and no arguments, which is `usage`) MUST be the only command that sends a measuring `usage` request. A daemon transport's `accountStates()` also travels as a plain `usage` request, which the daemon answers from its cache. `use`, `token`, running as an account at a terminal and `doctor` MUST read the accounts through `accountStates()`; `list`, `switch`, `forget`, `mark`, `unmark`, `which --json` with a machine-wide login and no pinned token, and running as an account without a terminal send `saved`; plain `which`, `clear`, `save`, `save-login`, `shell-init`, `help` and an unknown option ask for no account states. None of them probes, and none refreshes a login because of measuring.
 - **usage-partial-failure**: A reading with an error text MUST NOT make `usage` fail: it prints every reading and returns 0, even when every reading failed.
 - **usage-json**: `usage --json` MUST print the (filtered) accounts as JSON instead of the table: snake_case `tokens`, `quotas` and `measured_at`, with `five_hour_burn_rate` and `seven_day_burn_rate` in a reading that has them. An absent value's key is omitted, never null or 0.
 - **usage-loop**: `usage --loop` MUST clear the screen with `ESC[H ESC[2J` before each table (not before JSON output), sleep for `loopInterval` after each pass, and repeat until the task is cancelled. Each pass measures once.
 - **usage-loop-survives-failure**: In a loop a failed fetch MUST print its reason, wait `loopInterval` and ask again; without `--loop` a failed fetch MUST return 1.
-- **list**: `list` MUST send a `saved` request, print the saved table (or JSON with `--json`) and return 0; a failed fetch MUST return 1.
+- **list**: `list` MUST send a `saved` request, print the saved table (or JSON with `--json`) and return 0; a failed fetch MUST return 1. `list --json` MUST carry `unattended` on every row, true when the record counts as marked and false when it does not, under either program.
 - **which-pinned**: `which` with a pinned token MUST print `👈 this terminal: <name>`; when a lookup ran and no saved account holds the token, `👈 this terminal: a token no saved account recognizes`; and when no lookup could run, `👈 this terminal: a token whose account is unknown`.
 - **which-unpinned**: `which` with no pinned token MUST print `🔑 the machine-wide login: <email>`, or `Not logged in — no terminal token and no machine-wide login.` when the login is empty.
+- **which-json**: `which --json` MUST write one JSON object and a newline to stdout and nothing else there, with these keys: `source` (always; `terminal`, `machine-login` or `none`), `name` (when known) and `saved` (only when `source` is `machine-login`). An absent value's key is omitted, never null. Both programs MUST answer in this shape. The object MUST NOT hold a token or a token's fingerprint. `which` without `--json` prints what `which-pinned` and `which-unpinned` say.
+- **which-json-terminal**: With a pinned token `source` MUST be `terminal` and `name` the account `pinned-owner` finds. When it finds none, because no saved account holds the token or because no lookup could run, `name` MUST be omitted and the exit code is still 0. The machine-wide login's name MUST NOT stand in for it, and no `saved` request is sent.
+- **which-json-machine-login**: With no pinned token and a machine-wide login, `source` MUST be `machine-login`, and `saved` MUST be true exactly when a row of the `saved` reply has `isCurrentLogin` true. That is the engine's `isLogin(of:)` rule over login records only (uuid first, then name or identity, ignoring case), so a setup token under the same email does not count. `name` MUST be the login's email. A login that names only a uuid is still a login: `name` is then the name of the saved record that is the current login, and is omitted when it is not saved.
+- **which-json-none**: With no pinned token and no machine-wide login (`hasMachineLogin` false), the object MUST be `source` `none` alone, with exit code 0 and no request.
+- **which-json-unreadable**: When the `saved` request fails, `which --json` MUST write the failure to stderr and nothing to stdout, and return 1: `saved` false would state something nobody checked.
 
 ### Secret-bearing commands
 
-- **terminal-gate**: `use`, `token` and running as an account MUST write `<name> will only <what> for someone at a terminal, and this has none.` to stderr, return 1 and send no request when the terminal has no controlling terminal; `<what>` is `hand out a saved account's token` for `use` and `token` and `run claude as a saved account` for the launch.
+- **terminal-gate**: `use` and `token`, under either program and for a marked account too, and running as an account under a program that does not offer unattended use, MUST write `<name> will only <what> for someone at a terminal, and this has none.` to stderr, return 1 and send no request when the terminal has no controlling terminal; `<what>` is `hand out a saved account's token` for `use` and `token` and `run claude as a saved account` for the launch. No flag relaxes this: `token --any <name>` is refused the same way.
 - **use-needs-wrapper**: `use` MUST write the instruction to load shell-init to stderr, return 2 and send no request when stdout is a terminal.
 - **use-prints-token**: `use` with stdout not a terminal MUST print only the token and a newline to stdout.
 - **clear-needs-wrapper**: `clear` MUST write the shell-init instruction and `or run: unset CLAUDE_CODE_OAUTH_TOKEN` to stderr and return 2.
 - **token-confirms**: `token` MUST ask `Print the <kind> token for <account>? [y/N] ` (the kind's title in lowercase) at the terminal before fetching, and when declined MUST write `Not printed.` to stderr, return 1 and fetch no token.
 - **pick-from-list**: With no name, `use` and `token` MUST list the candidates on stderr as `  N) <account> (<kind>)` and read a number with the prompt `Account [1-N]: `; no candidates MUST write `No saved accounts to choose from.` and an unusable answer `No account chosen.`, each returning 1.
 - **kind-flag**: `--login` MUST select the OAuth kind and `--token` the long-lived kind; both together MUST write `Pick one of --login and --token.` and return 2.
-- **launch**: Running as an account MUST write `Running claude as <account> (<kind>).` to stderr, then replace the process with `claude` carrying that token, and return 1 with the exec error if it returns.
-- **launch-unknown-name**: A launch name matching no account MUST write `unknown command or account "<name>"` and the help text, returning 2; a name matching some account but not resolving (ambiguous) MUST print the resolution failure and return 1.
+- **launch**: Running as an account MUST do these in order, and stop at the first that refuses: read the accounts; resolve the typed name; without a terminal, apply `start-machine-login` and then `start-marked-only`; find and check the program (`program-find`, `program-check`); fetch the token; write `Running claude as <account> (<kind>).` to stderr; and replace the process with the checked file, carrying that token. It MUST return 1 with the exec error if the exec returns. No token is fetched before the program has passed, and the token is fetched afresh after it.
+- **start-marked-only**: When the program offers unattended use and there is no controlling terminal, a start MUST go ahead only when the record it would use counts as marked. Otherwise it MUST write ``<account> is not marked for unattended use, so claude-accounts will not start claude as it without a terminal. Run `claude-accounts mark <account>` in a terminal to allow it.`` to stderr (the program's own name, the account's full name), return 1, send no token request and start nothing. A mark that cannot be read, because the keychain or the lock refused, is a failed read: its message goes to stderr, the exit code is 1 and nothing starts.
+- **start-resolves-over-all**: Without a terminal the name MUST be resolved over every saved record, by the same rules as at a terminal. A fragment that matches a marked and an unmarked account is ambiguous, and one that matches only an unmarked account is refused. The mark is looked at after the record is chosen and never changes which account is meant. No picker or prompt is opened.
+- **start-machine-login**: Without a terminal, when the chosen record is the machine-wide login (`isCurrentLogin`), the start MUST be refused with the sentence of `inproc-token-machine-login`, marked or not, before the mark is looked at and with no token request. At a terminal the token request is refused with that sentence, as it always was.
+- **start-rechecks-mark**: The token request of a start without a terminal MUST carry `requiresMark` true, so the engine reads the mark from the same read, under the same hold of the lock, as the token it hands out. A mark removed after the command's own look then still stops the start. At a terminal the field is left out.
+- **start-at-a-terminal**: At a terminal a start MUST go ahead for a marked and an unmarked account alike, under either program.
+- **start-passes-streams**: A start MUST leave stdin, stdout, the working directory and the arguments as the caller gave them, so `claude` works in a pipe or a launchd job and its exit status is the caller's.
+- **launch-unknown-name**: A launch name matching no account MUST write `unknown command or account "<name>"` and the help text, returning 2; a name matching some account but not resolving (ambiguous) MUST print the resolution failure and return 1. Both hold with a terminal and, when the program offers unattended use, without one.
+
+### The program that is started
+
+`ClaudeProgramCheck` (`ClaudeProgramCheck.swift`) finds the `claude` a start would run and says whether it is Anthropic's. It takes the search path (the process's `PATH` by default), the working directory and a verifier `@Sendable (String) -> Bool` (the real signature check by default), so a test stands in for each. The check applies to every start, at a terminal and without one, under either program.
+
+- **program-find**: The search path MUST be split on `:` and its entries tried in order. An empty or relative entry MUST be made absolute against the working directory, read once, so the path started is never relative. The candidate is the first `<entry>/claude` that, with links followed, is a regular file this user may execute; a directory, a file without execute permission and a dangling link are passed over, as `execvp` passes over them.
+- **program-find-once**: The search MUST run once per start and MUST stop at the first candidate. A candidate that fails the check is refused even when a signed `claude` comes later on the path.
+- **program-resolve**: The candidate MUST be resolved to its real path, every link in the chain followed, before it is checked. That one path is what is checked, named in messages and started. Pointing the link elsewhere afterwards changes nothing about this start.
+- **program-none**: When there is no candidate, or `PATH` is unset or empty, the start MUST write `Couldn't start claude: there is no claude on PATH.` to stderr, return 1 and send no token request. The default path `execvp` would use is not tried.
+- **program-check**: The real verifier MUST accept a file only when its code signature is valid and meets the requirement `anchor apple generic and certificate leaf[subject.OU] = "Q6L2SF6YDW" and identifier "com.anthropic.claude-code"`. It MUST be made with the Security framework (`SecStaticCodeCreateWithPath`, `SecStaticCodeCheckValidityWithErrors`) in this process and not by running a tool, with strict validation, every architecture and nested code checked (`kSecCSStrictValidate`, `kSecCSCheckAllArchitectures`, `kSecCSCheckNestedCode`). For a file that is the main executable of an app bundle that covers the bundle's seal.
+- **program-check-same-file**: The verifier MUST also refuse when the main executable the signature information names (`kSecCodeInfoMainExecutable`) is not the file being checked, so a bundle is never vouched for in place of the file that would run.
+- **program-check-fails-closed**: An unsigned file, an ad-hoc signature, a file changed after it was signed, the right identifier under another team, the right team with another identifier, and any error from the Security framework MUST all be refused. A script named `claude` is refused, whatever it runs, including a wrapper that starts the real one and an install whose `claude` is a script.
+- **program-refusal**: A refused program MUST write `<name> will not start <resolved path>: it is not a claude signed by Anthropic.` to stderr, return 1, send no token request and start nothing. The message names the path and quotes nothing from the signature check.
+
+### Marking for unattended use
+
+These subcommands exist only when the program offers unattended use.
+
+- **mark**: `mark <name>` MUST make the saved account count as marked, and `unmark <name>` MUST make it count as not marked, through the transport's `setUnattended(_:account:)`. A later process sees the change. A success returns 0 and writes one line to stdout naming the full account: `<account> is now marked for unattended use.` or `<account> is no longer marked for unattended use.`
+- **mark-no-change**: `mark` on an account that already counts as marked MUST return 0 with `<account> was already marked for unattended use.`, and `unmark` on one that does not MUST return 0 with `<account> was not marked for unattended use.`
+- **mark-terminal**: NEEDS REVIEW (open question Q9 of the claude-accounts-unattended contract): is an attached terminal enough for `mark`, or must it ask for proof of a person? What `use` and `token` do today is this: with no controlling terminal (`/dev/tty` does not open) they are refused, and nothing else tells a person from a program. The owner has not said whether `mark` does the same or asks for more. Any process can give itself a pseudo-terminal (`script`, `pty.spawn`) and pass that test, so with that test alone a model or a campaign could run `mark` itself. `mark-gate` holds whatever the answer.
+- **mark-gate**: With no controlling terminal `mark` and `unmark` MUST each write `<name> will only change which accounts run unattended for someone at a terminal, and this has none.` to stderr and return 1. That check MUST come before any request, so a refused call reads no keychain item, takes no lock and moves no record. No flag or environment variable skips it.
+- **mark-arguments**: `mark` and `unmark` MUST take exactly one argument, a name. None, more than one, or anything beginning with `-` MUST be a usage error (exit 2) reading `usage: <name> mark <name>` or `usage: <name> unmark <name>`, checked before the terminal, with nothing written.
+- **mark-resolves**: The name MUST be resolved among every saved record by `resolve-rules`, with no preference between a login and a setup token, and the exact account name passed on. A name matching none, or several, MUST print the resolution failure, return 1 and mark nothing. A fragment matching one account is accepted without a question; the reply names the full account.
+- **mark-one-way-in**: Marking MUST NOT be an operation of the wire request, and no request field may set a mark. A request relayed by a daemon or answered by a host's app therefore cannot change one.
+- **mark-write-fails**: A keychain or lock failure MUST write its message to stderr and return 1 with no success line.
+- **mark-is-a-default-for-switch**: The mark is a default for `switch` and not a barrier: any caller, a model included, may pass `--any`. For a start without a terminal it is required, and nothing overrides it.
 
 ### Writes
 
 - **save**: `save <name>` MUST read the token with echo off at the prompt ``Paste the `claude setup-token` token for <name>: `` when stdin is a terminal and from stdin otherwise, and send `save_token`.
 - **save-empty**: An empty or missing token MUST write `No token given.` to stderr and return 1 without a request.
-- **save-login**: `save-login` MUST send `save_login`.
-- **switch**: `switch <name>` MUST resolve the name among saved logins only, then send `switch` with the exact account name.
+- **save-login**: `save-login` MUST send `save_login`, with or without a terminal, and print the reply, which says whether the login was saved or was already saved and is now updated (`inproc-save-login-success`, `inproc-save-login-updated`). What it does to the mark of the record it updates is the engine recipe's `mark-credential-change`.
+- **switch**: `switch <name>` MUST resolve the name among all saved logins, marked and not, then send `switch` with the exact account name. A fragment that matches a marked and an unmarked login is ambiguous and is never settled by the mark. A name that has only a setup token matches no login and fails as it does today, `No saved account matches "<typed>".`, with or without `--any`; no setup token is ever written to `~/.claude/settings.json`.
+- **switch-marked-default**: When the program offers unattended use and `--any` was not given, `switch` MUST go only to a login that counts as marked, at a terminal and without one, and MUST ask no question that overrides this. For another login it MUST write ``<account> is not marked for unattended use. Pass --any to switch to it anyway, or run `<name> mark <account>` in a terminal to mark it.`` to stderr, return 1 and send no `switch` request, so nothing is renewed or written. The request it does send MUST carry `requiresMark` true, so the engine decides again from the read it switches on.
+- **switch-any**: `--any` MAY come before or after the name and needs no terminal. The request is then sent without `requiresMark`. Every other refusal of a switch still applies, and neither the target's mark nor the outgoing login's changes. Only the exact flag counts: another flag is ignored, as before, and the default applies. `switch --any` with no name is a usage error.
+- **switch-already-current**: A `switch` to the login that is already the machine-wide login MUST succeed as today, marked or not, because it changes nothing.
+- **switch-policy-is-here**: The marked-only default MUST live in this command and not in the engine. The engine's switch and the in-process transport take any saved login unless the request says otherwise, so a host's menu and `steno claude switch` behave as they did.
+- **any-elsewhere**: `--any` given to a command other than `switch` MUST NOT change what it does; `mark` and `unmark` refuse it as a flag they do not take.
 - **forget**: `forget <name> [--login|--token]` MUST resolve the name, send `forget` with the exact account name, and pass the credential kind only when the user named one.
 - **forget-confirms-fragment**: `forget` with a name that is not the exact account name MUST ask `Forget <account>? It can't be undone.` and, when declined, write `Nothing forgotten — give the full name to forget without asking.` and return 1.
 - **write-reply**: A successful write MUST print the response message, or `Done.` when it has none, and return 0.
-- **missing-name-usage**: `save`, `switch` and `forget` with no name MUST be usage errors reading `usage: <name> save <name>`, `usage: <name> switch <name>` and `usage: <name> forget <name> [--login|--token]`.
+- **missing-name-usage**: `save`, `switch` and `forget` with no name MUST be usage errors reading `usage: <name> save <name>`, `usage: <name> switch <name>` (with ` [--any]` after it when the program offers unattended use) and `usage: <name> forget <name> [--login|--token]`.
 
 ### Resolution and presentation
 
@@ -117,7 +164,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 - **resolve-failures**: Resolution MUST fail with `No saved account matches "<typed>".` for no match, `"<typed>" matches N accounts: <a>, <b>. Be more specific.` for several, and `<account> has no <kind> credential saved.` (the kind's title in lowercase) when the named kind is absent.
 - **usage-table**: The usage table MUST have a header row `ACCOUNT`, `KIND`, `5-HOUR`, `7-DAY`, `TOKEN` padded to 34, 11, 17 and 17 columns, one row per saved credential, and a `Measured <duration> ago.` line when `measuredAt` is set.
 - **usage-table-empty**: With no tokens the usage table MUST read `No saved accounts. Save one with` the program's `save <name>` and `save-login` commands.
-- **saved-table**: The saved table MUST have columns `ACCOUNT`, `KIND`, `KEYCHAIN`, `SAVED` (padded 34, 11, 10) and read `No saved accounts.` when empty.
+- **saved-table**: The saved table MUST have columns `ACCOUNT`, `KIND`, `KEYCHAIN`, `SAVED` (padded 34, 11, 10) and read `No saved accounts.` when empty. When the program offers unattended use it MUST have a column `UNATTENDED`, padded to 12, between `KEYCHAIN` and `SAVED`, holding `✓` on a row whose record counts as marked and nothing on the others. The column is apart from the row's leading marker, so a row can show both. Without unattended use the table is unchanged.
 - **markers**: A row MUST be marked `👈 ` when it is this terminal's account, `🔑 ` when the terminal is unpinned and it is the machine-wide OAuth login, and three spaces otherwise.
 - **token-state-text**: A usable or refreshed token MUST read `ok, <compact> left` (`ok` with no expiry seconds, `expired` at or below 0), an unknown state `ok (no expiry)`, and any other state its name with underscores as spaces plus ` — <detail>`.
 - **window-text**: A quota window MUST read `<n>%` with ` ↻<compact>` while its reset is in the future, `—` with no reading, and `error` for a missing reading with an error text; only the 5-HOUR column is given the error text, so a missing 7-DAY reading always reads `—`.
@@ -133,15 +180,17 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 
 ### Terminal
 
-- **terminal-protocol**: `ClaudeTerminal` MUST expose `stdinIsTTY`, `stdoutIsTTY`, `hasControllingTerminal`, `pinnedToken`, `hasShellWrapper`, `machineLogin`, `accountName(forToken:)`, `readLine`, `confirm`, `readSecret`, `readStdin` and `execClaude`.
+- **terminal-protocol**: `ClaudeTerminal` MUST expose `stdinIsTTY`, `stdoutIsTTY`, `hasControllingTerminal`, `pinnedToken`, `startedAs`, `hasShellWrapper`, `machineLogin`, `hasMachineLogin`, `accountName(forToken:)`, `readLine`, `confirm`, `readSecret`, `readStdin` and `execClaude(path:token:account:arguments:)`. A protocol extension MUST default `hasMachineLogin` to whether `machineLogin` is non-empty and `startedAs` to nil, so a host's stand-in changes only its exec call.
 - **terminal-account-name**: `ProcessTerminal.accountName(forToken:)` MUST look the token up in the fingerprints file at the program's `accountFingerprintsPath`, and MUST return the empty string when that path is nil; the library names no default path.
-- **pinned-owner**: The command MUST name a pinned token's account from the terminal's `accountName(forToken:)` first, then from the transport's `owner(ofToken:)`. A miss MUST be unrecognized when the program names a fingerprints file or the transport looked, and unknown only when the program has no fingerprints path and the transport answers `.unknown`. `which`, `doctor` and the 👈 marker in `usage` and `list` MUST all use this one lookup, so the standalone `claude-accounts`, which has no fingerprints file, names the pinned account.
+- **terminal-machine-login**: `ProcessTerminal.hasMachineLogin` MUST be true when `~/.claude.json` names an email or a uuid. `machineLogin` stays the email alone, so what plain `which`, `doctor` and the 🔑 marker print does not change.
+- **started-as**: A start MUST leave the child a variable `CLAUDE_ACCOUNTS_STARTED_AS` holding `<fingerprint>:<account>`, the SHA-256 fingerprint (`AccountFingerprints.fingerprint(of:)`) of the token it was given and the full account name. `ProcessTerminal.startedAs` MUST read it from the process's own environment. It names an account only for a pinned token whose fingerprint is the one it holds, so a later `use`, or a `claude` started inside as another account, is never given the old name. It holds no token, no output prints it, and it decides nothing but a name to show.
+- **pinned-owner**: The command MUST name a pinned token's account from the terminal's `accountName(forToken:)` first, then from the transport's `owner(ofToken:)`, and last, when neither names one, from `startedAs`. The last step is what names a process started as a login that has since been refreshed: the store keeps only a login's current access token, so the one the process holds is found nowhere else. A miss MUST be unrecognized when the program names a fingerprints file or the transport looked, and unknown only when the program has no fingerprints path and the transport answers `.unknown`. `which`, `doctor` and the 👈 marker in `usage` and `list` MUST all use this one lookup, so the standalone `claude-accounts`, which has no fingerprints file, names the pinned account.
 - **terminal-tty-reads**: `readLine` MUST read from `/dev/tty` after writing its prompt to stderr, so a picker works while stdout is captured by the shell function.
 - **terminal-confirm**: `confirm` MUST return true only for `y` or `yes` (any case) typed at a controlling terminal.
 - **terminal-secret**: `readSecret` MUST read with echo off and clear its buffer afterwards.
 - **terminal-pinned-token**: `pinnedToken` MUST be `CLAUDE_CODE_OAUTH_TOKEN` from the process's own environment, else the nearest ancestor's, but when the program's `clearedVariable` holds a pid, MUST NOT read that process or any above it.
 - **terminal-wrapper-flag**: `hasShellWrapper` MUST be true only when the program's `shellInitVariable` is `1` in the environment.
-- **terminal-exec**: `execClaude` MUST set `CLAUDE_CODE_OAUTH_TOKEN`, unset `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`, and exec `claude`.
+- **terminal-exec**: `execClaude(path:token:account:arguments:)` MUST set `CLAUDE_CODE_OAUTH_TOKEN` to the token, replacing an inherited one, set `CLAUDE_ACCOUNTS_STARTED_AS`, unset `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`, and exec the file at `path` with `execv`, `argv[0]` staying `claude`. It MUST NOT search `PATH`. A file gone or replaced by something that cannot run makes the exec fail with `Couldn't start claude: <strerror>`; no other `claude` is tried. Every other variable is passed on as it came (see the threat model).
 
 ### Shell-init
 
@@ -156,6 +205,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 - **transport-protocol**: `ClaudeAccountsTransport` MUST be a `Sendable` protocol whose `send` takes a `ClaudeAccountsWire.ClaudeAccountRequestDTO` and returns `Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>` (Core's `Sessions` aliases name the same types), asynchronously, and whose `owner(ofToken:) async -> ClaudeTokenOwner` says which saved account holds a token.
 - **transport-owner-default**: `owner(ofToken:)` MUST default to `.unknown`, so a transport that never sees the saved tokens (a daemon relay) needs no change. `ClaudeTokenOwner` MUST be `.account(name)`, `.unrecognized` (a lookup ran and no saved account holds the token) or `.unknown` (no lookup could run).
 - **transport-account-states**: `ClaudeAccountsTransport` MUST also have `accountStates() async`, with the same result type as `send`: the `usage` reply for a caller that needs the saved accounts and not a measurement. It MUST default to sending a plain `usage` request, so a daemon transport needs no change and the daemon keeps answering from its cache under its own rule.
+- **transport-set-unattended**: `ClaudeAccountsTransport` MUST also have `setUnattended(_ marked: Bool, account: String) async`, answering with the same result type as `send`. It MUST default to a refusal, `Accounts can be marked only with claude-accounts.`, so a transport that relays to a daemon or an app cannot mark and needs no change.
 - **transport-error-unreachable**: `ClaudeAccountsTransportError.unreachable(reason, service:)` MUST read `cannot reach <service>: <reason>`.
 - **transport-error-refused**: `ClaudeAccountsTransportError.refused(reason)` MUST read as its reason.
 - **transport-error-exit**: A transport failure MUST write its message and a newline to stderr and return 1.
@@ -167,14 +217,17 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 
 `ClaudeInProcessTransport(engine:)` answers every `ClaudeAccountOperation` from the engine (`adhsdk.ingredient.foundation.claude-accounts.claude-account-engine`), with quota readings from its own probe ([adhsdk.ingredient.foundation.claude-accounts.claude-quota-probe](cookbook:ae480b9d-6aa4-4f83-a338-ef3c2fae49f9)), with the wording of `ClaudeAccountCustodian` and of the daemon's `ClaudeAccountService`. It starts no daemon and no app. Each engine or vault error is a refusal carrying the error's description; none crashes.
 
-- **inproc-saved**: `saved` MUST answer `saved: [summary]`, each built field for field as `ClaudeAccountCustodian.summary` builds it: `name`, `credentialKind` (the kind raw value), `itemKey`, `addedAt`, `expiresAt`, `refreshExpiresAt`, `isCurrentLogin`, `location` (the location raw value).
+- **inproc-saved**: `saved` MUST answer `saved: [summary]`, each built field for field as `ClaudeAccountCustodian.summary` builds it: `name`, `credentialKind` (the kind raw value), `itemKey`, `addedAt`, `expiresAt`, `refreshExpiresAt`, `isCurrentLogin`, `location` (the location raw value) and `unattended` (the listing's own answer to whether the record counts as marked).
 - **inproc-saved-error**: A vault error in `saved` MUST be a refusal with its description, never an empty list.
 - **inproc-switch-no-name**: `switch` with no account MUST be refused `No account named.`
 - **inproc-switch-success**: `switch` MUST answer `Claude Code is now logged in as <name>.`, and the same sentence when the account is already current.
 - **inproc-switch-failure**: A failed `switch` MUST be refused with the error's description.
+- **inproc-requires-mark**: `switch` and `token` with `requiresMark` true MUST pass that to the engine, and a record that does not count as marked MUST be refused `<name> is not marked for unattended use.` (the item key's account name for `token`), with nothing renewed, refreshed, written or handed out. Without the field each behaves as before.
+- **inproc-set-unattended**: `setUnattended(_:account:)` MUST call the engine's `setUnattended(_:account:)` and answer with the sentence `mark` or `mark-no-change` gives. An engine error is a refusal with its description.
 - **inproc-save-token-invalid**: `save_token` with no account, no token or an empty token MUST be refused `Saving a token needs an account name and a token.`
 - **inproc-save-token-success**: `save_token` MUST answer `Saved a setup token for <name>.`, replacing an existing token of that name.
-- **inproc-save-login-success**: `save_login` MUST answer `Saved the machine-wide login (<email>).`
+- **inproc-save-login-success**: `save_login` of a login that had no saved record MUST answer `Saved the machine-wide login (<email>).`, and without the parenthesis when the login names no email.
+- **inproc-save-login-updated**: `save_login` of a login whose record existed MUST answer `The machine-wide login (<email>) was already saved and is now updated.`, again without the parenthesis when there is no email. Which of the two applies MUST come from the engine's save (`saveLoginReporting`), decided under the lock by the record it wrote; a setup token saved under the name does not count. The email MUST be the saved record's, not a second read of the login. Neither sentence nor an error quotes the keychain tool or a token.
 - **inproc-save-login-none**: `save_login` with no machine-wide login MUST be refused with `ClaudeCredentialBlobError.noLogin`'s description.
 - **inproc-forget-no-name**: `forget` with no account MUST be refused `No account named.`
 - **inproc-forget-gone**: `forget` matching no saved record MUST answer `<name> is already forgotten.`, including when a kind is given that the account lacks.
@@ -182,7 +235,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 - **inproc-forget-success**: `forget` MUST answer `Forgot <itemKey>.`
 - **inproc-token-no-item**: `token` with no `itemKey` MUST be refused `No saved credential named.`
 - **inproc-token-machine-login**: `token` for the machine-wide login MUST be refused with the daemon's `machineLoginReason` sentence in which `steno claude` is replaced by the program name, and MUST never hand the login's token out.
-- **inproc-token-unavailable**: `token` for an unknown item, or one whose refresh failed, MUST be refused ``<itemKey> has no token with N minutes of life left, and refreshing it failed — see `<program> usage` for its state.``, N being the requested lifetime in minutes, rounded.
+- **inproc-token-unavailable**: `token` for an unknown item MUST be refused `No saved credential is kept under <itemKey>.`, and for one whose refresh failed ``<itemKey> has no token with N minutes of life left, and refreshing it failed — see `<program> usage` for its state.``, N being the requested lifetime in minutes, rounded.
 - **inproc-token-valid**: `token` for a saved token with enough life MUST answer it as `token`, refreshing under the lock first when it has less than `minimumLifetime` left.
 - **inproc-usage**: `usage` MUST measure on every call, with or without `remeasure`, and answer `accounts` with one token status and one quota reading per saved record, both in the saved listing's order, `measuredAt` set to the measurement's instant, `custodianConnected: true` and `callerTrust: "in-process"`. With no saved records it MUST answer empty `tokens` and `quotas` and a nil `measuredAt`, and send no probe.
 - **inproc-usage-account**: A `usage` request that names an `account` MUST measure and answer only that account's records. A name no record has is an empty answer, not a refusal.
@@ -220,7 +273,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-004 | ported-pieces | Look for each ported file (`testLibraryHoldsEveryPortedPiece`, cases 1.4.2 to 1.4.5). | Presentation, terminal, shell-init and transport protocol are in the library. |
 | claude-accounts-command-005 | entry-point, entry-never-exits, entry-takes-everything, program-fields, output-type | Call the entry point with fakes and the test-defined program (`testEntryPointTakesEverythingFromTheCaller`, cases 1.4.6 to 1.4.11). | Returns an `Int32`; every name and sink came from the arguments. |
 | claude-accounts-command-006 | program-steno-values, help-text | Run `help` with the `steno claude` program (`testStenoHelpIsTodaysHelp`, case 1.5.1). | stdout equals Stenographer's help text at `28c87fc`, exit 0. |
-| claude-accounts-command-007 | program-standalone-values, help-text, appname-meaning | Run `help` with the `claude-accounts` program (`testClaudeAccountsHelpSaysNoSteno`, cases 1.5.2 and 1.5.3). | Help reads `usage: claude-accounts [command]` and contains no `steno`. |
+| claude-accounts-command-007 | program-standalone-values, help-text, help-unattended, appname-meaning | Run `help` with the `claude-accounts` program (`testClaudeAccountsHelpSaysNoSteno`, cases 1.5.2 and 1.5.3). | Help reads `usage: claude-accounts [command]`, contains no `steno`, and lists `mark`, `unmark`, `which [--json]`, `switch <name> [--any]` and the `✓` legend. |
 | claude-accounts-command-008 | missing-name-usage, usage-error-shape | `save` with no name under each program (`testMissingArgumentWithEachName`, case 1.5.8). | stderr has the usage line with that program's name, a blank line and the help; exit 2. |
 | claude-accounts-command-009 | unknown-option, usage-error-shape | `--bogus` under each program (`testUnknownOptionWithEachName`, cases 1.5.6 and 1.5.7). | stderr `unknown option --bogus` then help; exit 2. |
 | claude-accounts-command-010 | no-arguments | No arguments under each program (`testNoArgumentsWithEachName`, case 1.5.9). | Behaves as `usage`. |
@@ -237,7 +290,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-021 | save, save-empty | `testSaveReadsAPipedToken` (stdin not a terminal, `piped-token`). | `save_token` request with token `piped-token`; exit 0. An empty token returns 1 with `No token given.` and no request. |
 | claude-accounts-command-022 | launch-unknown-name | `testAnUnknownNameIsAnUnknownCommand`, `testAnAmbiguousLaunchNameSaysWhichAccountsItMatched`. | `nobody` exits 2 with `unknown command or account "nobody"`; `me@` exits 1 with `matches 2 accounts` and no `unknown command`. |
 | claude-accounts-command-023 | token-confirms | `testTokenPrintsOnlyOnceConfirmed`. | Declined: exit 1, empty stdout, no `token` request; confirmed: exit 0, `the-token\n`. |
-| claude-accounts-command-024 | terminal-gate | `testNoTokenIsHandedOutWithoutAControllingTerminal` for `use work`, `token work`, `work`. | Each exits 1, empty stdout, stderr contains `for someone at a terminal`, no request. |
+| claude-accounts-command-024 | terminal-gate, any-elsewhere | `testNoTokenIsHandedOutWithoutAControllingTerminal`, with `work` marked: `use work`, `token work`, `token --any work` and `use --any work` under each program, and `work` under `steno claude`. | Each exits 1, empty stdout, stderr contains `for someone at a terminal`, no request. |
 | claude-accounts-command-025 | forget, forget-confirms-fragment | `testForgetConfirmsANameFoundByAFragment`. | `forget work` declined: exit 1, no `forget` request; confirmed: sends `forget` for `me@work.example`; exact name forgets without asking. |
 | claude-accounts-command-026 | usage-loop, usage-loop-survives-failure | `testUsageLoopOutlivesAFailedFetch` (one failure, `loopInterval` 10 ms, cancel after two requests). | At least two requests; stderr contains `daemon restarting`. |
 | claude-accounts-command-027 | usage-loop-survives-failure | `testAUsageFetchFailureWithoutLoopExitsNonZero`. | Exit 1. |
@@ -251,9 +304,9 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-035 | inproc-saved, inproc-saved-error | `testSavedWithNone`, `testSavedWithOne`, `testSavedWithSeveralMixedKinds`, `testSavedFieldsMatchTheCustodian`; a failing vault (`testKeychainFailureIsARefusalNotACrash`). | `saved: []`, one, several summaries with every field as the custodian builds it; a vault error is a refusal, not a crash. |
 | claude-accounts-command-036 | inproc-switch-no-name, inproc-switch-success, inproc-switch-failure | `testSwitchToASavedLogin`, `testSwitchToTheActiveAccountIsANoOpSuccess`, `testSwitchToAnUnsavedAccountIsRefused`, `testSwitchFieldsMatchTheCustodian`. | `Claude Code is now logged in as <name>.` both times; an unsaved account is refused with the error description; no name `No account named.` |
 | claude-accounts-command-037 | inproc-save-token-invalid, inproc-save-token-success | `testSaveTokenNew`, `testSaveTokenReplaces`, `testSaveTokenEmptyIsRefused`, `testSaveTokenFieldsMatchTheCustodian`. | `Saved a setup token for <name>.`; empty token `Saving a token needs an account name and a token.` |
-| claude-accounts-command-038 | inproc-save-login-success, inproc-save-login-none | `testSaveLoginWithALogin`, `testSaveLoginReplaces`, `testSaveLoginWithNoLoginIsRefused`, `testSaveLoginFieldsMatchTheCustodian`. | `Saved the machine-wide login (<email>).`; no login refused with `ClaudeCredentialBlobError.noLogin`'s description. |
+| claude-accounts-command-038 | inproc-save-login-success, inproc-save-login-none | `testSaveLoginWithALogin`, `testSaveLoginWithNoLoginIsRefused`, `testSaveLoginFieldsMatchTheCustodian`. | `Saved the machine-wide login (<email>).`; no login refused with `ClaudeCredentialBlobError.noLogin`'s description. |
 | claude-accounts-command-039 | inproc-forget-gone, inproc-forget-ambiguous, inproc-forget-success, inproc-forget-no-name | `testForgetLoginOnly`, `testForgetTokenOnly`, `testForgetBothWithNoKindIsRefused`, `testForgetBothWithKindLogin`, `testForgetBothWithKindToken`, `testForgetAlreadyForgotten`, `testForgetKindTheAccountLacks`, `testForgetFieldsMatchTheCustodian`. | `Forgot <itemKey>.`; both kinds with no kind `<name> has both a login and a setup token saved — say which: --login or --token.`; gone or lacking kind `<name> is already forgotten.` |
-| claude-accounts-command-040 | inproc-token-valid, inproc-token-unavailable, inproc-token-no-item, inproc-token-machine-login | `testTokenValid`, `testTokenNeedingRefreshGoesThroughTheLock`, `testTokenUnsavedIsRefused`, `testTokenFieldsMatchTheDaemon`. | A fresh token is answered; a short one is refreshed under the lock first; an unsaved item gets the `has no token with N minutes of life left` refusal naming the program's `usage` command. |
+| claude-accounts-command-040 | inproc-token-valid, inproc-token-unavailable, inproc-token-no-item, inproc-token-machine-login | `testTokenValid`, `testTokenNeedingRefreshGoesThroughTheLock`, `testTokenUnsavedIsRefused`, `testTokenFieldsMatchTheDaemon`. | A fresh token is answered; a short one is refreshed under the lock first; an unsaved item is refused `No saved credential is kept under <itemKey>.`; one whose refresh failed gets the `has no token with N minutes of life left` refusal naming the program's `usage` command. |
 | claude-accounts-command-041 | inproc-usage, inproc-usage-states, inproc-usage-error | `testUsageForASavedAccount`, `testUsageWhenTheVaultFailsIsRefused`, `testUsageFieldsMatchTheDaemon`, with a stand-in send. | One status and one reading per record, `measuredAt` set, `custodianConnected: true`, `callerTrust: "in-process"`; a vault failure is a refusal and no probe is sent. |
 | claude-accounts-command-042 | inproc-usage, launch-unknown-name | `testUsageForAnUnsavedAccountThroughTheCommand`. | The command's own refusal (`No saved account matches "<name>".`), as today. |
 | claude-accounts-command-043 | inproc-refresh | A `refresh` request for a saved login with an expired token (`testTokenNeedingRefreshGoesThroughTheLock` and the refresh operation test). | `Refreshed <itemKey>.` after the engine refreshed under the lock. |
@@ -278,6 +331,50 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-062 | inproc-usage | `usage --json` with nothing saved. | Empty `tokens` and `quotas`, no `measured_at`, no probe, exit 0. |
 | claude-accounts-command-063 | inproc-usage-refresh, inproc-usage-tokens-after | `usage` with an expired saved login that refreshes. | One refresher call, one probe, and that login's status reads `usable`. |
 | claude-accounts-command-064 | loop-interval-default, usage-loop | The default interval of `.claudeAccounts` and of a program with an `appName`; `usage --loop` for two passes. | 300 seconds and 60 seconds; one probe per credential per pass. |
+| claude-accounts-command-065 | mark, mark-resolves | `mark work` then `list --json` from a new run, at a terminal; `me@work.example` is the only match. | Exit 0, `me@work.example is now marked for unattended use.`; the later run shows `unattended` true for it and false for the rest. |
+| claude-accounts-command-066 | mark | `unmark work` on that account, then a new run. | Exit 0, `me@work.example is no longer marked for unattended use.`; `unattended` is false. |
+| claude-accounts-command-067 | mark-gate | `mark work` and `unmark work` with no controlling terminal. | Each exits 1; stderr contains `for someone at a terminal`; the vault was not read, the lock not taken, and the record is unchanged. |
+| claude-accounts-command-068 | mark-resolves | `mark nobody`; `mark me@` where two accounts match. | Exit 1 with the resolution failure each time; nothing marked. |
+| claude-accounts-command-069 | mark-arguments | `mark`, `unmark`, `mark a b`, `mark work --any`, with and without a terminal. | Exit 2 with the usage line; nothing written. |
+| claude-accounts-command-070 | mark-no-change | `mark` on a marked account; `unmark` on an unmarked one. | Exit 0; `… was already marked for unattended use.`; `… was not marked for unattended use.` |
+| claude-accounts-command-071 | mark-write-fails | `mark work` with a vault whose write fails. | Exit 1, the vault's message on stderr, empty stdout. |
+| claude-accounts-command-072 | program-unattended, dispatch | `steno claude mark work` at a terminal and without one; `steno claude help`. | `unknown command or account "mark"`, exit 2; today's terminal message, exit 1; the help names neither subcommand. Nothing marked. |
+| claude-accounts-command-073 | dispatch | An account saved as `mark`; the run `mark` and the run `mark mark`. | The first is a usage error and starts nothing; the second marks the account. |
+| claude-accounts-command-074 | mark-one-way-in, transport-set-unattended | Every wire operation with every field set, sent to an in-process transport; `setUnattended` on a transport that does not implement it. | No record's mark changes; the refusal `Accounts can be marked only with claude-accounts.` |
+| claude-accounts-command-075 | saved-table, list | `list` and `list --json` under each program with one marked and one unmarked account, the marked one also this terminal's. | `claude-accounts` shows `✓` under `UNATTENDED` on the marked row beside its `👈`; `steno claude`'s table is unchanged; both JSON lists carry `unattended` on every row. |
+| claude-accounts-command-076 | start-marked-only, launch, terminal-exec | `work -p hi`, no controlling terminal, the account marked. | The checked path is started with the account's token, `argv` `claude -p hi`, both `ANTHROPIC_` variables unset. |
+| claude-accounts-command-077 | start-marked-only | The same with the account not marked, by its full name and by a fragment; again after an `unmark`. | Exit 1; stderr names `claude-accounts mark me@work.example`; no token request; nothing started. |
+| claude-accounts-command-078 | start-at-a-terminal | `work` at a terminal, not marked. | Started; the token request has no `requiresMark`. |
+| claude-accounts-command-079 | start-machine-login | The machine-wide login's account, marked and then not, with no controlling terminal. | Exit 1 with the machine-login sentence each time; no token request. |
+| claude-accounts-command-080 | start-resolves-over-all, launch-unknown-name | No controlling terminal: a fragment matching a marked and an unmarked account; one matching only an unmarked account; a name matching none. | `matches 2 accounts`, exit 1; the mark refusal, exit 1; `unknown command or account`, exit 2. No prompt opened. |
+| claude-accounts-command-081 | start-marked-only | No controlling terminal and a vault that fails to read. | Exit 1 with the vault's message; nothing started. |
+| claude-accounts-command-082 | start-rechecks-mark, inproc-requires-mark | The mark is removed between the command's listing and its token request. | Exit 1, `me@work.example is not marked for unattended use.`; no token in the reply, no refresher call, nothing started. |
+| claude-accounts-command-083 | launch-fallthrough | `--any work`; `work --any` with no controlling terminal, marked and not. | `unknown option --any`, exit 2; started with `--any` passed to `claude`; the mark refusal. |
+| claude-accounts-command-084 | program-check, program-refusal | The first `claude` on the path fails the verifier, at a terminal and without one, under each program. | Exit 1; stderr names the resolved path; no token request; nothing started. |
+| claude-accounts-command-085 | program-find-once | A failing `claude` first on the path and a passing one second. | Refused; the second is never checked. |
+| claude-accounts-command-086 | program-find | Path entries holding a directory `claude`, a file without execute permission and a dangling link, then a good one. | The good one is checked and started. |
+| claude-accounts-command-087 | program-find | An empty entry and a relative entry, with a `claude` in the working directory. | The path checked is absolute. |
+| claude-accounts-command-088 | program-resolve, terminal-exec | `claude` is a link to a link to a file, and the first link is pointed elsewhere after the check. | The verifier and the start both got the final file's path; the path was not searched again. |
+| claude-accounts-command-089 | program-none | No `claude` on the path; `PATH` unset; `PATH` empty. | Exit 1, `Couldn't start claude: there is no claude on PATH.`; no token request. |
+| claude-accounts-command-090 | program-check-fails-closed, program-check-same-file | The real verifier over a script, an unsigned program, one signed ad hoc with the identifier `com.anthropic.claude-code`, one changed after it was signed, a second executable inside a signed bundle, and an Apple-signed system program. | All refused. The right team with another identifier needs a program of Anthropic's to show and has no unit vector; that the installed `claude` is accepted is the live test's in adtoolkit. |
+| claude-accounts-command-091 | switch-marked-default | `switch other`, not marked, at a terminal and without one. | Exit 1; stderr names `--any` and `claude-accounts mark`; no `switch` request, no refresher call, nothing written. |
+| claude-accounts-command-092 | switch-marked-default | `switch work`, marked, no controlling terminal. | Switches; the request carries `requiresMark` true. |
+| claude-accounts-command-093 | switch-any | `switch other --any` and `switch --any other`, no controlling terminal; `switch --any`; `switch other --an`. | The first two switch and leave both accounts' marks as they were; a usage error, exit 2; the refusal of the default. |
+| claude-accounts-command-094 | switch-already-current | `switch other` where `other` is the machine-wide login and not marked. | Exit 0 with today's sentence; nothing renewed or written. |
+| claude-accounts-command-095 | switch | `switch work` and `switch work --any` where `work` has only a setup token; a fragment matching a marked and an unmarked login. | `No saved account matches "work".`, exit 1; `matches 2 accounts`, exit 1. Nothing written. |
+| claude-accounts-command-096 | switch-policy-is-here, program-unattended | `steno claude switch other`, not marked, and the store behind a host's menu switching to it. | Both switch, as today. |
+| claude-accounts-command-097 | which-json, which-json-terminal, pinned-owner | `which --json` pinned to a saved account's token. | `{"name": "me@work.example", "source": "terminal"}`, exit 0. |
+| claude-accounts-command-098 | which-json-terminal | `which --json` pinned to a token nobody holds, and with a vault that fails. | `source` `terminal` with no `name`, exit 0, and neither the token nor its fingerprint in the output. |
+| claude-accounts-command-099 | started-as, pinned-owner | Pinned to a login's earlier access token with `startedAs` matching it; with `startedAs` holding another token's fingerprint. | `name` is the account; no `name`. |
+| claude-accounts-command-100 | which-json-machine-login | Not pinned: the login saved, not saved, and saved only as a setup token under its email. | `source` `machine-login`, `name` its email, `saved` true, false and false. |
+| claude-accounts-command-101 | which-json-machine-login, terminal-machine-login | `~/.claude.json` names a uuid and no email, the login saved and then not. | `machine-login` with the saved record's name and `saved` true; no `name` and `saved` false. |
+| claude-accounts-command-102 | which-json-none | `which --json`, not pinned and no login. | `{"source": "none"}`, exit 0, no request. |
+| claude-accounts-command-103 | which-json-unreadable | `which --json`, not pinned, a login present and a vault that fails. | Exit 1, empty stdout, the reason on stderr. |
+| claude-accounts-command-104 | which-pinned, which-unpinned | Plain `which` for each case of 030, 054 and 055. | The same text as before. |
+| claude-accounts-command-105 | inproc-save-login-success, inproc-save-login-updated | `save-login` with no controlling terminal: not saved; saved before; only a setup token saved under the email; nobody logged in. | `Saved the machine-wide login (<email>).`; `The machine-wide login (<email>) was already saved and is now updated.`; the first sentence; exit 1 with `noLogin`'s description. |
+| claude-accounts-command-106 | start-passes-streams | A start whose stdin and stdout are pipes, with the arguments `-p`, an empty string and one holding spaces and a newline. | The stand-in gets the arguments byte for byte; the command has read nothing from stdin and written nothing to stdout. |
+
+Vectors 065 and later are written before the code; their accounts have one saved record each unless the row says otherwise. An account with both a login and a setup token gets its vectors with the answer to Q6, and what `save` and `save-login` do to a mark with the answer to Q8 (both in the engine recipe), and any further step of `mark` with the answer to Q9 (`mark-terminal`). A test uses `claude-accounts-test-*` services, temporary homes and stand-ins for the vault, the terminal and the verifier; only the row for `program-check-fails-closed` runs the real verifier, and none starts a real `claude`.
 
 ## Edge Cases
 
@@ -291,18 +388,26 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 - **Program-specific sentences with `appName` nil**: the reference sentences that name Stenographer (the `use` refusal's mention of Stenographer adding the function to `~/.zshrc`, and doctor's app lines) are keyed to the program; the design states only that a nil `appName` removes the daemon and app lines from `doctor` (SHOULD be read that way for the other sentences, since the `claude-accounts` outputs must contain no `steno`).
 - **Wording that says daemon**: the fetch failures keep the reference's `The daemon sent no ...` wording byte for byte under every program, as the design requires; the in-process transport never produces those replies (MUST).
 
+- **A login whose email changed**: `which --json` names the login by its current email. When the saved copy was filed under an earlier one (same uuid), `saved` is true while that name is not the saved account's, so `switch` does not find it by that name; `save-login` then files a second record under the new email, says `Saved`, and does not carry the old record's mark over (MUST).
+- **An account removed or renewed after a start**: a process started as an account keeps its token and its name (`started-as`) when the account is forgotten, unmarked or refreshed afterwards. Unmarking stops the next start and ends nothing already running (MUST).
+- **`claude` replaced during a start**: an update that removes or swaps the checked file between the check and the exec either fails the exec or runs what is there now; this is the gap the accepted risk names (see the threat model). There is no second search (MUST).
+- **An account inside an account**: `claude-accounts <b>` run from a process started as `<a>` applies `<b>`'s own mark and replaces the inherited token (MUST).
+
 ## Configuration
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `program` | `ClaudeCommandProgram` | none (caller builds it) | Program name, shell function, command words, shell-init and cleared variables, the app name or nil, and the fingerprints file path or nil. |
+| `program` | `ClaudeCommandProgram` | none (caller builds it) | Program name, shell function, command words, shell-init and cleared variables, the app name or nil, the fingerprints file path or nil, and whether it offers unattended use. |
 | `transport` | `any ClaudeAccountsTransport` | none | Where requests go: a daemon connection (Stenographer) or `ClaudeInProcessTransport(engine:)`. |
 | `terminal` | `any ClaudeTerminal` | none | The terminal the run reads from and execs from; a scripted fake in tests. |
 | `stdout`, `stderr` | `ClaudeOutput` | none | The sinks for output. |
 | `now` | `Date` | none | The instant used for table durations and expiry arithmetic. |
 | `loopInterval` | optional `Duration` | 60 seconds with an `appName`, 300 seconds without | The wait between `usage --loop` passes. |
 | `terminalTokenLifetime` | `TimeInterval` | 1800 | Seconds of life a handed-out token must have. |
-| `CLAUDE_CODE_OAUTH_TOKEN` | environment | unset | The pin, read by the terminal. |
+| `programCheck` | `ClaudeProgramCheck` | the real check over the process's `PATH` | Finds the `claude` to start and says whether it is Anthropic's. |
+| `PATH` | environment | unset | Searched once per start for `claude`. |
+| `CLAUDE_CODE_OAUTH_TOKEN` | environment | unset | The pin, read by the terminal; set for a started `claude`. |
+| `CLAUDE_ACCOUNTS_STARTED_AS` | environment | unset | Set for a started `claude`: the fingerprint of its token and the account's name. |
 | the program's `shellInitVariable` and `clearedVariable` | environment | unset | The wrapper flag and the cleared-shell pid. |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` | environment | unset | Unset by `use` and by launch because Claude Code prefers them to the OAuth token. |
 
@@ -328,6 +433,12 @@ The library writes hardcoded English strings and has no localization table. The 
 | write default | `Done.` | a write whose response has no message |
 | not logged in | `Not logged in — no terminal token and no machine-wide login.` | `which` |
 | in-process answers | the section 5 sentences | `ClaudeInProcessTransport` |
+| marked, unmarked | `<account> is now marked for unattended use.`, `<account> is no longer marked for unattended use.` | `mark`, `unmark` |
+| nothing to change | `<account> was already marked for unattended use.`, `<account> was not marked for unattended use.` | `mark`, `unmark` |
+| not marked, start | the sentence of `start-marked-only` | a start without a terminal |
+| not marked, switch | the sentence of `switch-marked-default` | `switch` without `--any` |
+| not Anthropic's | `<name> will not start <resolved path>: it is not a claude signed by Anthropic.` | any start |
+| no program | `Couldn't start claude: there is no claude on PATH.` | any start |
 
 ## Accessibility Options
 
@@ -345,8 +456,91 @@ Not applicable: the library emits no analytics event; the design names none.
 
 - **Data handled**: saved account names (emails), credential kinds and expiry times in tables; a saved account's bearer token, which `use`, `token` and a launch fetch; a setup token read by `save`; the machine-wide login's email.
 - **Storage**: none by the command; a read token is held in memory only, and `readSecret` zeroes its buffer after use. Saved credentials live in the keychain behind the engine.
-- **Transmission**: the command sends the request DTOs to its transport. In process, `usage` sends one probe per saved credential to the Anthropic API with that credential's token, and no output, error text or log holds a token. The token printed by `use` and `token` goes only to stdout, and only after a controlling terminal is confirmed (and, for `token`, after a typed `y`), because any process running as the user could otherwise collect every saved account's token. The machine-wide login's token is never handed out in-process.
+- **What a started `claude` carries**: the account's token and, in `CLAUDE_ACCOUNTS_STARTED_AS`, a fingerprint of that token and the account's name, in its environment. Processes of the same user can read both.
+- **Transmission**: the command sends the request DTOs to its transport. In process, `usage` sends one probe per saved credential to the Anthropic API with that credential's token, and no output, error text or log holds a token. The token printed by `use` and `token` goes only to stdout, and only after a controlling terminal is confirmed (and, for `token`, after a typed `y`). That keeps out a process with no terminal; one that makes its own pseudo-terminal passes it (see the threat model). The machine-wide login's token is never handed out in-process.
 - **Retention**: none beyond the process's lifetime; a launch replaces the process.
+
+### Threat model
+
+Written with the design of unattended starts, before the code. It is to be read again when a new caller, a new way for a record to reach the store or a new way to start `claude` is added.
+
+**1. What is being built**
+
+`claude-accounts` is a signed program that runs as the owner. The owner marks saved accounts at a terminal. A process with no terminal, such as a campaign, a model or a launchd job, may then start `claude` as a marked account or switch the Mac's login. It is never handed a token.
+
+| Flow | From | To | What crosses | Why it is a trust boundary |
+|------|------|----|--------------|----------------------------|
+| F1 | any process running as the owner | `claude-accounts` | arguments, environment, stdin, the working directory, a terminal or none | The caller may be a person, a model or a program the owner never looked at |
+| F2 | `claude-accounts` | the keychain (saved accounts, and Claude Code's own login item) | tokens, refresh tokens, identities, the mark | Saved accounts are readable only by programs signed for the owner's keychain group; setup tokens also sync to the owner's other Macs |
+| F3 | `claude-accounts` | the `claude` it starts | the token in the environment, the caller's arguments and the rest of its environment | A file found through the caller's `PATH`, which receives a secret |
+| F4 | `claude-accounts` | Anthropic's API and token endpoint | an access token (`usage`), a refresh token (a refresh, a switch) | The network |
+
+What is protected: the saved tokens, the accounts' quota, and which accounts may be used with nobody watching.
+
+**2 and 3. What can go wrong, and what is done about it**
+
+*Mitigated* names the requirement that does it. *Accepted* is used only for what the owner accepted. *Not addressed* means nothing is done and no acceptance is recorded. *Open* waits on the owner.
+
+| ID | Flow | STRIDE | Threat | Response |
+|----|------|--------|--------|----------|
+| F1-S1 | F1 | Spoofing | A process with no person behind it makes a pseudo-terminal (`script`, `pty.spawn`), so `/dev/tty` opens, and runs `token` or `use`. | Not addressed: this is so today and is unchanged. `token`'s question is typed at that same terminal, so the process can answer it. |
+| F1-S2 | F1 | Spoofing | The same trick runs `mark` or `unmark`, so a model marks an account itself. | Open: Q9, at `mark-terminal`. |
+| F1-T1 | F1 | Tampering | A fragment or a flag makes the command act on another account than the caller meant. | Mitigated: one match or a refusal (`resolve-rules`), full names in every reply, strict arguments for `mark` (`mark-arguments`), exact `--any` (`switch-any`). |
+| F1-T2 | F1 | Tampering | The caller edits `~/.claude.json`, which names who the machine's login is, so `save-login` files a credential under another account's record or a login looks current when it is not. | Not addressed here: any process of the owner can write that file. What it means for a marked record is part of Q8, at `mark-credential-change` in the engine recipe. |
+| F1-R1 | F1 | Repudiation | Nobody can tell afterwards who marked an account or which unattended starts ran. | Not addressed: the command keeps no record. It prints what it did to its caller only. |
+| F1-I1 | F1 | Information disclosure | A caller learns account names, expiry times and which accounts are marked. | By design: a model is meant to see which accounts are marked. No output holds a token (`which-json`, `summary-no-secret` in the wire recipe). |
+| F1-D1 | F1 | Denial of service | A process holds the credentials lock, spends an account's quota through starts or `usage`, forgets a saved account by its exact name, or switches the Mac's login. | Partly mitigated: a waiter gives up after 30 seconds. The quota is in the accepted risk below. The rest is not addressed. |
+| F1-E1 | F1 | Elevation of privilege | A process that could not get a token starts `claude` as a marked account and reads the token from it. | Accepted by the owner, in the words below. |
+| F1-E2 | F1 | Elevation of privilege | A caller reaches an unmarked login with `switch --any`. | By design, decided by the owner: the mark is a default for `switch` and not a barrier (`mark-is-a-default-for-switch`). |
+| F1-E3 | F1 | Elevation of privilege | A caller starts an unmarked account without a terminal through `--any`, `steno claude`, a relayed request or an unmark that lands between the check and the token. | Mitigated: `launch-fallthrough`, `terminal-gate`, `mark-one-way-in`, `start-rechecks-mark`. |
+| F2-S1 | F2 | Spoofing | Something writes a saved account with the `security` tool into the file-based login keychain, readable by all (`-A`), and the move into the protected keychain picks it up. | Mitigated for the mark: a record that comes that way arrives unmarked (`mark-not-from-outside` in the engine recipe). The record itself is still taken in and listed, as today. |
+| F2-S2 | F2 | Spoofing | The same with an old bare-name item, or one holding both credentials. | Mitigated the same way (`mark-not-from-outside`). |
+| F2-T1 | F2 | Tampering | A process changes the mark in place. | Mitigated by the keychain access group: a program not signed for the group can neither read nor write the item. Any program the team signs for the group can, Stenographer among them; its code has no path that sets a mark. |
+| F2-T2 | F2 | Tampering | An older build that does not know the mark rewrites a record and drops it. | Fails closed: the account counts as unmarked. Whether that is enough is open: Q7, at `mark-older-build` in the engine recipe. |
+| F2-T3 | F2 | Tampering | `save` or `save-login`, which need no terminal, put another credential under a marked name, so later unattended runs work as whoever supplied it. | Open: Q8, at `mark-credential-change` in the engine recipe. |
+| F2-R1 | F2 | Repudiation | A record does not say when, by whom or on which Mac it was marked. | Not addressed: the record holds the mark alone. |
+| F2-I1 | F2 | Information disclosure | An error quotes keychain bytes. | Mitigated: errors carry status text and item keys only (`live-read-failure-text` in the engine recipe). |
+| F2-I2 | F2 | Information disclosure | A setup token, and its mark, reach every Mac on the owner's Apple Account through iCloud Keychain, so marking on one Mac allows unattended starts on all of them. | Not addressed: it follows from where setup tokens are kept, and is recorded in the contract as an assumption (Q10), not as the owner's decision. Logins and their marks stay on their Mac. |
+| F2-D1 | F2 | Denial of service | The keychain is locked or refuses. | Fails closed: nothing starts, nothing switches and nothing is reported as unmarked or unsaved (`start-marked-only`, `which-json-unreadable`). |
+| F2-E1 | F2 | Elevation of privilege | A mark is guessed from a value that is not a clear yes. | Mitigated: a missing or malformed value is unmarked (`mark-stored` in the engine recipe). |
+| F3-S1 | F3 | Spoofing | A stand-in `claude` earlier on the caller's `PATH` receives the token. | Mitigated: `program-check`, `program-find-once`, before any token is fetched. |
+| F3-S2 | F3 | Spoofing | An older `claude` that Anthropic did sign, with a known fault, is put first on the path. | Not addressed: the requirement names the signer and the program, not a version, and revocation is not asked for. |
+| F3-T1 | F3 | Tampering | The checked file is replaced between the check and the start. | Narrowed, not closed: the checked path itself is started and `PATH` is not searched again (`program-resolve`, `terminal-exec`). The owner accepted what remains, in the words below. |
+| F3-T2 | F3 | Tampering | Inherited `BUN_OPTIONS` or `NODE_OPTIONS` make the signed `claude` load the caller's code. | Not addressed: both are passed on. The signature check says nothing about them. |
+| F3-T3 | F3 | Tampering | Inherited `DYLD_*` variables load a library into the signed `claude`. | Not removed by this command. macOS is documented to ignore them for a program with the hardened runtime and without the entitlement that allows them, and `claude` 2.1.358 is signed that way. It does carry `disable-library-validation`, so a library it is led to load need not be Anthropic's. The check does not require either property of a later version. |
+| F3-T4 | F3 | Tampering | `claude`'s own settings, hooks, plugins and MCP servers, or the caller's arguments, make it run other code. | Not addressed: they are the owner's files and the caller's arguments, passed through on purpose. |
+| F3-R1 | F3 | Repudiation | A run cannot be traced to the account it used. | Partly mitigated: the start says `Running claude as <account>` on stderr and the child carries `CLAUDE_ACCOUNTS_STARTED_AS`. Neither is a record. |
+| F3-I1 | F3 | Information disclosure | The token is read from the running process's environment. | Accepted by the owner, in the words below. |
+| F3-I2 | F3 | Information disclosure | `ANTHROPIC_BASE_URL`, a proxy variable or an added certificate authority (`NODE_EXTRA_CA_CERTS`) sends the token to another server. | Not addressed: these are passed on. `ANTHROPIC_BASE_URL` is also how a machine's own router is put in front of `claude`, so removing it would break that use. |
+| F3-D1 | F3 | Denial of service | `claude` is missing, being updated, or installed as a script. | Fails closed with a message naming the path or the lack of one (`program-none`, `program-refusal`). |
+| F3-E1 | F3 | Elevation of privilege | The started `claude` does more than the caller could. | Not applicable beyond the account: it runs as the same user with the same rights. |
+| F4-S1 | F4 | Spoofing | Another server answers as Anthropic. | Mitigated by TLS and the system's trust settings, to fixed addresses that no variable changes. The certificate is not pinned. |
+| F4-T1 | F4 | Tampering | A reply is altered to report a false quota or plant a token pair. | Mitigated by TLS, as F4-S1. |
+| F4-R1 | F4 | Repudiation | The two sides disagree on what was sent. | Not applicable: nothing here is evidence of an order or a payment. |
+| F4-I1 | F4 | Information disclosure | A token reaches a log or an error through a failed request. | Mitigated: failures carry a status or a fixed text (the quota-probe recipe). |
+| F4-D1 | F4 | Denial of service | Anthropic is unreachable or rate-limits, or a lost reply leaves a spent refresh token. | Mitigated by the engine's renewal rules (`renewal-lost`, `renewal-failed-uncertain`), which stop a switch rather than install a dead login. |
+| F4-E1 | F4 | Elevation of privilege | A reply gives a caller rights it lacked. | Not applicable: a reply carries a quota or a fresh pair for the account that asked. |
+
+**Accepted risk.** Accepted by the owner, Mike Fullerton, in the claude-accounts-unattended contract, in these words:
+
+> any process running as the owner can start Claude as a marked account, spend its quota, and read that account's token from the running process's environment. The signature check only keeps a stand-in `claude` out; it does not close the gap between the check and the start.
+
+The owner accepted that and nothing further. Every row that says *not addressed* is a statement of what the design leaves, for the owner to see.
+
+The mark is a default for `switch` and not a barrier.
+
+**4. Is that enough?**
+
+For what the design claims, on paper: a token is not handed to a caller with no terminal, an account nobody marked is not started without one, and a `claude` that Anthropic did not sign gets no token. It does not protect a marked account from a hostile process running as the owner, and does not claim to. Three questions about the mark itself are not settled here (Q7, Q8 and Q9), nor is which record a mark covers (Q6); the model is not finished until they are.
+
+Not tested when this was written:
+
+- No code exists yet, so no row's mitigation has been run. The vectors above are the plan for it.
+- That `claude` honours `BUN_OPTIONS` or `NODE_OPTIONS` was not tried; the row assumes it may. Nor was `ANTHROPIC_BASE_URL` with a saved account's token.
+- That `DYLD_*` is ignored rests on Apple's documentation and on the entitlements `codesign` prints for version 2.1.358, not on an attempt.
+- That the `security` tool cannot write into the keychain group was not tried.
+- A swap of the file between the check and the start was not attempted.
+- Starting `claude` by its resolved path, instead of through the link on `PATH`, was not tried with the installed version. The live test in adtoolkit covers it.
 
 ## Logging
 
@@ -354,11 +548,11 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 ## Platform Notes
 
-- **SwiftUI**: Not a view layer; nothing in the library imports SwiftUI. A SwiftUI host can call the entry point with its own sinks. The files are the nine under `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/`; `ClaudeTerminal.swift` uses Darwin (`isatty`, `/dev/tty`, `readpassphrase`, `execvp`), which is what is specific to macOS.
+- **SwiftUI**: Not a view layer; nothing in the library imports SwiftUI. A SwiftUI host can call the entry point with its own sinks. The files are the ten under `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/`; `ClaudeTerminal.swift` uses Darwin (`isatty`, `/dev/tty`, `readpassphrase`, `execv`) and `ClaudeProgramCheck.swift` the Security framework (`SecStaticCode`, `SecRequirement`), which is what is specific to macOS.
 - **Compose**: Port the program as a data class and the entry point as a suspend function returning an Int; model the transport as an interface returning a result type, and the terminal as an interface so tests script it. A JVM CLI would read the TTY through `System.console()` or JNA.
 - **React/Web**: A Node CLI would use `process.stdout`/`process.stdin` with `isTTY` for the TTY checks, `readline` or `read` for prompts, and `child_process.spawn` with `stdio: inherit` for the launch (no exec replacement exists).
 - **AppKit / UIKit**: Not applicable to presentation; the library has no AppKit dependency and the host app never calls it (the macOS app's `ClaudeAuthStore` calls the engine directly).
-- **WinUI 3**: Build it as a .NET console tool: `ClaudeCommandProgram` as a record, `Task<int> RunAsync(...)` for the entry point returning the process exit code, and `Action<string>` sinks for stdout and stderr. Use `Console.IsInputRedirected` and `Console.IsOutputRedirected` for the TTY checks, the Win32 `CONIN$` console device for the controlling-terminal read (the analogue of `/dev/tty`), and a hidden `Console.ReadKey(true)` loop for secrets. A launch is `Process.Start` with the token in `ProcessStartInfo.Environment` and `Process.WaitForExit`, since Windows has no exec replacement. The shell function becomes a PowerShell function that sets `$env:CLAUDE_CODE_OAUTH_TOKEN`; a child process cannot change the parent's environment on Windows either. The in-process transport calls an engine over Windows Credential Manager (`Windows.Security.Credentials.PasswordVault`) with a named `Mutex` as the cross-process lock.
+- **WinUI 3**: Build it as a .NET console tool: `ClaudeCommandProgram` as a record, `Task<int> RunAsync(...)` for the entry point returning the process exit code, and `Action<string>` sinks for stdout and stderr. Use `Console.IsInputRedirected` and `Console.IsOutputRedirected` for the TTY checks, the Win32 `CONIN$` console device for the controlling-terminal read (the analogue of `/dev/tty`), and a hidden `Console.ReadKey(true)` loop for secrets. Check the program with `WinVerifyTrust` and the signer's certificate before a launch. A launch is `Process.Start` of the full path with the token in `ProcessStartInfo.Environment` and `Process.WaitForExit`, since Windows has no exec replacement. The shell function becomes a PowerShell function that sets `$env:CLAUDE_CODE_OAUTH_TOKEN`; a child process cannot change the parent's environment on Windows either. The in-process transport calls an engine over Windows Credential Manager (`Windows.Security.Credentials.PasswordVault`) with a named `Mutex` as the cross-process lock.
 
 ## Reference Implementations
 
@@ -405,7 +599,35 @@ Not applicable: the library makes no logging call; its only output is the two `C
 **Approved**: pending
 
 **Decision**: Forgetting through a fragment is confirmed, and `use` refuses at a terminal.
-**Rationale**: Forgetting deletes a keychain item, and the daemon trusts every caller, so a secret is printed only to a person at a terminal, and `use` only for a wrapper that captures it.
+**Rationale**: Forgetting deletes a keychain item, and the daemon trusts every caller, so a secret is printed only where a terminal is attached, and `use` only for a wrapper that captures it. The threat model says what an attached terminal does not prove.
+**Approved**: pending
+
+**Decision**: The mark gates a start without a terminal, `switch` goes to marked logins unless `--any` is passed, and a started `claude` must be signed by Anthropic.
+**Rationale**: The owner decided all three in the claude-accounts-unattended contract, with the risk recorded in the threat model. Nobody is handed a token without a terminal, because no agent or campaign needs one.
+**Approved**: yes
+
+**Decision**: Whether a program offers unattended use is a field of `ClaudeCommandProgram`, false unless the caller says otherwise.
+**Rationale**: `steno claude` keeps the terminal rule for marked accounts, and one library serves both names. A default of false means a host that has not been changed gains no way to start `claude` unattended.
+**Approved**: pending
+
+**Decision**: Marking is a function of the transport with a refusing default, and not a ninth wire operation.
+**Rationale**: A wire operation could be relayed, and only the command run at a terminal may change a mark. It also keeps an older decoder from meeting an operation it cannot read.
+**Approved**: pending
+
+**Decision**: The command looks at the mark in the listing, and asks the engine to look again with the token or the switch (`requiresMark`).
+**Rationale**: The first look gives a clear message and sends no token request. The second closes the gap in which the owner unmarks an account. The default stays the command's: the engine checks a mark only when asked.
+**Approved**: pending
+
+**Decision**: The signature is checked before the token is fetched, the resolved file is started by its path, and the check runs at a terminal too.
+**Rationale**: A refused program then costs no refresh and never coincides with a token in memory. Searching `PATH` a second time could find another file. A stand-in is no safer for having a person in front of it. Checking the installed `claude` took about 0.2 seconds with `codesign`.
+**Approved**: pending
+
+**Decision**: The caller's other environment variables are passed on, `BUN_OPTIONS`, `NODE_OPTIONS` and `ANTHROPIC_BASE_URL` included.
+**Rationale**: A caller that can set them can read the token from the started process anyway, some are in ordinary use, and removing a few would suggest a protection that is not there. The threat model lists them as not addressed.
+**Approved**: pending
+
+**Decision**: The name of a refreshed login's process comes from a variable the start leaves in it, bound to its token by a fingerprint.
+**Rationale**: The store keeps only a login's current access token. Keeping earlier fingerprints would mean a file or more in the keychain record; the variable needs neither, and the fingerprint keeps it from naming a token pinned later.
 **Approved**: pending
 
 ## Compliance
@@ -413,17 +635,18 @@ Not applicable: the library makes no logging call; its only output is the two `C
 | Check | Status | Category |
 |-------|--------|----------|
 | [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
 | [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
 | [adc.check.security.token-lifecycle](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/61edfc73-f26a-5cfa-8c09-d1011eb8b7cd) | partial | Security |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
 
-`separation-of-concerns` passes because parsing, presentation, terminal access, transport and the engine are separate types behind protocols, and the library names no daemon type. `unit-test-coverage` passes on the tests the design names: the moved `ClaudeCommandTests`, `ClaudeCommandProgramNameTests`, `ClaudeCommandLibraryRulesTests` and `ClaudeInProcessTransportTests`. `explicit-error-handling` passes because every transport failure, vault failure and missing input has a defined message and exit code. `token-lifecycle` is partial: the library requests a 30-minute lifetime and never hands out the machine-wide login, but expiry and revocation are the engine's, not this library's. `no-hardcoded-strings` fails because every user-facing string is English text in source with no localization table, as the Localization section states.
+`separation-of-concerns` passes because parsing, presentation, terminal access, transport and the engine are separate types behind protocols, and the library names no daemon type. `unit-test-coverage` is partial: the vectors from 065 on are written before the code, and the rest are held by the tests the design names: the moved `ClaudeCommandTests`, `ClaudeCommandProgramNameTests`, `ClaudeCommandLibraryRulesTests` and `ClaudeInProcessTransportTests`. `explicit-error-handling` passes because every transport failure, vault failure and missing input has a defined message and exit code. `token-lifecycle` is partial: the library requests a 30-minute lifetime and never hands out the machine-wide login, but expiry and revocation are the engine's, not this library's. `no-hardcoded-strings` fails because every user-facing string is English text in source with no localization table, as the Localization section states.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 4.0.0 | 2026-12-30 | Mike Fullerton | The owner marks accounts for unattended use: mark and unmark, starts without a terminal as a marked account, switch goes to marked logins unless --any; every start checks that claude is signed by Anthropic; which --json; save-login says whether it saved or updated; threat model |
 | 3.0.0 | 2026-12-30 | Mike Fullerton | usage measures: the in-process transport answers with quota readings and burn rates from its own probe; every other command reads the accounts through accountStates, which never probes or refreshes |
 | 2.0.0 | 2026-12-07 | Mike Fullerton | The library depends on the foundation framework, not Core; the program names the fingerprints file, a required initializer parameter with no default; the transport names a pinned token's account from the saved tokens, so claude-accounts names it with no fingerprints file, and which says unknown when no lookup could run |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; adds ClaudeCommandProgram.swift to the library's file list |

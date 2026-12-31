@@ -15,4 +15,10 @@ The library writes hardcoded English strings and has no localization table. The 
 | write default | `Done.` | a write whose response has no message |
 | not logged in | `Not logged in — no terminal token and no machine-wide login.` | `which` |
 | in-process answers | the section 5 sentences | `ClaudeInProcessTransport` |
+| marked, unmarked | `<account> is now marked for unattended use.`, `<account> is no longer marked for unattended use.` | `mark`, `unmark` |
+| nothing to change | `<account> was already marked for unattended use.`, `<account> was not marked for unattended use.` | `mark`, `unmark` |
+| not marked, start | the sentence of `start-marked-only` | a start without a terminal |
+| not marked, switch | the sentence of `switch-marked-default` | `switch` without `--any` |
+| not Anthropic's | `<name> will not start <resolved path>: it is not a claude signed by Anthropic.` | any start |
+| no program | `Couldn't start claude: there is no claude on PATH.` | any start |
 

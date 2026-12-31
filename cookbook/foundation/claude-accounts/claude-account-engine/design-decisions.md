@@ -23,3 +23,15 @@
 **Rationale**: The lock is re-entrant only within one task tree, not across processes. Phase 2 must renew inside the holder, or have the daemon renew without the lock while the app holds it for that call. Phase 1 does not resolve it.
 **Approved**: pending
 
+**Decision**: The mark is a field of the saved record, and a record from outside the protected keychain arrives without it.
+**Rationale**: The owner's rule is that only the signed tool can change the mark. A file or a preference could be edited by any process; the protected keychain cannot, but the file-based one can, and the store still takes records in from there.
+**Approved**: pending
+
+**Decision**: The engine checks a mark only when a caller asks it to (`requiringMark`), and has no rule about when to ask.
+**Rationale**: The same engine serves a host's menu and `steno claude switch`, which take any saved login. The check is still the engine's, because only it reads the record and acts on it under one hold of the lock.
+**Approved**: pending
+
+**Decision**: A switch with no host renewer always spends a refresh.
+**Rationale**: It is what the code does and says why; this recipe had said it renewed only an unusable access token.
+**Approved**: pending
+

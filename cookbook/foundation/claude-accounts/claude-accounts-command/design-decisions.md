@@ -36,6 +36,34 @@
 **Approved**: pending
 
 **Decision**: Forgetting through a fragment is confirmed, and `use` refuses at a terminal.
-**Rationale**: Forgetting deletes a keychain item, and the daemon trusts every caller, so a secret is printed only to a person at a terminal, and `use` only for a wrapper that captures it.
+**Rationale**: Forgetting deletes a keychain item, and the daemon trusts every caller, so a secret is printed only where a terminal is attached, and `use` only for a wrapper that captures it. The threat model says what an attached terminal does not prove.
+**Approved**: pending
+
+**Decision**: The mark gates a start without a terminal, `switch` goes to marked logins unless `--any` is passed, and a started `claude` must be signed by Anthropic.
+**Rationale**: The owner decided all three in the claude-accounts-unattended contract, with the risk recorded in the threat model. Nobody is handed a token without a terminal, because no agent or campaign needs one.
+**Approved**: yes
+
+**Decision**: Whether a program offers unattended use is a field of `ClaudeCommandProgram`, false unless the caller says otherwise.
+**Rationale**: `steno claude` keeps the terminal rule for marked accounts, and one library serves both names. A default of false means a host that has not been changed gains no way to start `claude` unattended.
+**Approved**: pending
+
+**Decision**: Marking is a function of the transport with a refusing default, and not a ninth wire operation.
+**Rationale**: A wire operation could be relayed, and only the command run at a terminal may change a mark. It also keeps an older decoder from meeting an operation it cannot read.
+**Approved**: pending
+
+**Decision**: The command looks at the mark in the listing, and asks the engine to look again with the token or the switch (`requiresMark`).
+**Rationale**: The first look gives a clear message and sends no token request. The second closes the gap in which the owner unmarks an account. The default stays the command's: the engine checks a mark only when asked.
+**Approved**: pending
+
+**Decision**: The signature is checked before the token is fetched, the resolved file is started by its path, and the check runs at a terminal too.
+**Rationale**: A refused program then costs no refresh and never coincides with a token in memory. Searching `PATH` a second time could find another file. A stand-in is no safer for having a person in front of it. Checking the installed `claude` took about 0.2 seconds with `codesign`.
+**Approved**: pending
+
+**Decision**: The caller's other environment variables are passed on, `BUN_OPTIONS`, `NODE_OPTIONS` and `ANTHROPIC_BASE_URL` included.
+**Rationale**: A caller that can set them can read the token from the started process anyway, some are in ordinary use, and removing a few would suggest a protection that is not there. The threat model lists them as not addressed.
+**Approved**: pending
+
+**Decision**: The name of a refreshed login's process comes from a variable the start leaves in it, bound to its token by a fingerprint.
+**Rationale**: The store keeps only a login's current access token. Keeping earlier fingerprints would mean a file or more in the keychain record; the variable needs neither, and the fingerprint keeps it from naming a token pinned later.
 **Approved**: pending
 

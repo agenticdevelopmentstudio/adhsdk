@@ -19,6 +19,10 @@
 **Rationale**: The doc comments describe the field as the kind's raw value. Keeping it a string lets a request or summary carrying a kind this build does not know still decode; which fields an operation needs is checked by the handlers, not by the wire type.
 **Approved**: pending
 
+**Decision**: `unattended` is a plain `Bool` that decodes as false when absent, and `requiresMark` is an optional that only narrows.
+**Rationale**: Every row of `list --json` has to say whether the account is marked, and an older sender's silence must never read as a yes. The request field lets the engine check the mark in the read it acts on; left out, every existing caller keeps its behavior.
+**Approved**: pending
+
 **Decision**: Token states are the states a caller can act on, so `spent` and `expired` are separate cases, and `isProbeable` is a different question from account health.
 **Rationale**: The source's doc comment: an expired access token is a routine refresh the next round performs, a spent refresh token is a dead account that needs a browser login, and telling them apart keeps a status line quiet or sends the user somewhere useful. A `spent` login's access token may still be within its eight hours, so it is not probeable without being healthy.
 **Approved**: pending

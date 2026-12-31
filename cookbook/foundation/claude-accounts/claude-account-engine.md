@@ -2,7 +2,7 @@
 id: 50bc989e-11ef-4580-883c-364e294583db
 title: "Claude Account Engine"
 type: ingredient
-version: 1.2.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-12-06
@@ -35,7 +35,7 @@ approved-date: ""
 
 ## Overview
 
-`ClaudeAccountEngine` is the headless engine that manages saved Claude accounts from a process with no UI. It lists the saved credentials, saves a setup token, saves the machine-wide login, switches the machine-wide login to a saved account, forgets a credential, refreshes a saved login, and hands out a token. Every effect goes through four injected seams: a vault (the saved-account store), a live login (Claude Code's own login on this Mac), a refresher (the token endpoint) and a lock (the cross-process lock). The switch and the refresh run under that lock, so the menu-bar app, stenographerd, `steno` and `claude-accounts` can change the same saved items without spending one single-use refresh token twice.
+`ClaudeAccountEngine` is the headless engine that manages saved Claude accounts from a process with no UI. It lists the saved credentials, saves a setup token, saves the machine-wide login, switches the machine-wide login to a saved account, forgets a credential, refreshes a saved login, hands out a token, and marks a saved account for unattended use. Every effect goes through four injected seams: a vault (the saved-account store), a live login (Claude Code's own login on this Mac), a refresher (the token endpoint) and a lock (the cross-process lock). The switch and the refresh run under that lock, so the menu-bar app, stenographerd, `steno` and `claude-accounts` can change the same saved items without spending one single-use refresh token twice.
 
 The code is the existing keychain files moved into the framework target, `AgenticDeveloperHubSDKClaudeAccounts`, plus the logic that used to live in `ClaudeAuthStore` (`reload`, `revealToken`, `saveLongLivedToken`, `saveCurrentLogin`, `forget`, `switchTo` and `renewed`). The lock is specified by the sibling recipe `adhsdk.ingredient.foundation.claude-accounts.claude-credential-lock`; the command library that calls the engine is specified by `adhsdk.ingredient.foundation.claude-accounts.claude-accounts-command`. Credential shapes come from [adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561) and [adhsdk.ingredient.foundation.claude-accounts.claude-o-auth-credential](cookbook:2b552bde-d0bd-425a-9e79-fc624b52f516). The daemon-side evaluation that spends refresh tokens is [adhsdk.ingredient.foundation.claude-auth.claude-auth-evaluator](cookbook:a2cb25cc-f3d1-4b82-8a32-52e727c317e1).
 
@@ -79,16 +79,36 @@ The code is the existing keychain files moved into the framework target, `Agenti
 - **save-login**: `saveLogin() async throws -> ClaudeSavedAccount` MUST read the live login's credential and throw `ClaudeCredentialBlobError.noLogin` when there is none.
 - **save-login-name**: `saveLogin` MUST file the login under the live identity's `displayName`, or `NSUserName()` when that is empty.
 - **save-login-fields**: `saveLogin` MUST find the existing `.oauth` record for that name (or start a new one), set `oauth`, set `identity` to the identity's email, set `accountUUID` to its uuid, set `configAccount` to the live login's `accountBlock`, save through the vault and return the record. A setup token under the same name MUST be left exactly as it was.
+- **save-login-reporting**: `saveLoginReporting() async throws -> ClaudeSaveLoginResult` MUST do what `saveLogin` does and also say whether the record existed (`account`, `wasSaved`). `wasSaved` MUST be decided under the same hold of the lock as the write, by the `.oauth` record of that name the save updated; a setup token alone is not a saved login. `saveLogin` MUST be this call without the report.
 - **forget**: `forget(itemKey:) async throws` MUST delete exactly that item through the vault. The other kind saved under the same name MUST stay, and the credential Claude Code itself is using MUST NOT be touched.
+- **writes-under-lock**: `saveToken`, `saveLogin`, `forget` and `setUnattended` MUST each hold the lock from their first read to their last write.
+
+### The unattended mark
+
+The mark says the owner lets an account be used with no terminal. The command recipe ([adhsdk.ingredient.foundation.claude-accounts.claude-accounts-command](cookbook:762008bf-160b-4b64-abc5-c317a382ce90)) says when a mark is asked for, and holds the threat model.
+
+- **mark-stored**: `ClaudeSavedAccount` MUST carry `unattended` (`Bool`, default false in the initializer), stored under the key `unattended` in the record's own JSON in its keychain item. No file, preference or cache MUST hold it. A record with no such key, or with a value there that is not a JSON boolean, MUST decode as false and MUST NOT fail to decode.
+- **mark-scope**: NEEDS REVIEW (open question Q6 of the claude-accounts-unattended contract): an account can have two saved records, a login and a setup token, each with its own `unattended` value. Does a mark cover the account or one credential? The answer settles, for such an account: which records `setUnattended` writes; whose value decides that a record *counts as marked*; whether a mark changes which of the two a start uses (`resolve-rules` takes the setup token, a switch takes the login); and whether a second record added later counts as marked because the first does. For an account with one saved record nothing is open: that record is the one written and the one that decides. One function of the engine, `countsAsMarked(_:among:)`, MUST hold the rule, and the listing, the switch and the token answer MUST all ask it.
+- **mark-set**: `setUnattended(_ marked: Bool, account: String) async throws -> Bool` MUST, under one hold of the lock, read the records, set the value on the records `mark-scope` names, save each through the vault, and return whether anything changed. A name with no saved record MUST throw `ClaudeAccountEngineError.noSuchAccount(name)`. When every one already has the value it MUST write nothing and return false.
+- **mark-set-only**: `setUnattended` MUST leave every other field as it was read (tokens, identity, uuid, account block, `addedAt`) and the record in the keychain its kind belongs in, and MUST NOT refresh, probe or read Claude Code's login item. Because it reads under the lock, it cannot write back a token pair another process has renewed, and a renewal cannot bring back a mark that was removed.
+- **mark-set-verified**: After writing, `setUnattended` MUST read the records again before it releases the lock and throw `ClaudeAccountEngineError.markNotStored(name)` when one it wrote does not hold the value asked for. A host that keeps its logins in the file-based keychain, whose records always read as unmarked, therefore gets an error and not a false success.
+- **mark-new-record**: A record that did not exist MUST be stored with `unattended` false, whoever saves it: a login from `saveLogin`, a setup token from `saveToken`, and an account saved again after `forget`.
+- **mark-kept**: A write that brings a record's own credential up to date MUST keep its value: a refresh, a switch's renewal, the filing of the outgoing login, the sync of the saved copy with the live login, and the move of a setup token between the protected keychain's local and iCloud halves. A switch, with or without `requiringMark`, MUST NOT change the value of the target or of the outgoing login.
+- **mark-credential-change**: NEEDS REVIEW (open question Q8 of the claude-accounts-unattended contract): when `saveToken` or `saveLogin` puts a changed credential into a record that is marked, does the mark stay? Neither needs a terminal, so without a rule any process could replace the credential of a marked account. The answer covers a setup token that differs from the saved one, a login whose uuid differs from the record's, and a login or token that is the same account's. One fact bears on it: the uuid and email `saveLogin` files under come from `~/.claude.json`, which any process of the owner can write, so an unchanged uuid does not prove an unchanged account. The filing and the sync that `mark-kept` lists match a login to its record by the same file.
+- **mark-older-build**: NEEDS REVIEW (open question Q7 of the claude-accounts-unattended contract): may an older build drop the mark? A build without this field re-encodes only the keys it knows, so when it rewrites a record (Stenographer 1.4.305 does on a sync or a refresh of a login) the mark is lost and the account reads as unmarked. That fails closed: starts and default switches are refused until the owner marks it again. The owner has not said whether that will do or the mark must survive it. Nothing restores a lost mark from anywhere else.
+- **mark-not-from-outside**: A record that reaches the protected keychain from the file-based login keychain, or out of a legacy item, MUST arrive with `unattended` false whatever its JSON says. This MUST hold for the move of the file-based keychain's items (`moveLoginItemsToDataProtection`), which removes the key from the bytes before it stores them; for an item under a bare account name (`migrate`); and for an item that holds both credentials (`split`), which gives two unmarked records. A record read from the file-based keychain and left there MUST be reported unmarked too. When the protected keychain already has the record, that one and its own value stay, as today. The `security` tool writes to the file-based keychain, so this is what stops it from planting a mark.
+- **mark-synced**: The mark MUST NOT be kept apart from its record, so it goes where the record goes. A setup token's record is in iCloud Keychain, so marking or unmarking it on one Mac does so on every Mac that shares it, once the item syncs. A login's record, and its mark, stay on this Mac. (Recorded in the contract as an assumption, Q10.)
+- **mark-in-listing**: `ClaudeAccountRecord` MUST carry `unattended`, true exactly when the record counts as marked among the records of that read.
 
 ### Switch
 
-- **switch-under-lock**: `switchTo(account:renew:) async throws -> ClaudeSwitchOutcome` MUST run its whole body inside `lock.withLock(timeout: lockTimeout)`, so the lock is held from the read through the renewal to the write.
-- **switch-target**: Inside the lock, the target MUST be the record read through the vault whose name equals `account` and whose kind is `.oauth` with a non-nil `oauth`; otherwise it MUST throw `ClaudeAuthStoreError.noSavedLogin(name)`.
-- **switch-noop-current**: When the target is already the live login (`target.account.isLogin(of:)` the identity the live login reports now, read inside the lock and not taken from any earlier read), the switch MUST return without renewing or writing, and MUST NOT fail.
+- **switch-under-lock**: `switchTo(account:requiringMark:renew:) async throws -> ClaudeSwitchOutcome` (`requiringMark` false and `renew` nil by default) MUST answer `.switched` when it installed the login or `.alreadyCurrent` when nothing had to change, and MUST run its whole body inside `lock.withLock(timeout: lockTimeout)`, so the lock is held from the read through the renewal to the write.
+- **switch-target**: Inside the lock, the target MUST be the record read through the vault whose name equals `account` and whose kind is `.oauth` with a non-nil `oauth`; otherwise it MUST throw `ClaudeAuthStoreError.noSavedLogin(name)`. A login is accepted whether it counts as marked or not, unless the caller passed `requiringMark: true` (`switch-requires-mark`). A setup token is never a target.
+- **switch-noop-current**: When the target is already the live login (`target.account.isLogin(of:)` the identity the live login reports now, read inside the lock and not taken from any earlier read), the switch MUST answer `.alreadyCurrent` without renewing or writing, and MUST NOT fail.
+- **switch-requires-mark**: `switchTo(account:requiringMark:renew:)` MUST default `requiringMark` to false, which is what every host's menu and `steno claude switch` use. With it true, a target that does not count as marked MUST be refused with `ClaudeAccountEngineError.notMarked(name)`, read from the same records as the target and under the same hold of the lock, after `switch-noop-current` and before anything is renewed or written. The engine holds no default of its own about marks: which switches ask for one is the command recipe's `switch-marked-default`.
 - **switch-needs-profile**: A target with no `configAccount` MUST be refused with `ClaudeAuthStoreError.noSavedProfile(name)` before anything is renewed or written.
-- **switch-renew-closure**: The `renew` parameter MUST have the type `(@Sendable (ClaudeOAuthCredential) async -> ClaudeLoginRenewal)?`.
-- **switch-renew-nil**: With `renew` nil the engine MUST renew through its own refresher, and only when the saved access token is not usable by `ClaudeTokenRefresher.isAccessTokenUsable`; a usable token is installed as saved with no refresher call.
+- **switch-renew-closure**: The `renew` parameter of `switchTo` MUST have the type `(@Sendable (ClaudeOAuthCredential) async -> ClaudeLoginRenewal)?`.
+- **switch-renew-nil**: With `renew` nil the engine MUST renew through its own refresher every time, also when the saved access token still has hours left. Only a refresh proves the refresh token alive, and a login installed with a dead one reports "login expired" as soon as its access token lapses.
 - **switch-install**: After renewal the engine MUST call the live login's `switchLogin` with the outgoing identity, the records read, the renewed credential and the target's `configAccount`. The reference `switchLiveLogin` files the outgoing login's current pair into its record first, and a failure to file it stops the switch before anything is written.
 - **renewal-unreached**: Outcome `.unreached` MUST install the saved credential as saved and log an error naming the account.
 - **renewal-lost**: Outcome `.lost(reason)` MUST throw `ClaudeAuthStoreError.renewalUncertain(name, reason)`.
@@ -110,15 +130,16 @@ The code is the existing keychain files moved into the framework target, `Agenti
 - **refresh-failure-propagates**: A refresher throw MUST leave the saved record unchanged and MUST propagate to the caller.
 - **refresh-write-before-release**: A refresher success MUST be saved through the vault before the lock is released, and the saved record returned.
 - **refresh-machine-login**: `refresh(itemKey:ensuringLifetime:)` never refreshes the saved login that is the machine-wide login: when the re-read record is short of the lifetime and `isLogin(of:)` the live identity, it throws `ClaudeAccountEngineError.machineLogin(itemKey)` and makes no refresher call, because that refresh token is shared with Claude Code's live login and single use. `token(itemKey:minimumLifetime:)` answers `.machineLogin` for it. A record with enough life left is returned as it is.
-- **token-answer**: `token(itemKey:minimumLifetime:) async -> ClaudeTokenAnswer` MUST NOT throw and MUST answer `.token(String)`, `.machineLogin` or `.unavailable`.
+- **token-answer**: `token(itemKey:minimumLifetime:requiringMark:) async -> ClaudeTokenAnswer` MUST NOT throw and MUST answer `.token(String)`, `.machineLogin`, `.notMarked`, `.noSuchItem`, `.unavailable` or `.lockUnavailable(String)`, the last with the lock error's text.
 - **token-machine-login**: A saved login that is the machine-wide login MUST answer `.machineLogin`: its token is never handed out and its refresh token is never spent.
+- **token-requires-mark**: `requiringMark` MUST default to false. With it true, a record that does not count as marked MUST answer `.notMarked`, decided from the same read as the token, after `token-machine-login` and before any refresh, so no refresh token is spent for it.
 - **token-held**: A setup token, or a login whose access token passes the `fresh` rule for `minimumLifetime`, MUST answer `.token` with the held secret.
 - **token-refresh**: A login with less than `minimumLifetime` left MUST be refreshed under the lock, and the refreshed access token answered.
-- **token-unavailable**: An unknown item, or a refresh that failed, MUST answer `.unavailable`.
+- **token-unavailable**: An unknown item MUST answer `.noSuchItem`, and a refresh that failed, a record with no token, or a vault that could not be read, `.unavailable`.
 
 ### Errors and ordering
 
-- **engine-error-type**: `ClaudeAccountEngineError` MUST carry the case `noSuchItem`; the lock's own errors (`timedOut`, `unavailable`) MUST reach the caller unchanged from `switchTo` and `refresh`, naming the lock path.
+- **engine-error-type**: `ClaudeAccountEngineError` MUST carry the cases `noSuchItem`, `noLogin`, `machineLogin`, `noSuchAccount`, `notMarked` and `markNotStored`; `noLogin` is a refresh of a login record that holds no login. The lock's own errors (`timedOut`, `unavailable`) MUST reach the caller of every throwing operation unchanged, naming the lock path.
 - **lock-timeout-never-runs**: When the lock cannot be taken, the switch or refresh MUST write nothing and MUST NOT call the refresher.
 - **lock-release-on-failure**: A switch or refresh that throws MUST still release the lock.
 - **lock-ordering**: A refresh MUST order its effects acquire, read, refresh, write, release; a switch MUST order them acquire, read, renew, write, release.
@@ -182,11 +203,26 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-037 | switch-needs-profile, switch-target | A target with no `configAccount`, and a name with only a setup token | `noSavedProfile(name)` and `noSavedLogin(name)`, with no write |
 | engine-038 | account-holding-token | A vault with logins `a@x.com`, `b@x.com` and setup token `t@x.com`, asked for `access-b@x.com`, `setup-t@x.com`, a stranger and `""`; a failing vault (through `ClaudeInProcessTransportTests.testOwner*`) | `b@x.com`, `t@x.com`, nil, nil; the failing vault's error propagates; the lock is taken once per lookup |
 | engine-039 | live-read-failure-text | A failed read whose output holds a stand-in token, with an empty error stream and with one line on it | "Couldn't read Claude Code's login from the keychain.", and the same with that line; the token is in neither |
+| engine-040 | mark-stored | Decode a record with no `unattended` key, one with `true`, and ones with `"yes"`, `1` and `null` | False, true, and false for the last three; every record decodes |
+| engine-041 | mark-set, mark-in-listing | `setUnattended(true, account: "a@x.com")` on one saved record, then a listing from a second engine over the same vault; then `false` | True returned and `unattended` true; then false |
+| engine-042 | mark-set | `setUnattended` to the value the record has, and for a name with no record | False returned with no write; `noSuchAccount` thrown with no write |
+| engine-043 | mark-set-only, mark-set | Recording vault, lock and refresher around `setUnattended` | Events acquire, read, write, read, release; every other field equal; no refresher call |
+| engine-044 | mark-set-verified | A vault that drops the key when it stores | `markNotStored` thrown |
+| engine-045 | mark-set, engine-error-type | A lock that times out; a vault whose write fails | The lock's error, the vault's error; the record unchanged |
+| engine-046 | mark-new-record | `saveLogin` and `saveToken` with no record there; `forget` a marked record and save the name again | `unattended` false each time |
+| engine-047 | mark-kept | A marked login through `refresh`, a switch to it, a switch away from it and a sync with the live login | `unattended` still true after each |
+| engine-048 | mark-not-from-outside | A file-keychain item, a bare-name item and an item with both credentials, each with `"unattended": true`, through the function that prepares each for the protected keychain | Every resulting record has `unattended` false and is otherwise the same |
+| engine-049 | switch-requires-mark, switch-target | A login that is not marked: `switchTo(account:)`, then with `requiringMark: true`; the live login with `requiringMark: true` | Switched; `notMarked(name)` with no refresher call and no write; `.alreadyCurrent` |
+| engine-050 | token-requires-mark | An expired login that is not marked, `requiringMark: true`; the machine-wide login, not marked | `.notMarked` with no refresher call; `.machineLogin` |
+| engine-051 | switch-renew-nil | `switchTo` with `renew` nil and an access token with hours left | One refresher call, and the renewed pair is installed |
+| engine-052 | save-login-reporting | `saveLoginReporting` with no record, with a setup token only, and with the login saved | `wasSaved` false, false, true |
+
+Vectors 040 and later are written before the code, for accounts with one saved record. An account with both records gets its vectors with the answer to `mark-scope`, and a changed credential with the answer to `mark-credential-change`.
 
 ## Edge Cases
 
 - **Empty vault** (listing, MUST): `listing()` returns an empty account list and the live identity; it does not throw.
-- **Unknown item** (reveal, MUST): `revealToken` returns nil and `refresh` throws `noSuchItem`; `token` answers `.unavailable`.
+- **Unknown item** (reveal, MUST): `revealToken` returns nil and `refresh` throws `noSuchItem`; `token` answers `.noSuchItem`.
 - **Empty name or token** (SHOULD): the engine does no check of its own on `name` or `token`; the in-process transport validates them before calling, per the design's `save_token` row. The sibling command recipe owns that wording.
 - **Boundary lifetime** (MUST): expiry exactly `now + ensuringLifetime` is fresh; one second less refreshes.
 - **Vault failure** (MUST): `listing`, `revealToken`, `accountName(holdingToken:)`, `saveToken`, `saveLogin` and `forget` propagate the vault's error; `ClaudeAuthStore` catches it, sets `lastError` and, for a reveal, returns nil, as it does today.
@@ -196,6 +232,9 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 - **Concurrent switch and refresh** (MUST): they serialize through the lock. In-process busy refusal stays in `ClaudeAuthStore`; the engine itself has none.
 - **Nested refresh inside a switch** (MUST): runs without waiting on itself because the lock is re-entrant.
 - **Cancellation** (SHOULD): the engine has no cancellation handling of its own, and the design names none.
+- **A mark removed while a start is under way** (MUST): `token` with `requiringMark` reads the mark under the lock, so an unmark that came first stops it. One that comes after the token was handed out stops the next start only.
+- **A second write that fails** (MUST): should the answer to `mark-scope` have `setUnattended` write two records, and the second write throws, the error reaches the caller and the first stays written; the same call again finishes it.
+- **A leftover copy** (MUST): a file-keychain or legacy copy of a forgotten account may bring the account back into the list, as today, but never marked.
 - **Offline** (MUST): a refresher whose request never left the Mac reports an untouched refresh token, so a switch installs the saved credential; a lost reply is uncertain and stops the switch.
 - **Machine-wide login** (MUST): `token` answers `.machineLogin` and `refresh` throws `machineLogin`; neither spends its refresh token (`refresh-machine-login`).
 
@@ -222,6 +261,9 @@ The engine's user-facing text is hardcoded English in `ClaudeAuthStoreError` and
 | String Key | Default (en) | Context |
 |-----------|-------------|---------|
 | none (literal) | "“\(name)” has no saved login to switch to — only a long-lived token, which bills against the account but can't sign this Mac in as it." | `noSavedLogin` |
+| none (literal) | "\(name) is not marked for unattended use." | `notMarked` |
+| none (literal) | "No account is saved as \(name)." | `noSuchAccount` |
+| none (literal) | "The keychain did not keep the change to \(name)'s mark." | `markNotStored` |
 | none (literal) | "“\(name)” was saved without its Claude Code profile, so switching to it would leave Claude Code naming the wrong account. Log in as \(name) with `claude` once to save it again; you're still logged in as before." | `noSavedProfile` |
 | none (literal) | "The saved login for “\(name)” no longer works — it was signed out or refreshed elsewhere. Log in as \(name) with `claude` to save it again; you're still logged in as before." | `savedLoginSpent` |
 | none (literal) | "Couldn't confirm the saved login for “\(name)” still works (\(reason)). You're still logged in as before — try the switch again." | `renewalUncertain` |
@@ -241,7 +283,7 @@ Not applicable: the engine emits no events.
 ## Privacy
 
 - **Data collected**: Saved credentials: access and refresh tokens, setup tokens, the account email and uuid, and the account block from `~/.claude.json`.
-- **Storage**: In the vault (the keychain); the engine keeps nothing beyond a call.
+- **Storage**: In the vault (the keychain), the unattended mark included, in the record it belongs to; the engine keeps nothing beyond a call.
 - **Transmission**: A refresh sends the refresh token to the token endpoint through the refresher, over the foundation framework's `ClaudeTokenRefresher`; nothing else leaves the Mac.
 - **Retention**: A record lives until `forget` deletes it. `ClaudeAccountRecord` carries only the revealable token's length, never the secret.
 
@@ -295,12 +337,24 @@ The engine logs through the SDK's logger, as `ClaudeAuthStore` does today, with 
 **Rationale**: The lock is re-entrant only within one task tree, not across processes. Phase 2 must renew inside the holder, or have the daemon renew without the lock while the app holds it for that call. Phase 1 does not resolve it.
 **Approved**: pending
 
+**Decision**: The mark is a field of the saved record, and a record from outside the protected keychain arrives without it.
+**Rationale**: The owner's rule is that only the signed tool can change the mark. A file or a preference could be edited by any process; the protected keychain cannot, but the file-based one can, and the store still takes records in from there.
+**Approved**: pending
+
+**Decision**: The engine checks a mark only when a caller asks it to (`requiringMark`), and has no rule about when to ask.
+**Rationale**: The same engine serves a host's menu and `steno claude switch`, which take any saved login. The check is still the engine's, because only it reads the record and acts on it under one hold of the lock.
+**Approved**: pending
+
+**Decision**: A switch with no host renewer always spends a refresh.
+**Rationale**: It is what the code does and says why; this recipe had said it renewed only an unusable access token.
+**Approved**: pending
+
 ## Compliance
 
 | Check | Status | Category |
 |-------|--------|----------|
 | [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
 | [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | best-practices |
 | [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | security |
 | [adc.check.security.token-lifecycle](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/61edfc73-f26a-5cfa-8c09-d1011eb8b7cd) | passed | security |
@@ -309,12 +363,13 @@ The engine logs through the SDK's logger, as `ClaudeAuthStore` does today, with 
 | [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | partial | reliability |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | internationalization |
 
-The engine separates the logic from the UI and the keychain by tier and by four injected seams, and the design names a test for each behavior, so those two checks pass. Storage stays in the keychain through the vault and logs carry names but no secret. Token lifecycle passes: refresh is serialized and written before release, and neither `refresh` nor `token` spends the machine-wide login's refresh token (`refresh-machine-login`). Timeout handling is partial: the lock wait is bounded by `lockTimeout`, but the refresher's own 15 s timeout belongs to the foundation framework's `ClaudeTokenRefresher` and the engine adds none. The error strings are hardcoded English, so the hardcoded-strings check fails.
+The engine separates the logic from the UI and the keychain by tier and by four injected seams, so that check passes. Test coverage is partial: the vectors from 040 on are written before the code. Storage stays in the keychain through the vault and logs carry names but no secret. Token lifecycle passes: refresh is serialized and written before release, and neither `refresh` nor `token` spends the machine-wide login's refresh token (`refresh-machine-login`). Timeout handling is partial: the lock wait is bounded by `lockTimeout`, but the refresher's own 15 s timeout belongs to the foundation framework's `ClaudeTokenRefresher` and the engine adds none. The error strings are hardcoded English, so the hardcoded-strings check fails.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-30 | Mike Fullerton | The unattended mark in the saved record: where it is kept, how it is set, what drops it; switchTo and token can require it; saveLoginReporting; a switch with no host renewer always renews, as the code does |
 | 1.2.0 | 2026-12-30 | Mike Fullerton | A failed read of the live login is worded without the output of the keychain tool |
 | 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core; accountName(holdingToken:) names the saved account a token belongs to, under the lock |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; refresh never spends the machine-wide login's token (throws machineLogin), settling the NEEDS REVIEW marker; token lifecycle passes |

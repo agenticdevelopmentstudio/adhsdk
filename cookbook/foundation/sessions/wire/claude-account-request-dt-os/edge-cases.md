@@ -7,6 +7,7 @@
 - **Malformed item key**: `itemKey` is a plain `String` with no format check; a value without a colon MUST still encode and decode.
 - **Negative or zero lifetime**: `minimumLifetime` accepts any `Double`, including `0`, negative values and non-integral seconds; the types MUST NOT clamp or reject it.
 - **Missing expiry on a long-lived token**: A summary for a `long-lived` credential SHOULD carry `nil` for `expiresAt` and `refreshExpiresAt`, which are documented as logins only; the type does not enforce this.
+- **A summary from an older sender**: A summary without `unattended` MUST decode as not marked, so an older app's list never makes an account look usable unattended (vector 033).
 - **Empty saved list**: `saved` MAY be an empty array, which MUST encode as `[]` and is distinct from `nil` (omitted).
 - **Response decode of an unknown extra key**: Decoding MUST ignore JSON keys a type does not declare, as synthesized decoding does.
 - **No app connected**: When a relayed operation arrives with no app connected, the reply MUST be a refusal whose reason string is exactly `noCustodianReason`, not a `ClaudeAccountResponseDTO`; any change to that sentence breaks `steno`'s match.

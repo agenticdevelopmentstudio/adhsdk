@@ -9,3 +9,8 @@
 - **Program-specific sentences with `appName` nil**: the reference sentences that name Stenographer (the `use` refusal's mention of Stenographer adding the function to `~/.zshrc`, and doctor's app lines) are keyed to the program; the design states only that a nil `appName` removes the daemon and app lines from `doctor` (SHOULD be read that way for the other sentences, since the `claude-accounts` outputs must contain no `steno`).
 - **Wording that says daemon**: the fetch failures keep the reference's `The daemon sent no ...` wording byte for byte under every program, as the design requires; the in-process transport never produces those replies (MUST).
 
+- **A login whose email changed**: `which --json` names the login by its current email. When the saved copy was filed under an earlier one (same uuid), `saved` is true while that name is not the saved account's, so `switch` does not find it by that name; `save-login` then files a second record under the new email, says `Saved`, and does not carry the old record's mark over (MUST).
+- **An account removed or renewed after a start**: a process started as an account keeps its token and its name (`started-as`) when the account is forgotten, unmarked or refreshed afterwards. Unmarking stops the next start and ends nothing already running (MUST).
+- **`claude` replaced during a start**: an update that removes or swaps the checked file between the check and the exec either fails the exec or runs what is there now; this is the gap the accepted risk names (see the threat model). There is no second search (MUST).
+- **An account inside an account**: `claude-accounts <b>` run from a process started as `<a>` applies `<b>`'s own mark and replaces the inherited token (MUST).
+

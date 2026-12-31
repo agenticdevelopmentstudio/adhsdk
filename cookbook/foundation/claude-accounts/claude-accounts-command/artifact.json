@@ -4,7 +4,7 @@
     "id": "762008bf-160b-4b64-abc5-c317a382ce90",
     "title": "Claude Accounts Command",
     "type": "ingredient",
-    "version": "3.0.0",
+    "version": "4.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
@@ -34,7 +34,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is the command that manages saved Claude Code accounts; the product name is the thing being modelled.",
-  "synced": "892d794ed7c45a5c",
+  "synced": "8fb320bdd28337d7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

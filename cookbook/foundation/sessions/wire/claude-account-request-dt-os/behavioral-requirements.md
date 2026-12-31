@@ -18,12 +18,12 @@
 
 **Request envelope**
 
-- **request-fields**: `ClaudeAccountRequestDTO` MUST carry exactly these stored properties: `operation` (`ClaudeAccountOperation`, required), and the optionals `account` (`String`), `credentialKind` (`String`), `itemKey` (`String`), `token` (`String`), `minimumLifetime` (`Double`) and `remeasure` (`Bool`).
+- **request-fields**: `ClaudeAccountRequestDTO` MUST carry exactly these stored properties: `operation` (`ClaudeAccountOperation`, required), and the optionals `account` (`String`), `credentialKind` (`String`), `itemKey` (`String`), `token` (`String`), `minimumLifetime` (`Double`), `remeasure` (`Bool`) and `requiresMark` (`Bool`).
 - **request-immutable**: Every request property MUST be immutable after construction (`let`).
 - **request-init-defaults**: The memberwise initializer MUST take `operation` as its only required argument and default every other argument to `nil`.
-- **request-equatable**: `ClaudeAccountRequestDTO` MUST conform to `Equatable`, comparing all seven properties.
+- **request-equatable**: `ClaudeAccountRequestDTO` MUST conform to `Equatable`, comparing all eight properties.
 - **request-codable-sendable**: `ClaudeAccountRequestDTO` MUST conform to `Codable` and `Sendable`.
-- **request-json-keys**: The encoded JSON keys MUST be the property names as spelled in the source (`operation`, `account`, `credentialKind`, `itemKey`, `token`, `minimumLifetime`, `remeasure`); the type declares no custom coding keys.
+- **request-json-keys**: The encoded JSON keys MUST be the property names as spelled in the source (`operation`, `account`, `credentialKind`, `itemKey`, `token`, `minimumLifetime`, `remeasure`, `requiresMark`); the type declares no custom coding keys.
 - **request-nil-omitted**: Encoding MUST omit a key whose optional value is `nil`, and decoding MUST yield `nil` for any optional key that is absent.
 - **request-relay-unchanged**: For a relayed operation the daemon MUST forward the request to the app unchanged, as the type's doc comment declares.
 - **request-account-meaning**: `account` MUST hold the account name (an email) when the operation names an account. For `usage` it is optional and narrows the answer to that account; the in-process transport then measures only it, and a daemon MAY ignore it, so the caller still filters the reply.
@@ -32,11 +32,14 @@
 - **request-token-meaning**: `token` MUST hold the token to store, and is documented for `saveToken` only.
 - **request-minimum-lifetime-meaning**: `minimumLifetime` MUST be a count of seconds of life the handed-out token must still have, and is documented for `token` and `refresh`.
 - **request-remeasure-meaning**: `remeasure`, for `usage`, MUST mean re-probe every account now instead of serving the cache. In process there is no cache and every `usage` measures once, so it changes nothing.
+- **request-requires-mark-meaning**: `requiresMark`, for `token` and `switch`, MUST mean refuse unless the record counts as marked for unattended use. Absent or false, the receiver behaves as it did before the field existed. It can only narrow a request; no value of it, or of any other field, marks or unmarks an account.
+- **request-requires-mark-in-process**: A caller MUST send `requiresMark` only to an in-process answerer. A daemon or an app built before the field ignores it, as it ignores any key it does not know, so to such a receiver it promises nothing. `steno claude` never sends it.
+- **request-no-marking**: Marking an account MUST NOT be an operation of this enum; it is a function of the in-process transport alone (`transport-set-unattended` in the command recipe), so nothing that relays requests can carry it.
 - **request-no-validation**: The type MUST NOT validate which optional fields are present for a given operation; a request with any combination of fields encodes and decodes, and enforcing the per-operation fields falls to the daemon's and the app's handlers.
 
 **Saved-account summary**
 
-- **summary-fields**: `ClaudeSavedAccountSummaryDTO` MUST carry `name` (`String`), `credentialKind` (`String`), `itemKey` (`String`), `addedAt` (`Double?`), `expiresAt` (`Double?`), `refreshExpiresAt` (`Double?`), `isCurrentLogin` (`Bool`) and `location` (`String`).
+- **summary-fields**: `ClaudeSavedAccountSummaryDTO` MUST carry `name` (`String`), `credentialKind` (`String`), `itemKey` (`String`), `addedAt` (`Double?`), `expiresAt` (`Double?`), `refreshExpiresAt` (`Double?`), `isCurrentLogin` (`Bool`), `location` (`String`) and `unattended` (`Bool`).
 - **summary-no-secret**: The summary MUST NOT carry a token or any other secret; it holds only what a table of accounts shows.
 - **summary-immutable**: Every summary property MUST be immutable after construction (`let`).
 - **summary-init-explicit**: The initializer MUST require every argument, including the optional ones, with no defaults.
@@ -45,6 +48,8 @@
 - **summary-login-only-expiry**: `expiresAt` (access-token expiry) and `refreshExpiresAt` (refresh-token expiry) MUST be documented as set for logins only.
 - **summary-current-login**: `isCurrentLogin` MUST be `true` exactly when this saved login is the machine-wide login.
 - **summary-location**: `location` MUST name the keychain that holds the item, documented as `login` or `shared`.
+- **summary-unattended**: `unattended` MUST be true exactly when the saved record counts as marked for unattended use, as the engine recipe's `mark-scope` defines it ([adhsdk.ingredient.foundation.claude-accounts.claude-account-engine](cookbook:50bc989e-11ef-4580-883c-364e294583db)). It MUST always be encoded, true or false.
+- **summary-unattended-absent**: Decoding a summary with no `unattended` key, from an older app or daemon, MUST give false and MUST NOT fail. That takes a hand-written decoder for this one type; its keys stay the property names. An older reader ignores the key.
 
 **Response**
 
