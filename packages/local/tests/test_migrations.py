@@ -1296,6 +1296,140 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertFalse(self.conn.in_transaction)
 
+    def assert_nothing_open_and_nothing_recorded(self, conn: sqlite3.Connection) -> None:
+        """No transaction on ``conn``, nothing recorded, and another connection
+        can take the file's write lock."""
+        self.assertFalse(conn.in_transaction)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertNotIn("t", table_names(self.conn))
+        self.assertEqual(mark_count(self.conn), 0)
+        other = sqlite3.connect(str(self.path), timeout=0.05, isolation_level=None)
+        self.addCleanup(other.close)
+        other.execute("BEGIN IMMEDIATE")
+        other.execute("ROLLBACK")
+
+    def test_a_release_an_authorizer_denies_is_reported_as_failed_with_nothing_open(
+        self,
+    ) -> None:
+        def denies_release(action: int, arg1, arg2, db_name, trigger) -> int:
+            if action == sqlite3.SQLITE_SAVEPOINT and arg1 == "RELEASE":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        def creates(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (x)")
+
+        self.conn.set_authorizer(denies_release)
+        try:
+            with self.assertRaises(MigrationTransactionError) as caught:
+                apply_migrations(self.conn, "alpha", [Migration(1, creates)])
+        finally:
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        self.assertIsInstance(caught.exception.__cause__, sqlite3.DatabaseError)
+        self.assertNotIsInstance(caught.exception.__cause__, sqlite3.OperationalError)
+        self.assertIn("release of its savepoint then failed", str(caught.exception))
+        self.assertNotIn("may still be in the database", str(caught.exception))
+        self.assert_nothing_open_and_nothing_recorded(self.conn)
+
+    def test_a_release_that_raises_memory_error_is_reported_as_failed_with_nothing_open(
+        self,
+    ) -> None:
+        raised = MemoryError("no memory for the release")
+
+        class ReleaseRunsOutOfMemory(sqlite3.Connection):
+            def execute(self, sql, *args):  # type: ignore[override]
+                if sql == "RELEASE apt_local_migration":
+                    raise raised
+                return super().execute(sql, *args)
+
+        conn = sqlite3.connect(str(self.path), factory=ReleaseRunsOutOfMemory)
+        self.addCleanup(conn.close)
+
+        def creates(c: sqlite3.Connection) -> None:
+            c.execute("CREATE TABLE t (x)")
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(conn, "alpha", [Migration(1, creates)])
+        self.assertIs(caught.exception.__cause__, raised)
+        self.assertIn("release of its savepoint then failed", str(caught.exception))
+        self.assert_nothing_open_and_nothing_recorded(conn)
+
+    def test_a_keyboard_interrupt_from_the_release_reaches_the_caller_with_nothing_open(
+        self,
+    ) -> None:
+        raised = KeyboardInterrupt()
+
+        class ReleaseInterrupted(sqlite3.Connection):
+            def execute(self, sql, *args):  # type: ignore[override]
+                if sql == "RELEASE apt_local_migration":
+                    raise raised
+                return super().execute(sql, *args)
+
+        conn = sqlite3.connect(str(self.path), factory=ReleaseInterrupted)
+        self.addCleanup(conn.close)
+
+        def creates(c: sqlite3.Connection) -> None:
+            c.execute("CREATE TABLE t (x)")
+
+        with self.assertRaises(KeyboardInterrupt) as caught:
+            apply_migrations(conn, "alpha", [Migration(1, creates)])
+        self.assertIs(caught.exception, raised)
+        self.assert_nothing_open_and_nothing_recorded(conn)
+
+    def test_a_ledger_insert_an_authorizer_denies_leaves_nothing_open_or_recorded(
+        self,
+    ) -> None:
+        def denies_ledger_insert(action: int, arg1, arg2, db_name, trigger) -> int:
+            if action == sqlite3.SQLITE_INSERT and arg1 == LEDGER_TABLE:
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        def creates(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (x)")
+
+        self.conn.set_authorizer(denies_ledger_insert)
+        try:
+            with self.assertRaises(sqlite3.DatabaseError) as caught:
+                apply_migrations(self.conn, "alpha", [Migration(1, creates)])
+        finally:
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        self.assertNotIsInstance(caught.exception, MigrationTransactionError)
+        self.assertIn("not authorized", str(caught.exception))
+        self.assert_nothing_open_and_nothing_recorded(self.conn)
+
+    def test_a_rollback_that_fails_after_a_failure_is_reported_without_hiding_it(
+        self,
+    ) -> None:
+        refused = sqlite3.OperationalError("the rollback was refused")
+        failures: List[bool] = []
+
+        class RollbackRefusedOnce(sqlite3.Connection):
+            def execute(self, sql, *args):  # type: ignore[override]
+                if sql == "ROLLBACK" and not failures:
+                    failures.append(True)
+                    raise refused
+                return super().execute(sql, *args)
+
+        conn = sqlite3.connect(str(self.path), factory=RollbackRefusedOnce)
+        self.addCleanup(conn.close)
+        clock_error = ValueError("the clock broke")
+
+        def broken_clock() -> str:
+            raise clock_error
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(conn, "alpha", creating(self.log, 1), clock=broken_clock)
+        self.assertIs(caught.exception.__cause__, clock_error)
+        self.assertIs(caught.exception.__context__, refused)
+        self.assertIn("rolling back after it failed too", str(caught.exception))
+        self.assertIn("may still be open", str(caught.exception))
+        self.assertTrue(conn.in_transaction)
+        conn.execute("ROLLBACK")
+        self.assertEqual(schema_version(conn, "alpha"), 0)
+
     def test_a_migration_cannot_be_applied_on_a_read_only_connection(self) -> None:
         apply_migrations(self.conn, "alpha", creating(self.log, 1))
         reader = self.open_readonly(self.path)
