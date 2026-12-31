@@ -754,7 +754,7 @@ class CommitTests(MigrationTestCase):
         with self.assertRaises(MigrationTransactionError) as caught:
             apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_creates_returns)])
         text = str(caught.exception)
-        self.assertIn("ended the transaction it ran in", text)
+        self.assertIn("returned with the helper's savepoint gone", text)
         self.assertIn("what was still open is rolled back", text)
         self.assertIn(
             "anything it committed (a commit, a schema statement outside a transaction, or executescript) is not undone",
@@ -781,7 +781,7 @@ class CommitTests(MigrationTestCase):
         with self.assertRaises(MigrationTransactionError) as caught:
             apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_inserts_returns)])
         text = str(caught.exception)
-        self.assertIn("ended the transaction it ran in", text)
+        self.assertIn("returned with the helper's savepoint gone", text)
         self.assertIn("what was still open is rolled back", text)
         self.assertIn(
             "anything it committed (a commit, a schema statement outside a transaction, or executescript) is not undone",
@@ -1065,7 +1065,7 @@ class CommitTests(MigrationTestCase):
 
         outcome = self.last_mark_deleted_after_as_rollback(rolls_back)
         self.assertIsInstance(outcome["a"], MigrationTransactionError)
-        self.assertIn("ended the transaction it ran in", str(outcome["a"]))
+        self.assertIn("returned with the helper's savepoint gone", str(outcome["a"]))
         self.assertNotIn("may still be in the database", str(outcome["a"]))
         self.assertIn("what was still open is rolled back", str(outcome["a"]))
         self.assertIn("anything it committed", str(outcome["a"]))
@@ -1074,6 +1074,98 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(ledger_row_count(self.conn), 0)
         self.assertEqual(mark_count(self.conn), 0)
         self.assertEqual(table_names(self.conn), [MARKS_TABLE, LEDGER_TABLE, "c_made"])
+
+    def locked_after_the_helpers_rollback(
+        self, migration: Callable[[sqlite3.Connection], None]
+    ) -> Dict[str, object]:
+        """Apply ``migration`` as migration 1 on a connection that waits 0.05s
+        for a lock, while another connection takes ``BEGIN EXCLUSIVE`` right
+        after the helper's first rollback, so the mark lookup that follows is
+        refused with ``database is locked``. The lock is released before this
+        returns."""
+        conn = sqlite3.connect(str(self.path), timeout=0.05)
+        self.addCleanup(conn.close)
+        blocker = sqlite3.connect(str(self.path), timeout=0.05, isolation_level=None)
+        self.addCleanup(blocker.close)
+        real_roll_back = migrations_module._roll_back
+        locked: List[bool] = []
+
+        def roll_back(c: sqlite3.Connection) -> None:
+            real_roll_back(c)
+            if not locked:
+                locked.append(True)
+                blocker.execute("BEGIN EXCLUSIVE")
+
+        outcome: Dict[str, object] = {"conn": conn}
+        with mock.patch.object(migrations_module, "_roll_back", roll_back):
+            try:
+                outcome["result"] = apply_migrations(conn, "alpha", [Migration(1, migration)])
+            except BaseException as err:  # the outcome under test
+                outcome["error"] = err
+        self.assertEqual(locked, [True])
+        blocker.execute("ROLLBACK")
+        return outcome
+
+    def test_a_raise_keeps_its_own_error_when_the_mark_lookup_is_locked_out(self) -> None:
+        cause = ValueError("an ordinary failure")
+
+        def creates_then_raises(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            raise cause
+
+        outcome = self.locked_after_the_helpers_rollback(creates_then_raises)
+        conn = outcome["conn"]
+        self.assertIs(outcome["error"], cause)
+        self.assertIsNone(cause.__cause__)
+        self.assertIsNone(cause.__context__)
+        self.assertEqual(schema_version(conn, "alpha"), 0)
+        self.assertEqual(migration_history(conn, "alpha"), [])
+        self.assertNotIn("made", table_names(conn))
+        self.assertFalse(conn.in_transaction)
+
+    def test_a_return_with_the_savepoint_gone_and_the_lookup_locked_out_claims_no_commit(
+        self,
+    ) -> None:
+        def rolls_back_then_returns(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            conn.rollback()
+
+        outcome = self.locked_after_the_helpers_rollback(rolls_back_then_returns)
+        conn = outcome["conn"]
+        error = outcome["error"]
+        self.assertIsInstance(error, MigrationTransactionError)
+        self.assertIsInstance(error.__cause__, sqlite3.OperationalError)
+        self.assertIn("locked", str(error.__cause__))
+        text = str(error)
+        self.assertIn("returned with the helper's savepoint gone", text)
+        self.assertIn("whether it committed is not known", text)
+        self.assertNotIn("may still be in the database", text)
+        self.assertEqual(schema_version(conn, "alpha"), 0)
+        self.assertEqual(migration_history(conn, "alpha"), [])
+        self.assertNotIn("made", table_names(conn))
+        self.assertFalse(conn.in_transaction)
+
+    def test_a_migration_that_releases_the_savepoint_is_refused_for_what_was_seen(self) -> None:
+        def releases_then_returns(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE z (a)")
+            conn.execute("RELEASE apt_local_migration")
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, releases_then_returns)])
+        text = str(caught.exception)
+        self.assertIn("returned with the helper's savepoint gone", text)
+        self.assertIn(
+            "for example, by a commit, a rollback, executescript, or releasing the savepoint",
+            text,
+        )
+        self.assertNotIn("ended the transaction", text)
+        self.assertIn("what was still open is rolled back", text)
+        self.assertNotIn("may still be in the database", text)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertNotIn("z", table_names(self.conn))
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertFalse(self.conn.in_transaction)
 
     def test_a_migration_cannot_be_applied_on_a_read_only_connection(self) -> None:
         apply_migrations(self.conn, "alpha", creating(self.log, 1))

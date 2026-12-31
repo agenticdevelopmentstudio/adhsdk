@@ -7,9 +7,9 @@ each namespace has a schema version of its own, kept in the ledger table
 version there is not disturbed.
 
 A migration is a function that takes the connection. It runs inside a
-transaction this module begins and commits, so it must not commit, roll back
-or call ``executescript`` (which commits before it runs). Nothing else in the
-package commits.
+transaction this module begins and commits, so it must not commit, roll back,
+release the helper's savepoint or call ``executescript`` (which commits before
+it runs). Nothing else in the package commits.
 
 Before a migration runs, the helper inserts a mark of that attempt's own, a
 fresh random value, into ``apt_local_migration_marks`` in the same
@@ -22,7 +22,10 @@ at once outside a transaction, or ``executescript``) is outside the helper's
 transaction, leaves no mark and is not undone, while what it leaves open the
 helper still rolls back. So the helper claims only what
 the mark proves. When the mark is absent it says only that it rolled back what
-was still open and recorded nothing.
+was still open and recorded nothing. A lookup of the mark that fails (for
+example ``database is locked``, when another connection takes the file's lock
+right after the helper's rollback) proves nothing either, so after a raise the
+migration's own error then reaches the caller as itself.
 
 No connection reads or deletes another attempt's mark, so a second connection
 migrating the same file cannot take it away. The marks table, like the ledger,
@@ -75,7 +78,8 @@ class Migration:
     """One numbered step of a namespace's schema.
 
     ``apply`` receives the connection, inside an open transaction. It runs its
-    statements one ``execute`` at a time and never ends the transaction.
+    statements one ``execute`` at a time, never ends the transaction and never
+    releases the helper's savepoint.
     """
 
     number: int
@@ -151,9 +155,12 @@ def apply_migrations(
     earlier ones stay. Its own exception reaches the caller, unless its
     attempt's mark shows that it committed inside the helper's transaction:
     then what reaches the caller is ``MigrationTransactionError``, raised from
-    its exception (an exception that is not an ``Exception``, such as
-    ``KeyboardInterrupt``, reaches the caller as itself). An absent mark proves
-    nothing either way about a commit: what a migration left open after
+    its exception, and so it is when deleting that found mark, or the rollback
+    before the mark is looked up, fails (an exception that is not an
+    ``Exception``, such as ``KeyboardInterrupt``, reaches the caller as
+    itself). A lookup of the mark that fails proves nothing, so the
+    migration's own exception then reaches the caller as itself. An absent
+    mark proves nothing either way about a commit: what a migration left open after
     rolling the helper's transaction back is rolled back here, and what it
     committed (a commit, a schema statement, which commits at once outside a
     transaction, or ``executescript``) is not undone, and is neither reported
@@ -163,9 +170,12 @@ def apply_migrations(
     Raises ``MigrationListError`` for a list with a gap, a repeat or a first
     number other than 1, ``SchemaTooNewError`` when the database is ahead of
     the list, and ``MigrationTransactionError`` when the connection already
-    has a transaction open, when a migration's mark proves it committed the
-    helper's transaction, or when a migration returned with the helper's
-    transaction ended.
+    has a transaction open, when a migration that raised has a mark that
+    proves it committed the helper's transaction, when the rollback after a
+    migration that raised, or deleting its found mark, fails, and when a
+    migration returned with the helper's savepoint gone (with no claim about
+    a commit unless its mark was found, and the cleanup's failure as its
+    cause when the rollback, the lookup of the mark or deleting it failed).
     """
     _require_namespace(namespace)
     ordered = _ordered(migrations)
@@ -227,18 +237,17 @@ def _apply_one(
         migration.apply(conn)
     except BaseException as err:
         _after_raise(conn, namespace, number, mark, err)
+        # Re-raised here, outside every handler of the cleanup's own errors,
+        # so a lookup that failed is not chained to the migration's error.
         raise
 
     try:
         conn.execute(f"RELEASE {_SAVEPOINT}")
     except sqlite3.OperationalError as err:
-        # The savepoint is gone when the migration committed or rolled back,
-        # whatever it did afterwards.
-        try:
-            mark_found = _clean_up(conn, mark)
-        except Exception as cleanup_err:
-            raise _transaction_ended(namespace, number, None, cleanup_err) from err
-        raise _transaction_ended(namespace, number, mark_found) from err
+        # All the helper observes is that its savepoint was gone when the
+        # migration returned; what removed it is not known here. This always
+        # raises.
+        _after_savepoint_gone(conn, namespace, number, mark, err)
 
     try:
         applied_at = read_time()
@@ -268,32 +277,71 @@ def _after_raise(
     """Clean up after a migration that raised; raise what replaces its error.
 
     Returns, so the caller re-raises the migration's own error, when the
-    attempt's mark is not in the file (which proves nothing either way about a
-    commit), and for an error that is not an ``Exception``
-    (``KeyboardInterrupt``, ``SystemExit``) whatever happened.
+    attempt's mark is not in the file or looking it up fails (either proves
+    nothing about a commit), and for an error that is not an ``Exception``
+    (``KeyboardInterrupt``, ``SystemExit``) whatever happened. Raises
+    ``MigrationTransactionError`` from ``err`` when the mark is found, and
+    also when the rollback before the lookup, or deleting a found mark, fails.
+    """
+    replace = isinstance(err, Exception)
+    try:
+        _roll_back(conn)
+    except Exception as cleanup_err:
+        if replace:
+            raise _rollback_failed(namespace, number, cleanup_err) from err
+        return
+    try:
+        found = _mark_is_in_the_file(conn, mark)
+    except Exception:
+        # A lookup that fails proves nothing: the migration's own error
+        # reaches the caller, as it would with the mark absent.
+        return
+    if not found:
+        return
+    try:
+        _delete_found_mark(conn, mark)
+    except Exception as cleanup_err:
+        if replace:
+            raise _committed_then_raised(namespace, number, cleanup_err) from err
+        return
+    if replace:
+        raise _committed_then_raised(namespace, number) from err
+
+
+def _after_savepoint_gone(
+    conn: sqlite3.Connection,
+    namespace: str,
+    number: int,
+    mark: str,
+    release_err: sqlite3.OperationalError,
+) -> None:
+    """Clean up after a migration that returned with the savepoint gone, then
+    raise ``MigrationTransactionError``.
+
+    Its cause is the failed ``RELEASE`` (``release_err``), or the cleanup's
+    failure when the rollback, the lookup or deleting a found mark failed; a
+    lookup that failed makes no claim about a commit.
     """
     try:
-        mark_found = _clean_up(conn, mark)
+        _roll_back(conn)
+        found = _mark_is_in_the_file(conn, mark)
     except Exception as cleanup_err:
-        if isinstance(err, Exception):
-            raise _transaction_ended(namespace, number, None, cleanup_err) from err
-        return
-    if mark_found and isinstance(err, Exception):
-        raise _transaction_ended(namespace, number, True) from err
+        raise _savepoint_gone(namespace, number, None, cleanup_err) from cleanup_err
+    if found:
+        try:
+            _delete_found_mark(conn, mark)
+        except Exception as cleanup_err:
+            raise _savepoint_gone(namespace, number, True, cleanup_err) from cleanup_err
+    raise _savepoint_gone(namespace, number, found) from release_err
 
 
-def _clean_up(conn: sqlite3.Connection, mark: str) -> bool:
-    """Roll back what is open and delete this attempt's mark if it is in the
-    file; True when it was.
+def _delete_found_mark(conn: sqlite3.Connection, mark: str) -> None:
+    """Delete this attempt's mark, found after the rollback, in a transaction
+    of its own.
 
-    True proves the migration committed inside the helper's transaction.
-    False proves nothing either way: a migration that rolled that transaction
-    back took the mark with it, and what it committed afterwards left none.
-    Only this attempt's mark is read or deleted.
+    A mark found there proves the migration committed inside the helper's
+    transaction. Only this attempt's mark is deleted.
     """
-    _roll_back(conn)
-    if not _mark_is_in_the_file(conn, mark):
-        return False
     conn.execute("BEGIN IMMEDIATE")
     try:
         _forget_mark(conn, mark)
@@ -301,7 +349,6 @@ def _clean_up(conn: sqlite3.Connection, mark: str) -> bool:
     except BaseException:
         _roll_back(conn)
         raise
-    return True
 
 
 def _mark_is_in_the_file(conn: sqlite3.Connection, mark: str) -> bool:
@@ -309,7 +356,8 @@ def _mark_is_in_the_file(conn: sqlite3.Connection, mark: str) -> bool:
 
     A marks table that is absent means the mark is absent: the table is never
     dropped, so it is missing only from a file that held none before, where
-    the transaction that created it is the one rolled back.
+    the transaction that created it is the one rolled back. Any other failure
+    is raised, and proves nothing either way.
     """
     try:
         found = conn.execute(f"SELECT 1 FROM {MARKS_TABLE} WHERE mark = ?", (mark,)).fetchone()
@@ -334,31 +382,61 @@ def _roll_back(conn: sqlite3.Connection) -> None:
         conn.execute("ROLLBACK")
 
 
-def _transaction_ended(
+def _committed_then_raised(
+    namespace: str, number: int, cleanup_err: Optional[BaseException] = None
+) -> MigrationTransactionError:
+    """The error for a migration that raised after its mark proved it committed
+    the helper's transaction; ``cleanup_err`` when deleting the mark failed."""
+    if cleanup_err is not None:
+        return MigrationTransactionError(
+            f"migration {number} of namespace {namespace!r} failed, and cleaning up after it "
+            f"failed too ({cleanup_err!r}); what it committed may still be in the database, "
+            "and nothing is recorded for it"
+        )
+    return MigrationTransactionError(
+        f"migration {number} of namespace {namespace!r} failed after committing the "
+        "transaction it ran in; it is not recorded as applied, and what it committed "
+        "may still be in the database"
+    )
+
+
+def _rollback_failed(
+    namespace: str, number: int, cleanup_err: BaseException
+) -> MigrationTransactionError:
+    """The error for a migration that raised when the rollback after it failed."""
+    return MigrationTransactionError(
+        f"migration {number} of namespace {namespace!r} failed, and rolling back after it "
+        f"failed too ({cleanup_err!r}); nothing is recorded for it"
+    )
+
+
+def _savepoint_gone(
     namespace: str,
     number: int,
     mark_found: Optional[bool],
     cleanup_err: Optional[BaseException] = None,
 ) -> MigrationTransactionError:
-    """The error for a migration that ended the transaction it ran in.
+    """The error for a migration that returned with the helper's savepoint gone.
 
-    ``mark_found`` is True when the attempt's mark proved a commit, False when
-    the mark was absent, which proves nothing either way, so the text then
-    makes no claim about a commit, and None when the cleanup after the
-    migration failed (``cleanup_err``).
+    It states only what the helper observed. ``mark_found`` is True when the
+    attempt's mark proved a commit, False when the mark was absent and None
+    when the rollback or the lookup failed (``cleanup_err``): neither of those
+    proves anything either way, so the text then makes no claim about a commit.
     """
     text = (
-        f"migration {number} of namespace {namespace!r} ended the transaction it ran in "
-        "(a commit, a rollback or executescript); it is not recorded as applied"
+        f"migration {number} of namespace {namespace!r} returned with the helper's "
+        "savepoint gone (removed, for example, by a commit, a rollback, executescript, "
+        "or releasing the savepoint); it is not recorded as applied"
     )
     if mark_found is None:
-        text = (
-            f"migration {number} of namespace {namespace!r} failed, and cleaning up after it "
-            f"failed too ({cleanup_err!r}); what it committed may still be in the database, "
-            "and nothing is recorded for it"
+        text += (
+            f", and cleaning up after it failed ({cleanup_err!r}), "
+            "so whether it committed is not known"
         )
     elif mark_found:
         text += ", and what it committed may still be in the database"
+        if cleanup_err is not None:
+            text += f"; deleting its mark failed ({cleanup_err!r})"
     else:
         text += (
             "; what was still open is rolled back, and anything it committed (a commit, "
