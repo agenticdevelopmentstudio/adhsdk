@@ -165,7 +165,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| python | `packages/local/src/apt_local` | planned |
+| python | `packages/local/src/apt_local` | confirmed (1.0.0) |
 
 ## Design Decisions
 

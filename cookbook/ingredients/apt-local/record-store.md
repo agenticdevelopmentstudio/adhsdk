@@ -327,9 +327,9 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| python | `packages/local/src/apt_local/records.py` | planned |
-| python | `packages/local/src/apt_local/legacy_records.py` | planned |
-| python | `packages/local/src/apt_local/records_schema.py` | planned |
+| python | `packages/local/src/apt_local/records.py` | confirmed (1.1.0) |
+| python | `packages/local/src/apt_local/legacy_records.py` | confirmed (1.1.0) |
+| python | `packages/local/src/apt_local/records_schema.py` | confirmed (1.1.0) |
 
 ## Design Decisions
 
