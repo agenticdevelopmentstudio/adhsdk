@@ -73,6 +73,23 @@ final class ClaudeStartTests: XCTestCase {
         XCTAssertTrue(start.stderr.contains("unknown command or account \"nobody\""), start.stderr)
     }
 
+    /// `claude-accounts` has no daemon to name.
+    func testAnEmptyAnswerNamesWhoeverWasAsked() async throws {
+        let claude = try StandInClaude.one()
+        for (program, answerer) in zip(programs, ["The account store", "The daemon"]) {
+            let noToken = await run(
+                ["work"], program: program, check: claude.check, transport: StartTransport(token: ""))
+            XCTAssertEqual(noToken.code, 1)
+            XCTAssertTrue(noToken.stderr.hasSuffix("\(answerer) sent no token for me@work.example.\n"), noToken.stderr)
+            XCTAssertTrue(noToken.started.isEmpty)
+
+            let noAccounts = await run(
+                ["usage"], program: program, check: claude.check, transport: StartTransport(accounts: nil))
+            XCTAssertEqual(noAccounts.code, 1)
+            XCTAssertEqual(noAccounts.stderr, "\(answerer) sent no accounts.\n")
+        }
+    }
+
     // MARK: - The exec
 
     func testAStartReplacesTheTokenAndRemovesWhatWouldOutrankItOrLoadCode() {
@@ -112,9 +129,12 @@ final class ClaudeStartTests: XCTestCase {
         let started: [StartTerminal.Started]
     }
 
-    private func run(_ arguments: [String], program: ClaudeCommandProgram, check: ClaudeProgramCheck) async -> Start {
+    private func run(
+        _ arguments: [String], program: ClaudeCommandProgram, check: ClaudeProgramCheck,
+        transport: StartTransport = StartTransport()
+    ) async -> Start {
         let out = FakeLog(), err = FakeLog()
-        let transport = StartTransport(), terminal = StartTerminal()
+        let terminal = StartTerminal()
         let code = await ClaudeCommandRun.run(
             arguments: arguments, program: program, transport: transport, terminal: terminal,
             stdout: ClaudeOutput { out.append($0) }, stderr: ClaudeOutput { err.append($0) },
@@ -130,19 +150,27 @@ private final class StartTransport: ClaudeAccountsTransport, @unchecked Sendable
     private let lock = NSLock()
     private var sent: [ClaudeAccountsWire.ClaudeAccountOperation] = []
     var requests: [ClaudeAccountsWire.ClaudeAccountOperation] { lock.withLock { sent } }
+    private let token: String
+    private let accounts: ClaudeAccountsWire.ClaudeAccountsDTO?
+
+    static let oneSetupToken = ClaudeAccountsWire.ClaudeAccountsDTO(
+        tokens: [.init(
+            account: "me@work.example", credentialKind: "long-lived", itemKey: "long-lived:me@work.example",
+            state: .unknown)],
+        quotas: [])
+
+    init(token: String = "the-token", accounts: ClaudeAccountsWire.ClaudeAccountsDTO? = oneSetupToken) {
+        self.token = token
+        self.accounts = accounts
+    }
 
     func send(
         _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
     ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         lock.withLock { sent.append(request.operation) }
         switch request.operation {
-        case .usage:
-            return .success(.init(accounts: .init(
-                tokens: [.init(
-                    account: "me@work.example", credentialKind: "long-lived", itemKey: "long-lived:me@work.example",
-                    state: .unknown)],
-                quotas: [])))
-        case .token: return .success(.init(token: "the-token"))
+        case .usage: return .success(.init(accounts: accounts))
+        case .token: return .success(.init(token: token))
         default: return .failure(.refused("not asked for in this test"))
         }
     }
