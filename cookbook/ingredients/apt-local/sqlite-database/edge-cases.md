@@ -11,3 +11,4 @@
 - **A connection in a mode that is always inside a transaction** (Python 3.12's `autocommit=False`) is refused as having an open transaction; use a connection from `open_database`.
 - **A read-only connection** can read a namespace's version; applying a migration on one fails with SQLite's own error at the helper's first write (creating the ledger or the marks table when it is absent, else inserting the mark); `BEGIN IMMEDIATE` itself succeeds.
 - **A dangling symlink** at the path reads as nothing there for `open_database_readonly`.
+- **A release interrupted with the savepoint still there** (a progress handler of the caller's that cancels the helper's `RELEASE`) is reported as the release having failed, with SQLite's error as the cause: the helper rolls back what is open and records nothing, and does not say the savepoint was gone.
