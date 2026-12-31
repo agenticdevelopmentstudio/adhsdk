@@ -14,10 +14,11 @@ later, has no dependency, and is imported from a checkout with nothing installed
   per namespace and keeps each namespace's version in a ledger table in the same
   file, so several tools can share one file; it never reads or writes
   `PRAGMA user_version`. Beside the ledger it keeps the table
-  `apt_local_migration_marks`, created once and never dropped. Each migration's
-  mark is deleted once it is done, so the table is empty unless a cleanup
-  failed or a process ended before its cleanup ran; a mark left then is never
-  counted. `apt_local.clock` is the UTC clock.
+  `apt_local_migration_marks`, created once and never dropped. A migration that
+  succeeds deletes its own mark. A mark can be left behind, for example after a
+  cleanup that failed, a process that ended before its cleanup ran, or a
+  migration that commits against the rules and then reopens the helper's
+  savepoint; such a mark is never counted. `apt_local.clock` is the UTC clock.
 - **A record store**, built on the helper: `apt_local.records` keeps dated,
   versioned, never-removed records in the tables `records`, `record_versions`
   and `record_links`. See [The record store](#the-record-store).

@@ -35,9 +35,11 @@ correct migration for a caller with an unfinished ``SELECT``. The mark is
 looked up in one statement, and a missing table is read as a missing mark (in
 a file that held none, the transaction that created it is the one rolled
 back). On success the mark is deleted and the ledger row written in the same
-transaction, so the ledger holds only rows of applied migrations and the
-marks table is left empty. A mark left by a cleanup that failed, or by a process
-that ended after a migration's commit and before its cleanup ran, is
+transaction, so the ledger holds only rows of applied migrations and that
+attempt leaves no mark. A mark can be left behind, for example after a cleanup
+that failed, by a process that ended after a migration's commit and before its
+cleanup ran, or by a migration that breaks the rules above (one that commits,
+opens a savepoint of the same name again, and then fails); such a mark is
 harmless: nothing counts or reads it.
 """
 from __future__ import annotations
@@ -61,9 +63,10 @@ CREATE TABLE IF NOT EXISTS {LEDGER_TABLE} (
 """
 
 # Each attempt's mark, the helper's like the ledger, and like it created once
-# and kept: it is empty except while a migration runs, after a cleanup that
-# failed, or after a process ended before its cleanup ran; a mark it keeps
-# then is never counted.
+# and kept. A successful attempt deletes its own mark; a mark can be left
+# behind, for example after a cleanup that failed, a process that ended before
+# its cleanup ran, or a migration that commits and reopens the helper's
+# savepoint; such a mark is never counted.
 MARKS_TABLE = "apt_local_migration_marks"
 
 _CREATE_MARKS = f"CREATE TABLE IF NOT EXISTS {MARKS_TABLE} (mark TEXT PRIMARY KEY)"
