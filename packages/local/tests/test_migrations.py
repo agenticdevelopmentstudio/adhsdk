@@ -1234,6 +1234,39 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertFalse(self.conn.in_transaction)
 
+    def test_a_first_migration_that_rolls_back_and_reopens_the_savepoint_records_nothing(
+        self,
+    ) -> None:
+        def creates_rolls_back_reopens_then_returns(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (x)")
+            conn.rollback()
+            conn.execute("SAVEPOINT apt_local_migration")
+
+        with self.assertRaises(sqlite3.OperationalError):
+            apply_migrations(
+                self.conn, "alpha", [Migration(1, creates_rolls_back_reopens_then_returns)]
+            )
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(table_names(self.conn), [])
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_file_migrated_before_the_marks_table_gets_none_with_nothing_to_apply(
+        self,
+    ) -> None:
+        self.conn.execute(
+            f"CREATE TABLE {LEDGER_TABLE} ("
+            " namespace TEXT NOT NULL, version INTEGER NOT NULL, applied_at TEXT NOT NULL,"
+            " PRIMARY KEY (namespace, version))"
+        )
+        self.conn.execute(
+            f"INSERT INTO {LEDGER_TABLE} (namespace, version, applied_at)"
+            " VALUES ('alpha', 1, '2026-01-01T00:00:00+00:00')"
+        )
+        self.conn.commit()
+        self.assertEqual(apply_migrations(self.conn, "alpha", creating(self.log, 1)), [])
+        self.assertEqual(self.log, [])
+        self.assertNotIn(MARKS_TABLE, table_names(self.conn))
+
     def test_a_release_interrupted_with_the_savepoint_there_is_reported_as_failed(
         self,
     ) -> None:
