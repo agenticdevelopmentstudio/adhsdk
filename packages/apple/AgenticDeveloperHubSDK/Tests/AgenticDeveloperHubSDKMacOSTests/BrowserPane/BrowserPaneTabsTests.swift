@@ -139,12 +139,17 @@ final class BrowserPaneTabsTests: XCTestCase {
 
     // MARK: - window.close()
 
+    // A page may close its tab only as the HTML rule for a script-closable
+    // window lets it: a script opened the tab, or the tab has only ever held
+    // the one page. A tab the person navigated is theirs.
+
     private let page = URL(string: "https://example.com/inbox")!
 
-    func testAPageCannotCloseThePanesOnlyTab() throws {
+    func testAPageCannotCloseThePanesOnlyTabOnceItWasNavigated() throws {
         let pane = makePane()
         let only = engines[0]
         only.commit(page)
+        only.canGoBack = true
         only.pageClosesItself()
         XCTAssertFalse(only.isTornDown)
         XCTAssertTrue(pane.engine === only, "the page was only stopped; it stays")
@@ -152,15 +157,66 @@ final class BrowserPaneTabsTests: XCTestCase {
         XCTAssertEqual(storedTabs.tabs.map(\.url), [page.absoluteString], "the tab keeps its page")
     }
 
-    func testAPageCannotCloseATabTheUserOpened() throws {
+    func testAPageCannotCloseATabTheUserOpenedAndNavigated() throws {
+        let pane = makePane()
+        pane.newTab(nil)
+        let opened = engines[1]
+        opened.commit(page)
+        opened.canGoBack = true
+        opened.pageClosesItself()
+        XCTAssertFalse(opened.isTornDown)
+        XCTAssertEqual(storedTabs.tabs.count, 2)
+        XCTAssertTrue(pane.engine === opened)
+    }
+
+    /// Going back to the first page leaves only forward history, which is
+    /// still a tab the person has been through more than one page in.
+    func testForwardHistoryAloneAlsoKeepsTheTab() throws {
+        let pane = makePane()
+        pane.newTab(nil)
+        let opened = engines[1]
+        opened.commit(page)
+        opened.canGoForward = true
+        opened.pageClosesItself()
+        XCTAssertFalse(opened.isTornDown)
+        XCTAssertEqual(storedTabs.tabs.count, 2)
+        XCTAssertTrue(pane.engine === opened)
+    }
+
+    /// Dashlane's "Close this tab": a page alone in its tab's history closes it.
+    func testAPageAloneInItsTabsHistoryClosesTheTab() throws {
         let pane = makePane()
         pane.newTab(nil)
         let opened = engines[1]
         opened.commit(page)
         opened.pageClosesItself()
-        XCTAssertFalse(opened.isTornDown)
-        XCTAssertEqual(storedTabs.tabs.count, 2)
-        XCTAssertTrue(pane.engine === opened)
+        XCTAssertTrue(opened.isTornDown)
+        XCTAssertEqual(storedTabs.tabs.count, 1)
+        XCTAssertTrue(pane.engine === engines[0])
+    }
+
+    /// The pane keeps its last tab: the page goes and a blank one replaces it.
+    func testAPageAloneInTheOnlyTabsHistoryLeavesABlankTab() throws {
+        let pane = makePane()
+        let only = engines[0]
+        only.commit(page)
+        only.pageClosesItself()
+        XCTAssertTrue(only.isTornDown)
+        let blank = try XCTUnwrap(engines.last)
+        XCTAssertTrue(pane.engine === blank)
+        XCTAssertEqual(blank.loads, [WebBrowserPaneViewController.blankPage])
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [nil])
+    }
+
+    func testATabAScriptOpenedClosesWhateverItsHistory() throws {
+        let pane = makePane()
+        let opened = try XCTUnwrap(
+            pane.openTab(page, inBackground: false, closableByPage: true) as? FakeBrowserEngine)
+        opened.commit(page)
+        opened.canGoBack = true
+        opened.pageClosesItself()
+        XCTAssertTrue(opened.isTornDown)
+        XCTAssertEqual(storedTabs.tabs.count, 1)
     }
 
     func testAPopupsPageClosesItsTabAndTheOpenerComesBack() throws {
@@ -182,12 +238,21 @@ final class BrowserPaneTabsTests: XCTestCase {
         let pane = makePane()
         let only = engines[0]
         only.commit(page)
+        only.canGoBack = true
         only.pageClosesItself(destroysPage: true)
         XCTAssertTrue(only.isTornDown, "Chromium's browser is gone; the engine is replaced")
         let revived = try XCTUnwrap(engines.last)
         XCTAssertTrue(revived !== only)
         XCTAssertTrue(pane.engine === revived)
         XCTAssertEqual(revived.loads, [page], "the tab reopens on the page it showed")
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [page.absoluteString])
+
+        // The new engine's history is empty, but the tab is still one the
+        // person navigated: asking again closes nothing.
+        revived.commit(page)
+        revived.pageClosesItself()
+        XCTAssertFalse(revived.isTornDown)
+        XCTAssertTrue(pane.engine === revived)
         XCTAssertEqual(storedTabs.tabs.map(\.url), [page.absoluteString])
     }
 

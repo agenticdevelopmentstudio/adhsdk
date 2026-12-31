@@ -168,13 +168,14 @@ final class BrowserPaneTabTests: XCTestCase {
         XCTAssertEqual(storedTabs.tabs.map(\.title), ["Ay", "B"])
     }
 
-    // MARK: - Only a window a page opened closes itself
+    // MARK: - A tab the person navigated is not its page's to close
 
-    func testAPageInATabTheUserOpenedCannotCloseIt() throws {
+    func testAPageInATabTheUserNavigatedCannotCloseIt() throws {
         let pane = try makePane(storedTabs: StoredBrowserTabs(
             tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A")], selectedIndex: 0))
         let front = try frontEngine(of: pane)
         front.show(pageA, titled: "Ay")
+        front.canGoBack = true
 
         pane.browserEngineDidRequestClose(front)
 
@@ -184,9 +185,11 @@ final class BrowserPaneTabTests: XCTestCase {
         XCTAssertEqual(storedTabs.tabs.map(\.title), ["Ay"])
     }
 
-    func testAPageCannotCloseATabBehindTheFrontOneThatTheUserOpened() throws {
+    func testAPageCannotCloseATabBehindTheFrontOneThatTheUserNavigated() throws {
         let pane = try makePane(storedTabs: twoStoredTabs)
         engines[0].show(pageA, titled: "Ay")
+        engines[1].show(pageB, titled: "Bee")
+        engines[1].canGoBack = true
         pane.browserEngineDidRequestClose(engines[1])
         XCTAssertFalse(engines[1].isTornDown)
         XCTAssertEqual(storedTabs.tabs.count, 2)
