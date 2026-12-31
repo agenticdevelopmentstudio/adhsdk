@@ -11571,8 +11571,12 @@
             "name": "limit",
             "in": "query",
             "required": false,
+            "description": "Rows in one page, 1 to 100 (default 20); more is cut to 100.",
             "schema": {
-              "type": "string"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
             }
           }
         ],
@@ -16090,6 +16094,30 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Rows in one page, 1 to 500 (default 500); more is cut to 500.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 500
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The `id` of the last row of the previous page; returns the rows after it.",
+            "schema": {
+              "type": "string"
+            },
+            "x-cursor": "id"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List",
@@ -16142,6 +16170,16 @@
                     ],
                     "additionalProperties": false
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -16545,6 +16583,30 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Rows in one page, 1 to 500 (default 500); more is cut to 500.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 500
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The `id` of the last row of the previous page; returns the rows after it.",
+            "schema": {
+              "type": "string"
+            },
+            "x-cursor": "id"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List",
@@ -16589,6 +16651,16 @@
                     ],
                     "additionalProperties": false
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -17683,6 +17755,31 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Rows in one page, 1 to 500 (default 500); more is cut to 500.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 500
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Rows to skip, in the order the route lists them (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List",
@@ -18056,6 +18153,30 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Rows in one page, 1 to 500 (default 500); more is cut to 500.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 500
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The `id` of the last row of the previous page; returns the rows after it.",
+            "schema": {
+              "type": "string"
+            },
+            "x-cursor": "id"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List",
@@ -18183,6 +18304,16 @@
                     ],
                     "additionalProperties": false
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
