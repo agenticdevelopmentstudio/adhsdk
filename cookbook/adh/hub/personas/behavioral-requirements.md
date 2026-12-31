@@ -193,6 +193,13 @@
   endpoint.
 - **persona-tools-set-autonomy-is-per-tool**: setting a tool's autonomy MUST update a single named
   tool's `autonomous` flag and MUST leave every other granted tool's autonomy untouched.
+- **abilities-read-only**: with `readOnly`, or when the catalog's rows say `mayChange: false`,
+  `AbilitiesPanel` MUST offer no checkbox and no autonomy switch and send no write: it lists only the
+  tools the persona holds, each with its name, description and whether it is used without approval,
+  says so when it holds none, and says who changes them. The persona editor opens for whoever controls
+  a persona, which can be somebody who does not administer it (its maker), so the editor's panel goes
+  by `mayChange`. A row with no `mayChange` comes from a backend that predates it and leaves the
+  switches on.
 - **persona-user-tools-is-layer-two-consent**: setting a user's allowed tools MUST replace the
   calling user's full allow-list for one persona's owner-granted tools in a single write; this
   consent layer is distinct from, and downstream of, the owner-level grants managed separately.
@@ -257,8 +264,8 @@
 - **runner-view-read-only**: opening one MUST render `RunnerPersonaView`, never `PersonaEditor`:
   Identity, Personality (character, voice, examples) and Purpose (the prompt) to read, from
   `api.personas.runnableOne(id)` (`GET /v1/personas/{id}?runnable_by=me`), read on opening, and
-  Abilities, which a runner sets. It MUST hold no draft, offer no field for any of the first three
-  and no Save. While the read is pending it says so, and a failed one shows its error: neither may
+  Abilities, which a runner reads and does not set (`AbilitiesPanel` with `readOnly`). It MUST hold
+  no draft and offer no field, no switch and no Save. While the read is pending it says so, and a failed one shows its error: neither may
   look like an empty prompt. The service, model, memory and demo script are not on either answer.
 - **personas-section-imports-from-ai-settings**: `PersonasSection` MUST import the services hook
   and `PERSONA_SERVICES_CACHE_KEY` from `@adh-sdk/ai-settings`, not from a file of its own, and
