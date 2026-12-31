@@ -465,42 +465,114 @@ class ManyVersionsTests(AdoptedTestCase):
         )
 
 
-class VersionContentThatIsNotUtf8Tests(LegacyTestCase):
-    """A version row whose text is bytes that are not valid UTF-8, which SQLite holds as they are."""
+class TextThatIsNotUtf8Tests(LegacyTestCase):
+    """Text that is bytes but not valid UTF-8, which SQLite holds as they are, is refused.
+
+    The store's reads decode every text column, so such a row could never be
+    returned: adopting refuses it, and the database is left as it was.
+    """
 
     # "f", a byte that begins no UTF-8 character, "o".
-    CONTENT = b"f\xffo"
+    NOT_UTF8 = "CAST(X'66FF6F' AS TEXT)"
 
-    def setUp(self) -> None:
-        super().setUp()
-        self.conn.execute(
-            "INSERT INTO record_versions (record_id, version, content, content_hash, created_at)"
-            " VALUES (?, 3, CAST(X'66FF6F' AS TEXT), ?, ?)",
-            (fixture.LIVE_ID, "not-utf8", fixture.G3),
-        )
+    def change(self, statement: str, *params: Any) -> None:
+        self.conn.execute(statement, params)
         self.conn.commit()
-        self.applied = records.open_store(self.conn)
 
-    def adopted(self) -> Any:
-        return self.conn.execute(
-            "SELECT typeof(content), CAST(content AS BLOB), size_bytes FROM record_versions"
-            " WHERE document_id = ? AND version = 3",
-            (fixture.LIVE_ID,),
-        ).fetchone()
+    def rowid(self, table: str, where: str, *params: Any) -> int:
+        return int(self.conn.execute(f"SELECT rowid FROM {table} WHERE {where}", params).fetchone()[0])
 
-    def test_the_tables_are_adopted(self) -> None:
-        self.assertEqual(self.applied, [1])
+    def state(self) -> Dict[str, Any]:
+        """``legacy_state``, read with the sqlite3 module decoding no text."""
+        self.conn.text_factory = bytes
+        try:
+            return self.legacy_state()
+        finally:
+            self.conn.text_factory = str
 
-    def test_the_content_is_kept_byte_for_byte_as_text(self) -> None:
-        kind, content, _ = self.adopted()
-        self.assertEqual(kind, "text")
-        self.assertEqual(content, self.CONTENT)
+    def assert_refused(self, *named: str) -> None:
+        """open_store raises RecordTablesError naming each of ``named``, and nothing changes."""
+        before = self.state()
+        with self.assertRaises(records.RecordTablesError) as raised:
+            records.open_store(self.conn)
+        for text in named:
+            self.assertIn(text, str(raised.exception))
+        self.assertEqual(self.state(), before)
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 0)
+        self.assertFalse(self.conn.in_transaction)
 
-    def test_its_size_bytes_is_the_number_of_its_bytes(self) -> None:
-        self.assertEqual(self.adopted()[2], len(self.CONTENT))
+    def add_version(self, version: int, content_sql: str) -> int:
+        """A version row of the live record whose content is the SQL given; its rowid."""
+        self.change(
+            "INSERT INTO record_versions (record_id, version, content, content_hash, created_at)"
+            f" VALUES (?, ?, {content_sql}, 'hash', ?)",
+            fixture.LIVE_ID,
+            version,
+            fixture.G3,
+        )
+        return self.rowid("record_versions", "record_id = ? AND version = ?", fixture.LIVE_ID, version)
 
-    def test_a_later_open_applies_nothing(self) -> None:
-        self.assertEqual(records.open_store(self.conn), [])
+    def test_a_records_content_that_is_not_utf8_is_refused_and_nothing_changes(self) -> None:
+        self.change(f"UPDATE records SET content = {self.NOT_UTF8} WHERE id = ?", fixture.LIVE_ID)
+        rowid = self.rowid("records", "id = ?", fixture.LIVE_ID)
+        self.assert_refused("records.content", f"rowid {rowid}")
+
+    def test_a_versions_content_that_is_not_utf8_is_refused_and_nothing_changes(self) -> None:
+        rowid = self.add_version(3, self.NOT_UTF8)
+        self.assert_refused("record_versions.content", f"rowid {rowid}")
+
+    def test_a_records_title_that_is_not_utf8_is_refused(self) -> None:
+        self.change(f"UPDATE records SET title = {self.NOT_UTF8} WHERE id = ?", fixture.LIVE_ID)
+        self.assert_refused("records.title")
+
+    def test_a_versions_meta_that_is_not_utf8_is_refused(self) -> None:
+        self.change(
+            f"UPDATE record_versions SET meta = {self.NOT_UTF8} WHERE record_id = ? AND version = 1",
+            fixture.LIVE_ID,
+        )
+        self.assert_refused("record_versions.meta")
+
+    def test_a_links_hash_that_is_not_utf8_is_refused(self) -> None:
+        self.change(f"UPDATE record_links SET raw_hash = {self.NOT_UTF8}")
+        self.assert_refused("record_links.raw_hash")
+
+    def test_a_refusal_names_five_rows_and_counts_the_rest(self) -> None:
+        rowids = [self.add_version(version, self.NOT_UTF8) for version in range(3, 9)]
+        self.assert_refused(
+            "in 6 rows", "rowid " + ", ".join(str(rowid) for rowid in rowids[:5]) + " and 1 more"
+        )
+
+    def test_a_row_past_the_first_batch_read_is_found(self) -> None:
+        for version in range(3, 703):
+            self.add_version(version, "'fine'")
+        rowid = self.add_version(703, self.NOT_UTF8)
+        self.assert_refused("record_versions.content", f"rowid {rowid})")
+
+    def test_once_the_text_is_put_right_the_next_open_adopts_the_tables(self) -> None:
+        self.add_version(3, self.NOT_UTF8)
+        with self.assertRaises(records.RecordTablesError):
+            records.open_store(self.conn)
+        self.change("UPDATE record_versions SET content = 'fo' WHERE version = 3")
+        self.assertEqual(records.open_store(self.conn), [1])
+        contents = [row["content"] for row in records.versions(self.conn, fixture.LIVE_ID)]
+        self.assertIn("fo", contents)
+
+
+class ReadsReturnEveryAdoptedRowTests(AdoptedTestCase):
+    """After a normal adoption the store's own reads return every row it adopted."""
+
+    def test_get_returns_every_adopted_record(self) -> None:
+        got = records.get(self.conn, include_deleted=True)
+        self.assertEqual(len(got), len(self.after_records))
+        self.assertEqual({(row["id"],) for row in got}, set(self.after_records))
+
+    def test_versions_returns_every_adopted_version_row(self) -> None:
+        found = []
+        for document_id in sorted({key[0] for key in self.after_versions}):
+            for row in records.versions(self.conn, document_id):
+                found.append((row["document_id"], row["version"]))
+        self.assertEqual(len(found), len(self.after_versions))
+        self.assertEqual(set(found), set(self.after_versions))
 
 
 class HighestVersionIsNotTheCountTests(AdoptedTestCase):

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
-from typing import FrozenSet, List, Mapping, Tuple
+from typing import FrozenSet, List, Mapping, Optional, Tuple
 
 from apt_local import records_schema
 from apt_local.migrations import MigrationError
@@ -56,6 +56,12 @@ _COPIES = {
 # What a reference to a rebuilt table does to its own rows when the table is
 # dropped with foreign-key enforcement on.
 _ROW_CHANGING_ACTIONS = ("CASCADE", "SET NULL", "SET DEFAULT")
+
+# How many rows the check of the text reads at a time, so a large database is
+# never held in memory at once, and how many rows holding text that is not
+# valid UTF-8 a refusal names for each column.
+_TEXT_BATCH_ROWS = 500
+_ROWS_NAMED = 5
 
 # `visibility` and `stage` are not named, so each row takes the column's default.
 # A record with no version row gets 0: no version 1 exists for it.
@@ -201,6 +207,8 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
         if kind == "index" and table == "records" and _is_narratives_index(name, sql):
             continue
         problems.append(f"the {kind} {name} on {table} would be dropped")
+    if encoding == "UTF-8":
+        problems.extend(_text_that_is_not_utf8(conn))
     if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
         for child, parent, action in _references(conn, rebuilt):
             if action in _ROW_CHANGING_ACTIONS:
@@ -212,6 +220,58 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
         raise RecordTablesError(
             "the earlier record tables cannot be adopted as they are: " + "; ".join(problems)
         )
+
+
+def _text_that_is_not_utf8(conn: sqlite3.Connection) -> List[str]:
+    """One line for each column of the earlier tables holding text that is not valid UTF-8.
+
+    Each value is read as its bytes (``CAST(... AS BLOB)``, so the module
+    decodes nothing) and decoded here, ``_TEXT_BATCH_ROWS`` rows at a time.
+    A line names the table, the column and up to ``_ROWS_NAMED`` rowids.
+    """
+    problems = []
+    for table in EARLIER_COLUMNS:
+        columns = _column_names(conn, table)
+        cast = ", ".join(
+            f"CASE WHEN typeof({_quoted(c)}) = 'text' THEN CAST({_quoted(c)} AS BLOB) END"
+            for c in columns
+        )
+        statement = (
+            f"SELECT rowid, {cast} FROM {_quoted(table)}"
+            " WHERE ? IS NULL OR rowid > ? ORDER BY rowid LIMIT ?"
+        )
+        found: List[List[int]] = [[] for _ in columns]
+        counts = [0 for _ in columns]
+        last: Optional[int] = None
+        while True:
+            rows = conn.execute(statement, (last, last, _TEXT_BATCH_ROWS)).fetchall()
+            for row in rows:
+                for index, value in enumerate(tuple(row)[1:]):
+                    if value is not None and not _is_utf8(value):
+                        counts[index] += 1
+                        if len(found[index]) < _ROWS_NAMED:
+                            found[index].append(row[0])
+            if len(rows) < _TEXT_BATCH_ROWS:
+                break
+            last = rows[-1][0]
+        for column, count, rowids in zip(columns, counts, found):
+            if count:
+                named = ", ".join(str(rowid) for rowid in rowids)
+                more = "" if count == len(rowids) else f" and {count - len(rowids)} more"
+                problems.append(
+                    f"{table}.{column} holds text that is not valid UTF-8, which the store"
+                    f" could not read back, in {count} row{'s' if count != 1 else ''}"
+                    f" (rowid {named}{more})"
+                )
+    return problems
+
+
+def _is_utf8(data: bytes) -> bool:
+    try:
+        bytes(data).decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
 
 
 def _is_narratives_index(name: str, sql: str) -> bool:
