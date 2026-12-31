@@ -22,13 +22,16 @@ from apt_local.migrations import apply_migrations as helpers_apply_migrations
 from support import TemporaryDirectoryTestCase, failing, recording, table_names, user_version
 
 MAY_STILL_BE_OPEN = "may still be open"
+STILL_HOLDS = "is still in it, uncommitted, and the caller must roll it back or commit it"
 
 
 def apply_migrations(conn: sqlite3.Connection, namespace, migrations, **kwargs) -> List[int]:
     """``apply_migrations``, checking on every call in this module that a
     ``MigrationTransactionError`` says its transaction may still be open when,
     and only when, the helper left one open: never with no transaction open,
-    and always when a connection that had none before has one after."""
+    and always when a connection that had none before has one after. One that
+    says so says what the transaction holds, and never that anything was or
+    was not recorded."""
     had_one = conn.in_transaction
     try:
         return helpers_apply_migrations(conn, namespace, migrations, **kwargs)
@@ -38,6 +41,8 @@ def apply_migrations(conn: sqlite3.Connection, namespace, migrations, **kwargs) 
             raise AssertionError(f"says a transaction may be open, with none open: {err}") from err
         if not had_one and conn.in_transaction and not says_open:
             raise AssertionError(f"leaves a transaction open without saying so: {err}") from err
+        if says_open and ("recorded" in str(err) or STILL_HOLDS not in str(err)):
+            raise AssertionError(f"says what was recorded with a transaction open: {err}") from err
         raise
 
 
@@ -1305,6 +1310,39 @@ class CommitTests(MigrationTestCase):
         self.assertIn(MAY_STILL_BE_OPEN, str(caught.exception))
         self.conn.execute("ROLLBACK")
         self.assert_nothing_open_and_nothing_recorded(self.conn)
+
+    def test_a_commit_and_rollback_an_authorizer_denies_leave_the_ledger_row_uncommitted(
+        self,
+    ) -> None:
+        def denies_commit_and_rollback(action: int, arg1, arg2, db_name, trigger) -> int:
+            if action == sqlite3.SQLITE_TRANSACTION and arg1 in ("COMMIT", "ROLLBACK"):
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        def creates(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (x)")
+
+        self.conn.set_authorizer(denies_commit_and_rollback)
+        try:
+            with self.assertRaises(MigrationTransactionError) as caught:
+                apply_migrations(self.conn, "alpha", [Migration(1, creates)])
+            self.assertTrue(self.conn.in_transaction)
+        finally:
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        text = str(caught.exception)
+        self.assertIsInstance(caught.exception.__cause__, sqlite3.DatabaseError)
+        self.assertIn("rolling back after it failed too", text)
+        self.assertIn(MAY_STILL_BE_OPEN, text)
+        self.assertIn(STILL_HOLDS, text)
+        self.assertNotIn("recorded nothing", text)
+        # The ledger row is in the open transaction, and the caller's commit keeps it.
+        self.assertEqual(schema_version(self.conn, "alpha"), 1)
+        self.conn.commit()
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(schema_version(self.conn, "alpha"), 1)
+        self.assertEqual([version for version, _ in migration_history(self.conn, "alpha")], [1])
+        self.assertIn("t", table_names(self.conn))
 
     def test_an_authorizer_that_denies_delete_does_not_fail_a_migration(self) -> None:
         def denies_delete(action: int, arg1, arg2, db_name, trigger) -> int:
