@@ -7,7 +7,7 @@
 - **A tombstoned record keeps its key.** An `upsert` for the same project, kind and ref revives that record, with its `id` and its versions; it never inserts a second one.
 - **A raw record that appears after a link to its id was made** reads as changed: the link's `raw_hash` is the empty string, which no record's hash equals.
 - **A raw record revived with the content it had when linked** reads as unchanged again.
-- **A derived record linked to several raw records** has a reason that is not empty when any one of them changed or went; which of the two sentences it is follows the first such link met.
+- **A derived record linked to several raw records** is reported as resting on a removed record when any one of them is tombstoned or missing, and as resting on a changed one only when none is.
 - **`content` that is not valid Unicode text** (a lone surrogate) cannot be encoded as UTF-8 and is refused with `UnicodeEncodeError` before anything is written.
 - **Frontmatter text in the database that is null or empty** reads back as an empty dict.
 - **Records of no project** have the empty string as `project_id`, and `get(conn, project_id="")` returns them alone; `get(conn)` with no project returns every project's.
