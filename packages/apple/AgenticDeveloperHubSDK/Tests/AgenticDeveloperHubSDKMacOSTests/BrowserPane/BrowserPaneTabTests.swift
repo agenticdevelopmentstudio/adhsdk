@@ -549,6 +549,46 @@ final class BrowserPaneTabTests: XCTestCase {
         assertRefused(front, in: pane)
     }
 
+    /// The same, stored on its way to the link's page and then relaunched.
+    func testALinkStoredWhileThePageLoadsAgainIsRefusedAfterARelaunch() throws {
+        let before = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        before.load(pageA)
+        engines[0].head(to: pageC)
+        before.browserEngineDidFinishNavigation(engines[0])
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [pageC.absoluteString])
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [true])
+
+        engines = []
+        let after = try makePane()
+        engines[0].show(pageC, titled: "Sea")
+        assertRefused(engines[0], in: after)
+    }
+
+    /// The everyday case: once its load is done, a page that was redirected,
+    /// or replaced its own address, is stored as the tab's one page, whatever
+    /// was stored on the way there.
+    func testAFinishedPageIsStoredAsTheOnePageWhereverItsLoadLed() throws {
+        for redirected in [true, false] {
+            engines = []
+            let before = try paneRestoredOnPageA()
+            before.load(pageA)
+            engines[0].head(to: redirected ? pageC : pageA)
+            before.browserEngineDidFinishNavigation(engines[0])
+            before.browserEngineDidCommitNavigation(engines[0])
+            engines[0].url = pageC
+            before.browserEngineAddressDidChange(engines[0])
+            engines[0].endLoad(on: pageC)
+            XCTAssertEqual(storedTabs.tabs.map(\.url), [pageC.absoluteString])
+            XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false])
+
+            engines = []
+            let after = try makePane()
+            engines[0].show(pageC, titled: "Sea")
+            try assertItsPageMayCloseIt(after)
+        }
+    }
+
     /// A rebuild while the tab is on its way to another page, told to go there
     /// or following a link of its page's, whatever that page redirects to.
     func testARebuildOnTheWayToAnotherPageIsRefused() throws {

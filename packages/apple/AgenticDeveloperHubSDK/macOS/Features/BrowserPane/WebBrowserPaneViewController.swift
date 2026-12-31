@@ -2304,7 +2304,7 @@ open class WebBrowserPaneViewController: NSViewController {
                 let title = storedTitle(of: tab.engine).flatMap { $0.isEmpty ? nil : $0 } ?? tab.storedTitle
                 return StoredBrowserTab(
                     url: url, title: title, id: tab.id,
-                    hadHistory: tab.hasHistory || tab.isLeavingHeldPage(for: url.flatMap(URL.init(string:))))
+                    hadHistory: tab.hasHistory || tab.isAnotherPage(url.flatMap(URL.init(string:))))
             },
             selectedIndex: tabs.firstIndex { $0 === activeTab } ?? 0
         )
@@ -2384,7 +2384,7 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// WebKit also reports this of a load that a newer one replaced, after
     /// the newer one was asked for. The newer page still counts: it joins this
     /// one in the engine's own history, and until then its address differs
-    /// from the held page's with no request to explain it.
+    /// from the held page's.
     private func settle(_ engine: BrowserEngine) {
         guard !engine.isLoading, let tab = tab(for: engine), let url = engine.url, url != Self.blankPage else { return }
         tab.hold(url)
@@ -2418,9 +2418,9 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
         if tab(for: engine) != nil, isAgentPrivacyOn { engine.setPageWordFilter(pageWordFilter(for: engine)) }
         if let tab = tab(for: engine) {
             tab.storedTitle = nil
-            // A page nobody asked for is the held one's own doing (a redirect,
-            // `location.replace`) or is in the engine's history.
-            if tab.requestedURL != nil, tab.isLeavingHeldPage(for: engine.url) { recordHistory(of: tab) }
+            // Without another page asked for, this one is the held page's own
+            // doing (a redirect, `location.replace`) or in the engine's history.
+            if tab.isAnotherPage(tab.requestedURL), tab.isAnotherPage(engine.url) { recordHistory(of: tab) }
             tab.hold(engine.url)
             // The engine names its own page from here on.
             tab.requestedURL = nil
@@ -3133,13 +3133,11 @@ private final class BrowserTab {
         heldURL = url
     }
 
-    /// Whether `url`, where the tab's load is or has come to, is another page
-    /// than the one it holds. False when the load is that page's own (a retry,
-    /// a redirect of it), wherever it leads.
-    func isLeavingHeldPage(for url: URL?) -> Bool {
-        guard let heldURL, let url, !Self.isSamePage(url, heldURL) else { return false }
-        guard let requestedURL else { return true }
-        return !Self.isSamePage(requestedURL, heldURL)
+    /// Whether `url` is another page than the one the tab holds; false when
+    /// either is none.
+    func isAnotherPage(_ url: URL?) -> Bool {
+        guard let heldURL, let url else { return false }
+        return !Self.isSamePage(url, heldURL)
     }
 
     /// Watches for its engine's loads ending; goes with the engine it is for.

@@ -8,8 +8,9 @@
   navigated; the engines report history changes through
   `browserEngineHistoryDidChange`. Every load the pane tells a tab to make goes through
   `startLoad`, which keeps it as `BrowserTab.requestedURL` until it commits or
-  ends; the commit and the stored entry both ask
-  `isLeavingHeldPage(for:)`, which compares it with `BrowserTab.heldURL`. The end
+  ends; `isAnotherPage(_:)` compares an address
+  with `BrowserTab.heldURL`: the commit asks it of the request and of what came,
+  the stored entry of the address it stores. The end
   of a load is read from the engine's `loadingChanges`, because WebKit reports a
   stopped one to nobody else. `WKWebView.url` names a load's address, and each
   redirect's, before it commits, and goes back to the page shown when the load

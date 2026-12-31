@@ -33,8 +33,10 @@
   held.
 - **every-load-counts**: The address bar, the host, a script, a web extension
   and the agent MUST all load through the one place this rule is applied.
-- **leaving-stored**: A tab whose stored address is another page it is on its way
-  to from the page it holds MUST be stored as navigated.
+- **leaving-stored**: A tab whose stored address differs from the page it holds
+  MUST be stored as navigated, whatever it was told to load. Once its load is
+  done, the page it came to is the one it holds, so a redirected page or one that
+  replaced its own address MUST then be stored as not navigated.
 - **history-stored**: Each tab in the stored tab list MUST carry whether it
   counts as navigated.
 - **history-survives-relaunch**: A tab stored as navigated MUST count as

@@ -2,7 +2,7 @@
 id: f9b908a4-e0b6-4465-b663-fc7a9190f3ca
 title: "Browser Page Close"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-12-31
@@ -78,8 +78,10 @@ Tab is the person's act and is never refused by this rule.
   held.
 - **every-load-counts**: The address bar, the host, a script, a web extension
   and the agent MUST all load through the one place this rule is applied.
-- **leaving-stored**: A tab whose stored address is another page it is on its way
-  to from the page it holds MUST be stored as navigated.
+- **leaving-stored**: A tab whose stored address differs from the page it holds
+  MUST be stored as navigated, whatever it was told to load. Once its load is
+  done, the page it came to is the one it holds, so a redirected page or one that
+  replaced its own address MUST then be stored as not navigated.
 - **history-stored**: Each tab in the stored tab list MUST carry whether it
   counts as navigated.
 - **history-survives-relaunch**: A tab stored as navigated MUST count as
@@ -164,6 +166,8 @@ Not applicable: it adds no control. The tab strip announces the tabs it shows.
 | page-close-027 | ended-load-is-forgotten, leaving-stored | A tab showing A is sent to B, stored while B loads, and B is stopped (`testAStoppedLoadIsStoredAsThePageTheTabHolds`) | Stored as navigated while B loads; once it stops, stored on A as not navigated |
 | page-close-028 | held-page, ended-load-is-forgotten | A page commits, replaces its own address while still loading and is stopped; the tab is rebuilt (`testAPageReplacingItsAddressBeforeItsLoadIsStoppedIsNotANewPage`) | Stored as not navigated; the page closes the tab |
 | page-close-030 | replaced-page-counts, held-page | A tab showing A is rebuilt while on its way to C: told to load B, which redirects there, or following a link of A's, in one run while A is being loaded again; in a further run, after C's load replaced B's (`testARebuildOnTheWayToAnotherPageIsRefused`, `testARebuildOnTheWayToALinkWhileThePageLoadsAgainIsRefused`, `testAReplacedLoadsEndDoesNotHideTheNewOne`) | C's request is refused |
+| page-close-031 | leaving-stored | A tab showing A is told to load A again; the person follows a link to C, and the list is stored before C commits; the pane is made again (`testALinkStoredWhileThePageLoadsAgainIsRefusedAfterARelaunch`) | Stored on C as navigated; C's request is refused |
+| page-close-032 | leaving-stored, own-page-is-not-another, one-page-tab-closes-after-relaunch | A tab's page is redirected, and in a second run replaces its own address; the list is stored on the way and again when the load ends; the pane is made again (`testAFinishedPageIsStoredAsTheOnePageWhereverItsLoadLed`) | Stored as not navigated; the page closes the tab |
 ## Edge Cases
 
 - **Request from an engine in no tab**: It MUST be ignored; nothing closes and
@@ -197,9 +201,10 @@ Not applicable: it adds no control. The tab strip announces the tabs it shows.
   the load ends, the new address cannot be told from a page the tab is on its way
   to. A tab rebuilt before then, or stored then and not again before a relaunch,
   counts as navigated. Refusing is the safe side.
-- **A page reloaded, not loaded again, that redirects**: A reload is the
-  engine's own and the pane does not hear where it was going. Stored before the
-  redirect commits, and not again before a relaunch, the tab counts as navigated.
+- **The app quits during a redirect of the held page**: Accepted: the tab may be
+  stored on the redirect's address, which cannot be told from a link the person
+  followed, so it counts as navigated after the relaunch. Refusing is the safe
+  side.
 - **An address typed in an engine's own toolbar**: Before the tab's page has
   committed, the pane cannot tell it from a redirect of that page, so it counts
   only by the engine's own history.
@@ -266,8 +271,9 @@ The pane's own event log, not the system log.
   navigated; the engines report history changes through
   `browserEngineHistoryDidChange`. Every load the pane tells a tab to make goes through
   `startLoad`, which keeps it as `BrowserTab.requestedURL` until it commits or
-  ends; the commit and the stored entry both ask
-  `isLeavingHeldPage(for:)`, which compares it with `BrowserTab.heldURL`. The end
+  ends; `isAnotherPage(_:)` compares an address
+  with `BrowserTab.heldURL`: the commit asks it of the request and of what came,
+  the stored entry of the address it stores. The end
   of a load is read from the engine's `loadingChanges`, because WebKit reports a
   stopped one to nobody else. `WKWebView.url` names a load's address, and each
   redirect's, before it commits, and goes back to the page shown when the load
@@ -330,6 +336,7 @@ cover the rule, the relaunch and the log; the swap to an extension's page (007) 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-31 | Mike Fullerton | A tab stored on an address other than its page's counts as navigated whatever it was told to load, so a link followed while the page loads again is refused after a relaunch |
 | 1.3.0 | 2026-12-31 | Mike Fullerton | Rebuilding part way through a redirect of the tab's page is refused again: carrying it over could let a page close a tab that had been through two |
 | 1.2.0 | 2026-12-31 | Mike Fullerton | A load that ends without committing is forgotten at once, and a redirect of the tab's page survives a rebuild: three cases that wrongly refused a one-page tab |
 | 1.1.0 | 2026-12-31 | Mike Fullerton | A page the tab held but its engine never showed counts: another page loaded in a restored or rebuilt tab makes it navigated |

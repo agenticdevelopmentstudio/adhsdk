@@ -30,9 +30,10 @@
   the load ends, the new address cannot be told from a page the tab is on its way
   to. A tab rebuilt before then, or stored then and not again before a relaunch,
   counts as navigated. Refusing is the safe side.
-- **A page reloaded, not loaded again, that redirects**: A reload is the
-  engine's own and the pane does not hear where it was going. Stored before the
-  redirect commits, and not again before a relaunch, the tab counts as navigated.
+- **The app quits during a redirect of the held page**: Accepted: the tab may be
+  stored on the redirect's address, which cannot be told from a link the person
+  followed, so it counts as navigated after the relaunch. Refusing is the safe
+  side.
 - **An address typed in an engine's own toolbar**: Before the tab's page has
   committed, the pane cannot tell it from a redirect of that page, so it counts
   only by the engine's own history.
