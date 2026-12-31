@@ -16,6 +16,9 @@ that raises reaches the caller as its own exception, whatever it did first.
 One that returns after removing the helper's savepoint makes the helper's
 release of it fail, and that is reported as what it is: the release failed,
 this attempt recorded nothing, and anything already committed is not undone.
+One that removes it and then opens a savepoint of the same name again is not
+detected: the release then succeeds, and what follows is undefined (the
+recipe's migration-must-not-commit rule).
 
 Whatever fails once a migration's transaction is begun, with any exception,
 the helper runs ``ROLLBACK`` while a transaction is still open before the
@@ -23,7 +26,11 @@ exception goes on, so no transaction is left open and the file's write lock is
 not held. Only a rollback that fails itself can leave one open, and the error
 then says so: a ``MigrationTransactionError`` that reaches the caller with a
 transaction open says it may still be open, and one that reaches the caller
-with none open never says so. Under a caller's ``PRAGMA journal_mode=OFF``
+with none open never says so. One that says it may still be open says nothing
+of what was or was not recorded (the failure may be the helper's own
+``COMMIT``, after its ledger row was written): whatever the transaction holds,
+the migration's work and that row if the helper had written it, is still in
+it, uncommitted, and the caller must roll it back or commit it. Under a caller's ``PRAGMA journal_mode=OFF``
 SQLite's rollback is undefined, so what a failed migration wrote may stay in
 the file; the helper promises nothing about it.
 
@@ -57,6 +64,19 @@ _SAVEPOINT = "apt_local_migration"
 # What a MigrationTransactionError says when, and only when, the transaction
 # it leaves is still open.
 _MAY_STILL_BE_OPEN = "so its transaction may still be open"
+
+# What such an error says instead of what was or was not recorded: the
+# helper's own COMMIT can fail after its ledger row is written.
+_STILL_HOLDS = (
+    "whatever it holds (the migration's work, and its ledger row if the helper had "
+    "written it) is still in it, uncommitted, and the caller must roll it back or commit it"
+)
+
+# What the release error says of this attempt, true only with no transaction open.
+_RELEASE_OUTCOME = (
+    "this attempt recorded nothing for it, the helper runs ROLLBACK when a transaction is "
+    "still open, and anything already committed is not undone"
+)
 
 Clock = Callable[[], str]
 
@@ -150,11 +170,16 @@ def apply_migrations(
     Only a rollback that fails itself can leave one open, and the error then
     says so: ``MigrationTransactionError`` saying the rollback failed and the
     transaction may still be open, raised from the original; for one that is
-    already a ``MigrationTransactionError``, one with its text that adds the
-    transaction may still be open, with its cause and the original as its
-    context; for one that is not an ``Exception``, the original itself, the
-    rollback's failure as its context. A ``MigrationTransactionError`` that
-    reaches the caller with no transaction open never says one may be.
+    already a ``MigrationTransactionError``, one with its text, less its saying
+    this attempt recorded nothing, that adds the transaction may still be
+    open, with its cause and the original as its context; for one that is not
+    an ``Exception``, the original itself, the rollback's failure as its
+    context. Such an error says nothing of what was or was not recorded: it
+    says that whatever the transaction holds (the migration's work, and its
+    ledger row if the helper had written it) is still in it, uncommitted, and
+    that the caller must roll it back or commit it. A
+    ``MigrationTransactionError`` that reaches the caller with no transaction
+    open never says one may be.
     Besides each migration's own statements, this runs ``BEGIN IMMEDIATE``, a
     savepoint and its release, ``COMMIT`` or ``ROLLBACK``, a ``SELECT`` on
     ``sqlite_master``, and ``CREATE TABLE IF NOT EXISTS``, ``INSERT`` and
@@ -167,11 +192,13 @@ def apply_migrations(
     number other than 1, ``SchemaTooNewError`` when the database is ahead of
     the list, and ``MigrationTransactionError`` when the connection already
     has a transaction open, and when a migration returned and the helper's
-    release of its savepoint then failed, whatever the release raised (with
-    the release's error as its cause; the message says only that the release
+    release of its savepoint then failed with an ``Exception`` (with the
+    release's error as its cause; the message says only that the release
     failed, that this attempt recorded nothing and that anything already
     committed is not undone, and makes no claim about whether the migration
-    committed).
+    committed). An exception from the release that is not an ``Exception``
+    (``KeyboardInterrupt``, ``SystemExit``) reaches the caller as itself,
+    after the rollback.
     """
     _require_namespace(namespace)
     ordered = _ordered(migrations)
@@ -212,7 +239,8 @@ def _apply_one(
     transaction is left open; when it succeeds, the exception goes on as
     itself, unchained. When that rollback fails too and the transaction is
     still open, the original is never hidden and the error says the
-    transaction may still be open: an
+    transaction may still be open, and what it holds, never what was or was
+    not recorded: an
     ``Exception`` reaches the caller as ``MigrationTransactionError`` raised
     from it, one that already is a ``MigrationTransactionError`` as one with
     its text and that clause added (its cause kept, the original as its
@@ -275,8 +303,9 @@ def _attempt(
         conn.execute(f"RELEASE {_SAVEPOINT}")
     except Exception as err:
         # All the helper observes is that its RELEASE failed after the
-        # migration returned, whatever it raised (SQLite's own error, an
-        # authorizer's refusal, a MemoryError): the savepoint may have been
+        # migration returned, with any Exception (SQLite's own error, an
+        # authorizer's refusal, a MemoryError; any other exception goes on as
+        # itself): the savepoint may have been
         # gone (removed by a commit, a rollback, executescript or releasing
         # it), or still there (an interrupt from a progress handler, for
         # example).
@@ -296,22 +325,29 @@ def _left_open(
     namespace: str, number: int, rollback_err: BaseException
 ) -> MigrationTransactionError:
     """The error for an attempt that failed when rolling back after it failed
-    too, so its transaction may still be open."""
+    too, so its transaction may still be open; it says what that transaction
+    holds, never what was or was not recorded."""
     return MigrationTransactionError(
         f"applying migration {number} of namespace {namespace!r} failed, and rolling back "
-        f"after it failed too ({rollback_err!r}), {_MAY_STILL_BE_OPEN}; "
-        "this attempt recorded nothing for it"
+        f"after it failed too ({rollback_err!r}), {_MAY_STILL_BE_OPEN}; {_STILL_HOLDS}"
     )
 
 
 def _still_open(
     err: MigrationTransactionError, rollback_err: BaseException
 ) -> MigrationTransactionError:
-    """``err`` again, saying its transaction may still be open, for when the
-    last rollback after it failed and left the transaction open; its cause is
-    ``err``'s cause."""
+    """``err`` again, saying its transaction may still be open and what it
+    holds, for when the last rollback after it failed and left the transaction
+    open; its cause is ``err``'s cause. The release error's saying this
+    attempt recorded nothing is dropped: with the transaction open, that is
+    not for the helper to say."""
+    text = str(err)
+    outcome = f"; {_RELEASE_OUTCOME}"
+    if text.endswith(outcome):
+        text = text[: -len(outcome)] + "; anything already committed is not undone"
     still_open = MigrationTransactionError(
-        f"{err}; rolling back after that failed too ({rollback_err!r}), {_MAY_STILL_BE_OPEN}"
+        f"{text}; rolling back after that failed too ({rollback_err!r}), "
+        f"{_MAY_STILL_BE_OPEN}; {_STILL_HOLDS}"
     )
     if err.__cause__ is not None:
         still_open.__cause__ = err.__cause__
@@ -331,9 +367,7 @@ def _release_failed(namespace: str, number: int) -> MigrationTransactionError:
     return MigrationTransactionError(
         f"migration {number} of namespace {namespace!r} returned, and the helper's "
         "release of its savepoint then failed (for example because the migration "
-        "committed, rolled back, ran executescript or released it); this attempt "
-        "recorded nothing for it, the helper runs ROLLBACK when a transaction is still "
-        "open, and anything already committed is not undone"
+        f"committed, rolled back, ran executescript or released it); {_RELEASE_OUTCOME}"
     )
 
 

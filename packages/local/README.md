@@ -57,7 +57,12 @@ One that returns after committing, rolling back, running `executescript` or
 releasing the helper's savepoint makes the helper's release of that savepoint
 fail, and the caller gets `MigrationTransactionError` saying only that the
 release failed, that this attempt recorded nothing, and that anything already
-committed is not undone. Under a caller's `PRAGMA journal_mode=OFF` SQLite's
+committed is not undone. The one exception is a migration that removes the
+helper's savepoint and then opens a savepoint of the same name again: that is
+not detected, the release then succeeds, and what follows is undefined (the
+SQLite helper recipe's migration-must-not-commit rule). An exception from the
+release that is not an `Exception` (`KeyboardInterrupt`, `SystemExit`) reaches
+the caller as itself. Under a caller's `PRAGMA journal_mode=OFF` SQLite's
 rollback is undefined, so what a failed migration wrote may stay in the file.
 
 Besides the migration's own statements, applying a migration runs
@@ -75,7 +80,11 @@ migration's transaction, it runs `ROLLBACK` while a transaction is open before
 it raises. Only a rollback that itself fails can leave a transaction open, and
 then the `MigrationTransactionError` that reaches the caller says its
 transaction may still be open; one that reaches the caller with no transaction
-open never says so.
+open never says so. An error that says the transaction may still be open says
+nothing of what was or was not recorded, since what failed may be the helper's
+own `COMMIT`, after its ledger row was written: whatever the transaction holds
+(the migration's work, and its ledger row if the helper had written it) is
+still in it, uncommitted, and the caller must roll it back or commit it.
 
 ## The record store
 
