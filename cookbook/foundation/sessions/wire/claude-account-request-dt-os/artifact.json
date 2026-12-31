@@ -41,7 +41,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is saved Claude accounts: the type names (`ClaudeAccountRequestDTO`, `ClaudeTokenState`) and the `steno claude` command the source declares.",
-  "synced": "1e9bcb930575dee3",
+  "synced": "70d53efb88196620",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

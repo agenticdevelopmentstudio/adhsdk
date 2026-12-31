@@ -55,6 +55,13 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-050 | token-requires-mark | An expired login that is not marked, `requiringMark: true`; the machine-wide login, not marked | `.notMarked` with no refresher call; `.machineLogin` |
 | engine-051 | switch-renew-nil | `switchTo` with `renew` nil and an access token with hours left | One refresher call, and the renewed pair is installed |
 | engine-052 | save-login-reporting | `saveLoginReporting` with no record, with a setup token only, and with the login saved | `wasSaved` false, false, true |
+| engine-053 | mark-scope, mark-set | `setUnattended(true, account:)` and then `false` for an account with a login and a setup token, beside another account | Both of its records are marked, then neither; the other account's record is never written |
+| engine-054 | mark-scope, mark-new-record | `saveToken` under a name whose login is marked; `saveLogin` under a name whose setup token is marked | The new record is unmarked and the old one keeps its mark |
+| engine-055 | mark-scope, switch-requires-mark, token-requires-mark | An account with both records, only the setup token marked, then only the login | The switch is refused and the setup token handed out; then the switch goes ahead and the setup token is refused |
+| engine-056 | mark-credential-change | `saveToken` over a marked setup token, with the same token and with another | The mark is kept, then cleared |
+| engine-057 | mark-credential-change | `saveLogin` over a marked login whose uuid is `u-1`, with the live login's uuid `u-1`, `u-2` and empty; over a marked login with no uuid | Kept; cleared for the rest |
+| engine-058 | mark-older-build | A marked record encoded by a type without the field, then decoded | `unattended` false |
+| engine-059 | mark-set | `setUnattended` for an account with both records where the second write fails; the same call again | The vault's error with the first record written; then both hold the value |
 
-Vectors 040 and later are written before the code, for accounts with one saved record. An account with both records gets its vectors with the answer to `mark-scope`, and a changed credential with the answer to `mark-credential-change`.
+Vectors 040 and later are written before the code, for accounts with one saved record unless the row says otherwise.
 

@@ -24,14 +24,14 @@ What is protected: the saved tokens, the accounts' quota, and which accounts may
 
 **2 and 3. What can go wrong, and what is done about it**
 
-*Mitigated* names the requirement that does it. *Accepted* is used only for what the owner accepted. *Not addressed* means nothing is done and no acceptance is recorded. *Open* waits on the owner.
+*Mitigated* names the requirement that does it. *Accepted* is used only for what the owner accepted. *Not addressed* means nothing is done and no acceptance is recorded.
 
 | ID | Flow | STRIDE | Threat | Response |
 |----|------|--------|--------|----------|
 | F1-S1 | F1 | Spoofing | A process with no person behind it makes a pseudo-terminal (`script`, `pty.spawn`), so `/dev/tty` opens, and runs `token` or `use`. | Not addressed: this is so today and is unchanged. `token`'s question is typed at that same terminal, so the process can answer it. |
-| F1-S2 | F1 | Spoofing | The same trick runs `mark` or `unmark`, so a model marks an account itself. | Open: Q9, at `mark-terminal`. |
+| F1-S2 | F1 | Spoofing | The same trick runs `mark` or `unmark`, so a model marks an account itself. | Accepted by the owner (Q9): an attached terminal is enough, with no Touch ID or password (`mark-terminal`). |
 | F1-T1 | F1 | Tampering | A fragment or a flag makes the command act on another account than the caller meant. | Mitigated: one match or a refusal (`resolve-rules`), full names in every reply, strict arguments for `mark` (`mark-arguments`), exact `--any` (`switch-any`). |
-| F1-T2 | F1 | Tampering | The caller edits `~/.claude.json`, which names who the machine's login is, so `save-login` files a credential under another account's record or a login looks current when it is not. | Not addressed here: any process of the owner can write that file. What it means for a marked record is part of Q8, at `mark-credential-change` in the engine recipe. |
+| F1-T2 | F1 | Tampering | The caller edits `~/.claude.json`, which names who the machine's login is, so `save-login` files a credential under another account's record or a login looks current when it is not. | Not addressed here: any process of the owner can write that file. For a marked record: an edited uuid that no longer matches clears the mark, and one edited to match keeps it, which the owner accepted (Q8, `mark-credential-change` in the engine recipe). |
 | F1-R1 | F1 | Repudiation | Nobody can tell afterwards who marked an account or which unattended starts ran. | Not addressed: the command keeps no record. It prints what it did to its caller only. |
 | F1-I1 | F1 | Information disclosure | A caller learns account names, expiry times and which accounts are marked. | By design: a model is meant to see which accounts are marked. No output holds a token (`which-json`, `summary-no-secret` in the wire recipe). |
 | F1-D1 | F1 | Denial of service | A process holds the credentials lock, spends an account's quota through starts or `usage`, forgets a saved account by its exact name, or switches the Mac's login. | Partly mitigated: a waiter gives up after 30 seconds. The quota is in the accepted risk below. The rest is not addressed. |
@@ -41,8 +41,8 @@ What is protected: the saved tokens, the accounts' quota, and which accounts may
 | F2-S1 | F2 | Spoofing | Something writes a saved account with the `security` tool into the file-based login keychain, readable by all (`-A`), and the move into the protected keychain picks it up. | Mitigated for the mark: a record that comes that way arrives unmarked (`mark-not-from-outside` in the engine recipe). The record itself is still taken in and listed, as today. |
 | F2-S2 | F2 | Spoofing | The same with an old bare-name item, or one holding both credentials. | Mitigated the same way (`mark-not-from-outside`). |
 | F2-T1 | F2 | Tampering | A process changes the mark in place. | Mitigated by the keychain access group: a program not signed for the group can neither read nor write the item. Any program the team signs for the group can, Stenographer among them; its code has no path that sets a mark. |
-| F2-T2 | F2 | Tampering | An older build that does not know the mark rewrites a record and drops it. | Fails closed: the account counts as unmarked. Whether that is enough is open: Q7, at `mark-older-build` in the engine recipe. |
-| F2-T3 | F2 | Tampering | `save` or `save-login`, which need no terminal, put another credential under a marked name, so later unattended runs work as whoever supplied it. | Open: Q8, at `mark-credential-change` in the engine recipe. |
+| F2-T2 | F2 | Tampering | An older build that does not know the mark rewrites a record and drops it. | Fails closed: the account counts as unmarked until the owner marks it again. Accepted by the owner (Q7, `mark-older-build` in the engine recipe). |
+| F2-T3 | F2 | Tampering | `save` or `save-login`, which need no terminal, put another credential under a marked name, so later unattended runs work as whoever supplied it. | Mitigated: another setup token, another account uuid or a missing one clears the mark (`mark-credential-change` in the engine recipe). What is left, a caller that edits `~/.claude.json` to keep the uuid, is accepted by the owner (Q8). |
 | F2-R1 | F2 | Repudiation | A record does not say when, by whom or on which Mac it was marked. | Not addressed: the record holds the mark alone. |
 | F2-I1 | F2 | Information disclosure | An error quotes keychain bytes. | Mitigated: errors carry status text and item keys only (`live-read-failure-text` in the engine recipe). |
 | F2-I2 | F2 | Information disclosure | A setup token, and its mark, reach every Mac on the owner's Apple Account through iCloud Keychain, so marking on one Mac allows unattended starts on all of them. | Not addressed: it follows from where setup tokens are kept, and is recorded in the contract as an assumption (Q10), not as the owner's decision. Logins and their marks stay on their Mac. |
@@ -70,17 +70,23 @@ What is protected: the saved tokens, the accounts' quota, and which accounts may
 
 > any process running as the owner can start Claude as a marked account, spend its quota, and read that account's token from the running process's environment. The signature check only keeps a stand-in `claude` out; it does not close the gap between the check and the start.
 
-The owner accepted that and nothing further. Every row that says *not addressed* is a statement of what the design leaves, for the owner to see.
+The owner also accepted three things about the mark itself:
+
+- Any process can allocate a pseudo-terminal and so run `mark` itself (Q9).
+- The identity that decides whether a saved login is still the same account comes from `~/.claude.json`, which any of the owner's processes can edit (Q8).
+- A build that does not know the mark may drop it when it rewrites a record; the account then reads as unmarked until it is marked again (Q7).
+
+The owner accepted those and nothing further. Every row that says *not addressed* is a statement of what the design leaves, for the owner to see.
 
 The mark is a default for `switch` and not a barrier.
 
 **4. Is that enough?**
 
-For what the design claims, on paper: a token is not handed to a caller with no terminal, an account nobody marked is not started without one, and a `claude` that Anthropic did not sign gets no token. It does not protect a marked account from a hostile process running as the owner, and does not claim to. Three questions about the mark itself are not settled here (Q7, Q8 and Q9), nor is which record a mark covers (Q6); the model is not finished until they are.
+For what the design claims, on paper: a token is not handed to a caller with no terminal, an account nobody marked is not started without one, and a `claude` that Anthropic did not sign gets no token. It does not protect a marked account from a hostile process running as the owner, and does not claim to. Nor does the mark prove that a person set it: a process that makes its own terminal can. It stops a caller that follows the rules, such as a campaign or a model, from using an account the owner did not mean, and it makes a changed credential ask for a new mark.
 
 Not tested when this was written:
 
-- No code exists yet, so no row's mitigation has been run. The vectors above are the plan for it.
+- There was no code for marks, unattended starts or the `switch` default, so none of their mitigations had been run. The vectors above are the plan for it.
 - That `claude` honours `BUN_OPTIONS` or `NODE_OPTIONS` was not tried; the row assumes it may. Nor was `ANTHROPIC_BASE_URL` with a saved account's token.
 - That `DYLD_*` is ignored rests on Apple's documentation and on the entitlements `codesign` prints for version 2.1.358, not on an attempt.
 - That the `security` tool cannot write into the keychain group was not tried.

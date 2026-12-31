@@ -113,7 +113,7 @@ The credential kind fields carry the raw value of Claude Credential Kind ([adhsd
 - **summary-login-only-expiry**: `expiresAt` (access-token expiry) and `refreshExpiresAt` (refresh-token expiry) MUST be documented as set for logins only.
 - **summary-current-login**: `isCurrentLogin` MUST be `true` exactly when this saved login is the machine-wide login.
 - **summary-location**: `location` MUST name the keychain that holds the item, documented as `login` or `shared`.
-- **summary-unattended**: `unattended` MUST be true exactly when the saved record counts as marked for unattended use, as the engine recipe's `mark-scope` defines it ([adhsdk.ingredient.foundation.claude-accounts.claude-account-engine](cookbook:50bc989e-11ef-4580-883c-364e294583db)). It MUST always be encoded, true or false.
+- **summary-unattended**: `unattended` MUST be true exactly when the saved record counts as marked for unattended use, as the engine recipe's `mark-scope` defines it ([adhsdk.ingredient.foundation.claude-accounts.claude-account-engine](cookbook:50bc989e-11ef-4580-883c-364e294583db)). It speaks for its own row's record alone, so an account with a login and a setup token can have one row true and one false. It MUST always be encoded, true or false.
 - **summary-unattended-absent**: Decoding a summary with no `unattended` key, from an older app or daemon, MUST give false and MUST NOT fail. That takes a hand-written decoder for this one type; its keys stay the property names. An older reader ignores the key.
 
 **Response**

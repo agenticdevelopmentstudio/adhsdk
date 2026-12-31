@@ -27,6 +27,10 @@
 **Rationale**: The owner's rule is that only the signed tool can change the mark. A file or a preference could be edited by any process; the protected keychain cannot, but the file-based one can, and the store still takes records in from there.
 **Approved**: pending
 
+**Decision**: Each record holds its own mark, `mark` and `unmark` set every record under the name, and a changed credential clears the mark.
+**Rationale**: The owner decided it in the claude-accounts-unattended contract (Q6, Q7 and Q8). A mark on one record then never vouches for a credential the owner had not saved when marking. A build that drops the mark leaves an account that has to be marked again, which the owner accepted.
+**Approved**: yes
+
 **Decision**: The engine checks a mark only when a caller asks it to (`requiringMark`), and has no rule about when to ask.
 **Rationale**: The same engine serves a host's menu and `steno claude switch`, which take any saved login. The check is still the engine's, because only it reads the record and acts on it under one hold of the lock.
 **Approved**: pending

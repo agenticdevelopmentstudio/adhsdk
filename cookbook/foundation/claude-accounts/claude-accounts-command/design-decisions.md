@@ -43,6 +43,10 @@
 **Rationale**: The owner decided all three in the claude-accounts-unattended contract, with the risk recorded in the threat model. Nobody is handed a token without a terminal, because no agent or campaign needs one.
 **Approved**: yes
 
+**Decision**: `mark` and `unmark` need a controlling terminal and nothing more, and set every record saved under the name.
+**Rationale**: The owner decided both in the claude-accounts-unattended contract (Q9 and Q6), and accepted that a process can make itself a terminal. The threat model records it.
+**Approved**: yes
+
 **Decision**: Whether a program offers unattended use is a field of `ClaudeCommandProgram`, false unless the caller says otherwise.
 **Rationale**: `steno claude` keeps the terminal rule for marked accounts, and one library serves both names. A default of false means a host that has not been changed gains no way to start `claude` unattended.
 **Approved**: pending
