@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { useAction } from "@adh-sdk/crud";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Switch } from "@adh-sdk/ui/components/switch";
@@ -22,7 +23,12 @@ const MAY_ACT_SWITCHES: { kind: MayActGrantableKind; label: string }[] = [
 ];
 
 /** One may-act context's current grant state, keyed by `kind` for `useOptimisticRowActions`. */
-type MayActRow = { kind: MayActGrantableKind; granted: boolean };
+type MayActRow = {
+  kind: MayActGrantableKind;
+  granted: boolean;
+  /** Whether the person may change it; absent when the backend predates saying so. */
+  mayChange?: boolean;
+};
 
 /**
  * The persona editor's Permissions facet — WHERE / AS-WHAT this persona may use the tools
@@ -44,6 +50,11 @@ type MayActRow = { kind: MayActGrantableKind; granted: boolean };
  * that settles after a persona switch is dropped rather than written into the newly-selected
  * persona's view. May-act toggles and decisions each use their OWN `useAction()` instance,
  * mirroring how the two source components each tracked their own busy/error independently.
+ *
+ * The may-act switches are READ-ONLY for somebody who may not set them: only the persona's owner, or an
+ * administrator of the organization that owns it, does, and the editor opens for whoever controls the
+ * persona, its maker included. The may-act answer says which it is (`mayChange`). The queue is not
+ * affected: an action waits on a person, whoever administers the persona.
  */
 export function PermissionsPanel({ personaId }: { personaId: string }) {
   const { error: mayActError, run: runMayAct } = useAction();
@@ -53,9 +64,12 @@ export function PermissionsPanel({ personaId }: { personaId: string }) {
     (id) =>
       personaMayActApi
         .list(id)
-        .then((kinds) => MAY_ACT_SWITCHES.map(({ kind }) => ({ kind, granted: kinds.includes(kind) }))),
+        .then(({ kinds, mayChange }) =>
+          MAY_ACT_SWITCHES.map(({ kind }) => ({ kind, granted: kinds.includes(kind), mayChange })),
+        ),
     (row) => row.kind,
   );
+  const locked = (mayAct.rows ?? []).some((r) => r.mayChange === false);
 
   const { error: decideError, run: runDecide } = useAction();
   const approvals = useOptimisticRowActions<Approval>(
@@ -73,7 +87,7 @@ export function PermissionsPanel({ personaId }: { personaId: string }) {
     if (!row) return;
     mayAct.runRowMutation(
       row,
-      { kind, granted: next },
+      { ...row, granted: next },
       async () => {
         if (next) await personaMayActApi.grant(personaId, kind);
         else await personaMayActApi.revoke(personaId, kind);
@@ -117,20 +131,39 @@ export function PermissionsPanel({ personaId }: { personaId: string }) {
         {/* The API affordance for this persona lives in PersonaEditor's leafHeader (the persisted
             persona's ButtonBar `api`), one button per header — not here. */}
         <ErrorText error={mayAct.loadError ?? mayActError} />
-        {MAY_ACT_SWITCHES.map(({ kind, label }) => {
-          const row = mayAct.rows?.find((r) => r.kind === kind);
-          return (
-            // Field-wrapped, so the caption's <label> supplies the switch's accessible name
-            // (base-ui auto-wires aria-labelledby).
-            <Field key={kind} label={label}>
-              <Switch
-                checked={row?.granted ?? false}
-                disabled={!row || mayAct.busy.has(kind)}
-                onCheckedChange={(checked) => toggleMayAct(kind, checked)}
-              />
-            </Field>
-          );
-        })}
+        {locked && (
+          <>
+            <p className="text-sm text-apt-text-muted">
+              Only the persona&apos;s owner, or an administrator of the organization that owns it,
+              decides whom it may act for.
+            </p>
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
+              {MAY_ACT_SWITCHES.map(({ kind, label }) => (
+                <Fragment key={kind}>
+                  <dt className="text-apt-text-muted">{label}</dt>
+                  <dd className="text-apt-text">
+                    {mayAct.rows?.find((r) => r.kind === kind)?.granted ? "Yes" : "No"}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+          </>
+        )}
+        {!locked &&
+          MAY_ACT_SWITCHES.map(({ kind, label }) => {
+            const row = mayAct.rows?.find((r) => r.kind === kind);
+            return (
+              // Field-wrapped, so the caption's <label> supplies the switch's accessible name
+              // (base-ui auto-wires aria-labelledby).
+              <Field key={kind} label={label}>
+                <Switch
+                  checked={row?.granted ?? false}
+                  disabled={!row || mayAct.busy.has(kind)}
+                  onCheckedChange={(checked) => toggleMayAct(kind, checked)}
+                />
+              </Field>
+            );
+          })}
       </FieldGroup>
 
       <FieldGroup title="Pending actions">

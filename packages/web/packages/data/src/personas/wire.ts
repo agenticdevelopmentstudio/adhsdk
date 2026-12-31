@@ -74,6 +74,9 @@ export interface SetAutonomyBody {
 /** The subject kinds a persona may act for (always includes seeded 'self'). */
 export interface MayActRow {
   kinds: ("self" | "user" | "team" | "org")[];
+  /** Whether the caller may grant or revoke them: the persona's owner, or an administrator of the
+   *  organization that owns it. Absent from a backend that predates it. */
+  mayChange?: boolean;
 }
 
 export interface MayActGrantBody {
@@ -782,6 +785,8 @@ export interface V1UserToolsSet {
 export interface V1Actors {
   object?: "actor";
   kinds: ("self" | "user" | "team" | "org")[];
+  /** Absent from a backend that predates it. */
+  may_change?: boolean;
 }
 
 /** `POST /v1/personas/preview` answer. */

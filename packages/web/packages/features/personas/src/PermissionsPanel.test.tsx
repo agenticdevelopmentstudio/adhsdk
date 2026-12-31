@@ -29,7 +29,7 @@ import {
   personaApprovalsApi,
   personaMayActApi,
   type Approval,
-  type MayActKind,
+  type MayActList,
 } from "@adh-sdk/data/personas";
 
 const list = vi.mocked(personaApprovalsApi.list);
@@ -62,7 +62,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   list.mockResolvedValue([]);
   // Default: only the seeded 'self' kind — both may-act switches are off.
-  mayActList.mockResolvedValue(["self"]);
+  mayActList.mockResolvedValue({ kinds: ["self"] });
 });
 
 // This package's vitest config has no global afterEach — tear down each render explicitly.
@@ -213,8 +213,42 @@ describe("PermissionsPanel — decision queue", () => {
 });
 
 describe("PermissionsPanel — may_act switches", () => {
+  // 22.5(a): somebody who controls the persona without administering it sees whom it may act for. The
+  // backend refuses their write, so no switch is offered. What waits on them is still theirs to decide.
+  describe("read-only", () => {
+    it("shows each kind with Yes or No, says who decides, and leaves the queue as it is", async () => {
+      mayActList.mockResolvedValueOnce({ kinds: ["self", "user"], mayChange: false });
+      list.mockResolvedValueOnce([structuredClone(A1)]);
+      approve.mockResolvedValueOnce(structuredClone(A1));
+      render(<PermissionsPanel personaId="p1" />);
+
+      expect(await screen.findByText(/decides whom it may act for/)).not.toBeNull();
+      const said = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
+      expect(said("May act for users")).toBe("Yes");
+      expect(said("May act via teams")).toBe("No");
+      expect(screen.queryByRole("switch")).toBeNull();
+
+      await screen.findByText("sendEmail");
+      fireEvent.click(approveBtn("sendEmail"));
+      await waitFor(() => expect(approve).toHaveBeenCalledWith("ap1"));
+      expect(grant).not.toHaveBeenCalled();
+      expect(revoke).not.toHaveBeenCalled();
+    });
+
+    it("somebody who may change it keeps the switches, after one is pressed too", async () => {
+      mayActList.mockResolvedValueOnce({ kinds: ["self"], mayChange: true });
+      grant.mockResolvedValueOnce(["self", "user"]);
+      render(<PermissionsPanel personaId="p1" />);
+      await waitFor(() => expect(isDisabled(mayActSwitch())).toBe(false));
+      fireEvent.click(mayActSwitch());
+      await waitFor(() => expect(grant).toHaveBeenCalledWith("p1", "user"));
+      expect(mayActSwitch().getAttribute("aria-checked")).toBe("true");
+      expect(screen.queryByText(/decides whom it may act for/)).toBeNull();
+    });
+  });
+
   it("reflects a may-act grant of 'user' — switch on", async () => {
-    mayActList.mockResolvedValueOnce(["self", "user"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self", "user"] });
     render(<PermissionsPanel personaId="p1" />);
     expect(mayActList).toHaveBeenCalledWith("p1");
     await waitFor(() => expect(isDisabled(mayActSwitch())).toBe(false));
@@ -222,14 +256,14 @@ describe("PermissionsPanel — may_act switches", () => {
   });
 
   it("leaves the switch off when 'user' is not granted", async () => {
-    mayActList.mockResolvedValueOnce(["self"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self"] });
     render(<PermissionsPanel personaId="p1" />);
     await waitFor(() => expect(isDisabled(mayActSwitch())).toBe(false));
     expect(mayActSwitch().getAttribute("aria-checked")).toBe("false");
   });
 
   it("toggling the switch on grants 'user'", async () => {
-    mayActList.mockResolvedValueOnce(["self"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self"] });
     grant.mockResolvedValueOnce(["self", "user"]);
     render(<PermissionsPanel personaId="p1" />);
     await waitFor(() => expect(isDisabled(mayActSwitch())).toBe(false));
@@ -241,7 +275,7 @@ describe("PermissionsPanel — may_act switches", () => {
   });
 
   it("toggling the switch off revokes 'user'", async () => {
-    mayActList.mockResolvedValueOnce(["self", "user"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self", "user"] });
     revoke.mockResolvedValueOnce(undefined);
     render(<PermissionsPanel personaId="p1" />);
     await waitFor(() => expect(isDisabled(mayActSwitch())).toBe(false));
@@ -254,7 +288,7 @@ describe("PermissionsPanel — may_act switches", () => {
   });
 
   it("reverts the switch when the grant rejects", async () => {
-    mayActList.mockResolvedValueOnce(["self"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self"] });
     grant.mockRejectedValueOnce(new Error("nope"));
     render(<PermissionsPanel personaId="p1" />);
     await waitFor(() => expect(isDisabled(mayActSwitch())).toBe(false));
@@ -268,7 +302,7 @@ describe("PermissionsPanel — may_act switches", () => {
   });
 
   it("reflects a may-act grant of 'team' — switch on", async () => {
-    mayActList.mockResolvedValueOnce(["self", "team"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self", "team"] });
     render(<PermissionsPanel personaId="p1" />);
     expect(mayActList).toHaveBeenCalledWith("p1");
     await waitFor(() => expect(isDisabled(mayActTeamSwitch())).toBe(false));
@@ -276,7 +310,7 @@ describe("PermissionsPanel — may_act switches", () => {
   });
 
   it("reads both switches off the single may-act list() call", async () => {
-    mayActList.mockResolvedValueOnce(["self", "user", "team"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self", "user", "team"] });
     render(<PermissionsPanel personaId="p1" />);
     // One list() request feeds BOTH switches — no second request per switch.
     await waitFor(() => expect(isDisabled(mayActSwitch())).toBe(false));
@@ -286,14 +320,14 @@ describe("PermissionsPanel — may_act switches", () => {
   });
 
   it("leaves the team switch off when 'team' is not granted", async () => {
-    mayActList.mockResolvedValueOnce(["self", "user"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self", "user"] });
     render(<PermissionsPanel personaId="p1" />);
     await waitFor(() => expect(isDisabled(mayActTeamSwitch())).toBe(false));
     expect(mayActTeamSwitch().getAttribute("aria-checked")).toBe("false");
   });
 
   it("toggling the team switch on grants 'team'", async () => {
-    mayActList.mockResolvedValueOnce(["self"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self"] });
     grant.mockResolvedValueOnce(["self", "team"]);
     render(<PermissionsPanel personaId="p1" />);
     await waitFor(() => expect(isDisabled(mayActTeamSwitch())).toBe(false));
@@ -305,7 +339,7 @@ describe("PermissionsPanel — may_act switches", () => {
   });
 
   it("toggling the team switch off revokes 'team'", async () => {
-    mayActList.mockResolvedValueOnce(["self", "team"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self", "team"] });
     revoke.mockResolvedValueOnce(undefined);
     render(<PermissionsPanel personaId="p1" />);
     await waitFor(() => expect(isDisabled(mayActTeamSwitch())).toBe(false));
@@ -318,7 +352,7 @@ describe("PermissionsPanel — may_act switches", () => {
   });
 
   it("reverts the team switch when the grant rejects", async () => {
-    mayActList.mockResolvedValueOnce(["self"]);
+    mayActList.mockResolvedValueOnce({ kinds: ["self"] });
     grant.mockRejectedValueOnce(new Error("nope"));
     render(<PermissionsPanel personaId="p1" />);
     await waitFor(() => expect(isDisabled(mayActTeamSwitch())).toBe(false));
@@ -334,12 +368,12 @@ describe("PermissionsPanel — may_act switches", () => {
 
 describe("PermissionsPanel — persona switch (rerender with a new personaId)", () => {
   it("drops a stale may-act response so the newly-selected persona's state stands", async () => {
-    let resolveP1!: (v: MayActKind[]) => void;
-    const pendingP1 = new Promise<MayActKind[]>((resolve) => {
+    let resolveP1!: (v: MayActList) => void;
+    const pendingP1 = new Promise<MayActList>((resolve) => {
       resolveP1 = resolve;
     });
     mayActList.mockImplementation((id: string) =>
-      id === "p1" ? pendingP1 : Promise.resolve<MayActKind[]>(["self", "team"]),
+      id === "p1" ? pendingP1 : Promise.resolve<MayActList>({ kinds: ["self", "team"] }),
     );
 
     const { rerender } = render(<PermissionsPanel personaId="p1" />); // list(p1): still pending
@@ -350,7 +384,7 @@ describe("PermissionsPanel — persona switch (rerender with a new personaId)", 
 
     // The slow p1 response lands LAST; the stale guard must drop it, not overwrite p2's state.
     await act(async () => {
-      resolveP1(["self"]);
+      resolveP1({ kinds: ["self"] });
     });
     expect(mayActTeamSwitch().getAttribute("aria-checked")).toBe("true");
   });

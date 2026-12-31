@@ -14443,6 +14443,10 @@
               ]
             },
             "description": "the subject kinds this persona may act for (always includes 'self')"
+          },
+          "may_change": {
+            "type": "boolean",
+            "description": "whether the caller may grant or revoke them: the owner of the persona, or an administrator of the organization that owns it"
           }
         }
       },

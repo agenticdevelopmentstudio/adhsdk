@@ -63,9 +63,13 @@ export type MayActKind = MayActList["kinds"][number];
 export type MayActGrantableKind = "user" | "team";
 
 export const personaMayActApi = {
-  async list(personaId: string): Promise<MayActKind[]> {
+  /** The kinds the persona may act for, and whether the caller may change them. */
+  async list(personaId: string): Promise<MayActList> {
     const body = await authedJson<V1Actors>(`${V1}/personas/${enc(personaId)}/actors`);
-    return body.kinds;
+    return {
+      kinds: body.kinds,
+      ...(body.may_change === undefined ? {} : { mayChange: body.may_change }),
+    };
   },
   // `kind`-parameterized grant/revoke (#12) — collapses the former grantUser/grantTeam and
   // revokeUser/revokeTeam pairs, which differed only in the literal kind/URL segment.

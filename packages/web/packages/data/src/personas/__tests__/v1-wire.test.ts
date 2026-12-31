@@ -475,13 +475,15 @@ describe("persona grants and approvals", () => {
 
   it("reads and writes may-act through /actors", async () => {
     respond({ object: "actor", kinds: ["self", "user"] });
-    await expect(personaMayActApi.list("p1")).resolves.toEqual(["self", "user"]);
+    await expect(personaMayActApi.list("p1")).resolves.toEqual({ kinds: ["self", "user"] });
     await personaMayActApi.grant("p1", "team");
     await personaMayActApi.revoke("p1", "team");
     expect(urlOf(0)).toBe("/api/v1/personas/p1/actors");
     expect(bodyOf(1)).toEqual({ kind: "team" });
     expect(urlOf(2)).toBe("/api/v1/personas/p1/actors/team");
     expect(initOf(2).method).toBe("DELETE");
+    respond({ object: "actor", kinds: ["self"], may_change: false });
+    await expect(personaMayActApi.list("p1")).resolves.toEqual({ kinds: ["self"], mayChange: false });
   });
 
   it("lists, grants, revokes and sets autonomy on /tools", async () => {

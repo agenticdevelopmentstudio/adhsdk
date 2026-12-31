@@ -715,7 +715,7 @@ function FeatureGrantRow({
         {runnable && (
           <VerbChip
             label="Run"
-            title="Run personas: their tokens, tools, model roles and default skills"
+            title="Run personas: read their tools, and set their tokens, model roles and default skills"
             on={run}
             disabled={disabled}
             onToggle={() => onChange({ ...grant, itemVerbs: formatVerbs(itemCrud, manage, !run) })}
