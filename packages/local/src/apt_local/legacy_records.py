@@ -1,8 +1,8 @@
 """Adopt the earlier record tables: rebuild them in the record store's shape.
 
 The earlier tables are narratives' ``records``, ``record_versions`` and
-``record_links`` at its schema version 9. ``records`` and ``record_versions``
-are rebuilt with every row kept; ``record_links`` already has the store's
+``record_links`` at its schema version 9, recognised by their definitions
+(``NARRATIVES_SCHEMA``). ``records`` and ``record_versions`` are rebuilt with every row kept; ``record_links`` already has the store's
 shape and is left as it is. The recipe's "Adopting the earlier tables" says
 what becomes of each column.
 
@@ -22,28 +22,71 @@ from typing import Dict, FrozenSet, List, Mapping, Optional, Tuple
 from apt_local import records_schema
 from apt_local.migrations import MigrationError
 
-EARLIER_COLUMNS: Mapping[str, FrozenSet[str]] = {
-    "records": frozenset(
-        {
-            "id", "project_id", "layer", "kind", "ref", "source_key", "title", "content",
-            "content_hash", "size_bytes", "meta", "occurred_at", "changed_at", "origin_uri",
-            "origin_rev", "collector", "gathered_at", "seen_at", "updated_at", "deleted_at",
-        }
-    ),
-    "record_versions": frozenset(
-        {"record_id", "version", "content", "content_hash", "title", "meta", "created_at"}
-    ),
-    "record_links": frozenset({"derived_id", "raw_id", "raw_hash"}),
-}
+EARLIER_TABLES: Tuple[str, ...] = ("records", "record_versions", "record_links")
 
-# Narratives' two indexes on `records`, as SQLite keeps them in `sqlite_master`
-# (it drops the `IF NOT EXISTS` narratives writes). The rebuilt table gets the
-# store's own two, which have the same names, columns and kind, so an index on
-# the earlier `records` is let go only when it is one of these by its
-# definition, not by its name alone.
-NARRATIVES_RECORDS_INDEXES: Mapping[str, str] = {
-    "idx_records_project_kind": "CREATE INDEX idx_records_project_kind ON records(project_id, kind)",
-    "idx_records_source_key": "CREATE INDEX idx_records_source_key ON records(source_key)",
+# Narratives' three record tables and its two indexes on `records` at its
+# schema version 9, by name: the kind of object, the table it is on, and its
+# statement as SQLite keeps it in `sqlite_master` (it drops the
+# `IF NOT EXISTS` narratives writes). The earlier tables are adopted only when
+# their definitions are these (see `find_earlier_tables`). The rebuilt
+# `records` gets the store's own two indexes, which have the same names,
+# columns and kind as narratives' two.
+NARRATIVES_SCHEMA: Mapping[str, Tuple[str, str, str]] = {
+    "records": (
+        "table",
+        "records",
+        """CREATE TABLE records (
+  id           TEXT PRIMARY KEY,
+  project_id   TEXT NOT NULL DEFAULT '',
+  layer        TEXT NOT NULL DEFAULT 'raw',
+  kind         TEXT NOT NULL,
+  ref          TEXT NOT NULL DEFAULT '',
+  source_key   TEXT NOT NULL,
+  title        TEXT NOT NULL DEFAULT '',
+  content      TEXT NOT NULL DEFAULT '',
+  content_hash TEXT NOT NULL,
+  size_bytes   INTEGER NOT NULL DEFAULT 0,
+  meta         TEXT NOT NULL DEFAULT '{}',
+  occurred_at  TEXT NOT NULL DEFAULT '',
+  changed_at   TEXT NOT NULL DEFAULT '',
+  origin_uri   TEXT NOT NULL DEFAULT '',
+  origin_rev   TEXT NOT NULL DEFAULT '',
+  collector    TEXT NOT NULL DEFAULT '',
+  gathered_at  TEXT NOT NULL,
+  seen_at      TEXT NOT NULL,
+  updated_at   TEXT NOT NULL,
+  deleted_at   TEXT NOT NULL DEFAULT '',
+  UNIQUE(project_id, kind, ref)
+)""",
+    ),
+    "record_versions": (
+        "table",
+        "record_versions",
+        """CREATE TABLE record_versions (
+  record_id TEXT NOT NULL, version INTEGER NOT NULL,
+  content TEXT NOT NULL, content_hash TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '', meta TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL,
+  PRIMARY KEY(record_id, version)
+)""",
+    ),
+    "record_links": (
+        "table",
+        "record_links",
+        """CREATE TABLE record_links (
+  derived_id TEXT NOT NULL, raw_id TEXT NOT NULL, raw_hash TEXT NOT NULL,
+  PRIMARY KEY(derived_id, raw_id)
+)""",
+    ),
+    "idx_records_project_kind": (
+        "index",
+        "records",
+        "CREATE INDEX idx_records_project_kind ON records(project_id, kind)",
+    ),
+    "idx_records_source_key": (
+        "index",
+        "records",
+        "CREATE INDEX idx_records_source_key ON records(source_key)",
+    ),
 }
 
 # The two tables that are rebuilt, and the name each one's rows are copied to
@@ -102,28 +145,42 @@ class RecordTablesError(MigrationError):
 def find_earlier_tables(conn: sqlite3.Connection) -> bool:
     """True when the database holds the earlier tables, False when it holds none of the three.
 
-    Raises ``RecordTablesError`` for anything between: one or two of the
-    tables, or a table whose columns are not the earlier ones by name. Such
-    tables may hold what a rebuild would drop, so nothing is guessed. The
-    columns are read with ``PRAGMA table_xinfo``, which lists generated
-    columns too, and a table with a generated column is refused: the rebuild
-    would drop its definition.
+    The earlier tables are found by their whole definition, compared as
+    ``_normalized_sql`` gives it. Every schema object whose table is one of
+    the three (its ``tbl_name``, letter case ignored) must be one of
+    ``NARRATIVES_SCHEMA`` with narratives' definition, or an index SQLite made
+    for a key (one with no ``sql``), and each of the three tables must be
+    there. Raises ``RecordTablesError`` naming each object that is not, for
+    anything else: one or two of the tables, or a table, index or trigger on
+    them defined in any other way (another column or constraint, a foreign
+    key, a generated column, ``WITHOUT ROWID``, another tool's index). Such
+    tables may hold what a rebuild would drop, so nothing is guessed.
     """
-    found = {table: _column_names(conn, table) for table in EARLIER_COLUMNS}
-    if not any(found.values()):
+    rows = conn.execute(
+        "SELECT type, name, tbl_name, sql FROM sqlite_master"
+        " WHERE lower(tbl_name) IN (?, ?, ?) ORDER BY name",
+        EARLIER_TABLES,
+    ).fetchall()
+    if not rows:
         return False
     wrong = []
-    for table, columns in found.items():
-        generated = _generated_columns(conn, table)
-        if frozenset(columns) != EARLIER_COLUMNS[table] or generated:
-            listed = ", ".join(columns) if columns else "no such table"
-            if generated:
-                listed += f"; generated: {', '.join(generated)}"
-            wrong.append(f"{table} ({listed})")
+    for kind, name, table, sql in rows:
+        if kind == "index" and sql is None:
+            continue
+        expected = NARRATIVES_SCHEMA.get(name.casefold())
+        if expected is not None and (kind, table.casefold()) == expected[:2] and (
+            _normalized_sql(sql or "") == _normalized_sql(expected[2])
+        ):
+            continue
+        where = f"the table {name}" if kind == "table" else f"the {kind} {name} on {table}"
+        shown = " ".join((sql or "").split())
+        wrong.append(f"{where} is not as narratives defines it ({shown})")
+    present = {name.casefold() for kind, name, _table, _sql in rows if kind == "table"}
+    wrong.extend(f"{table} (no such table)" for table in EARLIER_TABLES if table not in present)
     if wrong:
         raise RecordTablesError(
             "the database has record tables that are neither the record store's own "
-            "(no version is recorded for it) nor the earlier ones it can adopt: "
+            "(no version is recorded for it) nor narratives' earlier ones it can adopt: "
             + "; ".join(wrong)
         )
     return True
@@ -185,18 +242,19 @@ def _drop_copy(conn: sqlite3.Connection, table: str, copy: str) -> None:
 
 
 def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
-    """Raise ``RecordTablesError`` when dropping a rebuilt table would lose something.
+    """Raise ``RecordTablesError`` when the rebuild would lose or break something outside the three.
 
-    Dropping a table drops its triggers and indexes with it and, with
-    foreign-key enforcement on, runs the ``ON DELETE`` action of every
-    reference to it. The store puts back only its own two indexes, so an
-    index on ``records`` is let go only when its definition is one of
-    narratives' two. A version's byte count is taken inside SQLite, which is
-    the UTF-8 count only in a UTF-8 database, so a database in another text
-    encoding is refused too. So are a foreign key the rebuilt tables would
-    leave without its parent key (``_references_the_rebuild_breaks``) and an
-    earlier table declared ``WITHOUT ROWID``, found before the text check,
-    which reads each table's rows by their rowids.
+    ``find_earlier_tables`` has already seen that the three tables, and every
+    index and trigger on them, are narratives' own, so what is checked here
+    is what that comparison cannot see. A version's byte count is taken
+    inside SQLite, which is the UTF-8 count only in a UTF-8 database, so a
+    database in another text encoding is refused, and text that is not valid
+    UTF-8 is refused because the store could not read it back. So are a
+    view, or a trigger on another table, that names a rebuilt table; a
+    foreign key the rebuilt tables would leave without its parent key
+    (``_references_the_rebuild_breaks``); and, with foreign-key enforcement
+    on, a reference whose ``ON DELETE`` action would change its rows when a
+    rebuilt table is dropped.
     """
     problems: List[str] = []
     rebuilt = tuple(_COPIES)
@@ -206,22 +264,9 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
     for copy in _COPIES.values():
         if _column_names(conn, copy):
             problems.append(f"a table is already named {copy}")
-    rows = conn.execute(
-        "SELECT type, name, tbl_name, sql FROM sqlite_master"
-        " WHERE type IN ('trigger', 'index') AND sql IS NOT NULL AND tbl_name IN (?, ?)"
-        " ORDER BY name",
-        rebuilt,
-    ).fetchall()
-    for kind, name, table, sql in rows:
-        if kind == "index" and table == "records" and _is_narratives_index(name, sql):
-            continue
-        problems.append(f"the {kind} {name} on {table} would be dropped")
     problems.extend(_views_and_triggers_naming(conn, rebuilt))
     problems.extend(_references_the_rebuild_breaks(conn))
-    rowless = [table for table in EARLIER_COLUMNS if _is_without_rowid(conn, table)]
-    for table in rowless:
-        problems.append(f"{table} is declared WITHOUT ROWID, and the store's tables have a rowid")
-    if encoding == "UTF-8" and not rowless:
+    if encoding == "UTF-8":
         problems.extend(_text_that_is_not_utf8(conn))
     if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
         for child, parent, _parent_columns, action in _references(conn, rebuilt):
@@ -239,17 +284,15 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
 def _views_and_triggers_naming(conn: sqlite3.Connection, rebuilt: Tuple[str, ...]) -> List[str]:
     """One line for each view, and each trigger on another table, whose SQL names a rebuilt table.
 
-    A name is matched as a whole word, letter case ignored. A trigger on a
-    rebuilt table itself is refused as one the rebuild would drop.
+    A name is matched as a whole word, letter case ignored. A trigger on one
+    of the three tables never reaches here: ``find_earlier_tables`` refuses it.
     """
     rows = conn.execute(
         "SELECT type, name, tbl_name, sql FROM sqlite_master"
         " WHERE type IN ('view', 'trigger') AND sql IS NOT NULL ORDER BY name"
     ).fetchall()
     problems = []
-    for kind, name, table, sql in rows:
-        if kind == "trigger" and table in rebuilt:
-            continue
+    for kind, name, _table, sql in rows:
         named = sorted(set(rebuilt) & _words(sql))
         if named:
             problems.append(
@@ -259,9 +302,11 @@ def _views_and_triggers_naming(conn: sqlite3.Connection, rebuilt: Tuple[str, ...
 
 
 def _references_the_rebuild_breaks(conn: sqlite3.Connection) -> List[str]:
-    """One line for each foreign key, in a table other than the three, that the rebuild breaks.
+    """One line for each foreign key, in any table, that the rebuild breaks.
 
-    The rebuilt ``record_versions`` has neither the earlier primary key
+    Every table's keys are read, ``record_links`` among them (narratives'
+    three tables declare none, and ``find_earlier_tables`` refuses one that
+    does). The rebuilt ``record_versions`` has neither the earlier primary key
     ``(record_id, version)`` nor a ``record_id`` column, so every reference
     to it breaks, whatever parent columns it names. The rebuilt ``records``
     keeps ``id`` as its primary key, so a reference naming no parent column
@@ -269,11 +314,8 @@ def _references_the_rebuild_breaks(conn: sqlite3.Connection) -> List[str]:
     Enforcement being on or off does not matter: a broken key fails every
     later write to its table once enforcement is on.
     """
-    earlier = frozenset(EARLIER_COLUMNS)
     problems = []
     for child, parent, parent_columns, _action in _references(conn, tuple(_COPIES)):
-        if child.casefold() in earlier:
-            continue
         named = f"({', '.join(parent_columns)})" if parent_columns else " (its primary key)"
         if parent == "record_versions":
             problems.append(
@@ -285,26 +327,6 @@ def _references_the_rebuild_breaks(conn: sqlite3.Connection) -> List[str]:
                 f"{child} references records{named}, which is not its key id"
             )
     return problems
-
-
-def _is_without_rowid(conn: sqlite3.Connection, table: str) -> bool:
-    """True when the table is declared ``WITHOUT ROWID``.
-
-    Such a table always has a primary-key index (``PRAGMA index_list``
-    origin ``pk``), and that index alone carries no rowid entry (a row whose
-    ``cid`` is -1 in ``PRAGMA index_xinfo``); in a rowid table every index
-    carries one. Read from SQLite's own description of the table, so no text
-    in the table's statement can be mistaken for the clause.
-    """
-    for row in conn.execute(f"PRAGMA index_list({_quoted(table)})").fetchall():
-        # seq, name, unique, origin, partial
-        if row[3] != "pk":
-            continue
-        entries = conn.execute(f"PRAGMA index_xinfo({_quoted(row[1])})").fetchall()
-        # seqno, cid, name, desc, coll, key
-        if not any(entry[1] == -1 for entry in entries):
-            return True
-    return False
 
 
 def _words(sql: str) -> FrozenSet[str]:
@@ -321,7 +343,7 @@ def _text_that_is_not_utf8(conn: sqlite3.Connection) -> List[str]:
     A line names the table, the column and up to ``_ROWS_NAMED`` rowids.
     """
     problems = []
-    for table in EARLIER_COLUMNS:
+    for table in EARLIER_TABLES:
         columns = _column_names(conn, table)
         cast = ", ".join(
             f"CASE WHEN typeof({_quoted(c)}) = 'text' THEN CAST({_quoted(c)} AS BLOB) END"
@@ -365,14 +387,12 @@ def _is_utf8(data: bytes) -> bool:
     return True
 
 
-def _is_narratives_index(name: str, sql: str) -> bool:
-    """True when the index is one of narratives' two on ``records``, by its definition."""
-    expected = NARRATIVES_RECORDS_INDEXES.get(name)
-    return expected is not None and _normalized_sql(sql) == _normalized_sql(expected)
-
-
 def _normalized_sql(sql: str) -> str:
-    """The statement with its whitespace normalized and its letters in one case."""
+    """The statement with its whitespace collapsed, none around a parenthesis or a comma, in one case.
+
+    Narratives' statements carry no SQL comment, so none is stripped: a
+    definition with one differs from narratives' and is refused.
+    """
     normalized = " ".join(sql.split())
     for mark in "(),":
         normalized = normalized.replace(" " + mark, mark).replace(mark + " ", mark)
@@ -411,13 +431,6 @@ def _references(
 def _column_names(conn: sqlite3.Connection, table: str) -> List[str]:
     """The table's column names in order, generated ones too; empty when there is no such table."""
     return [row[1] for row in conn.execute(f"PRAGMA table_xinfo({_quoted(table)})").fetchall()]
-
-
-def _generated_columns(conn: sqlite3.Connection, table: str) -> List[str]:
-    """The names of the table's columns that ``PRAGMA table_xinfo`` marks hidden (generated)."""
-    rows = conn.execute(f"PRAGMA table_xinfo({_quoted(table)})").fetchall()
-    # cid, name, type, notnull, dflt_value, pk, hidden
-    return [row[1] for row in rows if row[6] != 0]
 
 
 def _count(conn: sqlite3.Connection, table: str) -> int:

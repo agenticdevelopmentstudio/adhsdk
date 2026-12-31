@@ -590,7 +590,7 @@ class GeneratedColumnTests(FileUnchangedTestCase):
         self.change(
             "ALTER TABLE records ADD COLUMN up TEXT GENERATED ALWAYS AS (upper(title)) VIRTUAL"
         )
-        self.assert_refused("records", "generated: up")
+        self.assert_refused("records", "up TEXT GENERATED ALWAYS AS")
 
     def test_a_stored_generated_column_on_record_versions_is_refused(self) -> None:
         self.change(
@@ -609,7 +609,7 @@ class GeneratedColumnTests(FileUnchangedTestCase):
             " FROM versions_aside",
             "DROP TABLE versions_aside",
         )
-        self.assert_refused("record_versions", "generated: chars")
+        self.assert_refused("record_versions", "chars INTEGER GENERATED ALWAYS AS")
 
     def test_a_generated_column_with_an_earlier_columns_name_is_refused(self) -> None:
         self.change(
@@ -621,7 +621,7 @@ class GeneratedColumnTests(FileUnchangedTestCase):
             f"INSERT INTO record_links (derived_id, raw_id)"
             f" VALUES ('{fixture.DERIVED_ID}', '{fixture.LIVE_ID}')",
         )
-        self.assert_refused("record_links", "generated: raw_hash")
+        self.assert_refused("record_links", "raw_hash TEXT GENERATED ALWAYS AS")
 
 
 class GeneratedColumnWithForeignKeysOnTests(GeneratedColumnTests):
@@ -656,9 +656,9 @@ class WithoutRowidTableTests(FileUnchangedTestCase):
             "INSERT INTO record_links SELECT * FROM links_aside",
             "DROP TABLE links_aside",
         )
-        self.assert_refused("record_links", "WITHOUT ROWID")
+        self.assert_refused("record_links", "without rowid")
 
-    def test_a_default_that_spells_the_clause_is_not_taken_for_it(self) -> None:
+    def test_a_default_that_spells_the_clause_is_refused_as_another_definition(self) -> None:
         self.change(
             "CREATE TABLE links_aside AS SELECT * FROM record_links",
             "DROP TABLE record_links",
@@ -669,10 +669,154 @@ class WithoutRowidTableTests(FileUnchangedTestCase):
             "INSERT INTO record_links SELECT * FROM links_aside",
             "DROP TABLE links_aside",
         )
-        self.assertEqual(records.open_store(self.conn), [1])
+        self.assert_refused("record_links", "DEFAULT 'WITHOUT ROWID'")
 
 
 class WithoutRowidTableWithForeignKeysOnTests(WithoutRowidTableTests):
+    FOREIGN_KEYS = True
+
+
+# Narratives' three record tables and two indexes in the one database the
+# store is to adopt, as its `sqlite_master` holds them, character for
+# character: the name and the `sql` of each.
+LIVE_DEFINITIONS = {
+    "records": """CREATE TABLE records (
+  id           TEXT PRIMARY KEY,
+  project_id   TEXT NOT NULL DEFAULT '',
+  layer        TEXT NOT NULL DEFAULT 'raw',
+  kind         TEXT NOT NULL,
+  ref          TEXT NOT NULL DEFAULT '',
+  source_key   TEXT NOT NULL,
+  title        TEXT NOT NULL DEFAULT '',
+  content      TEXT NOT NULL DEFAULT '',
+  content_hash TEXT NOT NULL,
+  size_bytes   INTEGER NOT NULL DEFAULT 0,
+  meta         TEXT NOT NULL DEFAULT '{}',
+  occurred_at  TEXT NOT NULL DEFAULT '',
+  changed_at   TEXT NOT NULL DEFAULT '',
+  origin_uri   TEXT NOT NULL DEFAULT '',
+  origin_rev   TEXT NOT NULL DEFAULT '',
+  collector    TEXT NOT NULL DEFAULT '',
+  gathered_at  TEXT NOT NULL,
+  seen_at      TEXT NOT NULL,
+  updated_at   TEXT NOT NULL,
+  deleted_at   TEXT NOT NULL DEFAULT '',
+  UNIQUE(project_id, kind, ref)
+)""",
+    "record_versions": """CREATE TABLE record_versions (
+  record_id TEXT NOT NULL, version INTEGER NOT NULL,
+  content TEXT NOT NULL, content_hash TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '', meta TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL,
+  PRIMARY KEY(record_id, version)
+)""",
+    "record_links": """CREATE TABLE record_links (
+  derived_id TEXT NOT NULL, raw_id TEXT NOT NULL, raw_hash TEXT NOT NULL,
+  PRIMARY KEY(derived_id, raw_id)
+)""",
+    "idx_records_project_kind": "CREATE INDEX idx_records_project_kind ON records(project_id, kind)",
+    "idx_records_source_key": "CREATE INDEX idx_records_source_key ON records(source_key)",
+}
+
+
+def stored_definitions(conn: sqlite3.Connection) -> Dict[str, str]:
+    """The name and the ``sql`` of each object on the three tables that has its own ``sql``."""
+    return {
+        row[0]: row[2]
+        for row in conn.execute("SELECT name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL")
+        if row[1].casefold() in legacy_records.EARLIER_TABLES
+    }
+
+
+class NarrativesDefinitionsTests(TemporaryDirectoryTestCase):
+    """The definitions adopting accepts are those of the live database and of the fixture."""
+
+    def live_database(self) -> sqlite3.Connection:
+        conn = self.open(self.tmp / "live.db")
+        for statement in LIVE_DEFINITIONS.values():
+            conn.execute(statement)
+        conn.commit()
+        return conn
+
+    def test_a_database_made_from_the_live_definitions_holds_them_as_they_are(self) -> None:
+        self.assertEqual(stored_definitions(self.live_database()), LIVE_DEFINITIONS)
+
+    def test_the_live_definitions_pass_the_gate_and_are_adopted(self) -> None:
+        conn = self.live_database()
+        self.assertTrue(legacy_records.find_earlier_tables(conn))
+        self.assertEqual(records.open_store(conn), [1])
+        self.assertEqual(column_names(conn, "records"), RECORDS_COLUMNS)
+
+    def test_each_live_definition_normalizes_to_the_accepted_one(self) -> None:
+        self.assertEqual(sorted(LIVE_DEFINITIONS), sorted(legacy_records.NARRATIVES_SCHEMA))
+        for name, sql in LIVE_DEFINITIONS.items():
+            with self.subTest(name=name):
+                self.assertEqual(
+                    legacy_records._normalized_sql(sql),
+                    legacy_records._normalized_sql(legacy_records.NARRATIVES_SCHEMA[name][2]),
+                )
+
+    def test_each_of_the_fixtures_statements_normalizes_to_the_accepted_one(self) -> None:
+        conn = self.open(fixture.build_legacy_database(self.tmp / "fixture.db"))
+        stored = stored_definitions(conn)
+        self.assertEqual(sorted(stored), sorted(legacy_records.NARRATIVES_SCHEMA))
+        for name, sql in stored.items():
+            with self.subTest(name=name):
+                self.assertEqual(
+                    legacy_records._normalized_sql(sql),
+                    legacy_records._normalized_sql(legacy_records.NARRATIVES_SCHEMA[name][2]),
+                )
+
+
+class EarlierTableDefinedOtherwiseTests(FileUnchangedTestCase):
+    """A table, or an object on one, that is not as narratives defines it is refused at the gate."""
+
+    def redefine(self, table: str, create: str, *after: str) -> None:
+        """Make ``table`` again with the ``create`` statement, its rows kept, then run ``after``."""
+        self.change(
+            f"CREATE TABLE aside AS SELECT * FROM {table}",
+            f"DROP TABLE {table}",
+            create,
+            f"INSERT INTO {table} SELECT * FROM aside",
+            "DROP TABLE aside",
+            *after,
+        )
+
+    def records_in_another_case(self, *after: str) -> None:
+        create = LIVE_DEFINITIONS["records"].replace("CREATE TABLE records", "CREATE TABLE Records")
+        self.redefine("records", create, *after)
+
+    def test_record_links_with_a_foreign_key_to_record_versions_is_refused(self) -> None:
+        self.redefine(
+            "record_links",
+            "CREATE TABLE record_links ("
+            " derived_id TEXT NOT NULL, raw_id TEXT NOT NULL, raw_hash TEXT NOT NULL,"
+            " PRIMARY KEY(derived_id, raw_id),"
+            " FOREIGN KEY (raw_id, raw_hash) REFERENCES record_versions(record_id, version))",
+        )
+        self.assert_refused("record_links", "REFERENCES record_versions(record_id, version)")
+
+    def test_records_in_another_case_with_another_index_is_refused(self) -> None:
+        self.records_in_another_case("CREATE INDEX my_title ON Records(title)")
+        self.assert_refused("index", "my_title")
+
+    def test_records_in_another_case_with_narratives_indexes_is_adopted(self) -> None:
+        self.records_in_another_case(
+            LIVE_DEFINITIONS["idx_records_project_kind"], LIVE_DEFINITIONS["idx_records_source_key"]
+        )
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+        self.assertEqual(len(all_rows(self.conn, "records")), len(fixture.LEGACY_RECORDS))
+        self.assertEqual(foreign_key_violations(self.conn), [])
+
+    def test_a_definition_with_a_comment_is_refused(self) -> None:
+        create = LIVE_DEFINITIONS["record_links"].replace(
+            "PRIMARY KEY", "-- the store's own shape\n  PRIMARY KEY"
+        )
+        self.redefine("record_links", create)
+        self.assert_refused("record_links", "the store's own shape")
+
+
+class EarlierTableDefinedOtherwiseWithForeignKeysOnTests(EarlierTableDefinedOtherwiseTests):
     FOREIGN_KEYS = True
 
 
