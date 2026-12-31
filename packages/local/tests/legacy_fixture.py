@@ -254,12 +254,12 @@ def _version(
 # Every `records` row the fixture holds, in the order it is inserted.
 LEGACY_RECORDS: List[Dict[str, Any]] = [
     _record(
-        LIVE_ID, "doc", "docs/plan.md", LIVE_CONTENT,
-        title="Plan", occurred_at=G1, changed_at=G2, origin_uri="file:///repo/docs/plan.md",
+        LIVE_ID, "doc", "notes/plan.md", LIVE_CONTENT,
+        title="Plan", occurred_at=G1, changed_at=G2, origin_uri="file:///repo/notes/plan.md",
         origin_rev="abc123", collector="docs", updated_at=G2,
     ),
     _record(
-        TOMBSTONED_ID, "doc", "docs/removed.md", TOMBSTONED_CONTENT,
+        TOMBSTONED_ID, "doc", "notes/removed.md", TOMBSTONED_CONTENT,
         title="Removed", collector="docs", updated_at=TOMBSTONED_AT, deleted_at=TOMBSTONED_AT,
     ),
     _record(
@@ -271,9 +271,9 @@ LEGACY_RECORDS: List[Dict[str, Any]] = [
         CRLF_ID, "memory", "notes/caf\u00e9.md", CRLF_CONTENT,
         title="Caf\u00e9 \u65e5\u672c\u8a9e", project_id="", scope="global", collector="memory",
     ),
-    _record(NO_VERSION_ID, "doc", "docs/no-version.md", NO_VERSION_CONTENT, title="No version"),
+    _record(NO_VERSION_ID, "doc", "notes/no-version.md", NO_VERSION_CONTENT, title="No version"),
     _record(
-        DERIVED_ID, "summary", "docs/plan.md", DERIVED_CONTENT,
+        DERIVED_ID, "summary", "notes/plan.md", DERIVED_CONTENT,
         title="Plan summary", layer="derived", collector="summarize", gathered_at=G3,
         updated_at=G3,
     ),

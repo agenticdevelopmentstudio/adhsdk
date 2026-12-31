@@ -9,9 +9,9 @@ from apt_local import records
 import legacy_fixture as fixture
 from support import T1, T2, T3, AdoptedTestCase, all_rows, foreign_key_violations
 
-PLAN = {"project_id": fixture.PROJECT_ID, "kind": "doc", "ref": "docs/plan.md"}
-REMOVED = {"project_id": fixture.PROJECT_ID, "kind": "doc", "ref": "docs/removed.md"}
-NO_VERSION = {"project_id": fixture.PROJECT_ID, "kind": "doc", "ref": "docs/no-version.md"}
+PLAN = {"project_id": fixture.PROJECT_ID, "kind": "doc", "ref": "notes/plan.md"}
+REMOVED = {"project_id": fixture.PROJECT_ID, "kind": "doc", "ref": "notes/removed.md"}
+NO_VERSION = {"project_id": fixture.PROJECT_ID, "kind": "doc", "ref": "notes/no-version.md"}
 
 
 class AdoptedStoreTestCase(AdoptedTestCase):
@@ -141,7 +141,7 @@ class UpsertOtherRecordsTests(AdoptedStoreTestCase):
 
     def test_a_new_ref_is_inserted_beside_the_adopted_records(self) -> None:
         result = records.upsert(
-            self.conn, project_id=fixture.PROJECT_ID, kind="doc", ref="docs/new.md",
+            self.conn, project_id=fixture.PROJECT_ID, kind="doc", ref="notes/new.md",
             content="new", now=T1,
         )
         self.assertEqual(result, records.INSERTED)
@@ -170,7 +170,7 @@ class ReadsTests(AdoptedStoreTestCase):
 
     def test_get_by_project_and_kind_finds_the_adopted_records(self) -> None:
         refs = [row["ref"] for row in records.get(self.conn, fixture.PROJECT_ID, "doc")]
-        self.assertEqual(refs, ["docs/no-version.md", "docs/plan.md"])
+        self.assertEqual(refs, ["notes/no-version.md", "notes/plan.md"])
         self.assertEqual([row["id"] for row in records.get(self.conn, "")], [fixture.CRLF_ID])
 
     def test_versions_returns_the_adopted_versions_in_order(self) -> None:
@@ -185,7 +185,7 @@ class ReadsTests(AdoptedStoreTestCase):
     def test_live_refs_returns_the_refs_of_the_live_adopted_records(self) -> None:
         self.assertEqual(
             records.live_refs(self.conn, fixture.PROJECT_ID, "doc"),
-            {"docs/plan.md", "docs/no-version.md"},
+            {"notes/plan.md", "notes/no-version.md"},
         )
 
     def test_counts_reports_live_tombstoned_and_bytes_per_project_and_kind(self) -> None:
@@ -246,7 +246,7 @@ class TombstoneTests(AdoptedStoreTestCase):
 
     def test_tombstone_missing_marks_the_adopted_records_not_seen(self) -> None:
         marked = records.tombstone_missing(
-            self.conn, fixture.PROJECT_ID, "doc", ["docs/plan.md"], T1
+            self.conn, fixture.PROJECT_ID, "doc", ["notes/plan.md"], T1
         )
         self.assertEqual(marked, 1)
         self.assertEqual(self.record(fixture.NO_VERSION_ID)["deleted_at"], T1)

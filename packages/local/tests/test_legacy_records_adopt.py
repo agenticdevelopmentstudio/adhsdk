@@ -278,7 +278,7 @@ class AlignedShapeTests(AdoptedTestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.conn.execute(
                 "INSERT INTO records (id, project_id, kind, ref, source_key, content_hash,"
-                " seen_at, created_at, updated_at) VALUES ('other', ?, 'doc', 'docs/plan.md',"
+                " seen_at, created_at, updated_at) VALUES ('other', ?, 'doc', 'notes/plan.md',"
                 " 'key', 'hash', ?, ?, ?)",
                 (fixture.PROJECT_ID, T1, T1, T1),
             )
@@ -308,7 +308,7 @@ class RestOfTheFileTests(AdoptedTestCase):
         row = self.conn.execute(
             f"SELECT r.ref FROM {fixture.REFERENCING_TABLE} f JOIN records r ON r.id = f.source_id"
         ).fetchone()
-        self.assertEqual(row["ref"], "docs/plan.md")
+        self.assertEqual(row["ref"], "notes/plan.md")
 
     def test_foreign_key_check_returns_no_row(self) -> None:
         self.assertEqual(foreign_key_violations(self.conn), [])
