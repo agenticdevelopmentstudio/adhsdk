@@ -7,8 +7,8 @@
 **Rationale**: The same code runs under tests and under two binaries; only the binary's `main` decides how to exit, and a test can assert the code.
 **Approved**: pending
 
-**Decision**: Wording is kept byte for byte from Stenographer, including text that says `daemon` where the in-process transport has none.
-**Rationale**: The moved Stenographer tests assert today's text, and changing wording would make phase 2 a behavior change. The in-process transport never produces those replies.
+**Decision**: Under `steno claude` the wording is kept byte for byte from Stenographer. A program without an app gets other words where Stenographer's name its daemon, its app or its menu.
+**Rationale**: The moved Stenographer tests assert its text. `claude-accounts` has no daemon and no app, so a sentence that names one would be false there.
 **Approved**: pending
 
 **Decision**: `ClaudeAccountsTransportError` replaces `StenoDaemonError`, and the unreachable text takes a caller-supplied service name.

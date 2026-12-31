@@ -7,7 +7,7 @@
 
 ### Threat model
 
-Written with the design of unattended starts, before the code. It is to be read again when a new caller, a new way for a record to reach the store or a new way to start `claude` is added.
+First written with the design of unattended starts, before the code, and brought up to date with the code for version 5.0.0. It is to be read again when a new caller, a new way for a record to reach the store or a new way to start `claude` is added.
 
 **1. What is being built**
 
@@ -83,15 +83,17 @@ The mark is a default for `switch` and not a barrier.
 
 **4. Is that enough?**
 
-For what the design claims, on paper: a token is not handed to a caller with no terminal, an account nobody marked is not started without one, and a `claude` that Anthropic did not sign gets no token. It does not protect a marked account from a hostile process running as the owner, and does not claim to. Nor does the mark prove that a person set it: a process that makes its own terminal can. It stops a caller that follows the rules, such as a campaign or a model, from using an account the owner did not mean, and it makes a changed credential ask for a new mark.
+For what the design claims: a token is not handed to a caller with no terminal, an account nobody marked is not started without one, and a `claude` that Anthropic did not sign gets no token. It does not protect a marked account from a hostile process running as the owner, and does not claim to. Nor does the mark prove that a person set it: a process that makes its own terminal can. It stops a caller that follows the rules, such as a campaign or a model, from using an account the owner did not mean, and it makes a changed credential ask for a new mark.
 
-Not tested when this was written:
+The mitigations for marks, unattended starts and the `switch` default are in the code. Tests exercise them with stand-ins for the keychain, the terminal and the signature check (the vectors above say which), and the signature check itself against files made for the purpose.
 
-- There was no code for marks, unattended starts or the `switch` default, so none of their mitigations had been run. The vectors above are the plan for it.
+Not tested when version 5.0.0 was written:
+
+- The full test suites had not been run over this code.
 - That `claude` honours `BUN_OPTIONS` or `NODE_OPTIONS` was not tried. The row assumes it may, and a start removes both either way. Nor was `ANTHROPIC_BASE_URL` tried with a saved account's token.
 - That `claude` prefers a cloud provider's switch to the token rests on its documentation. No start with a switch set was tried.
 - That `DYLD_*` is ignored rests on Apple's documentation and on the entitlements `codesign` prints for version 2.1.358, not on an attempt.
 - That the `security` tool cannot write into the keychain group was not tried.
 - A swap of the file between the check and the start was not attempted.
-- Starting `claude` by its resolved path, instead of through the link on `PATH`, was not tried with the installed version. The live test in adtoolkit covers it.
+- Starting the installed `claude` by its resolved path, instead of through the link on `PATH`, is the live test's in adtoolkit (`test_a_marked_account_starts_the_real_claude_without_a_terminal`). No run of it is recorded here.
 
