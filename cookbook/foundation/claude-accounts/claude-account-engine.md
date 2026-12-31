@@ -303,6 +303,7 @@ The engine's user-facing text is hardcoded English in `ClaudeAuthStoreError` and
 | none (literal) | "“\(name)” has no saved login to switch to — only a long-lived token, which bills against the account but can't sign this Mac in as it." | `noSavedLogin` |
 | none (literal) | "\(name) is not marked for unattended use." | `notMarked` |
 | none (literal) | "Couldn't tell whether \(itemKey) is the login Claude Code uses on this Mac, so it was neither refreshed nor handed out. Either ~/.claude.json names no account or Claude Code's login couldn't be read. Try again; if it goes on, log in with `claude`." | `currentLoginUnknown` |
+| none (literal) | "Couldn't read ~/.claude.json, so there is no telling who Claude Code is logged in as. Claude Code may have been writing it: try again." | `ClaudeLoginIdentity.ConfigError.unreadable`. It names no app, because a command that relays to one has no configuration to ask |
 | none (literal) | "\(count) saved login(s) are still in the login keychain, because they couldn't be moved: \(keys). Allow access when macOS asks, or delete them in Keychain Access." | A login left in the file-based keychain |
 | none (literal) | "Nothing is saved for \(name)." | `noSuchAccount` |
 | none (literal) | "Couldn't change whether \(name) may run unattended: the keychain did not keep the change." | `markNotStored` |
