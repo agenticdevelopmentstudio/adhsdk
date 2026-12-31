@@ -31,6 +31,11 @@
 - **uncommitted-address-is-not-held**: An address that never commits, because it
   failed, was replaced or became a download, MUST NOT count as a page the tab
   held.
+- **download-keeps-held-page**: When a load becomes a download in a tab whose
+  engine has shown no page, the tab MUST go back to the page it holds: it is
+  stored on it, and a relaunch or a rebuild loads it. When the held page's own
+  address is the download, the tab MUST be stored with no address and as
+  navigated.
 - **every-load-counts**: The address bar, the host, a script, a web extension
   and the agent MUST all load through the one place this rule is applied.
 - **leaving-stored**: A tab whose stored address differs from the page it holds

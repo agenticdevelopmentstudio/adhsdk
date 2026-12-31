@@ -2556,13 +2556,19 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// it, so both routes come here.
     private func navigationBecameDownload(in engine: BrowserEngine) {
         guard let tab = tab(for: engine), let requested = tab.requestedURL else { return }
-        tab.requestedURL = nil
+        // The page the tab holds, which its engine may never have shown, takes
+        // the request's place. Not on a tab that is on a blank page, nor when
+        // that page's address is the download: such a tab is left with no
+        // address, so what it held has to be on record.
+        let goesBack = tab.isAnotherPage(requested) && engine.url != Self.blankPage
+        tab.requestedURL = goesBack ? tab.heldURL : nil
+        if tab.heldURL != nil, !goesBack { recordHistory(of: tab) }
         persistTabs()
-        guard isFront(engine), engine.url == nil,
+        guard isFront(engine), goesBack || engine.url == nil,
               store.paneStateValue(forKey: Self.addressKey) == requested.absoluteString else { return }
-        // Nothing committed to stand in its place: the address goes rather
-        // than naming the download.
-        store.setPaneStateValue(nil, forKey: Self.addressKey)
+        // With no page to stand in its place the address goes, rather than
+        // naming the download.
+        store.setPaneStateValue(tab.requestedURL?.absoluteString, forKey: Self.addressKey)
     }
 
     /// A dialog raised while a model acts is the model's to hear about, and it
@@ -3114,7 +3120,8 @@ private final class BrowserTab {
     /// The page the tab was last told to load, until its engine commits a
     /// page or the load ends with the engine still on the one it showed: an
     /// engine reports no URL before its first page, and the pane's address
-    /// and stored tabs must not read that gap as "no page".
+    /// and stored tabs must not read that gap as "no page". A load that became
+    /// a download leaves the held page here (`navigationBecameDownload`).
     var requestedURL: URL?
     /// The page the tab holds: the last one an engine of its committed, or
     /// the one it was restored with. Kept across engine swaps, because a new

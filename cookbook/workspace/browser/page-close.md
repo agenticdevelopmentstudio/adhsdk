@@ -2,7 +2,7 @@
 id: f9b908a4-e0b6-4465-b663-fc7a9190f3ca
 title: "Browser Page Close"
 type: ingredient
-version: 1.4.0
+version: 1.5.0
 status: review
 language: en
 created: 2026-12-31
@@ -76,6 +76,11 @@ Tab is the person's act and is never refused by this rule.
 - **uncommitted-address-is-not-held**: An address that never commits, because it
   failed, was replaced or became a download, MUST NOT count as a page the tab
   held.
+- **download-keeps-held-page**: When a load becomes a download in a tab whose
+  engine has shown no page, the tab MUST go back to the page it holds: it is
+  stored on it, and a relaunch or a rebuild loads it. When the held page's own
+  address is the download, the tab MUST be stored with no address and as
+  navigated.
 - **every-load-counts**: The address bar, the host, a script, a web extension
   and the agent MUST all load through the one place this rule is applied.
 - **leaving-stored**: A tab whose stored address differs from the page it holds
@@ -168,6 +173,9 @@ Not applicable: it adds no control. The tab strip announces the tabs it shows.
 | page-close-030 | replaced-page-counts, held-page | A tab showing A is rebuilt while on its way to C: told to load B, which redirects there, or following a link of A's, in one run while A is being loaded again; in a further run, after C's load replaced B's (`testARebuildOnTheWayToAnotherPageIsRefused`, `testARebuildOnTheWayToALinkWhileThePageLoadsAgainIsRefused`, `testAReplacedLoadsEndDoesNotHideTheNewOne`) | C's request is refused |
 | page-close-031 | leaving-stored | A tab showing A is told to load A again; the person follows a link to C, and the list is stored before C commits; the pane is made again (`testALinkStoredWhileThePageLoadsAgainIsRefusedAfterARelaunch`) | Stored on C as navigated; C's request is refused |
 | page-close-032 | leaving-stored, own-page-is-not-another, one-page-tab-closes-after-relaunch | A tab's page is redirected, and in a second run replaces its own address; the list is stored on the way and again when the load ends; the pane is made again (`testAFinishedPageIsStoredAsTheOnePageWhereverItsLoadLed`) | Stored as not navigated; the page closes the tab |
+| page-close-033 | download-keeps-held-page, replaced-page-counts | A tab restored on A and not yet loaded, behind and in a second run in front, is sent to a file; the pane is made again and the tab sent to C (`testADownloadInAWaitingTabLeavesItOnThePageItHeld`, `testADownloadInTheFrontTabLeavesThePaneOnThePageItHeld`) | Stored on A as not navigated, the front tab's pane address too, and a rebuild loads A; C's request is refused |
+| page-close-034 | download-keeps-held-page | A restored tab's own address becomes a download (`testAHeldAddressThatBecomesADownloadLeavesANavigatedBlankTab`) | Stored with no address, as navigated |
+| page-close-035 | last-tab-starts-over, uncommitted-address-is-not-held | A file is downloaded in the tab kept blank (`testADownloadInTheTabKeptBlankLeavesItBlank`) | Stored with no address, as not navigated |
 ## Edge Cases
 
 - **Request from an engine in no tab**: It MUST be ignored; nothing closes and
@@ -336,6 +344,7 @@ cover the rule, the relaunch and the log; the swap to an extension's page (007) 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-31 | Mike Fullerton | A tab whose page never loaded goes back to it when a load becomes a download, so the next page is refused after a relaunch |
 | 1.4.0 | 2026-12-31 | Mike Fullerton | A tab stored on an address other than its page's counts as navigated whatever it was told to load, so a link followed while the page loads again is refused after a relaunch |
 | 1.3.0 | 2026-12-31 | Mike Fullerton | Rebuilding part way through a redirect of the tab's page is refused again: carrying it over could let a page close a tab that had been through two |
 | 1.2.0 | 2026-12-31 | Mike Fullerton | A load that ends without committing is forgotten at once, and a redirect of the tab's page survives a rebuild: three cases that wrongly refused a one-page tab |

@@ -621,6 +621,85 @@ final class BrowserPaneTabTests: XCTestCase {
         assertRefused(front, in: pane)
     }
 
+    // MARK: - A download in a tab whose page never loaded
+
+    private var file: URL { URL(string: "https://a.example/report.zip")! }
+
+    /// The load of `url` in `engine`, which shows no page, becomes a download.
+    /// WebKit says so while it still names the file, and then names nothing;
+    /// Chromium never names it.
+    private func download(
+        _ url: URL, in engine: ScriptedBrowserEngine, of pane: WebBrowserPaneViewController, named: Bool
+    ) {
+        if named { engine.head(to: url) }
+        pane.browserEngine(engine, download: "start", host: "a.example")
+        if named { engine.endLoad(on: nil) }
+    }
+
+    /// The tab goes back to the page it held, so the next one is its second.
+    func testADownloadInAWaitingTabLeavesItOnThePageItHeld() throws {
+        for named in [true, false] {
+            engines = []
+            let before = try makePane(storedTabs: StoredBrowserTabs(
+                tabs: [StoredBrowserTab(url: pageB.absoluteString, title: "B", hadHistory: false),
+                       StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false)], selectedIndex: 0))
+            XCTAssertTrue(before.load(file, inTab: before.tabIDs[1]))
+            download(file, in: engines[1], of: before, named: named)
+            XCTAssertEqual(storedTabs.tabs.map(\.url), [pageB.absoluteString, pageA.absoluteString])
+            XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false, false])
+
+            engines = []
+            let after = try makePane()
+            XCTAssertTrue(after.load(pageC, inTab: after.tabIDs[1]))
+            engines[1].show(pageC, titled: "Sea")
+            assertRefused(engines[1], in: after)
+        }
+    }
+
+    /// In front, the pane's own address follows, and so does a rebuild.
+    func testADownloadInTheFrontTabLeavesThePaneOnThePageItHeld() throws {
+        for named in [true, false] {
+            engines = []
+            let pane = try paneRestoredOnPageA()
+            pane.load(file)
+            store.setPaneStateValue(file.absoluteString, forKey: WebBrowserPaneViewController.addressKey)
+            download(file, in: engines[0], of: pane, named: named)
+            XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString])
+            XCTAssertEqual(
+                store.paneStateValue(forKey: WebBrowserPaneViewController.addressKey), pageA.absoluteString)
+            pane.rebuildEngine()
+            XCTAssertEqual(try frontEngine(of: pane).loads, [pageA])
+        }
+    }
+
+    /// The held address is itself the download now: a relaunch must not fetch
+    /// it again, and the tab, left blank, did hold it.
+    func testAHeldAddressThatBecomesADownloadLeavesANavigatedBlankTab() throws {
+        for named in [true, false] {
+            engines = []
+            let before = try makePane(storedTabs: StoredBrowserTabs(
+                tabs: [StoredBrowserTab(url: pageB.absoluteString, title: "B", hadHistory: false),
+                       StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false)], selectedIndex: 0))
+            XCTAssertTrue(before.load(pageA, inTab: before.tabIDs[1]))
+            download(pageA, in: engines[1], of: before, named: named)
+            XCTAssertEqual(storedTabs.tabs.map(\.url), [pageB.absoluteString, nil])
+            XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false, true])
+        }
+    }
+
+    /// A tab kept blank holds no page to go back to.
+    func testADownloadInTheTabKeptBlankLeavesItBlank() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        pane.closeActiveTab()
+        engines[0].url = WebBrowserPaneViewController.blankPage
+        pane.browserEngineDidCommitNavigation(engines[0])
+        pane.load(file)
+        pane.browserEngine(engines[0], download: "start", host: "a.example")
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [nil])
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false])
+    }
+
     /// A pane with a popup tab in front that has been through two pages.
     private func paneWithANavigatedPopup() throws -> WebBrowserPaneViewController {
         let pane = try makePane(storedTabs: StoredBrowserTabs(
