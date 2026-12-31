@@ -1,0 +1,19 @@
+
+- **A connection with a transaction open** is refused by `open_store` (the helper's `MigrationTransactionError`): commit or roll back first. Every other function works inside the caller's transaction.
+- **A store function called before `open_store`** fails with SQLite's own error for a missing table.
+- **A title or frontmatter change with the same content** is `unchanged`: the record takes the new title and frontmatter, and no version row is written for them.
+- **A later `upsert` with another scope** leaves `source_key` as it was set when the record was inserted.
+- **The next version number** is one above the highest version row of the record, whatever `current_version` holds.
+- **A tombstoned record keeps its key.** An `upsert` for the same project, kind and ref revives that record, with its `id` and its versions; it never inserts a second one.
+- **A raw record that appears after a link to its id was made** reads as changed: the link's `raw_hash` is the empty string, which no record's hash equals.
+- **A raw record revived with the content it had when linked** reads as unchanged again.
+- **A derived record linked to several raw records** is reported as resting on a removed record when any one of them is tombstoned or missing, and as resting on a changed one only when none is.
+- **`content` that is not valid Unicode text** (a lone surrogate) cannot be encoded as UTF-8 and is refused with `UnicodeEncodeError` before anything is written.
+- **Frontmatter text in the database that is null or empty** reads back as an empty dict.
+- **Records of no project** have the empty string as `project_id`, and `get(conn, project_id="")` returns them alone; `get(conn)` with no project returns every project's.
+- **An earlier record with no version row** is adopted with `current_version` 0. Its first change of content writes version 1.
+- **An earlier version row whose record has no row** is adopted like any other: no row is dropped.
+- **An earlier record with a null `id`** cannot be held by the rebuilt table. The change fails with SQLite's error and nothing changes; the earlier table allowed a null there, and narratives never wrote one.
+- **Earlier content stored as a blob** is copied as it is, and its `size_bytes` in `record_versions` is the number of its bytes.
+- **Adopting a large database** writes each row of `records` and `record_versions` twice inside one transaction (a copy, then the rebuilt table), so it needs free disk space of about twice those two tables for as long as it runs. The pages the copies used stay in the file as free pages afterwards: the store never vacuums a file it shares.
+- **A view that reads the earlier tables** is left as it is, and fails when it is next read if it names a column that was renamed.
