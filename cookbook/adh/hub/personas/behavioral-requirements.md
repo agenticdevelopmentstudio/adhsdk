@@ -320,6 +320,12 @@
   new document, what new items get there or less and no more, MUST hold Save until it is known what they get
   and say when that could not be read, and MUST show what each document allows, which its owner alone changes.
   A corpus in an ecosystem somebody owns holds no items, and the pane MUST draw nothing of this there.
+- **interest-documents-say-searched**: the pane of an interest's documents MUST say that the persona searches
+  them only when the persona holds `searchPersonaKnowledge`, read from its tool catalog. Declaring an interest
+  gives that tool only when whoever declares it administers the persona. When the persona does not hold it, the
+  pane MUST say so: to somebody who may change its tools, that Abilities turns it on, and to anybody else
+  (`mayChange: false`), who decides it. When the catalog cannot be read it MUST promise nothing. Declaring or
+  removing an interest MUST mark the catalog's cache entry stale.
 - **interest-documents-list-unpaginated**: listing interest documents MUST NOT send
   `limit`/`offset`; callers MUST understand this returns only the server-capped first page (500
   rows) of an interest's document corpus.
