@@ -42,6 +42,21 @@ final class ClaudeUnattendedMarkTests: XCTestCase {
         }
     }
 
+    /// The mark is in the saved record alone: marking and unmarking through the
+    /// command leave the home folder and this program's preferences as they were.
+    func testMarkingThroughTheCommandWritesNoFile() async throws {
+        let world = UnattendedWorld([FakeAccounts.login("a@x.com"), FakeAccounts.setupToken("a@x.com")])
+        for (command, mark) in [("mark", true), ("unmark", false)] {
+            let home = try await TemporaryHome.during {
+                let ran = try await world.run([command, "a@x.com"])
+                XCTAssertEqual(ran.code, 0, ran.stderr)
+            }
+            XCTAssertEqual(world.isMarked(login), mark)
+            XCTAssertEqual(world.isMarked(setup), mark)
+            XCTAssertEqual(home.after, home.before, command)
+        }
+    }
+
     /// What Stenographer did before it knew the field.
     func testARecordRewrittenByABuildWithoutTheFieldReadsAsUnmarked() throws {
         struct Older: Codable {

@@ -3300,6 +3300,7 @@
 		A075E695B3510BE34D83F41C /* AgenticDeveloperHubSDK-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 74A8C8CA2D090E5DA642E5A4 /* AgenticDeveloperHubSDK-macOS.framework */; };
 		A07E0C7E20DAC0D2127E8AE8 /* PaneEdge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B3AAB4F14005F4E6B378DDC /* PaneEdge.swift */; };
 		A08AB449E8FE7950C772935A /* ClaudeQuotaBurnRate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61A0016C733D7C17BCDA5297 /* ClaudeQuotaBurnRate.swift */; };
+		A09235EF1E47DADB336BF29F /* TemporaryHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D8054FDE570FE7700AAE06 /* TemporaryHome.swift */; };
 		A0933927E463FAD0372CCC30 /* Launchctl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26E8E8C1C966AE71F9728CAC /* Launchctl.swift */; };
 		A0938CDDF115CEC6E93A9849 /* GitRepositoryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 860A1E94B33292211F9845AB /* GitRepositoryModel.swift */; };
 		A09A7C7EEFA0C28B6D9C5F06 /* PaneMinimizeGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A67DD5539E2FF01F7202737 /* PaneMinimizeGeometryTests.swift */; };
@@ -10523,6 +10524,7 @@
 		91B8A91746E7D430962EC14D /* OversightFindingDTOConformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OversightFindingDTOConformanceTests.swift; sourceTree = "<group>"; };
 		91BED23AE6E5178410A65423 /* CommitCrawler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommitCrawler.swift; sourceTree = "<group>"; };
 		91D6AC44365AB2DA2AE8EBD3 /* RepoStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepoStateTests.swift; sourceTree = "<group>"; };
+		91D8054FDE570FE7700AAE06 /* TemporaryHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemporaryHome.swift; sourceTree = "<group>"; };
 		91F698FFEE0867146C30CD15 /* ThemeAppearanceDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeAppearanceDriver.swift; sourceTree = "<group>"; };
 		92002A7273FA9C1DFD23B4EB /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		9213DE743B92DA10235A68E4 /* ClaudeStreamJSONTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeStreamJSONTests.swift; sourceTree = "<group>"; };
@@ -16787,6 +16789,7 @@
 				7B2E22B6D74EE81B660D8D1C /* ClaudeAccountsFakes.swift */,
 				5DCBE4958BA34FEE30E7A9D4 /* StandInClaude.swift */,
 				955FE5EA2318F1D1C760FD0F /* StandInProbe.swift */,
+				91D8054FDE570FE7700AAE06 /* TemporaryHome.swift */,
 				7AE44C076AF2F8E8CA31F301 /* UnattendedWorld.swift */,
 			);
 			path = Support;
@@ -25081,6 +25084,7 @@
 				751329AB747E1193247E3BD5 /* ClaudeWhichTests.swift in Sources */,
 				FE6400D736F9C0ACC4A31675 /* StandInClaude.swift in Sources */,
 				84879053AD7BE388B45C54EA /* StandInProbe.swift in Sources */,
+				A09235EF1E47DADB336BF29F /* TemporaryHome.swift in Sources */,
 				C25586DA6A0D0C839E70B3BB /* UnattendedWorld.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
