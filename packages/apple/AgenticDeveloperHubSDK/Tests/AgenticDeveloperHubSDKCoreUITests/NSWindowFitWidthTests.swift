@@ -13,6 +13,9 @@ struct NSWindowFitWidthTests {
             defer: true
         )
         window.isReleasedWhenClosed = false
+        // AppKit moves a new window to suit the attached displays (one asked for at
+        // x 1140 opened at x 20); a frame set afterwards stays where it is put.
+        window.setFrameOrigin(NSPoint(x: left, y: bottom))
         return window
     }
 
@@ -55,6 +58,7 @@ struct NSWindowFitWidthTests {
         // could name two different screens.
         let visible = NSRect(x: 0, y: 0, width: 1440, height: 900)
         let window = makeWindow(left: visible.maxX - 300, bottom: visible.minY + 100, width: 300)
+        #expect(window.frame.maxX == visible.maxX, "precondition: docked at the right edge")
         window.ensureMinimumContentWidth(500, within: visible)
 
         #expect(abs(window.frame.maxX - visible.maxX) <= 1)
