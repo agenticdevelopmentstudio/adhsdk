@@ -131,6 +131,15 @@ class ForeignImportsTests(unittest.TestCase):
         self.plant("bad.py", "def later():\n    import numpy\n    return numpy\n")
         self.assertEqual(foreign_imports(self.source), ["bad.py: imports numpy"])
 
+    def test_an_import_inside_a_try_block_is_reported(self) -> None:
+        self.plant(
+            "bad.py",
+            "try:\n    import tomllib\nexcept ImportError:\n    from tomli import loads\n",
+        )
+        self.assertEqual(
+            foreign_imports(self.source), ["bad.py: imports tomllib", "bad.py: imports tomli"]
+        )
+
     def test_a_file_in_a_subpackage_is_read(self) -> None:
         self.plant("inner/deep.py", "import attrs\n")
         self.assertEqual(foreign_imports(self.source), ["inner/deep.py: imports attrs"])

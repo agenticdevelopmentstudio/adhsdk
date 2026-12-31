@@ -71,6 +71,13 @@ class MigrationClockTests(TemporaryDirectoryTestCase):
         )
         self.assertEqual(len(calls), 3)
 
+    def test_a_fixed_clock_gives_every_migration_of_one_call_the_same_time(self) -> None:
+        fixed = "2026-01-02T03:04:05+00:00"
+        apply_migrations(self.conn, "alpha", self.migrations(1, 2, 3), clock=lambda: fixed)
+        self.assertEqual(
+            migration_history(self.conn, "alpha"), [(1, fixed), (2, fixed), (3, fixed)]
+        )
+
     def test_the_clock_is_not_read_for_a_migration_already_applied(self) -> None:
         apply_migrations(self.conn, "alpha", self.migrations(1, 2), clock=lambda: "first")
         calls: List[str] = []

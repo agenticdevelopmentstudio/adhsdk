@@ -163,6 +163,56 @@ class NamespaceTests(MigrationTestCase):
             [("alpha", 1), ("alpha", 2), ("beta", 1), ("beta", 2)],
         )
 
+    def test_three_namespaces_applied_in_turns_keep_their_own_versions(self) -> None:
+        def step(namespace: str, *numbers: int):
+            return [
+                recording(n, self.log, [f"CREATE TABLE {namespace}_{n} (a)"]) for n in numbers
+            ]
+
+        apply_migrations(self.conn, "alpha", step("alpha", 1))
+        apply_migrations(self.conn, "beta", step("beta", 1, 2))
+        apply_migrations(self.conn, "gamma", step("gamma", 1))
+        apply_migrations(self.conn, "alpha", step("alpha", 1, 2, 3))
+        apply_migrations(self.conn, "gamma", step("gamma", 1, 2, 3, 4))
+        apply_migrations(self.conn, "beta", step("beta", 1, 2))
+        self.assertEqual(self.log, [1, 1, 2, 1, 2, 3, 2, 3, 4])
+        self.assertEqual(schema_version(self.conn, "alpha"), 3)
+        self.assertEqual(schema_version(self.conn, "beta"), 2)
+        self.assertEqual(schema_version(self.conn, "gamma"), 4)
+
+    def test_a_namespace_with_unusual_characters_is_stored_and_read_back_exactly(self) -> None:
+        namespace = "weird name: 'quoted' \"x\" % _ 日本/é\n;--"
+        apply_migrations(self.conn, namespace, creating(self.log, 1, 2))
+        self.assertEqual(schema_version(self.conn, namespace), 2)
+        self.assertEqual(schema_version(self.conn, namespace.upper()), 0)
+        self.assertEqual(schema_version(self.conn, "weird name"), 0)
+        self.assertEqual(
+            [stored for stored, _, _ in ledger_rows(self.conn)], [namespace, namespace]
+        )
+
+    def test_the_ledger_is_made_once_and_used_by_a_second_connection(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2))
+        definition = self.conn.execute(
+            "SELECT sql FROM sqlite_master WHERE name = ?", (LEDGER_TABLE,)
+        ).fetchone()[0]
+        self.conn.close()
+        second = self.open(self.path)
+        later: List[int] = []
+        self.assertEqual(apply_migrations(second, "alpha", creating(later, 1, 2, 3)), [3])
+        self.assertEqual(
+            apply_migrations(second, "beta", [recording(1, later, ["CREATE TABLE beta_1 (a)"])]),
+            [1],
+        )
+        self.assertEqual(later, [3, 1])
+        ledgers = second.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name LIKE '%migrations%'"
+        ).fetchall()
+        self.assertEqual([row[0] for row in ledgers], [definition])
+        self.assertEqual(
+            [(namespace, version) for namespace, version, _ in ledger_rows(second)],
+            [("alpha", 1), ("alpha", 2), ("alpha", 3), ("beta", 1)],
+        )
+
     def test_a_namespace_must_be_a_non_empty_string(self) -> None:
         for namespace in ("", None, 7):
             with self.subTest(namespace=namespace):

@@ -88,6 +88,16 @@ class OpenForWritingTests(TemporaryDirectoryTestCase):
                     plain.execute(f"PRAGMA {pragma}").fetchone()[0],
                 )
 
+    def test_open_takes_a_path_with_spaces_and_non_ascii_characters(self) -> None:
+        path = self.tmp / "données 日本" / "café ü.db"
+        conn = self.open(path)
+        conn.execute("CREATE TABLE made (a)")
+        conn.execute("INSERT INTO made (a) VALUES (3)")
+        conn.commit()
+        self.assertEqual([entry.name for entry in path.parent.iterdir()], ["café ü.db"])
+        reader = self.open_readonly(path)
+        self.assertEqual(reader.execute("SELECT a FROM made").fetchone()["a"], 3)
+
     def test_open_takes_the_path_as_a_str_and_as_a_path(self) -> None:
         as_str = self.open(str(self.tmp / "str" / "store.db"))
         as_str.execute("CREATE TABLE made (a)")
@@ -113,6 +123,18 @@ class OpenForWritingTests(TemporaryDirectoryTestCase):
     def test_open_fails_on_a_directory(self) -> None:
         with self.assertRaises(sqlite3.DatabaseError):
             open_database(self.tmp)
+
+    @unittest.skipIf(os.geteuid() == 0, "the superuser can write in any directory")
+    def test_open_fails_in_a_directory_that_cannot_be_written(self) -> None:
+        closed = self.tmp / "closed"
+        closed.mkdir()
+        os.chmod(str(closed), 0o555)
+        self.addCleanup(os.chmod, str(closed), 0o755)
+        with self.assertRaises(sqlite3.OperationalError):
+            open_database(closed / "store.db")
+        with self.assertRaises(PermissionError):
+            open_database(closed / "deeper" / "store.db")
+        self.assertEqual(list(closed.iterdir()), [])
 
     def test_open_waits_no_longer_than_the_timeout_for_a_lock(self) -> None:
         path = self.tmp / "store.db"
