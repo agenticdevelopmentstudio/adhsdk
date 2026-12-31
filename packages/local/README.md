@@ -57,6 +57,20 @@ never commits, rolls back, releases the helper's savepoint or calls
 `executescript`. Nothing else in the package commits: after a write, the
 transaction is the caller's.
 
+Besides the migration's own statements, applying a migration runs
+`BEGIN IMMEDIATE`, a savepoint and its release, `COMMIT` or `ROLLBACK`, a
+`SELECT` on `sqlite_master`, and `CREATE TABLE IF NOT EXISTS`, `INSERT`,
+`DELETE` and `SELECT` on the helper's two tables, `apt_local_migrations` and
+`apt_local_migration_marks`. An authorizer the caller sets on the connection
+must allow them: one that denies any of them (a `DELETE`, for example) fails
+the migration, rolled back with nothing recorded.
+
+Whatever fails, `apply_migrations` rolls back what is open before it raises.
+Only a rollback that itself fails can leave a transaction open, and then the
+`MigrationTransactionError` that reaches the caller says its transaction may
+still be open; one that reaches the caller with no transaction open never says
+so.
+
 ## The record store
 
 A record is one piece of text with a title and JSON frontmatter, found by the

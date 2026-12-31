@@ -46,7 +46,16 @@ harmless: nothing counts or reads it.
 Whatever fails once a migration's transaction is begun, with any exception,
 the helper rolls back what is still open before the exception goes on, so no
 transaction is left open and the file's write lock is not held. Only a
-rollback that fails itself can leave one open, and the error then says so.
+rollback that fails itself can leave one open, and the error then says so: a
+``MigrationTransactionError`` that reaches the caller with a transaction open
+says it may still be open, and one that reaches the caller with none open
+never says so.
+
+Besides a migration's own statements, applying it runs ``BEGIN IMMEDIATE``, a
+savepoint and its release, ``COMMIT`` or ``ROLLBACK``, a ``SELECT`` on
+``sqlite_master``, and ``CREATE TABLE IF NOT EXISTS``, ``INSERT``, ``DELETE``
+and ``SELECT`` on the helper's two tables, ``apt_local_migrations`` and
+``apt_local_migration_marks``; an authorizer of the caller's must allow them.
 """
 from __future__ import annotations
 
@@ -79,6 +88,10 @@ MARKS_TABLE = "apt_local_migration_marks"
 _CREATE_MARKS = f"CREATE TABLE IF NOT EXISTS {MARKS_TABLE} (mark TEXT PRIMARY KEY)"
 
 _SAVEPOINT = "apt_local_migration"
+
+# What a MigrationTransactionError says when, and only when, the transaction
+# it leaves is still open.
+_MAY_STILL_BE_OPEN = "so its transaction may still be open"
 
 Clock = Callable[[], str]
 
@@ -177,10 +190,20 @@ def apply_migrations(
     nor ruled out. Whatever fails, and with any exception, no transaction
     is left open when this raises: what is still open is rolled back first.
     Only a rollback that fails itself can leave one open, and the error then
-    says so: ``MigrationTransactionError`` saying the rollback failed, raised
-    from the original, or, for one that is already a
-    ``MigrationTransactionError`` (which says its cleanup failed) or is not an
-    ``Exception``, the original itself, the rollback's failure as its context.
+    says so: ``MigrationTransactionError`` saying the rollback failed and the
+    transaction may still be open, raised from the original; for one that is
+    already a ``MigrationTransactionError``, one with its text that adds the
+    transaction may still be open, with its cause and the original as its
+    context; for one that is not an ``Exception``, the original itself, the
+    rollback's failure as its context. A ``MigrationTransactionError`` that
+    reaches the caller with no transaction open never says one may be.
+    Besides each migration's own statements, this runs ``BEGIN IMMEDIATE``, a
+    savepoint and its release, ``COMMIT`` or ``ROLLBACK``, a ``SELECT`` on
+    ``sqlite_master``, and ``CREATE TABLE IF NOT EXISTS``, ``INSERT``,
+    ``DELETE`` and ``SELECT`` on the helper's two tables
+    (``apt_local_migrations`` and ``apt_local_migration_marks``), so an
+    authorizer of the caller's must allow them: one that denies any of them
+    fails the migration like any other failure.
     ``clock`` gives the time recorded for each migration (``utc_now`` when
     none is given).
 
@@ -232,11 +255,15 @@ def _apply_one(
     helper's release, the clock, the ledger row, deleting the mark, the
     commit or the helper's own cleanup), what is still open is rolled back
     here before it goes on, so no transaction is left open. When that
-    rollback fails too, the original is never hidden: an ``Exception``
-    reaches the caller as ``MigrationTransactionError`` raised from it (one
-    that already is a ``MigrationTransactionError`` says its cleanup failed
-    and goes on as itself), and any other exception goes on as itself, the
-    rollback's failure as its context.
+    rollback fails too and the transaction is still open, the original is
+    never hidden and the error says the transaction may still be open: an
+    ``Exception`` reaches the caller as ``MigrationTransactionError`` raised
+    from it, one that already is a ``MigrationTransactionError`` as one with
+    its text and that clause added (its cause kept, the original as its
+    context), and any other exception goes on as itself, the rollback's
+    failure as its context. This is the last thing every exception passes,
+    so the clause is added here and nowhere else: with no transaction open,
+    an exception goes on as itself and never says one may be.
     """
     # An explicit BEGIN, because the sqlite3 module opens a transaction by
     # itself only before INSERT, UPDATE, DELETE and REPLACE: without this a
@@ -247,16 +274,24 @@ def _apply_one(
     try:
         return _attempt(conn, namespace, migration, highest, read_time)
     except BaseException as err:
-        if conn.in_transaction:
-            try:
-                conn.execute("ROLLBACK")
-            except BaseException as rollback_err:
-                if isinstance(err, Exception) and not isinstance(
-                    err, MigrationTransactionError
-                ):
-                    raise _left_open(namespace, migration.number, rollback_err) from err
+        if not conn.in_transaction:
+            raise
+        try:
+            conn.execute("ROLLBACK")
+        except BaseException as rollback_err:
+            # Only a transaction still open is reported as open: a rollback
+            # that failed and yet closed it lets the exception go on as itself.
+            if not conn.in_transaction or not isinstance(err, Exception):
                 raise err
-        raise
+            if not isinstance(err, MigrationTransactionError):
+                raise _left_open(namespace, migration.number, rollback_err) from err
+            if _MAY_STILL_BE_OPEN in str(err):
+                raise err
+            still_open = _still_open(err, rollback_err)
+        else:
+            raise
+        # Raised outside the rollback's handler, so the original is its context.
+        raise still_open
 
 
 def _attempt(
@@ -463,9 +498,23 @@ def _left_open(
     too, so its transaction may still be open."""
     return MigrationTransactionError(
         f"applying migration {number} of namespace {namespace!r} failed, and rolling back "
-        f"after it failed too ({rollback_err!r}), so its transaction may still be open; "
+        f"after it failed too ({rollback_err!r}), {_MAY_STILL_BE_OPEN}; "
         "this attempt recorded nothing for it"
     )
+
+
+def _still_open(
+    err: MigrationTransactionError, rollback_err: BaseException
+) -> MigrationTransactionError:
+    """``err`` again, saying its transaction may still be open, for when the
+    last rollback after it failed and left the transaction open; its cause is
+    ``err``'s cause."""
+    still_open = MigrationTransactionError(
+        f"{err}; rolling back after that failed too ({rollback_err!r}), {_MAY_STILL_BE_OPEN}"
+    )
+    if err.__cause__ is not None:
+        still_open.__cause__ = err.__cause__
+    return still_open
 
 
 def _release_failed(
