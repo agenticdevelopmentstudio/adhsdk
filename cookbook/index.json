@@ -2813,16 +2813,16 @@
           "conformance": {
             "hash": "sha256:8e634af9c1b9d6a1ccc3d5d29813bce88599bb5339071ddeb14e5897a651cf47",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/local/src/apt_local/records.py",
           "platform": "python"
         },
         {
           "conformance": {
-            "hash": "sha256:3f4e4adfd731d71584033273ffa973630fc6fbdcc104d42af5fb370ebc8ceece",
+            "hash": "sha256:aca1ad52a92ef8a2a1efbaa3b4479b51a78411badeaceb98788908b766285450",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/local/src/apt_local/legacy_records.py",
           "platform": "python"
@@ -2831,7 +2831,7 @@
           "conformance": {
             "hash": "sha256:45be70738887717099883d4a4bd618b6e6a400597c9f432023a3ce3630834187",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "2.0.0"
           },
           "location": "packages/local/src/apt_local/records_schema.py",
           "platform": "python"
