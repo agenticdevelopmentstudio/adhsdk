@@ -173,7 +173,7 @@ the listing, a switch and a token all ask it.
   (`childEnvironment` is public; `PartnerController` calls it).
 - `ClaudeCredentialPrecedence.outranking`: the one list of the variables Claude
   Code prefers to `CLAUDE_CODE_OAUTH_TOKEN`, an API key, a bearer token and the
-  cloud provider switches. A start, the shell function's `use`,
+  cloud provider switches, or that turn it off, `CLAUDE_CODE_SIMPLE`. A start, the shell function's `use`,
   `ClaudeAuthCLI.childEnvironment` and the login window's script
   (`ClaudeAuthTerminal`) all take the names from it.
 
@@ -215,7 +215,7 @@ team `Q6L2SF6YDW`, identifier `com.anthropic.claude-code`, bundle seal
 included). Only then is the token fetched, and `execv` starts that same path.
 `ProcessTerminal.startEnvironment` says what changes in the environment `claude`
 inherits: the token and `CLAUDE_ACCOUNTS_STARTED_AS` are set, and what Claude
-Code prefers to the token (`ClaudeCredentialPrecedence.outranking`),
+Code prefers to the token or what turns it off (`ClaudeCredentialPrecedence.outranking`),
 `BUN_OPTIONS` and `NODE_OPTIONS` are removed. The rest is passed on, `ANTHROPIC_BASE_URL` included. A
 first `claude` that fails is refused even when a later one would pass. It holds
 at a terminal too, and under `steno claude`. A script named `claude`, such as

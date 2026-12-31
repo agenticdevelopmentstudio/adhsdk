@@ -24,7 +24,7 @@ final class ClaudeAuthCLITests: XCTestCase {
         let dropped = [
             "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
             "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_MANTLE",
-            "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD"
+            "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD", "CLAUDE_CODE_SIMPLE"
         ]
         let kept = ["LANG": "en_US.UTF-8", "ANTHROPIC_BASE_URL": "http://localhost:1"]
         let parent = kept.merging(dropped.map { ($0, "1") }) { kept, _ in kept }
