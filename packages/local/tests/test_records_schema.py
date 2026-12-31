@@ -8,7 +8,6 @@ from typing import List
 from apt_local import records
 from apt_local.migrations import (
     LEDGER_TABLE,
-    MARKS_TABLE,
     MigrationTransactionError,
     migration_history,
     schema_version,
@@ -83,10 +82,8 @@ class TableShapeTests(StoreTestCase):
                 with self.subTest(table=table, column=name):
                     self.assertNotIn(name, columns)
 
-    def test_the_store_creates_its_three_tables_the_ledger_and_the_marks_table_and_no_other(
-        self,
-    ) -> None:
-        self.assertEqual(table_names(self.conn), sorted([LEDGER_TABLE, MARKS_TABLE] + STORE_TABLES))
+    def test_the_store_creates_its_three_tables_and_the_ledger_and_no_other(self) -> None:
+        self.assertEqual(table_names(self.conn), sorted([LEDGER_TABLE] + STORE_TABLES))
 
 
 class UniquenessTests(StoreTestCase):
@@ -205,7 +202,7 @@ class LedgerTests(TemporaryDirectoryTestCase):
         self.conn.rollback()
         self.conn.close()
         other = self.open(self.path)
-        self.assertEqual(table_names(other), sorted([LEDGER_TABLE, MARKS_TABLE] + STORE_TABLES))
+        self.assertEqual(table_names(other), sorted([LEDGER_TABLE] + STORE_TABLES))
 
     def test_a_connection_with_a_transaction_open_is_refused(self) -> None:
         self.conn.execute("CREATE TABLE other_tool (a)")

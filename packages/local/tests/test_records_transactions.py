@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 
 from apt_local import records
-from apt_local.migrations import LEDGER_TABLE, MARKS_TABLE
+from apt_local.migrations import LEDGER_TABLE
 
 from support import T1, T2, T3, StoreTestCase, table_names
 
@@ -109,7 +109,7 @@ class WritesLeaveTheTransactionOpenTests(StoreTestCase):
         self.conn.rollback()
         self.assertEqual(
             table_names(self.conn),
-            sorted([LEDGER_TABLE, MARKS_TABLE, "record_links", "record_versions", "records"]),
+            sorted([LEDGER_TABLE, "record_links", "record_versions", "records"]),
         )
 
 
