@@ -69,18 +69,28 @@ Besides the migration's own statements, applying a migration runs
 `BEGIN IMMEDIATE`, a savepoint and its release, `COMMIT` or `ROLLBACK`, a
 `SELECT` on `sqlite_master`, and `CREATE TABLE IF NOT EXISTS`, `INSERT` and
 `SELECT` on the ledger, `apt_local_migrations`. An authorizer the caller sets
-on the connection must allow them: one that denies any of them (the `INSERT`
-into the ledger, for example) fails the migration, rolled back with nothing
-recorded.
+on the connection must allow them. Denying `BEGIN IMMEDIATE`, the savepoint or
+its release, the ledger's `CREATE`, `INSERT` or `SELECT`, the `SELECT` on
+`sqlite_master` or `COMMIT` (the `INSERT` into the ledger, for example) fails
+the migration, rolled back with nothing recorded unless `ROLLBACK` is denied
+too. Denying `ROLLBACK` matters only when something fails: a migration that
+succeeds is applied, and when one fails its transaction may still be open, as
+the next paragraph says.
 
 A call made with a transaction already open is refused with
 `MigrationTransactionError`, and that transaction is left as it was, neither
 committed nor rolled back. Whatever fails once `apply_migrations` has begun a
 migration's transaction, it runs `ROLLBACK` while a transaction is open before
-it raises. Only a rollback that itself fails can leave a transaction open, and
-then the `MigrationTransactionError` that reaches the caller says its
-transaction may still be open; one that reaches the caller with no transaction
-open never says so. An error that says the transaction may still be open says
+it raises. Only a rollback that itself fails can leave a transaction open.
+When the original exception is an `Exception`, the `MigrationTransactionError`
+that reaches the caller then says its transaction may still be open; one that
+reaches the caller with no transaction open never says so. When the original
+is not an `Exception` (`KeyboardInterrupt`, `SystemExit`), it reaches the
+caller as itself, with the rollback's failure as its context, and the
+transaction may still be open: `conn.in_transaction` says whether it is. A
+`KeyboardInterrupt` or `SystemExit` raised by the rollback itself reaches the
+caller as itself, with the original exception as its context, and the
+transaction may then still be open too. An error that says the transaction may still be open says
 nothing of what was or was not recorded, since what failed may be the helper's
 own `COMMIT`, after its ledger row was written: whatever the transaction holds
 (the migration's work, and its ledger row if the helper had written it) is
