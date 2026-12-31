@@ -14,8 +14,10 @@ later, has no dependency, and is imported from a checkout with nothing installed
   per namespace and keeps each namespace's version in a ledger table in the same
   file, so several tools can share one file; it never reads or writes
   `PRAGMA user_version`. Beside the ledger it keeps the table
-  `apt_local_migration_marks`, created once and never dropped, which is empty
-  once each migration is done. `apt_local.clock` is the UTC clock.
+  `apt_local_migration_marks`, created once and never dropped. Each migration's
+  mark is deleted once it is done, so the table is empty unless a cleanup
+  failed or a process ended before its cleanup ran; a mark left then is never
+  counted. `apt_local.clock` is the UTC clock.
 - **A record store**, built on the helper: `apt_local.records` keeps dated,
   versioned, never-removed records in the tables `records`, `record_versions`
   and `record_links`. See [The record store](#the-record-store).
@@ -49,8 +51,9 @@ Or set it for one command: `PYTHONPATH=packages/local/src python3 your_script.py
 
 A migration is a function that takes the connection. `apply_migrations` runs each
 one not yet applied in a transaction of its own and commits it, so a migration
-never commits, rolls back or calls `executescript`. Nothing else in the package
-commits: after a write, the transaction is the caller's.
+never commits, rolls back, releases the helper's savepoint or calls
+`executescript`. Nothing else in the package commits: after a write, the
+transaction is the caller's.
 
 ## The record store
 
