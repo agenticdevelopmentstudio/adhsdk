@@ -56,8 +56,6 @@ public enum ClaudeAuthTerminal {
             unset CLAUDE_CODE_OAUTH_TOKEN
             unset ANTHROPIC_API_KEY
             unset ANTHROPIC_AUTH_TOKEN
-            unset CLAUDE_ACCT_TOKENS
-            unset CLAUDE_ACCT_NAME
             echo "\(ClaudeAccounts.appName) — \(command)"
             echo
             \(command)

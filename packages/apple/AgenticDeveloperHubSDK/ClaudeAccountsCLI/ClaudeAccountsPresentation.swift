@@ -32,9 +32,8 @@ public enum ClaudeAccountsPresentation {
     /// An exact account name wins; otherwise a case-insensitive substring that
     /// only one account contains, so `use work` finds
     /// `me@work.example`. When the account has both kinds saved, `kind` picks
-    /// one, and without it the setup token wins: it is what claude-account's
-    /// per-terminal use always meant, and it never rotates under the terminal
-    /// that pinned it.
+    /// one, and without it the setup token wins: it never rotates under the
+    /// terminal that pinned it.
     public static func resolve(
         _ typed: String, among refs: [ClaudeCredentialRef], kind: ClaudeCredentialKind? = nil
     ) -> Result<ClaudeCredentialRef, ClaudeAccountsTransportError> {

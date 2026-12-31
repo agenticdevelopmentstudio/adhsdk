@@ -18,6 +18,19 @@ final class ClaudeAuthCLITests: XCTestCase {
         XCTAssertNil(env["ANTHROPIC_API_KEY"])
     }
 
+    /// Every variable that would run `claude` as some other account goes, and
+    /// nothing else of the parent's does.
+    func testChildEnvironmentDropsEveryCredentialItInheritsAndKeepsTheRest() {
+        let env = ClaudeAuthCLI.childEnvironment(executable: "/usr/local/bin/claude", parent: [
+            "CLAUDE_CODE_OAUTH_TOKEN": "pinned", "ANTHROPIC_API_KEY": "key", "ANTHROPIC_AUTH_TOKEN": "bearer",
+            "LANG": "en_US.UTF-8"
+        ])
+        XCTAssertNil(env["CLAUDE_CODE_OAUTH_TOKEN"])
+        XCTAssertNil(env["ANTHROPIC_API_KEY"])
+        XCTAssertNil(env["ANTHROPIC_AUTH_TOKEN"])
+        XCTAssertEqual(env["LANG"], "en_US.UTF-8")
+    }
+
     // MARK: - Coming back
 
     /// `Process.waitUntilExit()` can miss the wake-up for a child that exits

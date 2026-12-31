@@ -155,8 +155,6 @@ public enum ClaudeAuthCLI {
         env["CLAUDE_CODE_OAUTH_TOKEN"] = nil
         env["ANTHROPIC_API_KEY"] = nil
         env["ANTHROPIC_AUTH_TOKEN"] = nil
-        env["CLAUDE_ACCT_TOKENS"] = nil
-        env["CLAUDE_ACCT_NAME"] = nil
         return env
     }
 }

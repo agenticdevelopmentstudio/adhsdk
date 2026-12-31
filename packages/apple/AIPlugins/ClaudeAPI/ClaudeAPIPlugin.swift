@@ -54,7 +54,7 @@ public final class ClaudeAPIPlugin: NSObject, AIPlugin, @unchecked Sendable {
         ]
         if context.config["authMode"] == "bearer-oauth" {
             // A `claude setup-token` subscription credential, authenticated like
-            // the official client for OAuth calls (cf. scripts/claude-account).
+            // the official client for OAuth calls.
             headers["Authorization"] = "Bearer \(apiKey)"
             headers["anthropic-beta"] = "oauth-2025-04-20"
         } else {
