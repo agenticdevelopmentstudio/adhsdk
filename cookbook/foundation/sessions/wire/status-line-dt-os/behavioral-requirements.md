@@ -83,11 +83,13 @@
 
 **ClaudeCredentialDTO**
 
-- **credential-fields**: `ClaudeCredentialDTO` MUST carry `account` and `token` (String, required on decode) and the optionals `credentialKind`, `itemKey` (String), `oauth` (`ClaudeOAuthCredential`) and `refreshWithin` (Double).
-- **credential-init-defaults**: The initializer MUST require `account` and `token` and default the four optionals to nil.
+- **credential-fields**: `ClaudeCredentialDTO` MUST carry `account` and `token` (String, required on decode) and the optionals `credentialKind`, `itemKey` (String), `oauth` (`ClaudeOAuthCredential`), `refreshWithin` (Double) and `expiresAt` (Double).
+- **credential-init-defaults**: The initializer MUST require `account` and `token` and default the five optionals to nil.
 - **credential-item-key-carried**: `itemKey` MUST be carried as given, not re-derived from `credentialKind` and `account`, because a legacy keychain item is addressed by its bare account name; a credential with a nil `itemKey` cannot have a rotation written back.
-- **credential-carrying**: `carrying(_:)` MUST return a credential with the same `account`, `credentialKind` and `itemKey`, `token` set to the rotated login's `accessToken`, `oauth` set to the rotated login, and `refreshWithin` nil.
-- **credential-probe-only**: `probeOnly` MUST return a credential with the same `account`, `credentialKind`, `token` and `itemKey`, and with `oauth` and `refreshWithin` nil.
+- **credential-carrying**: `carrying(_:)` MUST return a credential with the same `account`, `credentialKind` and `itemKey`, `token` set to the rotated login's `accessToken`, `oauth` set to the rotated login, and `refreshWithin` and `expiresAt` nil.
+- **credential-probe-only**: `probeOnly` MUST return a credential with the same `account`, `credentialKind`, `token` and `itemKey`, with `oauth` and `refreshWithin` nil, and with `expiresAt` set to the login's expiry in epoch seconds, or, with no login or none that says, to the credential's own `expiresAt`.
+- **credential-expires-at**: `expiresAt` is the epoch second at which `token` dies, for a login relayed without its `oauth`: the one Claude Code is using, or may be. It MUST be read only as when to stop sending the token, never as leave to refresh it. The initializer MUST drop it to nil when `oauth` is given, since the login carries its own expiry.
+- **credential-expires-at-peers**: `expiresAt` MUST be omitted when nil. A payload without it MUST decode with it nil, and a peer that predates it ignores the key.
 - **credential-refresh-within**: `refreshWithin` is a one-evaluation override, in seconds, of the margin below which the access token counts as expired; the daemon owns the default margin (five minutes per the source comment).
 - **credential-encodes-secret**: Encoding a `ClaudeCredentialDTO` MUST write `token` and, when present, the whole `oauth` login, refresh token included; the type offers no redacted encoding.
 

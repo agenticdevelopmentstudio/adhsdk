@@ -2,11 +2,11 @@
 id: a2cb25cc-f3d1-4b82-8a32-52e727c317e1
 title: "Claude Auth Evaluator"
 type: ingredient
-version: 1.2.1
+version: 1.3.0
 status: review
 language: en
 created: 2026-11-21
-modified: 2027-01-01
+modified: 2026-12-31
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -50,7 +50,7 @@ The terms used throughout: a **credential** is one `Sessions.ClaudeCredentialDTO
 
 ### Classification (`ClaudeAuthEvaluator.state(of:now:)`)
 
-- **classify-without-login**: `state(of:now:)` MUST return `.unknown` for a credential whose `oauth` is absent (a `claude setup-token` token or a probe-only credential).
+- **classify-without-login**: `state(of:now:)` MUST return `.unknown` for a credential whose `oauth` is absent (a `claude setup-token` token or a probe-only credential), whatever the credential's own `expiresAt` says. `.expired` is the state that leads to a refresh, and there is no refresh token here to spend.
 - **classify-without-expiry**: `state(of:now:)` MUST return `.unknown` for a credential whose login has no `expiresAt`, and MUST NOT treat a missing expiry as expired.
 - **classify-usable**: `state(of:now:)` MUST return `.usable` when the access token's expiry in epoch seconds minus `now` is strictly greater than the effective margin.
 - **classify-expired**: `state(of:now:)` MUST return `.expired` when the access token's expiry in epoch seconds minus `now` is less than or equal to the effective margin, including an expiry already in the past.
@@ -102,7 +102,8 @@ The terms used throughout: a **credential** is one `Sessions.ClaudeCredentialDTO
 - **status-state**: `status` MUST store the given state's raw value (for example `rate_limited` for `.rateLimited`).
 - **status-expiry-seconds**: `status` MUST set `expiresAt` to the login's `expiresAt` divided by 1000 and `refreshExpiresAt` to its `refreshTokenExpiresAt` divided by 1000.
 - **status-countdown**: `status` MUST set `secondsRemaining` to `expiresAt` minus `now` in seconds, negative once the expiry has passed.
-- **status-no-login**: `status` MUST leave `expiresAt`, `refreshExpiresAt` and `secondsRemaining` absent when `oauth` is nil or carries no expiry.
+- **status-no-login**: When `oauth` is nil or carries no expiry, `status` MUST set `expiresAt` to the credential's own `expiresAt` and count `secondsRemaining` from it, and MUST leave both absent when the credential has none. `refreshExpiresAt` MUST be absent when `oauth` is nil.
+- **status-expiry-not-judgment**: A status can be `.unknown` and carry an expiry, past or not: that is the login Claude Code is using, or may be, which only Claude Code refreshes. A reader MUST NOT show it as having no expiry, and MUST NOT take a past one for a login that has to be made again.
 - **status-secret-free**: A status MUST NOT contain an access token or a refresh token.
 
 ### Refresher injection
@@ -277,6 +278,7 @@ Rows 057 to 062 are tested beside the toolkit copy, in `Tests/AgenticDeveloperHu
 | claude-auth-evaluator-060 | publish-permissions | Publish one entry (`testPublishedFileIsOwnerOnly`). | The file's mode is 0600. |
 | claude-auth-evaluator-061 | publish-permissions-failure | Publish once, then publish again with setting the mode failing (`testAFailureToSetTheModeThrowsAndKeepsThePreviousFile`). | The second `publish` throws; the file's bytes are the first publish's; the directory holds only `account-fingerprints.json`. |
 | claude-auth-evaluator-062 | publish-permissions-failure | A first publish with setting the mode failing (`testAFailureToSetTheModeOnAFirstPublishLeavesNoFile`). | Throws; no fingerprints file and no temporary file exist. |
+| claude-auth-evaluator-063 | classify-without-login, status-no-login, status-expiry-not-judgment | `evaluate` a login relayed with no `oauth` and an `expiresAt` a minute past, with a refresher; then one with no `expiresAt` (`testAnExpiredHeldBackLoginIsReportedAndNeverRefreshed`, `testAHeldBackLoginWithNoKnownExpiryReportsNone`). | `.unknown` both times; no refresher call and no rotation; the first reports its expiry and -60 seconds and stays probeable; the second reports neither. |
 
 ## Edge Cases
 
@@ -509,7 +511,7 @@ The account and reason are interpolated with `privacy: .public`, so the account 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
+| 1.3.0 | 2026-12-31 | Mike Fullerton | A credential relayed without its login reports the expiry it was pushed with; its state stays unknown, so it is never refreshed |
 | 1.2.0 | 2026-12-07 | Mike Fullerton | ClaudeTokenRefresher and AccountFingerprints move to the foundation framework; defaultPath stays in Core |
 | 1.1.2 | 2026-11-22 | Mike Fullerton | rotate-every-copy: a copy of a refreshed login judged usable by its own margin also gets the rotation |
 | 1.1.1 | 2026-11-21 | Mike Fullerton | Resolved duplicate-login-in-one-round (new refresh-once-per-token: one refresh per distinct refresh token per round, shared by every copy) and publish-permissions-failure (0600 is set on a temporary file before it replaces the old one, and a failure throws and publishes nothing); added vectors 057 to 062. |

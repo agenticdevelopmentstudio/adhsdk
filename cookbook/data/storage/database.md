@@ -2,11 +2,11 @@
 id: ea580796-8b16-4832-b11d-ad3cae991ecd
 title: "Database"
 type: ingredient
-version: 1.9.1
+version: 1.10.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2027-01-01
+modified: 2026-12-31
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -188,12 +188,15 @@ account router, moved out of stenographerd so any daemon can host it:
 
 - **probe-one-per-daemon**: A daemon MUST build exactly one `AccountQuotaProbe` and hand it to both the database (as its quota source) and the account router (as its credential source), because a Claude refresh token is single-use and two evaluators spending one void each other's rotation.
 - **probe-load-once**: The probe MUST load its store once, at init; a store that cannot be read MUST be logged and the probe MUST start with an empty set.
-- **take-credentials**: `takeCredentials(_:refreshing:now:)` MUST evaluate the pushed set, keep only each probeable credential's probe half through `setCredentials(_:)`, record the secret-free token statuses, and return a `ClaudeCredentialEvaluationDTO` carrying `changed` and the logins it rotated.
+- **take-credentials**: `takeCredentials(_:refreshing:now:)` MUST evaluate the pushed set, keep only each probeable credential's probe half through `setCredentials(_:)`, record the secret-free token statuses, and return a `ClaudeCredentialEvaluationDTO` carrying `changed` and the logins it rotated. The set and its statuses MUST be swapped in under one lock, so no reader sees a new login under the judgment of the one it replaced.
 - **take-credentials-serial**: Evaluations MUST run one at a time, so two relays can never both spend the same refresh token.
 - **classify-only**: With `refreshing: false` the evaluation MUST NOT refresh any login; it only classifies the set.
-- **set-credentials-change**: `setCredentials(_:)` MUST compare the new set to the held one by account, credential kind and token fingerprint, in any order; on a change it MUST replace the set, invalidate the quota cache and save the set to the store, and return `true`; otherwise it MUST do nothing and return `false`.
+- **set-credentials-change**: `setCredentials(_:)` MUST compare the new set to the held one by account, credential kind, token fingerprint and known expiry, in any order; on a change it MUST replace the set, invalidate the quota cache and save the set to the store, and return `true`; otherwise it MUST do nothing and return `false`.
 - **set-credentials-save-failure**: A store that throws on save MUST be logged; the in-memory set still changes.
 - **held-token**: `heldToken(itemKey:)` MUST be the only read of a secret the probe allows, for the account router; it returns nil when nothing probeable is held under that key.
+- **held-token-expiry**: A held token MUST carry the credential's own expiry, which is saved with it and so is known after a restart, and the state the last evaluation gave it, which is not saved and is nil until one has run.
+- **held-token-unjudged**: `HeldToken.isUnjudgedLogin` MUST be true for a login (`oauth`) whose state is nil or `.unknown`, whatever its expiry, and false for a setup token. A daemon that hands tokens to terminals MUST refuse such a login: it is, or may be, the one Claude Code is using and refreshing.
+- **pool-expired-token**: The account pool MUST treat a held token whose expiry is within the expiry margin as unusable, a login relayed without its refresh token included. Nothing refreshes that one: it is usable again when the client relays the pair Claude Code has refreshed. A token with no known expiry is usable.
 - **probe-on-demand**: Probes MUST run on a private utility queue and only when a consumer asks while the cache is past its TTL (`refreshIfStale`); the default TTL is 300 seconds (`defaultTTL`).
 - **probe-shared-request**: The probe MUST build its request and judge its reply with the shared `ClaudeQuotaProbe` functions that `claude-accounts usage` also uses, and MUST hold no request-building code of its own: no address, header, body, model or status mapping. The queue, the synchronous send, the replaceable session and the injectable header source stay the daemon's.
 - **probe-user-agent**: Every probe MUST send the user agent the daemon was built with.
@@ -334,6 +337,10 @@ Not applicable — this is a database access layer and storage-path helper, not 
 | sed-049 | probe-last-good-reading | a probe-only login with a held reading, then a shared refusal for 401 and for 403; the same for a saved login with a refresh pair | the first keeps its reading, rates included; the second carries `token invalid or expired` |
 | sed-050 | probe-burn-rate, observe-burn-rate | a held reading with both rates, then a routed response carrying only the 5-hour window | the 5-hour rate is recomputed from the new percentage; the 7-day rate is unchanged |
 | sed-051 | probe-error-text | a header source that throws an error whose description holds the stand-in token | neither the reading nor the log line holds it |
+| sed-052 | pool-expired-token, take-credentials | a login relayed without its refresh token that expired a minute ago, then one with an hour left (`testAnExpiredHeldBackLoginIsNotRoutedTo`, `testAHeldBackLoginWithTimeLeftIsRoutedTo`) | no choice and nothing rotated; then its token |
+| sed-053 | held-token-expiry, held-token-unjudged | the same login with an hour left, expired, and with no known expiry; then a whole login with an hour left (`testAKnownExpiryDoesNotMakeAHeldBackLoginJudged`, `testAnEvaluatedLoginIsJudgedUnlessItGivesNoExpiry`) | unjudged each time, with its expiry; then judged |
+| sed-054 | held-token-expiry, held-token-unjudged, pool-expired-token | a probe built again over the saved set (`testAfterARestartTheExpiryIsKnownAndEveryLoginIsUnjudged`) | the expiry is known, the state nil, the login unjudged, and the pool uses it only outside the margin |
+| sed-055 | set-credentials-change | a held token pushed again with an expiry it lacked, then once more (`testAnExpiryLearnedForATokenAlreadyHeldIsSaved`) | `true` and saved; then `false` |
 ## Edge Cases
 
 - **Empty display name**: The token-deriving operation applied to an empty string, or to a name made only of spaces or punctuation, MUST return `"AgenticDeveloperHubSDK"`; a missing or empty declared display name MUST make the display-name reader return `"AgenticDeveloperHubSDK"`.
@@ -547,7 +554,7 @@ The module keeps storage mechanics (pool, deadlines, metrics) and storage naming
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.9.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
+| 1.10.0 | 2026-12-31 | Mike Fullerton | A held login's expiry is the credential's own and is saved with it, so the router stops using an expired one relayed without its refresh token; whether a login was judged is read from its state, not from a missing expiry |
 | 1.9.0 | 2026-12-30 | Mike Fullerton | The daemon's quota probe uses the shared probe request, reply reader and burn rate; its errors, network retry, user agent and last-good-reading rule are stated and stay its own |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.7.1 | 2026-12-09 | Mike Fullerton | AppStorageLocation.isTestHome tells the toolkit a copy runs under APP_TEST_HOME, so it writes none of the owner's defaults (Phase 10). |

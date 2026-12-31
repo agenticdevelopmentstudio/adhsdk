@@ -58,7 +58,9 @@ public enum ClaudeAuthEvaluator {
     /// An unknown expiry is `.unknown`, not a reason to refresh: the probe's own
     /// 401 answers the question for certain, and refreshing on a guess spends a
     /// single-use refresh token to learn what a failed request would have said
-    /// for free.
+    /// for free. A credential without its login is `.unknown` too, even when it
+    /// says when its token dies: there is nothing here to refresh it with, and
+    /// `.expired` is the state that asks for a refresh.
     public static func state(
         of credential: Sessions.ClaudeCredentialDTO, now: Date = Date()
     ) -> Sessions.ClaudeTokenState {
@@ -278,7 +280,8 @@ public enum ClaudeAuthEvaluator {
         }
     }
 
-    /// The secret-free status for one credential.
+    /// The secret-free status for one credential. A credential without its login
+    /// reports the expiry it was pushed with, whatever `state` says.
     public static func status(
         _ credential: Sessions.ClaudeCredentialDTO,
         state: Sessions.ClaudeTokenState,
@@ -286,7 +289,7 @@ public enum ClaudeAuthEvaluator {
         now: Date = Date(),
         detail: String? = nil
     ) -> Sessions.ClaudeAccountTokenStatusDTO {
-        let expiry = oauth?.expirySeconds
+        let expiry = oauth?.expirySeconds ?? credential.expiresAt
         return Sessions.ClaudeAccountTokenStatusDTO(
             account: credential.account,
             credentialKind: credential.credentialKind,

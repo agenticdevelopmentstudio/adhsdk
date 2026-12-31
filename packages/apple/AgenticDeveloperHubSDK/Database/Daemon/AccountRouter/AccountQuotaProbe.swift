@@ -165,8 +165,11 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
     public func heldToken(itemKey: String) -> HeldToken? {
         lock.lock(); defer { lock.unlock() }
         guard let held = credentials.first(where: { $0.itemKey == itemKey }) else { return nil }
-        let expiry = statuses.first(where: { $0.itemKey == itemKey })?.expiresAt
-        return HeldToken(token: held.token, expiresAt: expiry, credentialKind: held.credentialKind)
+        // The expiry is the credential's own, so it is known before any round has
+        // run. The judgment is the round's, and is not saved.
+        return HeldToken(
+            token: held.token, expiresAt: held.probeOnly.expiresAt, credentialKind: held.credentialKind,
+            state: statuses.first(where: { $0.itemKey == itemKey })?.tokenState)
     }
 
     /// Whether `token` is one of the credentials the client relayed: the account
@@ -226,18 +229,27 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
         public let expiresAt: Double?
         /// ``ClaudeCredentialKind``'s raw value, as pushed.
         public let credentialKind: String?
+        /// What the last evaluation made of it; nil when none has run since the
+        /// daemon started.
+        public let state: Sessions.ClaudeTokenState?
 
-        public init(token: String, expiresAt: Double?, credentialKind: String?) {
+        public init(
+            token: String, expiresAt: Double?, credentialKind: String?, state: Sessions.ClaudeTokenState? = nil
+        ) {
             self.token = token
             self.expiresAt = expiresAt
             self.credentialKind = credentialKind
+            self.state = state
         }
 
-        /// A login the client relayed probe-only — the machine-wide one, which
-        /// Claude Code refreshes itself. It came without its expiry, so how long
-        /// it lives is not something the daemon can promise anybody.
+        /// A login no round has judged. Above all the one Claude Code is using, or
+        /// may be, which the client relays probe-only: Claude Code refreshes it, so a
+        /// terminal given its token would be left with one nobody renews. Its expiry
+        /// may be known, and that settles nothing here. So is a login pushed with no
+        /// expiry, and every login after a restart, until the client pushes again and
+        /// says which one is in use.
         public var isUnjudgedLogin: Bool {
-            credentialKind == ClaudeCredentialKind.oauth.rawValue && expiresAt == nil
+            credentialKind == ClaudeCredentialKind.oauth.rawValue && (state == nil || state == .unknown)
         }
     }
 
@@ -266,22 +278,9 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
             // Only the probe half is kept. A refresh token that lived past this
             // line could never be used for anything — nothing else in the daemon
             // may spend one — so keeping it would be exposure bought for nothing.
-            let changed = setCredentials(outcome.probeable.map { $0.probeOnly })
-            setStatuses(outcome.statuses)
+            let changed = setCredentials(outcome.probeable.map { $0.probeOnly }, statuses: outcome.statuses)
             return Sessions.ClaudeCredentialEvaluationDTO(changed: changed, rotated: outcome.rotated)
         }
-    }
-
-    /// Swaps in what the last evaluation decided.
-    ///
-    /// Its own method because ``takeCredentials(_:refreshing:now:)`` is async and
-    /// `NSLock` may not be taken from an async context: the lock is held across
-    /// an assignment and nothing else, which is exactly what a synchronous
-    /// helper guarantees and an inline `lock()` there would not.
-    private func setStatuses(_ fresh: [Sessions.ClaudeAccountTokenStatusDTO]) {
-        lock.lock()
-        statuses = fresh
-        lock.unlock()
     }
 
     /// Swaps in the set to probe with — the storage half of
@@ -301,7 +300,17 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
     /// render measures, which is the same rule the TTL already follows.
     @discardableResult
     public func setCredentials(_ fresh: [Sessions.ClaudeCredentialDTO]) -> Bool {
+        setCredentials(fresh, statuses: nil)
+    }
+
+    /// ``setCredentials(_:)`` with what the round made of the set, swapped in under
+    /// one lock: a reader between the two would find a login that has just become
+    /// Claude Code's still carrying the judgment of the one it replaced.
+    private func setCredentials(
+        _ fresh: [Sessions.ClaudeCredentialDTO], statuses judged: [Sessions.ClaudeAccountTokenStatusDTO]?
+    ) -> Bool {
         lock.lock()
+        if let judged { statuses = judged }
         let changed = !Self.sameSet(credentials, fresh)
         if changed {
             credentials = fresh
@@ -479,8 +488,9 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
     }
 
     /// Whether two credential sets name the same accounts carrying the same
-    /// tokens, in any order. Compared by digest, never by token text, so nothing
-    /// that reads this comparison ever holds one.
+    /// tokens with the same known expiry, in any order. Compared by digest, never
+    /// by token text, so nothing that reads this comparison ever holds one. The
+    /// expiry counts so that one learned for a token already held is saved.
     private static func sameSet(
         _ lhs: [Sessions.ClaudeCredentialDTO], _ rhs: [Sessions.ClaudeCredentialDTO]
     ) -> Bool {
@@ -489,6 +499,7 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
             Set(set.map {
                 ClaudeCredentialKind.key(account: $0.account, kindRawValue: $0.credentialKind)
                     + "|" + AccountFingerprints.fingerprint(of: $0.token)
+                    + "|" + ($0.probeOnly.expiresAt.map { "\($0)" } ?? "")
             })
         }
         return keys(lhs) == keys(rhs)

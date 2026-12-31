@@ -44,4 +44,19 @@ final class ClaudeNumbersTests: XCTestCase {
             secondsRemaining: 1e300)
         XCTAssertTrue(ClaudeAccountsPresentation.tokenState(status).hasPrefix("ok, "))
     }
+
+    /// A login a daemon reports with an expiry and no judgment is one left to
+    /// Claude Code: `ok (no expiry)` would be wrong, and a bare `expired` would
+    /// read as an account to log in to again.
+    func testALoginLeftToClaudeCodeReadsItsExpiry() {
+        func text(_ left: Double?) -> String {
+            ClaudeAccountsPresentation.tokenState(ClaudeAccountsWire.ClaudeAccountTokenStatusDTO(
+                account: "a@x.com", credentialKind: "oauth", itemKey: "oauth:a@x.com", state: .unknown,
+                secondsRemaining: left))
+        }
+        XCTAssertEqual(text(7800), "ok, 2h10m left")
+        XCTAssertEqual(text(0), "expired, Claude Code refreshes it")
+        XCTAssertEqual(text(-60), "expired, Claude Code refreshes it")
+        XCTAssertEqual(text(nil), "ok (no expiry)")
+    }
 }

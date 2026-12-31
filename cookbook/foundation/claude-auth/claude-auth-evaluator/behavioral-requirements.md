@@ -1,7 +1,7 @@
 
 ### Classification (`ClaudeAuthEvaluator.state(of:now:)`)
 
-- **classify-without-login**: `state(of:now:)` MUST return `.unknown` for a credential whose `oauth` is absent (a `claude setup-token` token or a probe-only credential).
+- **classify-without-login**: `state(of:now:)` MUST return `.unknown` for a credential whose `oauth` is absent (a `claude setup-token` token or a probe-only credential), whatever the credential's own `expiresAt` says. `.expired` is the state that leads to a refresh, and there is no refresh token here to spend.
 - **classify-without-expiry**: `state(of:now:)` MUST return `.unknown` for a credential whose login has no `expiresAt`, and MUST NOT treat a missing expiry as expired.
 - **classify-usable**: `state(of:now:)` MUST return `.usable` when the access token's expiry in epoch seconds minus `now` is strictly greater than the effective margin.
 - **classify-expired**: `state(of:now:)` MUST return `.expired` when the access token's expiry in epoch seconds minus `now` is less than or equal to the effective margin, including an expiry already in the past.
@@ -53,7 +53,8 @@
 - **status-state**: `status` MUST store the given state's raw value (for example `rate_limited` for `.rateLimited`).
 - **status-expiry-seconds**: `status` MUST set `expiresAt` to the login's `expiresAt` divided by 1000 and `refreshExpiresAt` to its `refreshTokenExpiresAt` divided by 1000.
 - **status-countdown**: `status` MUST set `secondsRemaining` to `expiresAt` minus `now` in seconds, negative once the expiry has passed.
-- **status-no-login**: `status` MUST leave `expiresAt`, `refreshExpiresAt` and `secondsRemaining` absent when `oauth` is nil or carries no expiry.
+- **status-no-login**: When `oauth` is nil or carries no expiry, `status` MUST set `expiresAt` to the credential's own `expiresAt` and count `secondsRemaining` from it, and MUST leave both absent when the credential has none. `refreshExpiresAt` MUST be absent when `oauth` is nil.
+- **status-expiry-not-judgment**: A status can be `.unknown` and carry an expiry, past or not: that is the login Claude Code is using, or may be, which only Claude Code refreshes. A reader MUST NOT show it as having no expiry, and MUST NOT take a past one for a login that has to be made again.
 - **status-secret-free**: A status MUST NOT contain an access token or a refresh token.
 
 ### Refresher injection

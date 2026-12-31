@@ -160,7 +160,9 @@ public enum ClaudeAccountsPresentation {
             guard let left = status.secondsRemaining else { return "ok" }
             return left > 0 ? "ok, \(compact(left)) left" : "expired"
         case .unknown:
-            return "ok (no expiry)"
+            guard let left = status.secondsRemaining else { return "ok (no expiry)" }
+            // Known, and not judged: a login left to Claude Code, which refreshes it.
+            return left > 0 ? "ok, \(compact(left)) left" : "expired, Claude Code refreshes it"
         default:
             return status.state.replacingOccurrences(of: "_", with: " ")
                 + (status.detail.map { " — \($0)" } ?? "")

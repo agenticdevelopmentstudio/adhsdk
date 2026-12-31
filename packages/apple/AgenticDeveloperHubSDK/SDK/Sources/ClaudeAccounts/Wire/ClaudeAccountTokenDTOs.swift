@@ -27,9 +27,10 @@ extension ClaudeAccountsWire {
         /// A refresh that neither worked nor proved anything — offline, a 5xx, an
         /// unreadable reply. Try again later.
         case inconclusive
-        /// A credential with no expiry to read: a `claude setup-token` token, or a
-        /// login stored without one. Sent as-is; a 401 from the probe is what
-        /// actually answers the question.
+        /// A credential the daemon does not judge: a `claude setup-token` token, a
+        /// login stored without an expiry, or the login Claude Code is using (or may
+        /// be), which it refreshes itself and which can carry an expiry all the same.
+        /// Sent as-is; a 401 from the probe is what actually answers the question.
         case unknown
 
         /// What a quota card or a CLI line says when it has room for three words.

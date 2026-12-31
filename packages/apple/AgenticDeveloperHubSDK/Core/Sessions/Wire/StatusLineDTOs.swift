@@ -307,11 +307,17 @@ extension Sessions {
         /// terminal (`steno claude use`), which has no way to refresh it later; nil
         /// everywhere else. Never kept — ``probeOnly`` and ``carrying(_:)`` drop it.
         public let refreshWithin: Double?
+        /// Epoch seconds at which `token` stops working, for a login pushed without
+        /// its `oauth`: the one Claude Code is using, or may be. It says when to stop
+        /// sending the token and never that the daemon may refresh it, which the
+        /// missing `oauth` rules out. Always nil beside an `oauth`, which carries its
+        /// own expiry, and nil from a client older than this field.
+        public let expiresAt: Double?
 
         public init(
             account: String, credentialKind: String? = nil, token: String,
             itemKey: String? = nil, oauth: ClaudeOAuthCredential? = nil,
-            refreshWithin: Double? = nil
+            refreshWithin: Double? = nil, expiresAt: Double? = nil
         ) {
             self.account = account
             self.credentialKind = credentialKind
@@ -319,6 +325,7 @@ extension Sessions {
             self.itemKey = itemKey
             self.oauth = oauth
             self.refreshWithin = refreshWithin
+            self.expiresAt = oauth == nil ? expiresAt : nil
         }
 
         /// The same credential carrying a rotated login — what the daemon probes with
@@ -336,10 +343,12 @@ extension Sessions {
         /// can mint more credentials, so it is worth holding for exactly as long as
         /// the evaluation that might spend it and not one moment longer: after that
         /// call returns, what stays in the store is a bearer token good for eight
-        /// hours, which is what the daemon held before any of this existed.
+        /// hours, which is what the daemon held before any of this existed. When
+        /// that token dies stays with it, as ``expiresAt``.
         public var probeOnly: ClaudeCredentialDTO {
             ClaudeCredentialDTO(
-                account: account, credentialKind: credentialKind, token: token, itemKey: itemKey)
+                account: account, credentialKind: credentialKind, token: token, itemKey: itemKey,
+                expiresAt: oauth?.expirySeconds ?? expiresAt)
         }
     }
 
