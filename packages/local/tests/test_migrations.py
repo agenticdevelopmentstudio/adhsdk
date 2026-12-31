@@ -6,7 +6,9 @@ import threading
 import unittest
 from pathlib import Path
 from typing import Callable, Dict, List
+from unittest import mock
 
+from apt_local import migrations as migrations_module
 from apt_local.database import open_database
 from apt_local.migrations import (
     LEDGER_TABLE,
@@ -820,6 +822,103 @@ class CommitTests(MigrationTestCase):
         self.assertEqual([(ns, v) for ns, v, _ in rows], [("ns", 1)])
         self.assertIsInstance(rows[0][2], str)
         self.assertEqual(mark_count(self.conn), 0)
+
+    def marks_table_dropped_after_as_rollback(
+        self, a_migration: Callable[[sqlite3.Connection], None]
+    ) -> Dict[str, object]:
+        """Connection C's migration 1 commits and waits; connection A then
+        applies migration 1 of the same namespace, ``a_migration``, which
+        fails. Right after A's cleanup rolls back, and before A looks for its
+        mark, C's migration raises and C's cleanup deletes the last mark and
+        drops the marks table. Each connection is opened, used and closed in
+        its own thread."""
+        c_committed = threading.Event()
+        a_rolled_back = threading.Event()
+        c_done = threading.Event()
+        outcome: Dict[str, object] = {}
+        a_thread: Dict[str, threading.Thread] = {}
+        real_roll_back = migrations_module._roll_back
+
+        def roll_back(conn: sqlite3.Connection) -> None:
+            real_roll_back(conn)
+            if threading.current_thread() is a_thread["a"] and not a_rolled_back.is_set():
+                a_rolled_back.set()
+                if not c_done.wait(30):
+                    raise AssertionError("C never finished")
+
+        def c_migration(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE c_made (a)")
+            conn.commit()
+            c_committed.set()
+            if not a_rolled_back.wait(30):
+                raise AssertionError("A never rolled back")
+            raise RuntimeError("C failed after its commit")
+
+        def run_c() -> None:
+            conn = open_database(self.path)
+            try:
+                outcome["c"] = apply_migrations(conn, "ns", [Migration(1, c_migration)])
+            except BaseException as err:  # the outcome under test
+                outcome["c"] = err
+            finally:
+                c_committed.set()
+                c_done.set()
+                conn.close()
+
+        def run_a() -> None:
+            c_committed.wait(30)
+            conn = open_database(self.path)
+            try:
+                outcome["a"] = apply_migrations(conn, "ns", [Migration(1, a_migration)])
+            except BaseException as err:
+                outcome["a"] = err
+            finally:
+                a_rolled_back.set()
+                conn.close()
+
+        a_thread["a"] = threading.Thread(target=run_a)
+        threads = [threading.Thread(target=run_c), a_thread["a"]]
+        with mock.patch.object(migrations_module, "_roll_back", roll_back):
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(60)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        return outcome
+
+    def test_a_raise_keeps_its_own_error_when_another_connection_drops_the_marks_table(
+        self,
+    ) -> None:
+        cause = ValueError("A plain failure, nothing committed")
+
+        def raises(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE a_made (a)")
+            raise cause
+
+        outcome = self.marks_table_dropped_after_as_rollback(raises)
+        self.assertIs(outcome["a"], cause)
+        self.assertIsInstance(outcome["c"], MigrationTransactionError)
+        self.assertIn("may still be in the database", str(outcome["c"]))
+        self.assertEqual(ledger_row_count(self.conn), 0)
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "c_made"])
+
+    def test_a_rollback_then_return_is_refused_as_not_committed_when_the_marks_table_goes(
+        self,
+    ) -> None:
+        def rolls_back(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE a_made (a)")
+            conn.rollback()
+
+        outcome = self.marks_table_dropped_after_as_rollback(rolls_back)
+        self.assertIsInstance(outcome["a"], MigrationTransactionError)
+        self.assertIn("ended the transaction it ran in", str(outcome["a"]))
+        self.assertNotIn("may still be in the database", str(outcome["a"]))
+        self.assertNotIn("cleaning up after it failed", str(outcome["a"]))
+        self.assertIsInstance(outcome["c"], MigrationTransactionError)
+        self.assertEqual(ledger_row_count(self.conn), 0)
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "c_made"])
 
     def test_a_migration_cannot_be_applied_on_a_read_only_connection(self) -> None:
         apply_migrations(self.conn, "alpha", creating(self.log, 1))

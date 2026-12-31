@@ -16,7 +16,10 @@ fresh random value, into ``apt_local_migration_marks`` in the same
 transaction. The mark is how a commit is told apart from a rollback: SQLite's
 own rollback of the whole transaction takes it away, and a migration's commit
 leaves it in the file. No connection reads or deletes another attempt's mark,
-so a second connection migrating the same file cannot take it away. On
+so a second connection migrating the same file cannot take it away. It can
+drop the marks table, when it deletes the table's last mark, but never while
+this attempt's committed mark is in it: so the mark is looked up in one
+statement, and a missing table is read as a missing mark. On
 success the mark is deleted and the ledger row written in the same
 transaction, so the ledger holds only rows of applied migrations. A mark left
 by a cleanup that failed is harmless: nothing counts or reads it.
@@ -260,14 +263,10 @@ def _clean_up(conn: sqlite3.Connection, mark: str) -> bool:
     """Roll back what is open and delete this attempt's mark if it is in the
     file; True when it was, which means the migration committed.
 
-    Only this attempt's mark is read or deleted. It keeps the marks table in
-    the file until it goes, so the table is missing only when the mark is.
+    Only this attempt's mark is read or deleted.
     """
     _roll_back(conn)
-    if not _table_exists(conn, MARKS_TABLE):
-        return False
-    found = conn.execute(f"SELECT 1 FROM {MARKS_TABLE} WHERE mark = ?", (mark,)).fetchone()
-    if found is None:
+    if not _mark_is_in_the_file(conn, mark):
         return False
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -277,6 +276,24 @@ def _clean_up(conn: sqlite3.Connection, mark: str) -> bool:
         _roll_back(conn)
         raise
     return True
+
+
+def _mark_is_in_the_file(conn: sqlite3.Connection, mark: str) -> bool:
+    """Whether this attempt's mark is in the file, asked in one statement.
+
+    A marks table that is absent means the mark is absent. Another connection
+    drops the table only when it deletes the table's last mark, and a
+    committed mark keeps it non-empty, so the table cannot go while this
+    attempt's committed mark is in it. A check that the table exists, made as
+    a statement of its own first, would leave a moment in which it goes.
+    """
+    try:
+        found = conn.execute(f"SELECT 1 FROM {MARKS_TABLE} WHERE mark = ?", (mark,)).fetchone()
+    except sqlite3.OperationalError as err:
+        if "no such table" in str(err):
+            return False
+        raise
+    return found is not None
 
 
 def _forget_mark(conn: sqlite3.Connection, mark: str) -> None:
