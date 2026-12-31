@@ -1247,7 +1247,7 @@ class CommitTests(MigrationTestCase):
             apply_migrations(conn, "alpha", creating(self.log, 1), clock=broken_clock)
         self.assertIs(caught.exception.__cause__, clock_error)
         self.assertIs(caught.exception.__context__, refused)
-        self.assertIn("rolling back after it failed too", str(caught.exception))
+        self.assertIn("the helper's ROLLBACK then raised", str(caught.exception))
         self.assertIn("may still be open", str(caught.exception))
         self.assertTrue(conn.in_transaction)
         conn.execute("ROLLBACK")
@@ -1279,7 +1279,7 @@ class CommitTests(MigrationTestCase):
         # The rollback's failure, the authorizer's refusal, is its context.
         self.assertIsInstance(caught.exception.__context__, sqlite3.DatabaseError)
         self.assertNotIsInstance(caught.exception.__context__, MigrationTransactionError)
-        self.assertIn("rolling back after it failed too", str(caught.exception))
+        self.assertIn("the helper's ROLLBACK then raised", str(caught.exception))
         self.assertIn(MAY_STILL_BE_OPEN, str(caught.exception))
         self.conn.execute("ROLLBACK")
         self.assert_nothing_open_and_nothing_recorded(self.conn)
@@ -1332,7 +1332,7 @@ class CommitTests(MigrationTestCase):
             self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
         text = str(caught.exception)
         self.assertIsInstance(caught.exception.__cause__, sqlite3.DatabaseError)
-        self.assertIn("rolling back after it failed too", text)
+        self.assertIn("the helper's ROLLBACK then raised", text)
         self.assertIn(MAY_STILL_BE_OPEN, text)
         self.assertIn(STILL_HOLDS, text)
         self.assertNotIn("recorded nothing", text)
@@ -1418,6 +1418,91 @@ class CommitTests(MigrationTestCase):
         self.assertFalse(self.conn.in_transaction)
         self.assertEqual(schema_version(self.conn, "alpha"), 1)
         self.assertIn("t", table_names(self.conn))
+
+    def test_a_raise_whose_rollback_is_interrupted_yet_closed_reaches_the_caller_itself(
+        self,
+    ) -> None:
+        mine = ValueError("mine")
+
+        def interrupts_its_rollback(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (a)")
+            conn.execute("INSERT INTO t VALUES (1)")
+            conn.set_progress_handler(lambda: 1, 3)
+            raise mine
+
+        try:
+            with self.assertRaises(ValueError) as caught:
+                apply_migrations(self.conn, "alpha", [Migration(1, interrupts_its_rollback)])
+            self.assertFalse(self.conn.in_transaction)
+        finally:
+            self.conn.set_progress_handler(None, 0)
+        self.assertIs(caught.exception, mine)
+        context = caught.exception.__context__
+        self.assertTrue(context is None or isinstance(context, sqlite3.OperationalError))
+        self.assert_nothing_open_and_nothing_recorded(self.conn)
+
+    def test_a_commit_that_is_interrupted_may_leave_the_attempt_committed(self) -> None:
+        committing: List[bool] = []
+
+        def sees_commit(action: int, arg1, arg2, db_name, trigger) -> int:
+            if action == sqlite3.SQLITE_TRANSACTION and arg1 == "COMMIT":
+                committing.append(True)
+            return sqlite3.SQLITE_OK
+
+        def creates(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (a)")
+
+        self.conn.set_authorizer(sees_commit)
+        self.conn.set_progress_handler(lambda: 1 if committing else 0, 3)
+        try:
+            with self.assertRaises(sqlite3.OperationalError):
+                apply_migrations(self.conn, "alpha", [Migration(1, creates)])
+            self.assertFalse(self.conn.in_transaction)
+        finally:
+            self.conn.set_progress_handler(None, 0)
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        fresh = self.open(self.path)
+        # Committed whole or not at all, as SQLite decided: the ledger and the
+        # table agree, and schema_version tells the caller which.
+        self.assertIn(schema_version(fresh, "alpha"), (0, 1))
+        self.assertEqual(schema_version(fresh, "alpha") == 1, "t" in table_names(fresh))
+
+    def test_a_race_whose_rollback_is_denied_says_no_migration_ran_or_failed(self) -> None:
+        other = self.open(self.path)
+        ran: List[str] = []
+
+        def creates(conn: sqlite3.Connection) -> None:
+            ran.append("ran")
+            conn.execute("CREATE TABLE t (a)")
+
+        def denies_rollback_and_races(action: int, arg1, arg2, db_name, trigger) -> int:
+            if action == sqlite3.SQLITE_TRANSACTION and arg1 == "ROLLBACK":
+                return sqlite3.SQLITE_DENY
+            if action == sqlite3.SQLITE_TRANSACTION and arg1 == "BEGIN" and not ran:
+                # Another connection applies migration 1 before this one's lock.
+                self.assertEqual(apply_migrations(other, "alpha", [Migration(1, creates)]), [1])
+            return sqlite3.SQLITE_OK
+
+        self.conn.set_authorizer(denies_rollback_and_races)
+        try:
+            with self.assertRaises(MigrationTransactionError) as caught:
+                apply_migrations(self.conn, "alpha", [Migration(1, creates)])
+            self.assertTrue(self.conn.in_transaction)
+        finally:
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        text = str(caught.exception)
+        self.assertEqual(ran, ["ran"])
+        self.assertIsInstance(caught.exception.__cause__, sqlite3.DatabaseError)
+        self.assertIn("the helper's ROLLBACK then raised", text)
+        self.assertIn(MAY_STILL_BE_OPEN, text)
+        self.assertIn(STILL_HOLDS, text)
+        self.assertNotIn("failed", text)
+        self.assertNotIn(" ran", text)
+        self.conn.execute("ROLLBACK")
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(schema_version(self.conn, "alpha"), 1)
 
     def test_an_authorizer_that_denies_delete_does_not_fail_a_migration(self) -> None:
         def denies_delete(action: int, arg1, arg2, db_name, trigger) -> int:
