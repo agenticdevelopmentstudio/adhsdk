@@ -4500,7 +4500,7 @@
           {
             "title": "ChatToolCallStartedEvent",
             "type": "object",
-            "description": "tool_call_started — the model invoked a tool",
+            "description": "tool_call_started — the model invoked a tool. `arguments` is `{}` for a caller who neither runs nor controls the persona",
             "required": [
               "name",
               "arguments"
@@ -4518,7 +4518,7 @@
           {
             "title": "ChatToolCallCompletedEvent",
             "type": "object",
-            "description": "tool_call_completed — a tool finished",
+            "description": "tool_call_completed — a tool finished. A caller who neither runs nor controls the persona gets the `result` of a tool that acts on their own things; of any other, whether it worked",
             "required": [
               "name",
               "ok",
@@ -13744,7 +13744,7 @@
           {
             "title": "VisitorToolCallStartedEvent",
             "type": "object",
-            "description": "tool_call_started — the persona invoked a tool",
+            "description": "tool_call_started — the persona invoked a tool. `arguments` is `{}` for a caller who neither runs nor controls the persona",
             "required": [
               "name",
               "arguments"
@@ -13761,7 +13761,7 @@
           {
             "title": "VisitorToolCallCompletedEvent",
             "type": "object",
-            "description": "tool_call_completed — a tool finished",
+            "description": "tool_call_completed — a tool finished. A caller who neither runs nor controls the persona gets the `result` of a tool that acts on their own things; of any other, whether it worked",
             "required": [
               "name",
               "ok",
