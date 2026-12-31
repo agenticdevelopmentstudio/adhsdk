@@ -11,3 +11,9 @@
 - **`content` that is not valid Unicode text** (a lone surrogate) cannot be encoded as UTF-8 and is refused with `UnicodeEncodeError` before anything is written.
 - **Frontmatter text in the database that is null or empty** reads back as an empty dict.
 - **Records of no project** have the empty string as `project_id`, and `get(conn, project_id="")` returns them alone; `get(conn)` with no project returns every project's.
+- **An earlier record with no version row** is adopted with `current_version` 0. Its first change of content writes version 1.
+- **An earlier version row whose record has no row** is adopted like any other: no row is dropped.
+- **An earlier record with a null `id`** cannot be held by the rebuilt table. The change fails with SQLite's error and nothing changes; the earlier table allowed a null there, and narratives never wrote one.
+- **Earlier content stored as a blob** is copied as it is, and its `size_bytes` in `record_versions` is the number of its bytes.
+- **Adopting a large database** writes each row of `records` and `record_versions` twice inside one transaction (a copy, then the rebuilt table), so it needs free disk space of about twice those two tables for as long as it runs. The pages the copies used stay in the file as free pages afterwards: the store never vacuums a file it shares.
+- **A view that reads the earlier tables** is left as it is, and fails when it is next read if it names a column that was renamed.

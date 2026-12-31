@@ -1,0 +1,13 @@
+
+- **A connection with a transaction open** is refused by `open_store` (the helper's `MigrationTransactionError`): commit or roll back first. Every other function works inside the caller's transaction.
+- **A store function called before `open_store`** fails with SQLite's own error for a missing table.
+- **A title or frontmatter change with the same content** is `unchanged`: the record takes the new title and frontmatter, and no version row is written for them.
+- **A later `upsert` with another scope** leaves `source_key` as it was set when the record was inserted.
+- **The next version number** is one above the highest version row of the record, whatever `current_version` holds.
+- **A tombstoned record keeps its key.** An `upsert` for the same project, kind and ref revives that record, with its `id` and its versions; it never inserts a second one.
+- **A raw record that appears after a link to its id was made** reads as changed: the link's `raw_hash` is the empty string, which no record's hash equals.
+- **A raw record revived with the content it had when linked** reads as unchanged again.
+- **A derived record linked to several raw records** is reported as resting on a removed record when any one of them is tombstoned or missing, and as resting on a changed one only when none is.
+- **`content` that is not valid Unicode text** (a lone surrogate) cannot be encoded as UTF-8 and is refused with `UnicodeEncodeError` before anything is written.
+- **Frontmatter text in the database that is null or empty** reads back as an empty dict.
+- **Records of no project** have the empty string as `project_id`, and `get(conn, project_id="")` returns them alone; `get(conn)` with no project returns every project's.

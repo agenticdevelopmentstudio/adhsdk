@@ -1,0 +1,15 @@
+
+- **Aligned with the backend now, before any sync exists.** A column the backend has carries the backend's name, so the later sync sends a row without renaming a field, and the rename is paid once, while one tool uses the tables.
+- **The local-only columns stay columns.** `kind`, `ref`, `layer`, `source_key`, `occurred_at`, `changed_at`, `origin_uri`, `origin_rev`, `collector`, `seen_at` and `project_id` are what the store is queried by; the backend has no column for them, and a sync can carry them inside `frontmatter`.
+- **Nothing the backend fills itself is stored.** The sync stamps, the ecosystem, the owner and author pairs, the latest version's id and the public route are the backend's to decide, so the store has no column for them.
+- **`deleted_at` alone says whether a record is live**, null when it is. The backend's `is_deleted` has no local column: two columns for one fact can disagree.
+- **A write never commits.** A caller gathers many records in one transaction and commits when the whole run is good; a store that committed would leave half a run behind a failure.
+- **Tombstones, never deletes.** Material that vanished from its source is still what earlier work was derived from, and a source that comes back revives its record with its history.
+- **A version per content change, and only per content change.** The hash of the content decides: a new title or new frontmatter refreshes the record without a version.
+- **The caller passes the scope of `source_key`.** The store reads no table but its own three, so it cannot look up a project's stable id; the caller that knows it passes it.
+- **`source_key` is fixed when the record is inserted.** It is the record's name outside this database, and a name that moved with a later call's scope would point two ways.
+- **A version row has an id of its own.** The backend's version rows have one, and a row that is sent later needs the same id each time.
+- **The title is the caller's.** The backend derives its own title from the content; which one wins on a push is the sync work's concern.
+- **No foreign key between the tables.** The helper sets no pragma, so SQLite would not enforce one, and a link may name a raw record that has no row yet.
+- **`updated_at` moves when the content or the tombstone changes**, and not when a record is only seen again: it is what a later sync reads to find what changed.
+- **`tombstone` returns the number of records it marked**, as `revive` does, so a caller can tell a record it tombstoned from one that was already gone.

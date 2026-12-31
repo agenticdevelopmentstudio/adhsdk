@@ -22,3 +22,5 @@ The functions:
 | `counts(conn)` | Per project and kind: the records live, the records tombstoned, and their bytes. |
 
 No function commits: after a write the transaction is the caller's to commit or roll back. Only `open_store` commits, through the helper, one transaction per migration.
+
+`open_store` also adopts the three tables of the store this one replaces, narratives' `records`, `record_versions` and `record_links` as they are at its schema version 9: the first open of such a database rebuilds `records` and `record_versions` in the aligned shape with every row kept, once and in one transaction, and leaves the rest of the file as it was. The requirements under **Adopting the earlier tables** say what becomes of each column.

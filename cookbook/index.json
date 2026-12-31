@@ -2813,6 +2813,20 @@
           },
           "location": "packages/local/src/apt_local/records.py",
           "platform": "python"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/local/src/apt_local/legacy_records.py",
+          "platform": "python"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/local/src/apt_local/records_schema.py",
+          "platform": "python"
         }
       ],
       "kind": "ingredient",

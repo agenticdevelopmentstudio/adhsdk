@@ -59,6 +59,58 @@
 - **no-backend-filled-columns**: No table has a column named `sync_version`, `sync_stamped_at`, `sync_txid`, `ecosystem_id`, `owner_kind`, `owner_id`, `author_kind`, `author_id`, `latest_version_id`, `public_route` or `is_deleted`.
 - **own-tables-only**: The store MUST read and write no table other than its three.
 
+**Adopting the earlier tables**
+
+The earlier tables are narratives' `records`, `record_versions` and `record_links` at its schema version 9. A database that holds them has no version recorded for the store's namespace, so the store tells it from a new one by its tables.
+
+- **adopt-detect**: The store's first migration MUST look for the tables `records`, `record_versions` and `record_links`. When none exists it creates the three tables and the two indexes. When all three exist and each has exactly the earlier columns listed below, by name, it adopts them. In every other case (one or two of the tables, or a table with another set of columns) it MUST raise `RecordTablesError` and change nothing.
+- **adopt-records**: Adopting MUST rebuild `records` with the columns of **records-columns** and one row for each earlier row. What becomes of each earlier column:
+
+  | Earlier column of `records` | In the rebuilt `records` |
+  |---|---|
+  | `id` | `id`, the same value |
+  | `project_id` | `project_id`, the same value |
+  | `layer` | `layer`, the same value |
+  | `kind` | `kind`, the same value |
+  | `ref` | `ref`, the same value |
+  | `source_key` | `source_key`, the same value |
+  | `title` | `title`, the same value |
+  | `content` | `content`, the same bytes |
+  | `content_hash` | `content_hash`, the same value |
+  | `size_bytes` | `size_bytes`, the same value |
+  | `meta` | `frontmatter`, the same text |
+  | `occurred_at` | `occurred_at`, the same value |
+  | `changed_at` | `changed_at`, the same value |
+  | `origin_uri` | `origin_uri`, the same value |
+  | `origin_rev` | `origin_rev`, the same value |
+  | `collector` | `collector`, the same value |
+  | `gathered_at` | `created_at`, the same value |
+  | `seen_at` | `seen_at`, the same value |
+  | `updated_at` | `updated_at`, the same value |
+  | `deleted_at` | `deleted_at`: null where it was the empty string (a live record), else the same value (a tombstone keeps its time) |
+
+  The three columns the earlier table lacks are filled so: `visibility` is `private` and `stage` is `draft` (the columns' defaults) on every row, and `current_version` is the highest `version` among the record's earlier version rows, 0 for a record that has none.
+- **adopt-versions**: Adopting MUST rebuild `record_versions` with the columns of **versions-columns** and one row for each earlier row. What becomes of each earlier column:
+
+  | Earlier column of `record_versions` | In the rebuilt `record_versions` |
+  |---|---|
+  | `record_id` | `document_id`, the same value |
+  | `version` | `version`, the same value |
+  | `content` | `content`, the same bytes |
+  | `content_hash` | `content_hash`, the same value |
+  | `title` | `title`, the same value |
+  | `meta` | `frontmatter`, the same text |
+  | `created_at` | `created_at`, the same value |
+
+  The two columns the earlier table lacks are filled so: `id` is a new random UUID for each row, 36 characters, no two alike, and `size_bytes` is the number of UTF-8 bytes of the row's `content`.
+- **adopt-links**: The earlier `record_links` has the store's own three columns, `derived_id`, `raw_id` and `raw_hash`, and the same primary key. Adopting MUST leave the table and its rows as they are: it is not rebuilt.
+- **adopt-same-shape**: After adopting, the columns and the indexes of the three tables MUST be those of a database the store created new, the indexes `idx_records_project_kind` and `idx_records_source_key` included.
+- **adopt-once**: Adopting is the store's migration 1, recorded in the helper's ledger as version 1 of `apt_local.records`, the same version a new database gets. A later `open_store` MUST change nothing: no row is rewritten and no version row gets another `id`. A database the store created new is never run through the change.
+- **adopt-whole**: The change MUST happen in the one transaction the helper gives the migration. When any step fails, the three tables, their rows, every other table and `PRAGMA user_version` are as they were, no table made along the way is left, the namespace has no recorded version, the error reaches the caller, and the next `open_store` makes the whole change.
+- **adopt-rest-untouched**: Adopting MUST leave every other table's rows and definition as they are: a column declared `REFERENCES records(id)` in another table still names `records` and still finds its record, and `PRAGMA foreign_key_check` reports no row it did not report before. It never reads or writes `PRAGMA user_version`, and leaves the connection's `foreign_keys` setting as it found it.
+- **adopt-foreign-keys**: Adopting MUST work with foreign-key enforcement on or off. It sets `PRAGMA defer_foreign_keys` for its transaction, which SQLite clears when the transaction ends, and no other pragma.
+- **adopt-refusals**: Adopting MUST raise `RecordTablesError` and change nothing when carrying on would lose or change something it does not own: a trigger on `records` or `record_versions`; an index on either other than `idx_records_project_kind` and `idx_records_source_key` (the indexes SQLite makes for a key are not counted); with foreign-key enforcement on, another table's reference to either with `ON DELETE CASCADE`, `SET NULL` or `SET DEFAULT`; or a table already named `apt_local_legacy_records` or `apt_local_legacy_record_versions`, the names of the copies it works from.
+
 **Upsert**
 
 - **upsert-inserted**: `upsert` for a `project_id`, `kind` and `ref` with no row MUST insert the record and return `inserted`. The record has a new UUID `id`, `visibility` `private`, `stage` `draft`, `current_version` 1, a null `deleted_at`, and `created_at`, `seen_at` and `updated_at` equal to the time of the call; and one version row numbered 1 with a UUID `id` of its own and `document_id` equal to the record's `id`.

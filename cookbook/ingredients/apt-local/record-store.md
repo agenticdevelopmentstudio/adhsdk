@@ -18,7 +18,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 1df62015-cd2e-4039-b720-f8cccbc0f795
-version: 1.0.1
+version: 1.1.0
 status: draft
 created: 2026-12-31
 modified: 2026-12-31
@@ -54,6 +54,8 @@ The functions:
 | `counts(conn)` | Per project and kind: the records live, the records tombstoned, and their bytes. |
 
 No function commits: after a write the transaction is the caller's to commit or roll back. Only `open_store` commits, through the helper, one transaction per migration.
+
+`open_store` also adopts the three tables of the store this one replaces, narratives' `records`, `record_versions` and `record_links` as they are at its schema version 9: the first open of such a database rebuilds `records` and `record_versions` in the aligned shape with every row kept, once and in one transaction, and leaves the rest of the file as it was. The requirements under **Adopting the earlier tables** say what becomes of each column.
 ## Behavioral Requirements
 
 **Schema**
@@ -115,6 +117,58 @@ No function commits: after a write the transaction is the caller's to commit or 
 - **indexes**: `records` MUST have the index `idx_records_project_kind` on (`project_id`, `kind`) and the index `idx_records_source_key` on `source_key`.
 - **no-backend-filled-columns**: No table has a column named `sync_version`, `sync_stamped_at`, `sync_txid`, `ecosystem_id`, `owner_kind`, `owner_id`, `author_kind`, `author_id`, `latest_version_id`, `public_route` or `is_deleted`.
 - **own-tables-only**: The store MUST read and write no table other than its three.
+
+**Adopting the earlier tables**
+
+The earlier tables are narratives' `records`, `record_versions` and `record_links` at its schema version 9. A database that holds them has no version recorded for the store's namespace, so the store tells it from a new one by its tables.
+
+- **adopt-detect**: The store's first migration MUST look for the tables `records`, `record_versions` and `record_links`. When none exists it creates the three tables and the two indexes. When all three exist and each has exactly the earlier columns listed below, by name, it adopts them. In every other case (one or two of the tables, or a table with another set of columns) it MUST raise `RecordTablesError` and change nothing.
+- **adopt-records**: Adopting MUST rebuild `records` with the columns of **records-columns** and one row for each earlier row. What becomes of each earlier column:
+
+  | Earlier column of `records` | In the rebuilt `records` |
+  |---|---|
+  | `id` | `id`, the same value |
+  | `project_id` | `project_id`, the same value |
+  | `layer` | `layer`, the same value |
+  | `kind` | `kind`, the same value |
+  | `ref` | `ref`, the same value |
+  | `source_key` | `source_key`, the same value |
+  | `title` | `title`, the same value |
+  | `content` | `content`, the same bytes |
+  | `content_hash` | `content_hash`, the same value |
+  | `size_bytes` | `size_bytes`, the same value |
+  | `meta` | `frontmatter`, the same text |
+  | `occurred_at` | `occurred_at`, the same value |
+  | `changed_at` | `changed_at`, the same value |
+  | `origin_uri` | `origin_uri`, the same value |
+  | `origin_rev` | `origin_rev`, the same value |
+  | `collector` | `collector`, the same value |
+  | `gathered_at` | `created_at`, the same value |
+  | `seen_at` | `seen_at`, the same value |
+  | `updated_at` | `updated_at`, the same value |
+  | `deleted_at` | `deleted_at`: null where it was the empty string (a live record), else the same value (a tombstone keeps its time) |
+
+  The three columns the earlier table lacks are filled so: `visibility` is `private` and `stage` is `draft` (the columns' defaults) on every row, and `current_version` is the highest `version` among the record's earlier version rows, 0 for a record that has none.
+- **adopt-versions**: Adopting MUST rebuild `record_versions` with the columns of **versions-columns** and one row for each earlier row. What becomes of each earlier column:
+
+  | Earlier column of `record_versions` | In the rebuilt `record_versions` |
+  |---|---|
+  | `record_id` | `document_id`, the same value |
+  | `version` | `version`, the same value |
+  | `content` | `content`, the same bytes |
+  | `content_hash` | `content_hash`, the same value |
+  | `title` | `title`, the same value |
+  | `meta` | `frontmatter`, the same text |
+  | `created_at` | `created_at`, the same value |
+
+  The two columns the earlier table lacks are filled so: `id` is a new random UUID for each row, 36 characters, no two alike, and `size_bytes` is the number of UTF-8 bytes of the row's `content`.
+- **adopt-links**: The earlier `record_links` has the store's own three columns, `derived_id`, `raw_id` and `raw_hash`, and the same primary key. Adopting MUST leave the table and its rows as they are: it is not rebuilt.
+- **adopt-same-shape**: After adopting, the columns and the indexes of the three tables MUST be those of a database the store created new, the indexes `idx_records_project_kind` and `idx_records_source_key` included.
+- **adopt-once**: Adopting is the store's migration 1, recorded in the helper's ledger as version 1 of `apt_local.records`, the same version a new database gets. A later `open_store` MUST change nothing: no row is rewritten and no version row gets another `id`. A database the store created new is never run through the change.
+- **adopt-whole**: The change MUST happen in the one transaction the helper gives the migration. When any step fails, the three tables, their rows, every other table and `PRAGMA user_version` are as they were, no table made along the way is left, the namespace has no recorded version, the error reaches the caller, and the next `open_store` makes the whole change.
+- **adopt-rest-untouched**: Adopting MUST leave every other table's rows and definition as they are: a column declared `REFERENCES records(id)` in another table still names `records` and still finds its record, and `PRAGMA foreign_key_check` reports no row it did not report before. It never reads or writes `PRAGMA user_version`, and leaves the connection's `foreign_keys` setting as it found it.
+- **adopt-foreign-keys**: Adopting MUST work with foreign-key enforcement on or off. It sets `PRAGMA defer_foreign_keys` for its transaction, which SQLite clears when the transaction ends, and no other pragma.
+- **adopt-refusals**: Adopting MUST raise `RecordTablesError` and change nothing when carrying on would lose or change something it does not own: a trigger on `records` or `record_versions`; an index on either other than `idx_records_project_kind` and `idx_records_source_key` (the indexes SQLite makes for a key are not counted); with foreign-key enforcement on, another table's reference to either with `ON DELETE CASCADE`, `SET NULL` or `SET DEFAULT`; or a table already named `apt_local_legacy_records` or `apt_local_legacy_record_versions`, the names of the copies it works from.
 
 **Upsert**
 
@@ -198,6 +252,14 @@ Not applicable: this is a library with no rendered surface.
 | record-store-020 | link-reason | the raw record is then tombstoned; or the link names an id with no record | `a record it rests on was removed` |
 | record-store-021 | never-commits | `upsert`, then `conn.rollback()` | `conn.in_transaction` was true; no record and no version row remain |
 | record-store-022 | counts | project `p1` kind `doc`: two live records of 3 and 4 bytes, one tombstoned of 5 | `{"project_id": "p1", "kind": "doc", "live": 2, "deleted": 1, "bytes": 12}` |
+| record-store-023 | adopt-detect, adopt-same-shape | `open_store` on a database holding the three earlier tables | returns `[1]`; `PRAGMA table_info` and `PRAGMA index_list` of the three tables equal a new database's |
+| record-store-024 | adopt-records | an earlier record with `meta` `{"a": 1}`, `gathered_at` `2026-01-01T00:00:00+00:00`, `deleted_at` the empty string, and versions 1 and 2 | `frontmatter` `{"a": 1}`; `created_at` that time; `deleted_at` null; `current_version` 2; `visibility` `private`; `stage` `draft` |
+| record-store-025 | adopt-records | an earlier record with `deleted_at` `2026-02-01T00:00:00+00:00` | `deleted_at` is still that time |
+| record-store-026 | adopt-versions | an earlier version row of record `r1`, version 1, content `"né 日本"` | `document_id` `r1`; `size_bytes` 10; `id` 36 characters, shared with no other row |
+| record-store-027 | adopt-once | `open_store` again on the adopted database | returns `[]`; every row, each version's `id` included, is as it was |
+| record-store-028 | adopt-whole | the change made to fail after `records` is rebuilt | the error is raised; the three tables have their earlier columns and rows; `schema_version(conn, "apt_local.records")` is 0; the next `open_store` returns `[1]` |
+| record-store-029 | adopt-rest-untouched | another table with a column `REFERENCES records(id)` and a row, `user_version` 9, enforcement on or off | the table's definition and rows are unchanged; `PRAGMA foreign_key_check` returns no row; `user_version` is 9 |
+| record-store-030 | adopt-detect | a database whose `records` has neither the earlier columns nor a recorded version | `RecordTablesError`; nothing changes |
 ## Edge Cases
 
 - **A connection with a transaction open** is refused by `open_store` (the helper's `MigrationTransactionError`): commit or roll back first. Every other function works inside the caller's transaction.
@@ -212,6 +274,12 @@ Not applicable: this is a library with no rendered surface.
 - **`content` that is not valid Unicode text** (a lone surrogate) cannot be encoded as UTF-8 and is refused with `UnicodeEncodeError` before anything is written.
 - **Frontmatter text in the database that is null or empty** reads back as an empty dict.
 - **Records of no project** have the empty string as `project_id`, and `get(conn, project_id="")` returns them alone; `get(conn)` with no project returns every project's.
+- **An earlier record with no version row** is adopted with `current_version` 0. Its first change of content writes version 1.
+- **An earlier version row whose record has no row** is adopted like any other: no row is dropped.
+- **An earlier record with a null `id`** cannot be held by the rebuilt table. The change fails with SQLite's error and nothing changes; the earlier table allowed a null there, and narratives never wrote one.
+- **Earlier content stored as a blob** is copied as it is, and its `size_bytes` in `record_versions` is the number of its bytes.
+- **Adopting a large database** writes each row of `records` and `record_versions` twice inside one transaction (a copy, then the rebuilt table), so it needs free disk space of about twice those two tables for as long as it runs. The pages the copies used stay in the file as free pages afterwards: the store never vacuums a file it shares.
+- **A view that reads the earlier tables** is left as it is, and fails when it is next read if it names a column that was renamed.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -248,7 +316,7 @@ Not applicable: nothing here emits an analytics event.
 Not applicable: the store logs nothing; it reports through return values and exceptions.
 ## Platform Notes
 
-- **Python**: one module, `apt_local/records.py`, using `sqlite3`, `hashlib`, `json`, `uuid` and `typing` from the standard library and the package's own `migrations` and `clock`. Written for Python 3.9. The connection is one from `open_database`, whose rows are `sqlite3.Row`: the store reads columns by name. The `sqlite3` module opens a transaction by itself before an `INSERT` or an `UPDATE`, which is the transaction a write leaves open for the caller.
+- **Python**: three modules. `apt_local/records.py` holds the functions and the store's migration list, `apt_local/records_schema.py` the statements that create the three tables and the two indexes, and `apt_local/legacy_records.py` the adopting of the earlier tables. They use `sqlite3`, `hashlib`, `json`, `uuid` and `typing` from the standard library and the package's own `migrations` and `clock`. Written for Python 3.9. The connection is one from `open_database`, whose rows are `sqlite3.Row`: the store reads columns by name. The `sqlite3` module opens a transaction by itself before an `INSERT` or an `UPDATE`, which is the transaction a write leaves open for the caller.
 - **Backend**: the tables are aligned with `content.markdown` and `content.markdown_versions` of the hub backend's Postgres schema. The types differ where SQLite's do: `frontmatter` is JSON text where the backend's is `jsonb`, and a time is an ISO-8601 string where the backend's is a timestamp. Converting them is the sync work's.
 
 <!-- No `## Reference Implementations` section is authored. Record the code that implements this
@@ -260,6 +328,8 @@ a compiled doc or skill shows those rows as a derived section here. -->
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | python | `packages/local/src/apt_local/records.py` | planned |
+| python | `packages/local/src/apt_local/legacy_records.py` | planned |
+| python | `packages/local/src/apt_local/records_schema.py` | planned |
 
 ## Design Decisions
 
@@ -277,6 +347,12 @@ a compiled doc or skill shows those rows as a derived section here. -->
 - **No foreign key between the tables.** The helper sets no pragma, so SQLite would not enforce one, and a link may name a raw record that has no row yet.
 - **`updated_at` moves when the content or the tombstone changes**, and not when a record is only seen again: it is what a later sync reads to find what changed.
 - **`tombstone` returns the number of records it marked**, as `revive` does, so a caller can tell a record it tombstoned from one that was already gone.
+- **Adopting is part of migration 1, not a migration 2.** A database with the earlier tables has no version recorded for the store, exactly like a new one, so migration 1 is what runs on both, and it tells them apart by the tables it finds. Both end at version 1 in the same shape, and a database the store created new never meets the change.
+- **Unknown tables are refused, never guessed at.** Tables that are neither absent nor exactly the earlier ones may hold columns the change would drop, so the store stops before touching them.
+- **A table is rebuilt under its own name.** The rows are copied aside, the table is dropped, created again in the aligned shape, and filled from the copy. No table is renamed, because SQLite rewrites other tables' `REFERENCES` clauses when their target is renamed, and the clauses that name `records` must go on naming it.
+- **Foreign keys are deferred, not switched off.** `PRAGMA foreign_keys` cannot change inside a transaction, and the helper sets no pragma. With enforcement on, dropping `records` would break every row that references it; deferring the check to the commit lets the rebuilt rows, which have the same ids, satisfy it again.
+- **A record with no version row gets `current_version` 0**, not the column's default of 1: no version 1 exists for it, and the change adds no row of its own.
+- **A version's `size_bytes` is counted in Python** from the content as text, the way `upsert` counts it, so the number does not depend on the database's text encoding.
 ## Compliance
 
 Not assessed yet: the code is written after this draft.
@@ -284,5 +360,6 @@ Not assessed yet: the code is written after this draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-31 | Mike Fullerton | Adopting the earlier tables: what becomes of each column of narratives' records, record_versions and record_links |
 | 1.0.1 | 2026-12-31 | Mike Fullerton | A removed linked record is reported before a changed one |
 | 1.0.0 | 2026-12-31 | Mike Fullerton | Initial creation |

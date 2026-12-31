@@ -23,3 +23,11 @@
 | record-store-020 | link-reason | the raw record is then tombstoned; or the link names an id with no record | `a record it rests on was removed` |
 | record-store-021 | never-commits | `upsert`, then `conn.rollback()` | `conn.in_transaction` was true; no record and no version row remain |
 | record-store-022 | counts | project `p1` kind `doc`: two live records of 3 and 4 bytes, one tombstoned of 5 | `{"project_id": "p1", "kind": "doc", "live": 2, "deleted": 1, "bytes": 12}` |
+| record-store-023 | adopt-detect, adopt-same-shape | `open_store` on a database holding the three earlier tables | returns `[1]`; `PRAGMA table_info` and `PRAGMA index_list` of the three tables equal a new database's |
+| record-store-024 | adopt-records | an earlier record with `meta` `{"a": 1}`, `gathered_at` `2026-01-01T00:00:00+00:00`, `deleted_at` the empty string, and versions 1 and 2 | `frontmatter` `{"a": 1}`; `created_at` that time; `deleted_at` null; `current_version` 2; `visibility` `private`; `stage` `draft` |
+| record-store-025 | adopt-records | an earlier record with `deleted_at` `2026-02-01T00:00:00+00:00` | `deleted_at` is still that time |
+| record-store-026 | adopt-versions | an earlier version row of record `r1`, version 1, content `"né 日本"` | `document_id` `r1`; `size_bytes` 10; `id` 36 characters, shared with no other row |
+| record-store-027 | adopt-once | `open_store` again on the adopted database | returns `[]`; every row, each version's `id` included, is as it was |
+| record-store-028 | adopt-whole | the change made to fail after `records` is rebuilt | the error is raised; the three tables have their earlier columns and rows; `schema_version(conn, "apt_local.records")` is 0; the next `open_store` returns `[1]` |
+| record-store-029 | adopt-rest-untouched | another table with a column `REFERENCES records(id)` and a row, `user_version` 9, enforcement on or off | the table's definition and rows are unchanged; `PRAGMA foreign_key_check` returns no row; `user_version` is 9 |
+| record-store-030 | adopt-detect | a database whose `records` has neither the earlier columns nor a recorded version | `RecordTablesError`; nothing changes |
