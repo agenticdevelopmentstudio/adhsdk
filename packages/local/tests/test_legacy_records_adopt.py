@@ -133,9 +133,32 @@ class RecordsRowsTests(AdoptedTestCase):
     def test_current_version_of_a_record_with_no_version_row_is_0(self) -> None:
         self.assertEqual(self.after_records[(fixture.NO_VERSION_ID,)]["current_version"], 0)
 
+    def test_every_records_current_version_is_its_highest_legacy_version(self) -> None:
+        # The highest version each record had, read from the legacy rows before
+        # the open; a record with no version row has none, so its current_version is 0.
+        highest: Dict[str, int] = {}
+        for (record_id, version) in self.before_versions:
+            highest[record_id] = max(highest.get(record_id, 0), version)
+        every_id = sorted(record["id"] for record in fixture.LEGACY_RECORDS)
+        self.assertEqual(sorted(key[0] for key in self.before_records), every_id)
+        self.assertEqual(sorted(key[0] for key in self.after_records), every_id)
+        for record_id in every_id:
+            with self.subTest(record=record_id):
+                self.assertEqual(
+                    self.after_records[(record_id,)]["current_version"],
+                    highest.get(record_id, 0),
+                )
+
+    def test_the_crlf_and_the_derived_records_current_version_is_1(self) -> None:
+        self.assertEqual(self.after_records[(fixture.CRLF_ID,)]["current_version"], 1)
+        self.assertEqual(self.after_records[(fixture.DERIVED_ID,)]["current_version"], 1)
+
     def test_every_record_is_private_and_draft(self) -> None:
-        for key, after in self.after_records.items():
-            with self.subTest(record=after["ref"]):
+        every_id = sorted(record["id"] for record in fixture.LEGACY_RECORDS)
+        self.assertEqual(sorted(key[0] for key in self.after_records), every_id)
+        for record_id in every_id:
+            after = self.after_records[(record_id,)]
+            with self.subTest(record=record_id):
                 self.assertEqual(after["visibility"], "private")
                 self.assertEqual(after["stage"], "draft")
 
