@@ -34,7 +34,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is the command that manages saved Claude Code accounts; the product name is the thing being modelled.",
-  "synced": "da8f0fe72aeb0273",
+  "synced": "f01f706bf46ec0c6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

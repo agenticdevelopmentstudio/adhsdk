@@ -115,6 +115,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-110 | save, save-login | `save work` with another token, and `save-login` as another account uuid, over a marked record; then a start without a terminal. | `list --json` shows it unmarked, and the start is refused. |
 | claude-accounts-command-111 | mark-terminal | `mark work` at a terminal whose stand-in answers no to every question. | Marked; nothing was asked. |
 | claude-accounts-command-112 | start-outranking, start-runtime-options, terminal-exec | The environment changes of a start. | `CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_ACCOUNTS_STARTED_AS` are set; the names `start-outranking` and `start-runtime-options` list are removed; `ANTHROPIC_BASE_URL`, `ANTHROPIC_PROFILE` and a provider's own keys are not touched. |
+| claude-accounts-command-113 | numbers-never-trap, usage-table | `usage` with two accounts, one whose reply gives a utilization of 1e18 and one in ordinary use; then `window`, `tokenState`, `formatDuration` and a refresh message with values outside `Int`'s range. | Exit 0 with a row for each account and the ordinary one's own percentage; text and no trap for the rest. |
 
 Vectors 065 and later are written before the code; their accounts have one saved record each unless the row says otherwise. A test uses `claude-accounts-test-*` services, temporary homes and stand-ins for the vault, the terminal and the verifier; only the row for `program-check-fails-closed` runs the real verifier, and none starts a real `claude`.
 

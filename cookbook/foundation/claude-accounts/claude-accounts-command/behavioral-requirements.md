@@ -125,7 +125,8 @@ These subcommands exist only when the program offers unattended use.
 - **token-state-text**: A usable or refreshed token MUST read `ok, <compact> left` (`ok` with no expiry seconds, `expired` at or below 0), an unknown state `ok (no expiry)`, and any other state its name with underscores as spaces plus ` — <detail>`.
 - **window-text**: A quota window MUST read `<n>%` with ` ↻<compact>` while its reset is in the future, `—` with no reading, and `error` for a missing reading with an error text; only the 5-HOUR column is given the error text, so a missing 7-DAY reading always reads `—`.
 - **compact-format**: A compact duration MUST be `<d>d<h>h` from one day, `<h>h<m>m` from one hour, and `<m>m` with a minimum of 1.
-- **output-helpers**: `ClaudeCLIOutput.swift` MUST provide `padRight` (truncate to width minus one plus `…`, then pad), `formatDuration` (`Ns`, `Nm Ns`, `Nh Nm`) and `printJSONData` (pretty, sorted keys, unescaped slashes, ISO 8601 dates, snake-case keys, `{}` on encode failure).
+- **numbers-never-trap**: A percentage, a duration or a count of minutes that this library writes as a whole number MUST go through one conversion, `wholeNumber`, which drops the fraction, gives the largest or smallest `Int` for a value outside its range, and gives 0 for a value that is not a number. These values come from response headers, a daemon's reply and saved records, and Swift stops the process when it converts one outside the range. One absurd reading MUST NOT cost the other accounts their rows.
+- **output-helpers**: `ClaudeCLIOutput.swift` MUST provide `padRight` (truncate to width minus one plus `…`, then pad), `formatDuration` (`Ns`, `Nm Ns`, `Nh Nm`) `wholeNumber` (`numbers-never-trap`) and `printJSONData` (pretty, sorted keys, unescaped slashes, ISO 8601 dates, snake-case keys, `{}` on encode failure).
 
 ### Doctor
 
