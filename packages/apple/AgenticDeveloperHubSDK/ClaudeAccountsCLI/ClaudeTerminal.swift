@@ -137,8 +137,11 @@ public struct ProcessTerminal: ClaudeTerminal {
         return String(cString: line).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// A yes-or-no question as it is shown: anything but a yes is a no.
+    static func question(_ prompt: String) -> String { prompt + " [y/N] " }
+
     public func confirm(prompt: String) -> Bool {
-        guard hasControllingTerminal, let answer = readLine(prompt: prompt + " [y/N] ") else { return false }
+        guard hasControllingTerminal, let answer = readLine(prompt: Self.question(prompt)) else { return false }
         return ["y", "yes"].contains(answer.lowercased())
     }
 

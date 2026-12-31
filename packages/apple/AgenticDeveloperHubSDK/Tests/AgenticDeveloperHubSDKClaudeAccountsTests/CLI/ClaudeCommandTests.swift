@@ -137,6 +137,18 @@ final class ClaudeCommandTests: XCTestCase {
         XCTAssertEqual(confirmed.stdout, "the-token\n")
     }
 
+    func testTokenAsksBeforePrintingNamingTheKindAndTheAccount() async {
+        for (kind, flag, title) in [("long-lived", "--token", "long-lived"), ("oauth", "--login", "oauth")] {
+            let asked = AskedQuestions()
+            let transport = FakeTransport(accounts: accounts, tokens: ["\(kind):me@work.example": "the-token"])
+            let declined = await run(
+                ["token", "work", flag], transport: transport, terminal: FakeTerminal(confirms: false, asked: asked))
+            XCTAssertEqual(
+                asked.all.map(ProcessTerminal.question), ["Print the \(title) token for me@work.example? [y/N] "])
+            XCTAssertEqual(declined.stdout, "")
+        }
+    }
+
     /// Marked for unattended use or not, and whatever flags are passed: a mark
     /// lets `claude` run as the account, never a caller have its token.
     func testNoTokenIsHandedOutWithoutAControllingTerminal() async {
@@ -434,6 +446,14 @@ private final class FakeTransport: ClaudeAccountsTransport, @unchecked Sendable 
     }
 }
 
+/// The yes-or-no questions a stand-in terminal was asked.
+private final class AskedQuestions: @unchecked Sendable {
+    private let lock = NSLock()
+    private var questions: [String] = []
+    var all: [String] { lock.withLock { questions } }
+    func add(_ question: String) { lock.withLock { questions.append(question) } }
+}
+
 private struct FakeTerminal: ClaudeTerminal {
     var stdinIsTTY = true
     var stdoutIsTTY = true
@@ -445,10 +465,14 @@ private struct FakeTerminal: ClaudeTerminal {
     var typed: String?
     var stdin = ""
     var confirms = false
+    var asked: AskedQuestions?
 
     func accountName(forToken token: String) -> String { names[token] ?? "" }
     func readLine(prompt: String) -> String? { typed }
-    func confirm(prompt: String) -> Bool { confirms }
+    func confirm(prompt: String) -> Bool {
+        asked?.add(prompt)
+        return confirms
+    }
     func readSecret(prompt: String) -> String? { typed }
     func readStdin() -> String { stdin }
     func execClaude(path: String, token: String, account: String, arguments: [String]) -> String {
