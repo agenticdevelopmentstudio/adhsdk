@@ -65,8 +65,11 @@ Besides the migration's own statements, applying a migration runs
 must allow them: one that denies any of them (a `DELETE`, for example) fails
 the migration, rolled back with nothing recorded.
 
-Whatever fails, `apply_migrations` rolls back what is open before it raises.
-Only a rollback that itself fails can leave a transaction open, and then the
+A call made with a transaction already open is refused with
+`MigrationTransactionError`, and that transaction is left as it was, neither
+committed nor rolled back. Whatever fails once `apply_migrations` has begun a
+migration's transaction, it rolls back what is open before it raises. Only a
+rollback that itself fails can leave a transaction open, and then the
 `MigrationTransactionError` that reaches the caller says its transaction may
 still be open; one that reaches the caller with no transaction open never says
 so.

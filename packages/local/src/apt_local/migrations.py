@@ -187,7 +187,9 @@ def apply_migrations(
     rolling the helper's transaction back is rolled back here, and what it
     committed (a commit, a schema statement, which commits at once outside a
     transaction, or ``executescript``) is not undone, and is neither reported
-    nor ruled out. Whatever fails, and with any exception, no transaction
+    nor ruled out. A call made with a transaction already open is refused,
+    and that transaction is left as it was. Whatever fails once this has
+    begun a migration's transaction, and with any exception, no transaction
     is left open when this raises: what is still open is rolled back first.
     Only a rollback that fails itself can leave one open, and the error then
     says so: ``MigrationTransactionError`` saying the rollback failed and the
