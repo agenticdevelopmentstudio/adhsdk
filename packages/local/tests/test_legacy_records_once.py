@@ -401,6 +401,31 @@ class RefusedTablesTests(LegacyTestCase):
         )
         self.assertEqual(records.open_store(self.conn), [1])
 
+    def test_a_view_that_reads_the_renamed_columns_of_records_is_refused(self) -> None:
+        self.change("CREATE VIEW record_dates AS SELECT id, meta, gathered_at FROM records")
+        self.assert_refused("view", "record_dates", "records")
+
+    def test_a_view_that_names_record_versions_in_another_case_is_refused(self) -> None:
+        self.change('CREATE VIEW version_list AS SELECT * FROM "Record_Versions"')
+        self.assert_refused("view", "version_list", "record_versions")
+
+    def test_a_trigger_on_another_table_that_writes_records_is_refused(self) -> None:
+        self.change(
+            f"CREATE TRIGGER touch_record AFTER INSERT ON {fixture.REFERENCING_TABLE}"
+            " BEGIN UPDATE records SET meta = '{}' WHERE id = NEW.source_id; END"
+        )
+        self.assert_refused("trigger", "touch_record", "records")
+
+    def test_a_view_that_names_only_another_table_beginning_with_records_is_adopted(
+        self,
+    ) -> None:
+        self.change(
+            "CREATE TABLE records_archive (a TEXT)",
+            "CREATE VIEW archive AS SELECT a FROM records_archive",
+        )
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+
     def test_a_table_with_the_name_of_a_working_copy_is_refused(self) -> None:
         self.change("CREATE TABLE apt_local_legacy_records (a)")
         self.assert_refused("apt_local_legacy_records")

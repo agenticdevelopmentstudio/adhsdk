@@ -207,6 +207,7 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
         if kind == "index" and table == "records" and _is_narratives_index(name, sql):
             continue
         problems.append(f"the {kind} {name} on {table} would be dropped")
+    problems.extend(_views_and_triggers_naming(conn, rebuilt))
     if encoding == "UTF-8":
         problems.extend(_text_that_is_not_utf8(conn))
     if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
@@ -220,6 +221,34 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
         raise RecordTablesError(
             "the earlier record tables cannot be adopted as they are: " + "; ".join(problems)
         )
+
+
+def _views_and_triggers_naming(conn: sqlite3.Connection, rebuilt: Tuple[str, ...]) -> List[str]:
+    """One line for each view, and each trigger on another table, whose SQL names a rebuilt table.
+
+    A name is matched as a whole word, letter case ignored. A trigger on a
+    rebuilt table itself is refused as one the rebuild would drop.
+    """
+    rows = conn.execute(
+        "SELECT type, name, tbl_name, sql FROM sqlite_master"
+        " WHERE type IN ('view', 'trigger') AND sql IS NOT NULL ORDER BY name"
+    ).fetchall()
+    problems = []
+    for kind, name, table, sql in rows:
+        if kind == "trigger" and table in rebuilt:
+            continue
+        named = sorted(set(rebuilt) & _words(sql))
+        if named:
+            problems.append(
+                f"the {kind} {name} names {' and '.join(named)}, whose columns adopting renames"
+            )
+    return problems
+
+
+def _words(sql: str) -> FrozenSet[str]:
+    """The statement's words: its runs of letters, digits and underscores, in one case."""
+    letters = "".join(ch if ch.isalnum() or ch == "_" else " " for ch in sql.casefold())
+    return frozenset(letters.split())
 
 
 def _text_that_is_not_utf8(conn: sqlite3.Connection) -> List[str]:
