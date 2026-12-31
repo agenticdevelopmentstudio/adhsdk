@@ -21,11 +21,15 @@ struct ClaudeQuotaMeasurer: Sendable {
         /// The instant every burn rate in `readings` was computed at, epoch
         /// seconds; nil when there was nothing to measure.
         let measuredAt: Double?
+        /// The credentials whose login was refreshed and could not be stored, by
+        /// item key. What is saved of each holds a spent refresh token.
+        let unstored: Set<String>
     }
 
-    /// A token to probe with.
+    /// A token to probe with, and whether getting it left the saved login spent.
     private struct WorkingToken {
         let token: String
+        var isUnstored = false
     }
 
     let engine: ClaudeAccountEngine
@@ -33,7 +37,7 @@ struct ClaudeQuotaMeasurer: Sendable {
     let send: Send
 
     func measure(_ records: [ClaudeAccountRecord]) async -> Measurement {
-        guard !records.isEmpty else { return Measurement(readings: [], measuredAt: nil) }
+        guard !records.isEmpty else { return Measurement(readings: [], measuredAt: nil, unstored: []) }
         var prepared: [Result<WorkingToken, ProbeFailure>] = []
         for record in records { prepared.append(await workingToken(itemKey: record.itemKey)) }
         let outcomes = await probeAll(prepared)
@@ -48,7 +52,9 @@ struct ClaudeQuotaMeasurer: Sendable {
                     account: record.name, credentialKind: record.kind.rawValue, errorText: failure.text)
             }
         }
-        return Measurement(readings: readings, measuredAt: instant.timeIntervalSince1970)
+        let unstored = zip(records, prepared).filter { (try? $0.1.get())?.isUnstored == true }.map(\.0.itemKey)
+        return Measurement(
+            readings: readings, measuredAt: instant.timeIntervalSince1970, unstored: Set(unstored))
     }
 
     // MARK: - A token to probe with
@@ -102,9 +108,9 @@ struct ClaudeQuotaMeasurer: Sendable {
             }
             // Refreshes only an expired login, and never one that may be the
             // machine-wide login; a setup token comes back as saved.
-            let working = try await engine.refresh(itemKey: itemKey, ensuringLifetime: 0)
-            guard let token = working.revealableToken, !token.isEmpty else { throw TokenError.noSavedToken }
-            return WorkingToken(token: token)
+            let working = try await engine.refreshReporting(itemKey: itemKey, ensuringLifetime: 0)
+            guard let token = working.account.revealableToken, !token.isEmpty else { throw TokenError.noSavedToken }
+            return WorkingToken(token: token, isUnstored: working.outcome == .refreshed(stored: false))
         }
     }
 

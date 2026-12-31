@@ -279,6 +279,32 @@ final class ClaudeUsageMeasurementTests: XCTestCase {
         XCTAssertNotNil(accounts.quotas.first?.fiveHourPct)
     }
 
+    /// The reading is good and the saved login is dead, so the status says so.
+    func testARefreshedLoginThatCouldNotBeStoredIsReportedAsSpent() async throws {
+        let vault = FakeVault([FakeAccounts.login("a@x.com", expiresIn: -10), FakeAccounts.setupToken("b@x.com")])
+        vault.saveFailure = MeasurementError(text: "The keychain is locked.")
+        let accounts = try await usage(vault, probe: StandInProbe())
+        XCTAssertEqual(accounts.tokens.map(\.tokenState), [.spent, .unknown])
+        XCTAssertEqual(
+            accounts.tokens.first?.detail,
+            "refreshed, but the new login couldn't be stored; log in as a@x.com with claude and save it again")
+        XCTAssertNil(accounts.tokens.last?.detail)
+        XCTAssertEqual(accounts.quotas.compactMap(\.fiveHourPct).count, 2)
+    }
+
+    func testBothFormsOfUsageShowTheSpentLogin() async throws {
+        for arguments in [["usage"], ["usage", "--json"]] {
+            let world = UnattendedWorld([FakeAccounts.login("a@x.com", expiresIn: -10)])
+            world.vault.saveFailure = MeasurementError(text: "The keychain is locked.")
+            let ran = try await world.run(arguments)
+            XCTAssertEqual(ran.code, 0, ran.stderr)
+            XCTAssertTrue(ran.stdout.contains("spent"), ran.stdout)
+            XCTAssertTrue(ran.stdout.contains("log in as a@x.com with claude and save it again"), ran.stdout)
+            XCTAssertFalse(ran.output.contains("access-1"))
+            XCTAssertFalse(ran.output.contains("refresh-1"))
+        }
+    }
+
     func testAFailedRefreshIsThatLoginsReadingAlone() async throws {
         let vault = FakeVault([FakeAccounts.login("a@x.com", expiresIn: -10), FakeAccounts.setupToken("b@x.com")])
         let refresher = FakeRefresher(failure: ClaudeOAuthRefreshError.spent)

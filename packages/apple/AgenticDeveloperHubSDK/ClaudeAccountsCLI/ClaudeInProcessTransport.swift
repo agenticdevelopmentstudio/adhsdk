@@ -213,16 +213,20 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         let after = (try? await engine.listing().accounts) ?? []
         let current = Dictionary(after.map { ($0.itemKey, $0) }, uniquingKeysWith: { first, _ in first })
         return accounts(
-            records.map { current[$0.itemKey] ?? $0 }, quotas: measured.readings, measuredAt: measured.measuredAt)
+            records.map { current[$0.itemKey] ?? $0 }, quotas: measured.readings, measuredAt: measured.measuredAt,
+            unstored: measured.unstored)
     }
 
     private func accounts(
-        _ records: [ClaudeAccountRecord], quotas: [ClaudeAccountsWire.AccountQuotaReadingDTO], measuredAt: Double?
+        _ records: [ClaudeAccountRecord], quotas: [ClaudeAccountsWire.AccountQuotaReadingDTO], measuredAt: Double?,
+        unstored: Set<String> = []
     ) -> ClaudeAccountsWire.ClaudeAccountResponseDTO {
         let now = engine.now().timeIntervalSince1970
         return .init(
             accounts: ClaudeAccountsWire.ClaudeAccountsDTO(
-                tokens: records.map { Self.tokenStatus($0, now: now) }, quotas: quotas, measuredAt: measuredAt),
+                tokens: records.map {
+                    unstored.contains($0.itemKey) ? Self.spentStatus($0) : Self.tokenStatus($0, now: now)
+                }, quotas: quotas, measuredAt: measuredAt),
             custodianConnected: true, callerTrust: Self.callerTrust)
     }
 
@@ -263,6 +267,16 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
             addedAt: record.addedAt, expiresAt: record.expiresAt,
             refreshExpiresAt: record.refreshExpiresAt, isCurrentLogin: record.isCurrentLogin,
             location: record.location.rawValue, unattended: record.unattended)
+    }
+
+    /// A login refreshed a moment ago whose new pair could not be stored. The
+    /// saved copy's refresh token is spent, so only logging in again helps, and
+    /// this reply is the one chance to say so.
+    static func spentStatus(_ record: ClaudeAccountRecord) -> ClaudeAccountsWire.ClaudeAccountTokenStatusDTO {
+        .init(account: record.name, credentialKind: record.kind.rawValue, itemKey: record.itemKey, state: .spent,
+              expiresAt: record.expiresAt, refreshExpiresAt: record.refreshExpiresAt,
+              detail: "refreshed, but the new login couldn't be stored; "
+                  + "log in as \(record.name) with claude and save it again")
     }
 
     /// A saved record's token state, judged from the record alone: a setup
