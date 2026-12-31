@@ -1,0 +1,21 @@
+
+| ID | Requirements | Input | Expected |
+|----|-------------|-------|----------|
+| sqlite-database-001 | open-creates, rows-by-name | `open_database` on `<tmp>/a/b/c/x.db`, nothing there | the directories and the file exist; a selected row reads by column name |
+| sqlite-database-002 | open-leaves-existing | a database with one table, one row and `user_version` 9 | the table, the row and 9 after `open_database` |
+| sqlite-database-003 | readonly-missing | `open_database_readonly` on `<tmp>/none/x.db` | `None`; `<tmp>/none` does not exist |
+| sqlite-database-004 | readonly-refuses-writes | `INSERT` and `CREATE TABLE` on a read-only connection | `sqlite3.OperationalError`; the file's bytes are unchanged |
+| sqlite-database-005 | readonly-any-path | a file named `my data #1?.db` | opens, and reads the row written through `open_database` |
+| sqlite-database-006 | not-a-database | a file holding `not a database, just text` repeated | `sqlite3.DatabaseError` from the open call |
+| sqlite-database-007 | apply-in-order, ledger | new database, namespace `a`, migrations 1, 2, 3 | they run in the order 1, 2, 3; `schema_version` is 3; the call returns `[1, 2, 3]` |
+| sqlite-database-008 | apply-in-order | the same call again | runs none; returns `[]`; the ledger rows are the same |
+| sqlite-database-009 | apply-in-order | migrations 1 to 4 on a namespace at 3 | runs only 4; returns `[4]` |
+| sqlite-database-010 | namespaces-apart | namespace `a` at 2 and `b` at 5; `a` gains migration 3 | `a` is 3, `b` is 5 |
+| sqlite-database-011 | never-user-version | `user_version` 9, then migrations | `user_version` is 9; on a new database it stays 0 |
+| sqlite-database-012 | failure-rolls-back | migration 2 of 3 creates a table, inserts a row, then raises `RuntimeError` | `RuntimeError` reaches the caller; version 1; no such table; migration 3 never ran |
+| sqlite-database-013 | numbered-from-one | numbers 1, 3; numbers 1, 2, 2; numbers 2, 3 | `MigrationListError` each time; no migration ran and the file has no ledger table |
+| sqlite-database-014 | too-new | namespace at 3, migrations 1 and 2 given | `SchemaTooNewError` naming 3 and 2; the file is unchanged |
+| sqlite-database-015 | one-transaction-each | apply, then close without committing, then reopen | the tables and the version are there |
+| sqlite-database-016 | caller-clock | a clock returning `2026-01-02T03:04:05+00:00` | that string is the migration's `applied_at` |
+| sqlite-database-017 | utc-iso | `utc_now()` | parses with `datetime.fromisoformat`, offset zero, ends `+00:00` |
+| sqlite-database-018 | migration-must-not-commit | a migration that calls `conn.commit()` | `MigrationTransactionError`; the namespace's version is unchanged |
