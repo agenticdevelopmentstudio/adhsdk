@@ -760,7 +760,10 @@ class CommitTests(MigrationTestCase):
             "anything it committed (a commit, a schema statement outside a transaction, or executescript) is not undone",
             text,
         )
-        self.assertNotIn("nothing", text)
+        # No claim either way about a commit: "recorded nothing" is about
+        # this attempt's ledger row, never about what the migration committed.
+        self.assertNotIn("committed nothing", text)
+        self.assertNotIn("nothing was committed", text)
         self.assertNotIn("may still be in the database", text)
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertEqual(migration_history(self.conn, "alpha"), [])
