@@ -523,9 +523,9 @@ final class BrowserPaneTabTests: XCTestCase {
         try assertItsPageMayCloseIt(pane)
     }
 
-    /// A tab rebuilt part way through a redirect of its page goes on to where
-    /// that page was leading.
-    func testARebuildDuringARedirectOfTheTabsPageIsNotANewPage() throws {
+    /// Part way through a redirect of the tab's page, a rebuild cannot tell
+    /// where it was going from a link the person followed, so it refuses.
+    func testARebuildDuringARedirectOfTheTabsPageIsRefused() throws {
         let pane = try paneRestoredOnPageA()
         pane.load(pageA)
         engines[0].head(to: pageB)
@@ -533,7 +533,20 @@ final class BrowserPaneTabTests: XCTestCase {
         let front = try frontEngine(of: pane)
         XCTAssertEqual(front.loads, [pageB])
         front.show(pageB, titled: "Bee")
-        try assertItsPageMayCloseIt(pane)
+        assertRefused(front, in: pane)
+    }
+
+    /// The tab's own page was asked for again, and the person followed a link
+    /// of it before that load was done.
+    func testARebuildOnTheWayToALinkWhileThePageLoadsAgainIsRefused() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        pane.load(pageA)
+        engines[0].head(to: pageC)
+        pane.rebuildEngine()
+        let front = try frontEngine(of: pane)
+        front.show(pageC, titled: "Sea")
+        assertRefused(front, in: pane)
     }
 
     /// A rebuild while the tab is on its way to another page, told to go there

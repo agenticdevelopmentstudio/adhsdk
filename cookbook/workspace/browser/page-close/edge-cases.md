@@ -21,12 +21,18 @@
   the scheme or host, or in a missing `/` path, MUST count as the same page.
 - **A restored address that never loaded**: The store does not say whether a
   tab's address ever committed, so a restored one counts as held.
+- **A rebuild during a redirect of the held page**: Accepted: the pane cannot
+  tell the redirect from a link the person followed, so the tab counts as
+  navigated once the redirect's page commits, and that page is refused
+  (`testARebuildDuringARedirectOfTheTabsPageIsRefused`). Refusing is the safe
+  side.
+- **A page that replaces its own address while still loading**: Accepted: until
+  the load ends, the new address cannot be told from a page the tab is on its way
+  to. A tab rebuilt before then, or stored then and not again before a relaunch,
+  counts as navigated. Refusing is the safe side.
 - **A page reloaded, not loaded again, that redirects**: A reload is the
-  engine's own and the pane does not hear where it was going. Stored or rebuilt
-  before the redirect commits, the tab counts as navigated.
-- **A redirect cut short by a rebuild that then fails**: The tab holds the
-  redirect's address, as it would after a relaunch, so going back to the address
-  it started from counts as another page.
+  engine's own and the pane does not hear where it was going. Stored before the
+  redirect commits, and not again before a relaunch, the tab counts as navigated.
 - **An address typed in an engine's own toolbar**: Before the tab's page has
   committed, the pane cannot tell it from a redirect of that page, so it counts
   only by the engine's own history.

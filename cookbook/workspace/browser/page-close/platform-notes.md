@@ -8,7 +8,7 @@
   navigated; the engines report history changes through
   `browserEngineHistoryDidChange`. Every load the pane tells a tab to make goes through
   `startLoad`, which keeps it as `BrowserTab.requestedURL` until it commits or
-  ends; the commit, the stored entry and a rebuild all ask
+  ends; the commit and the stored entry both ask
   `isLeavingHeldPage(for:)`, which compares it with `BrowserTab.heldURL`. The end
   of a load is read from the engine's `loadingChanges`, because WebKit reports a
   stopped one to nobody else. `WKWebView.url` names a load's address, and each

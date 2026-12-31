@@ -949,9 +949,7 @@ open class WebBrowserPaneViewController: NSViewController {
         let consoleLogs = tabs.map { $0.engine.consoleLog }
         let destinations = tabs.map { tab -> URL? in
             let shown = tab.engine.url.flatMap { $0 == Self.blankPage ? nil : $0 }
-            let destination = tab.engine.heldLoadURL ?? shown ?? tab.requestedURL ?? tab.pendingURL
-            tab.willReload(at: destination)
-            return destination
+            return tab.engine.heldLoadURL ?? shown ?? tab.requestedURL ?? tab.pendingURL
         }
         // Each tab's name, too: a new engine has no title until its page
         // loads, and a tab behind the front one loads only when brought
@@ -964,6 +962,7 @@ open class WebBrowserPaneViewController: NSViewController {
             return title
         }
         for tab in tabs {
+            tab.engine.delegate = nil
             tab.engine.teardown()
             tab.engine.view.removeFromSuperview()
         }
@@ -3141,12 +3140,6 @@ private final class BrowserTab {
         guard let heldURL, let url, !Self.isSamePage(url, heldURL) else { return false }
         guard let requestedURL else { return true }
         return !Self.isSamePage(requestedURL, heldURL)
-    }
-
-    /// Its next engine loads `url` in place of the page it holds. Where that
-    /// page's own load had led is the same page, as after a relaunch.
-    func willReload(at url: URL?) {
-        if heldURL != nil, !isLeavingHeldPage(for: url) { hold(url) }
     }
 
     /// Watches for its engine's loads ending; goes with the engine it is for.
