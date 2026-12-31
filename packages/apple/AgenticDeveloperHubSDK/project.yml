@@ -2235,6 +2235,50 @@ aggregateTargets:
       - AgenticDeveloperHubSDKAgentsTests
 
 schemes:
+  # Every macOS test bundle in one run. The aggregate target of the same name
+  # only builds them; without this scheme `xcodebuild test` refuses it.
+  AgenticDeveloperHubSDKMacOSTestsAll:
+    build:
+      targets:
+        AgenticDeveloperHubSDKMacOSTestsAll: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - AgenticDeveloperHubSDKTests-macOS
+        - AgenticDeveloperHubSDKUITests-macOS
+        - AIPluginKitTests
+        - AgenticDeveloperHubSDKCoreMacOSTests
+        - AgenticDeveloperHubSDKCoreTests
+        - AgenticDeveloperHubSDKCoreUITests
+        - AgenticDeveloperHubSDKPermissionsTests
+        - AgenticDeveloperHubSDKPermissionsUITests
+        - AgenticDeveloperHubSDKLaunchTests
+        - AgenticDeveloperHubSDKLaunchUITests
+        - AgenticDeveloperHubSDKDisplaysTests
+        - AgenticDeveloperHubSDKMacOSTests
+        - AgenticDeveloperHubSDKClaudeAccountsTests
+        - AgenticDeveloperHubSDKSystemMonitorTests
+        - AgenticDeveloperHubSDKSystemMonitorUITests
+        - AgenticDeveloperHubSDKMenuBarTests
+        - AgenticDeveloperHubSDKDatabaseTests
+        - AgenticDeveloperHubSDKNotificationsTests
+        - AgenticDeveloperHubSDKNotificationsUITests
+        - AgenticDeveloperHubSDKLanguageTests
+        - AgenticDeveloperHubSDKSyncTests
+        - AgenticDeveloperHubSDKSyncGRDBTests
+        - AgenticDeveloperHubSDKHubSyncTests
+        - AgenticDeveloperHubSDKSemanticSearchTests
+        - AgenticDeveloperHubSDKSemanticSearchStoreTests
+        - AgenticDeveloperHubSDKMarkdownTests
+        - AgenticDeveloperHubSDKHTDVTests
+        - AgenticDeveloperHubSDKHubTests
+        - AgenticDeveloperHubSDKHubServiceTests
+        - AgenticDeveloperHubSDKHubUITests
+        - AgenticDeveloperHubSDKActivityTests
+        - AgenticDeveloperHubSDKAgentsTests
+
   AgenticDeveloperHubSDKChromium:
     build:
       targets:

@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme
+   LastUpgradeVersion = "2640"
+   version = "1.7">
+   <BuildAction
+      parallelizeBuildables = "YES"
+      buildImplicitDependencies = "YES"
+      buildArchitectures = "Automatic"
+      runPostActionsOnFailure = "NO">
+      <BuildActionEntries>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "6CE63602DBC264A476E9CE06"
+               BuildableName = "AgenticDeveloperHubSDKMacOSTestsAll"
+               BlueprintName = "AgenticDeveloperHubSDKMacOSTestsAll"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      onlyGenerateCoverageForSpecifiedTargets = "NO">
+      <MacroExpansion>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "6CE63602DBC264A476E9CE06"
+            BuildableName = "AgenticDeveloperHubSDKMacOSTestsAll"
+            BlueprintName = "AgenticDeveloperHubSDKMacOSTestsAll"
+            ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+         </BuildableReference>
+      </MacroExpansion>
+      <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "DA007219DD6944A596E34BE7"
+               BuildableName = "AgenticDeveloperHubSDKTests-macOS.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKTests-macOS"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "D097D7A551088911E17506AF"
+               BuildableName = "AgenticDeveloperHubSDKUITests-macOS.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKUITests-macOS"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "4EE9A79383EF5D54D3B16B63"
+               BuildableName = "AIPluginKitTests.xctest"
+               BlueprintName = "AIPluginKitTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "BFF911AF35212C742E730661"
+               BuildableName = "AgenticDeveloperHubSDKCoreMacOSTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKCoreMacOSTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "1B766FC5142B8AD81866D455"
+               BuildableName = "AgenticDeveloperHubSDKCoreTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKCoreTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F46B44A03965A16F13BBCC09"
+               BuildableName = "AgenticDeveloperHubSDKCoreUITests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKCoreUITests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "6657366A4FEA0301A565CE2C"
+               BuildableName = "AgenticDeveloperHubSDKPermissionsTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKPermissionsTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "37CBB925DB5D0306087F1406"
+               BuildableName = "AgenticDeveloperHubSDKPermissionsUITests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKPermissionsUITests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "72F1ECCD15F5F1C540D11A90"
+               BuildableName = "AgenticDeveloperHubSDKLaunchTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKLaunchTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F4EF9B1ADF7DCC2C2D2B4BA2"
+               BuildableName = "AgenticDeveloperHubSDKLaunchUITests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKLaunchUITests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "754912831752EBB176C8DADC"
+               BuildableName = "AgenticDeveloperHubSDKDisplaysTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKDisplaysTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "739CAA10AD576461D3C220BA"
+               BuildableName = "AgenticDeveloperHubSDKMacOSTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKMacOSTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5B46E4B1BA153B02491BAE47"
+               BuildableName = "AgenticDeveloperHubSDKClaudeAccountsTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKClaudeAccountsTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "152C08D28B2895E98894CF52"
+               BuildableName = "AgenticDeveloperHubSDKSystemMonitorTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKSystemMonitorTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "599D5D6CE8F4429C83443B3A"
+               BuildableName = "AgenticDeveloperHubSDKSystemMonitorUITests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKSystemMonitorUITests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "FA93819604368C923C9822AB"
+               BuildableName = "AgenticDeveloperHubSDKMenuBarTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKMenuBarTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "D199DF20D6FF180113697869"
+               BuildableName = "AgenticDeveloperHubSDKDatabaseTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKDatabaseTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CE331300ADAD911494A73E6E"
+               BuildableName = "AgenticDeveloperHubSDKNotificationsTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKNotificationsTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "DFEF0B62BC3E665F1BD10A23"
+               BuildableName = "AgenticDeveloperHubSDKNotificationsUITests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKNotificationsUITests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E62294B6036FCAFA8028EC4D"
+               BuildableName = "AgenticDeveloperHubSDKLanguageTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKLanguageTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "3603DFBD39FE49F4B5D1B393"
+               BuildableName = "AgenticDeveloperHubSDKSyncTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKSyncTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "6578216E09CD9A74117DF48B"
+               BuildableName = "AgenticDeveloperHubSDKSyncGRDBTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKSyncGRDBTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "887770F1B632DB9549DA2CE3"
+               BuildableName = "AgenticDeveloperHubSDKHubSyncTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKHubSyncTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F8EAD0095E9DA1321A22A130"
+               BuildableName = "AgenticDeveloperHubSDKSemanticSearchTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKSemanticSearchTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "75CDBD1F110A741301BDF9E0"
+               BuildableName = "AgenticDeveloperHubSDKSemanticSearchStoreTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKSemanticSearchStoreTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F66563A61BB692C3ADAB55A5"
+               BuildableName = "AgenticDeveloperHubSDKMarkdownTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKMarkdownTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "0D8CBAF5AAA0C68150FDB917"
+               BuildableName = "AgenticDeveloperHubSDKHTDVTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKHTDVTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B5732C87332EFD092DED2B22"
+               BuildableName = "AgenticDeveloperHubSDKHubTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKHubTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "412C4BD98575F18B75E3E582"
+               BuildableName = "AgenticDeveloperHubSDKHubServiceTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKHubServiceTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "38C2F9E1267B60ABA49464C5"
+               BuildableName = "AgenticDeveloperHubSDKHubUITests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKHubUITests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E499AA25C19168ADA281D2B0"
+               BuildableName = "AgenticDeveloperHubSDKActivityTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKActivityTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F474036DDAB122D53BA97E7D"
+               BuildableName = "AgenticDeveloperHubSDKAgentsTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKAgentsTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+      </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
+   </TestAction>
+   <LaunchAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      launchStyle = "0"
+      useCustomWorkingDirectory = "NO"
+      ignoresPersistentStateOnLaunch = "NO"
+      debugDocumentVersioning = "YES"
+      debugServiceExtension = "internal"
+      allowLocationSimulation = "YES">
+      <MacroExpansion>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "6CE63602DBC264A476E9CE06"
+            BuildableName = "AgenticDeveloperHubSDKMacOSTestsAll"
+            BlueprintName = "AgenticDeveloperHubSDKMacOSTestsAll"
+            ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+         </BuildableReference>
+      </MacroExpansion>
+      <CommandLineArguments>
+      </CommandLineArguments>
+   </LaunchAction>
+   <ProfileAction
+      buildConfiguration = "Release"
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      savedToolIdentifier = ""
+      useCustomWorkingDirectory = "NO"
+      debugDocumentVersioning = "YES">
+      <MacroExpansion>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "6CE63602DBC264A476E9CE06"
+            BuildableName = "AgenticDeveloperHubSDKMacOSTestsAll"
+            BlueprintName = "AgenticDeveloperHubSDKMacOSTestsAll"
+            ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+         </BuildableReference>
+      </MacroExpansion>
+   </ProfileAction>
+   <AnalyzeAction
+      buildConfiguration = "Debug">
+   </AnalyzeAction>
+   <ArchiveAction
+      buildConfiguration = "Release"
+      revealArchiveInOrganizer = "YES">
+   </ArchiveAction>
+</Scheme>
