@@ -12,42 +12,57 @@ release the helper's savepoint or call ``executescript`` (which commits before
 it runs). Nothing else in the package commits.
 
 The helper does not try to tell whether a migration committed. A migration
-that raises reaches the caller as its own exception, whatever it did first.
-One that returns after removing the helper's savepoint makes the helper's
-release of it fail, and that is reported as what it is: the release failed,
-this attempt recorded nothing, and anything already committed is not undone.
-One that removes it and then opens a savepoint of the same name again is not
-detected: the release then succeeds, and what follows is undefined (the
-recipe's migration-must-not-commit rule).
+that raises reaches the caller as its own exception, whatever it did first
+short of closing the connection, unless the helper's rollback after it fails
+(below). One that returns after removing the helper's savepoint makes the
+helper's release of it fail, and that is reported as what it is: the release
+failed, this attempt recorded nothing, and anything already committed is not
+undone. One that removes it and then opens a savepoint of the same name again
+is not detected: the release then succeeds, and what follows is undefined (the
+recipe's migration-must-not-commit rule). One that closes the connection gets
+the closed connection's ``sqlite3.ProgrammingError`` from the helper's next
+statement instead of its own exception or the helper's error.
 
 Whatever fails once a migration's transaction is begun, with any exception,
 the helper runs ``ROLLBACK`` while a transaction is still open before the
-exception goes on, so no transaction is left open and the file's write lock is
-not held. Only a rollback that fails itself can leave one open. When the
-original exception is an ``Exception``, the error then says so: a
-``MigrationTransactionError`` that reaches the caller with a transaction open
-says it may still be open, and one that reaches the caller with none open
-never says so. When it is not (``KeyboardInterrupt``, ``SystemExit``), it
-reaches the caller as itself, the rollback's failure as its context, and the
-transaction may still be open (``conn.in_transaction`` says); so may it be
-when the rollback itself raises something that is not an ``Exception``, which
-reaches the caller as itself, the original as its context. One that says it
-may still be open says nothing of what was or was not recorded (the failure
-may be the helper's own ``COMMIT``, after its ledger row was written):
-whatever the transaction holds, the migration's work and that row if the
-helper had written it, is still in it, uncommitted, and the caller must roll it back or commit it. Under a caller's ``PRAGMA journal_mode=OFF``
-SQLite's rollback is undefined, so what a failed migration wrote may stay in
-the file; the helper promises nothing about it.
+exception goes on, so that no transaction is left open and the file's write
+lock is not held, with two exceptions. A ``KeyboardInterrupt`` (or what
+another signal handler raises) that Python delivers in the helper's own code
+outside its attempt, for example as ``BEGIN IMMEDIATE`` returns or in its
+handler before ``ROLLBACK`` runs, goes on with no rollback run. And the
+rollback can fail itself. When it fails with an ``Exception`` and yet leaves
+no transaction open, the original exception object goes on, that error as its
+context. When it leaves the transaction open and the original is an
+``Exception``, the caller gets a ``MigrationTransactionError`` that names the
+original and the rollback's error and says the transaction may still be open;
+one of the helper's that reaches the caller with no transaction open never
+says so. When the original is not an ``Exception`` (``KeyboardInterrupt``,
+``SystemExit``), it reaches the caller as itself, the rollback's failure as its
+context, and a rollback that itself raises something that is not an
+``Exception`` lets that reach the caller as itself, the original as its
+context: then, and after a signal's interrupt, no error says the transaction
+may still be open, though it may be (``conn.in_transaction`` says). An error
+that says it may still be open says nothing of what was or was not recorded
+(the failure may be the helper's own ``COMMIT``, after its ledger row was
+written), and never that a migration ran or failed: whatever the transaction
+holds, any work of the migration's and that row if the helper had written it,
+is still in it, uncommitted, and the caller must roll it back or commit it. A
+failure that ``COMMIT`` reports may leave the attempt committed, as SQLite
+decides (a progress handler that interrupts it, for example):
+``schema_version`` says. Under a caller's ``PRAGMA journal_mode=OFF`` SQLite's
+rollback is undefined, so what a failed migration wrote may stay in the file;
+the helper promises nothing about it.
 
 Besides a migration's own statements, applying it runs ``BEGIN IMMEDIATE``, a
 savepoint and its release, ``COMMIT`` or ``ROLLBACK``, a ``SELECT`` on
 ``sqlite_master``, and ``CREATE TABLE IF NOT EXISTS``, ``INSERT`` and
 ``SELECT`` on the ledger ``apt_local_migrations``; an authorizer of the
-caller's must allow them. Denying any of them but ``ROLLBACK`` fails the
-migration, rolled back with nothing recorded unless ``ROLLBACK`` is denied too.
-Denying ``ROLLBACK`` matters only when something fails: a migration that
-succeeds is applied, and one that fails may then leave its transaction open,
-as said above.
+caller's must allow them. Denying any of them but ``ROLLBACK`` fails the call,
+with nothing recorded for that attempt and no transaction left open unless
+``ROLLBACK`` is denied too. Denying ``ROLLBACK`` fails a call whenever the
+helper needs to roll back: when anything fails, and when another connection
+applied the migration first, so that the helper rolls back the empty
+transaction it began; its transaction may then still be open, as said above.
 """
 from __future__ import annotations
 
@@ -77,8 +92,8 @@ _MAY_STILL_BE_OPEN = "so its transaction may still be open"
 # What such an error says instead of what was or was not recorded: the
 # helper's own COMMIT can fail after its ledger row is written.
 _STILL_HOLDS = (
-    "whatever it holds (the migration's work, and its ledger row if the helper had "
-    "written it) is still in it, uncommitted, and the caller must roll it back or commit it"
+    "whatever it holds (any work of the migration's, and its ledger row if the helper "
+    "had written it) is still in it, uncommitted, and the caller must roll it back or commit it"
 )
 
 # What the release error says of this attempt, true only with no transaction open.
@@ -169,44 +184,60 @@ def apply_migrations(
     Each migration runs in its own transaction with its ledger row, and that
     transaction is committed here. When one raises, ``ROLLBACK`` is run while
     a transaction is still open, this attempt records nothing for it, later
-    ones do not run, earlier ones stay, and its own exception reaches the
-    caller as itself, unchained, whatever the migration did first. The helper
+    ones do not run and earlier ones stay. Its own exception object reaches
+    the caller, not replaced, whatever the migration did first short of
+    closing the connection, unless that rollback fails with the transaction
+    still open or raises something that is not an ``Exception`` (below); the
+    helper chains nothing to it, except that when its ``ROLLBACK`` raised and
+    yet closed the transaction, that error may be its context. The helper
     does not try to tell whether a migration committed, and what one
     committed is not undone. A call made with a transaction already open is
-    refused, and that transaction is left as it was. Whatever fails once this
-    has begun a migration's transaction, and with any exception, no
-    transaction is left open when this raises: ``ROLLBACK`` is run first.
-    Only a rollback that fails itself can leave one open, and what reaches
-    the caller then is, for an ``Exception``, ``MigrationTransactionError``
-    saying the rollback failed and the transaction may still be open, raised
-    from the original; for one that is already a
+    refused, and that transaction is left as it was.
+
+    Whatever fails once this has begun a migration's transaction, and with
+    any exception, ``ROLLBACK`` is run before the exception goes on, so that
+    no transaction is left open, except after a signal's interrupt that
+    Python delivers in the helper's own code outside the attempt (as
+    ``BEGIN IMMEDIATE`` returns, or in its handler before ``ROLLBACK``),
+    which goes on with no rollback, and when the rollback fails itself. What
+    reaches the caller when the rollback fails with the transaction still
+    open is, for an ``Exception``, ``MigrationTransactionError`` naming it
+    and the rollback's error and saying the transaction may still be open,
+    raised from the original; for one that is already a
     ``MigrationTransactionError``, one with its text, less its saying this
     attempt recorded nothing, that adds the transaction may still be open,
-    with its cause and the original as its context; for one that is not
-    an ``Exception``, the original itself, the rollback's failure as its
-    context, and no error then says the transaction may still be open,
-    though it may be. A rollback that itself raises something that is not an
-    ``Exception`` lets that reach the caller as itself, the original as its
-    context, and the transaction may then still be open too. A
-    ``MigrationTransactionError`` saying it may still be open says nothing of
-    what was or was not recorded: it says that whatever the transaction
-    holds (the migration's work, and its ledger row if the helper had written
-    it) is still in it, uncommitted, and that the caller must roll it back or
-    commit it. A
-    ``MigrationTransactionError`` that reaches the caller with no transaction
-    open never says one may be.
+    with its cause and the original as its context (one whose text already
+    says so goes on as itself); for one that is not an ``Exception``, the
+    original itself, the rollback's failure as its context, and no error then
+    says the transaction may still be open, though it may be. A rollback that
+    itself raises something that is not an ``Exception`` lets that reach the
+    caller as itself, the original as its context, and the transaction may
+    then still be open too. A ``MigrationTransactionError`` saying it may
+    still be open says nothing of what was or was not recorded, and never
+    that a migration ran or failed: it says that whatever the transaction
+    holds (any work of the migration's, and its ledger row if the helper had
+    written it) is still in it, uncommitted, and that the caller must roll it
+    back or commit it. A ``MigrationTransactionError`` of the helper's that
+    reaches the caller with no transaction open never says one may be. A
+    failure that ``COMMIT`` reports may leave the attempt committed, as
+    SQLite decides (``schema_version`` says); one of the clock or the ledger
+    ``INSERT`` is rolled back.
+
     Besides each migration's own statements, this runs ``BEGIN IMMEDIATE``, a
     savepoint and its release, ``COMMIT`` or ``ROLLBACK``, a ``SELECT`` on
     ``sqlite_master``, and ``CREATE TABLE IF NOT EXISTS``, ``INSERT`` and
     ``SELECT`` on the ledger ``apt_local_migrations``, so an authorizer of the
     caller's must allow them. Denying ``BEGIN IMMEDIATE``, the savepoint or
     its release, the ledger's ``CREATE``, ``INSERT`` or ``SELECT``, the
-    ``SELECT`` on ``sqlite_master`` or ``COMMIT`` fails the migration like any
-    other failure, rolled back with nothing recorded unless ``ROLLBACK`` is
-    denied too. Denying ``ROLLBACK`` matters only when something fails: a
-    migration that succeeds is applied, and when one fails its transaction may
-    still be open, as said above. ``clock`` gives the time recorded for each
-    migration (``utc_now`` when none is given).
+    ``SELECT`` on ``sqlite_master`` or ``COMMIT`` fails the call like any
+    other failure, with nothing recorded for that attempt and no transaction
+    left open unless ``ROLLBACK`` is denied too. Denying ``ROLLBACK`` fails a
+    call whenever the helper needs to roll back: when anything fails, and
+    when another connection applied the migration first, so that the helper
+    rolls back the empty transaction it began; its transaction may then still
+    be open, as said above. ``clock`` gives the time recorded for each
+    migration (``utc_now`` when none is given), called once for each
+    migration whose savepoint the helper releases.
 
     Raises ``MigrationListError`` for a list with a gap, a repeat or a first
     number other than 1, ``SchemaTooNewError`` when the database is ahead of
@@ -216,9 +247,11 @@ def apply_migrations(
     release's error as its cause; the message says only that the release
     failed, that this attempt recorded nothing and that anything already
     committed is not undone, and makes no claim about whether the migration
-    committed). An exception from the release that is not an ``Exception``
-    (``KeyboardInterrupt``, ``SystemExit``) reaches the caller as itself,
-    after the rollback.
+    committed; when the rollback after it fails too with the transaction
+    still open, it is the error described above). An exception from the
+    release that is not an ``Exception`` (``KeyboardInterrupt``,
+    ``SystemExit``) reaches the caller as itself, after the rollback, unless
+    that rollback raises one of its own.
     """
     _require_namespace(namespace)
     ordered = _ordered(migrations)
@@ -254,23 +287,28 @@ def _apply_one(
     """Apply one migration in one transaction; False when it was already applied.
 
     Whatever escapes the attempt (any exception, from the migration, the
-    helper's release, the clock, the ledger row or the commit), ``ROLLBACK``
-    is run here while a transaction is still open before it goes on, so no
-    transaction is left open; when it succeeds, the exception goes on as
-    itself, unchained. A rollback that raises something that is not an
+    helper's release, the clock, the ledger row, the commit, or the attempt's
+    own rollback when another connection applied the number first),
+    ``ROLLBACK`` is run here while a transaction is still open before it goes
+    on; when that succeeds, the exception goes on as itself, the helper
+    chaining nothing to it. A rollback that raises something that is not an
     ``Exception`` (``KeyboardInterrupt``, ``SystemExit``) is never caught
-    here: it goes on as itself, the original as its context. When that
-    rollback fails with an ``Exception`` and the transaction is
-    still open, the original is never hidden and the error says the
-    transaction may still be open, and what it holds, never what was or was
-    not recorded: an
-    ``Exception`` reaches the caller as ``MigrationTransactionError`` raised
-    from it, one that already is a ``MigrationTransactionError`` as one with
-    its text and that clause added (its cause kept, the original as its
-    context), and any other exception goes on as itself, the rollback's
-    failure as its context. This is the last thing every exception passes,
-    so the clause is added here and nowhere else: with no transaction open,
-    an exception goes on as itself and never says one may be.
+    here: it goes on as itself, the original as its context. One that fails
+    with an ``Exception`` and leaves no transaction open lets the original go
+    on, that error as its context. When it fails with an ``Exception`` and
+    the transaction is still open, the original is never hidden and the error
+    says the transaction may still be open, what it holds and what the
+    helper observed, never what was or was not recorded nor that a migration
+    ran or failed: an ``Exception`` reaches the caller as
+    ``MigrationTransactionError`` raised from it, one that already is a
+    ``MigrationTransactionError`` as one with its text and that clause added
+    (its cause kept, the original as its context) unless its text already
+    says so, and any other exception goes on as itself, the rollback's
+    failure as its context. This is the last thing every exception from the
+    attempt passes, so the clause is added here and nowhere else: with no
+    transaction open, an exception goes on and the helper adds no such
+    clause. A signal's interrupt that Python delivers here before the attempt
+    begins, or before ``ROLLBACK`` runs, goes on with no rollback.
     """
     # An explicit BEGIN, because the sqlite3 module opens a transaction by
     # itself only before INSERT, UPDATE, DELETE and REPLACE: without this a
@@ -287,11 +325,12 @@ def _apply_one(
             conn.execute("ROLLBACK")
         except Exception as rollback_err:
             # Only a transaction still open is reported as open: a rollback
-            # that failed and yet closed it lets the exception go on as itself.
+            # that failed and yet closed it lets the exception object go on,
+            # the rollback's error as its context.
             if not conn.in_transaction or not isinstance(err, Exception):
                 raise err
             if not isinstance(err, MigrationTransactionError):
-                raise _left_open(namespace, migration.number, rollback_err) from err
+                raise _left_open(namespace, migration.number, err, rollback_err) from err
             if _MAY_STILL_BE_OPEN in str(err):
                 raise err
             still_open = _still_open(err, rollback_err)
@@ -345,14 +384,18 @@ def _attempt(
 
 
 def _left_open(
-    namespace: str, number: int, rollback_err: Exception
+    namespace: str, number: int, err: Exception, rollback_err: Exception
 ) -> MigrationTransactionError:
-    """The error for an attempt that failed when rolling back after it failed
-    too, so its transaction may still be open; it says what that transaction
-    holds, never what was or was not recorded."""
+    """The error for an attempt whose exception was followed by a ``ROLLBACK``
+    that failed too, so its transaction may still be open. It names what the
+    helper observed, the exception and the rollback's error, and says what
+    that transaction holds; it never says what was or was not recorded, nor
+    that the migration ran or failed: when another connection applied the
+    number first, none ran."""
     return MigrationTransactionError(
-        f"applying migration {number} of namespace {namespace!r} failed, and rolling back "
-        f"after it failed too ({rollback_err!r}), {_MAY_STILL_BE_OPEN}; {_STILL_HOLDS}"
+        f"migration {number} of namespace {namespace!r}: the helper's attempt to apply it "
+        f"raised {err!r}, and the helper's ROLLBACK then raised {rollback_err!r}, "
+        f"{_MAY_STILL_BE_OPEN}; {_STILL_HOLDS}"
     )
 
 
@@ -369,7 +412,7 @@ def _still_open(
     if text.endswith(outcome):
         text = text[: -len(outcome)] + "; anything already committed is not undone"
     still_open = MigrationTransactionError(
-        f"{text}; rolling back after that failed too ({rollback_err!r}), "
+        f"{text}; and the helper's ROLLBACK then raised {rollback_err!r}, "
         f"{_MAY_STILL_BE_OPEN}; {_STILL_HOLDS}"
     )
     if err.__cause__ is not None:

@@ -52,17 +52,21 @@ never commits, rolls back, releases the helper's savepoint or calls
 transaction is the caller's.
 
 The helper does not try to tell whether a migration committed. A migration
-that raises reaches the caller as its own exception, whatever it did first.
-One that returns after committing, rolling back, running `executescript` or
-releasing the helper's savepoint makes the helper's release of that savepoint
-fail, and the caller gets `MigrationTransactionError` saying only that the
-release failed, that this attempt recorded nothing, and that anything already
-committed is not undone. The one exception is a migration that removes the
-helper's savepoint and then opens a savepoint of the same name again: that is
-not detected, the release then succeeds, and what follows is undefined (the
-SQLite helper recipe's migration-must-not-commit rule). An exception from the
-release that is not an `Exception` (`KeyboardInterrupt`, `SystemExit`) reaches
-the caller as itself. Under a caller's `PRAGMA journal_mode=OFF` SQLite's
+that raises reaches the caller as its own exception, whatever it did first
+short of closing the connection, unless the helper's rollback after it fails
+(below). One that returns after committing, rolling back, running
+`executescript` or releasing the helper's savepoint makes the helper's release
+of that savepoint fail, and the caller gets `MigrationTransactionError` saying
+only that the release failed, that this attempt recorded nothing, and that
+anything already committed is not undone, unless the rollback after it fails
+too. A migration that removes the helper's savepoint and then opens a savepoint
+of the same name again is not detected: the release then succeeds, and what
+follows is undefined (the SQLite helper recipe's migration-must-not-commit
+rule). One that closes the connection gets the closed connection's
+`sqlite3.ProgrammingError` instead of its own exception or the helper's error.
+An exception from the release that is not an `Exception` (`KeyboardInterrupt`,
+`SystemExit`) reaches the caller as itself, unless the rollback after it
+raises one of its own. Under a caller's `PRAGMA journal_mode=OFF` SQLite's
 rollback is undefined, so what a failed migration wrote may stay in the file.
 
 Besides the migration's own statements, applying a migration runs
@@ -72,29 +76,41 @@ Besides the migration's own statements, applying a migration runs
 on the connection must allow them. Denying `BEGIN IMMEDIATE`, the savepoint or
 its release, the ledger's `CREATE`, `INSERT` or `SELECT`, the `SELECT` on
 `sqlite_master` or `COMMIT` (the `INSERT` into the ledger, for example) fails
-the migration, rolled back with nothing recorded unless `ROLLBACK` is denied
-too. Denying `ROLLBACK` matters only when something fails: a migration that
-succeeds is applied, and when one fails its transaction may still be open, as
-the next paragraph says.
+the call, with nothing recorded for that attempt and no transaction left open
+unless `ROLLBACK` is denied too. Denying `ROLLBACK` fails a call whenever the
+helper needs to roll back: when anything fails, and when another connection
+applied the migration first, so that the helper rolls back the empty
+transaction it began; its transaction may then still be open, as the next
+paragraph says.
 
 A call made with a transaction already open is refused with
 `MigrationTransactionError`, and that transaction is left as it was, neither
 committed nor rolled back. Whatever fails once `apply_migrations` has begun a
 migration's transaction, it runs `ROLLBACK` while a transaction is open before
-it raises. Only a rollback that itself fails can leave a transaction open.
-When the original exception is an `Exception`, the `MigrationTransactionError`
-that reaches the caller then says its transaction may still be open; one that
-reaches the caller with no transaction open never says so. When the original
-is not an `Exception` (`KeyboardInterrupt`, `SystemExit`), it reaches the
-caller as itself, with the rollback's failure as its context, and the
-transaction may still be open: `conn.in_transaction` says whether it is. A
-`KeyboardInterrupt` or `SystemExit` raised by the rollback itself reaches the
-caller as itself, with the original exception as its context, and the
-transaction may then still be open too. An error that says the transaction may still be open says
-nothing of what was or was not recorded, since what failed may be the helper's
-own `COMMIT`, after its ledger row was written: whatever the transaction holds
-(the migration's work, and its ledger row if the helper had written it) is
-still in it, uncommitted, and the caller must roll it back or commit it.
+it raises, with two exceptions: a `KeyboardInterrupt` that Python delivers in
+the helper's own code outside its attempt (as `BEGIN IMMEDIATE` returns, or in
+its handler before `ROLLBACK` runs) goes on with no rollback, and the rollback
+can fail itself. When the rollback fails with an `Exception` and yet leaves no
+transaction open, the original exception object reaches the caller, the
+rollback's error as its `__context__`. When it leaves the transaction open and
+the original is an `Exception`, the caller gets a `MigrationTransactionError`
+that names the original and the rollback's error and says its transaction may
+still be open; one of the helper's that reaches the caller with no transaction
+open never says so. When the original is not an `Exception`
+(`KeyboardInterrupt`, `SystemExit`), it reaches the caller as itself, with the
+rollback's failure as its context, and a `KeyboardInterrupt` or `SystemExit`
+raised by the rollback itself reaches the caller as itself, with the original
+exception as its context: then, and after an interrupt outside the attempt,
+the transaction may still be open with no error saying so, and
+`conn.in_transaction` says whether it is. An error that says the transaction
+may still be open says nothing of what was or was not recorded, since what
+failed may be the helper's own `COMMIT`, after its ledger row was written, and
+never says that a migration ran or failed: whatever the transaction holds (any
+work of the migration's, and its ledger row if the helper had written it) is
+still in it, uncommitted, and the caller must roll it back or commit it. A
+failure that the helper's `COMMIT` reports may leave the attempt committed, as
+SQLite decides (a progress handler that interrupts it, for example):
+`schema_version` says whether it was.
 
 ## The record store
 
