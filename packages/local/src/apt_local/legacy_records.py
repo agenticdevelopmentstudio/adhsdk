@@ -104,16 +104,22 @@ def find_earlier_tables(conn: sqlite3.Connection) -> bool:
 
     Raises ``RecordTablesError`` for anything between: one or two of the
     tables, or a table whose columns are not the earlier ones by name. Such
-    tables may hold what a rebuild would drop, so nothing is guessed.
+    tables may hold what a rebuild would drop, so nothing is guessed. The
+    columns are read with ``PRAGMA table_xinfo``, which lists generated
+    columns too, and a table with a generated column is refused: the rebuild
+    would drop its definition.
     """
     found = {table: _column_names(conn, table) for table in EARLIER_COLUMNS}
     if not any(found.values()):
         return False
-    wrong = [
-        f"{table} ({', '.join(columns) if columns else 'no such table'})"
-        for table, columns in found.items()
-        if frozenset(columns) != EARLIER_COLUMNS[table]
-    ]
+    wrong = []
+    for table, columns in found.items():
+        generated = _generated_columns(conn, table)
+        if frozenset(columns) != EARLIER_COLUMNS[table] or generated:
+            listed = ", ".join(columns) if columns else "no such table"
+            if generated:
+                listed += f"; generated: {', '.join(generated)}"
+            wrong.append(f"{table} ({listed})")
     if wrong:
         raise RecordTablesError(
             "the database has record tables that are neither the record store's own "
@@ -378,8 +384,15 @@ def _references(
 
 
 def _column_names(conn: sqlite3.Connection, table: str) -> List[str]:
-    """The table's column names in order; an empty list when there is no such table."""
-    return [row[1] for row in conn.execute(f"PRAGMA table_info({_quoted(table)})").fetchall()]
+    """The table's column names in order, generated ones too; empty when there is no such table."""
+    return [row[1] for row in conn.execute(f"PRAGMA table_xinfo({_quoted(table)})").fetchall()]
+
+
+def _generated_columns(conn: sqlite3.Connection, table: str) -> List[str]:
+    """The names of the table's columns that ``PRAGMA table_xinfo`` marks hidden (generated)."""
+    rows = conn.execute(f"PRAGMA table_xinfo({_quoted(table)})").fetchall()
+    # cid, name, type, notnull, dflt_value, pk, hidden
+    return [row[1] for row in rows if row[6] != 0]
 
 
 def _count(conn: sqlite3.Connection, table: str) -> int:

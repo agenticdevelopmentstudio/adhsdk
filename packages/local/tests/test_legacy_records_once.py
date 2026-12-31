@@ -582,5 +582,50 @@ class ForeignKeyTheRebuildBreaksTests(FileUnchangedTestCase):
 class ForeignKeyTheRebuildBreaksWithForeignKeysOnTests(ForeignKeyTheRebuildBreaksTests):
     FOREIGN_KEYS = True
 
+
+class GeneratedColumnTests(FileUnchangedTestCase):
+    """An earlier table with a generated column is refused: the rebuild would drop it."""
+
+    def test_a_virtual_generated_column_on_records_is_refused(self) -> None:
+        self.change(
+            "ALTER TABLE records ADD COLUMN up TEXT GENERATED ALWAYS AS (upper(title)) VIRTUAL"
+        )
+        self.assert_refused("records", "generated: up")
+
+    def test_a_stored_generated_column_on_record_versions_is_refused(self) -> None:
+        self.change(
+            "CREATE TABLE versions_aside AS SELECT * FROM record_versions",
+            "DROP TABLE record_versions",
+            "CREATE TABLE record_versions ("
+            " record_id TEXT NOT NULL, version INTEGER NOT NULL,"
+            " content TEXT NOT NULL, content_hash TEXT NOT NULL,"
+            " title TEXT NOT NULL DEFAULT '', meta TEXT NOT NULL DEFAULT '{}',"
+            " created_at TEXT NOT NULL,"
+            " chars INTEGER GENERATED ALWAYS AS (length(content)) STORED,"
+            " PRIMARY KEY(record_id, version))",
+            "INSERT INTO record_versions"
+            " (record_id, version, content, content_hash, title, meta, created_at)"
+            " SELECT record_id, version, content, content_hash, title, meta, created_at"
+            " FROM versions_aside",
+            "DROP TABLE versions_aside",
+        )
+        self.assert_refused("record_versions", "generated: chars")
+
+    def test_a_generated_column_with_an_earlier_columns_name_is_refused(self) -> None:
+        self.change(
+            "DROP TABLE record_links",
+            "CREATE TABLE record_links ("
+            " derived_id TEXT NOT NULL, raw_id TEXT NOT NULL,"
+            " raw_hash TEXT GENERATED ALWAYS AS (derived_id || raw_id) VIRTUAL,"
+            " PRIMARY KEY(derived_id, raw_id))",
+            f"INSERT INTO record_links (derived_id, raw_id)"
+            f" VALUES ('{fixture.DERIVED_ID}', '{fixture.LIVE_ID}')",
+        )
+        self.assert_refused("record_links", "generated: raw_hash")
+
+
+class GeneratedColumnWithForeignKeysOnTests(GeneratedColumnTests):
+    FOREIGN_KEYS = True
+
 if __name__ == "__main__":
     unittest.main()
