@@ -528,9 +528,20 @@ public struct ClaudeCommandRun: Sendable {
         case .unknown: "a token whose account is unknown"
         }
         stdout.write("  this terminal: \(pinnedTo)\n")
-        let login = terminal.machineLogin
-        stdout.write("  machine-wide login: \(login.isEmpty ? "none" : login)\n")
+        stdout.write("  machine-wide login: \(await machineLoginText())\n")
         return healthy ? 0 : 1
+    }
+
+    /// The machine-wide login for `doctor`, looked at again before it says there
+    /// is none, as `which` does.
+    private func machineLoginText() async -> String {
+        guard terminal.machineLogin.isEmpty else { return terminal.machineLogin }
+        do {
+            let email = try await transport.machineLoginIdentity().email
+            return email.isEmpty ? "none" : email
+        } catch {
+            return "unknown. \(error.localizedDescription)"
+        }
     }
 
     // MARK: - Fetching
