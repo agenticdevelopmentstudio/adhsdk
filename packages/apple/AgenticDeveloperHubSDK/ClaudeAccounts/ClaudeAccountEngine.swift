@@ -42,6 +42,14 @@ public enum ClaudeRefreshOutcome: Sendable, Equatable {
     case setupToken
 }
 
+/// The record saving the machine-wide login wrote, and whether it was there
+/// before.
+public struct ClaudeSaveLoginResult: Sendable, Equatable {
+    public let account: ClaudeSavedAccount
+    /// The login already had a saved record, which the save updated.
+    public let wasSaved: Bool
+}
+
 /// The record a refresh left behind, and what the refresh did.
 public struct ClaudeRefreshResult: Sendable, Equatable {
     public let account: ClaudeSavedAccount
@@ -178,19 +186,26 @@ public struct ClaudeAccountEngine: Sendable {
     /// another's record.
     @discardableResult
     public func saveLogin() async throws -> ClaudeSavedAccount {
+        try await saveLoginReporting().account
+    }
+
+    /// ``saveLogin()``, saying whether the login was saved before. Decided from
+    /// the read the write is based on, under the one hold of the lock; a setup
+    /// token under the same name is another credential and doesn't count.
+    public func saveLoginReporting() async throws -> ClaudeSaveLoginResult {
         try await lock.withLock(timeout: lockTimeout) {
             let current = liveLogin.identity()
             guard let oauth = try await liveLogin.credential() else { throw ClaudeCredentialBlobError.noLogin }
             let name = current.displayName.isEmpty ? NSUserName() : current.displayName
-            var account = try await vault.all()
+            let existing = try await vault.all()
                 .first { $0.account.name == name && $0.account.kind == .oauth }?.account
-                ?? ClaudeSavedAccount(name: name, kind: .oauth)
+            var account = existing ?? ClaudeSavedAccount(name: name, kind: .oauth)
             account.oauth = oauth
             account.identity = current.email
             account.accountUUID = current.uuid
             account.configAccount = liveLogin.accountBlock()
             try await vault.save(account)
-            return account
+            return ClaudeSaveLoginResult(account: account, wasSaved: existing != nil)
         }
     }
 
