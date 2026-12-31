@@ -16,7 +16,7 @@ later, has no dependency, and is imported from a checkout with nothing installed
   `PRAGMA user_version`. Beside the ledger it keeps the table
   `apt_local_migration_marks`, created once and never dropped. A migration that
   succeeds deletes its own mark. A mark can be left behind, for example after a
-  cleanup that failed, a process that ended before its cleanup ran, or a
+  cleanup that failed (a read of the journal mode included), a process that ended before its cleanup ran, or a
   migration that commits against the rules and reopens the helper's
   savepoint and returns, when a step after the helper's release of it then
   fails (the clock, for example); such a mark is never counted. `apt_local.clock` is the UTC clock.
@@ -57,10 +57,24 @@ never commits, rolls back, releases the helper's savepoint or calls
 `executescript`. Nothing else in the package commits: after a write, the
 transaction is the caller's.
 
+Before a migration runs, the helper writes a mark of that attempt's own in its
+transaction. A mark still in the file once the helper has rolled back proves
+the migration committed against the rules, and then a migration that raised
+reaches the caller as `MigrationTransactionError`, saying that what it
+committed may still be in the database. The mark proves that only when the
+connection's journal mode is not OFF: under a caller's
+`PRAGMA journal_mode=OFF` SQLite's rollback is undefined and the mark can
+survive it, so the helper reads `PRAGMA journal_mode` before it decides what a
+found mark means, and under OFF treats the mark as absent (it neither claims a
+commit nor promises the file is as it was; a migration's own error reaches the
+caller as itself) and deletes it when it can. An absent mark proves nothing
+either way.
+
 Besides the migration's own statements, applying a migration runs
 `BEGIN IMMEDIATE`, a savepoint and its release, `COMMIT` or `ROLLBACK`, a
-`SELECT` on `sqlite_master`, and `CREATE TABLE IF NOT EXISTS`, `INSERT`,
-`DELETE` and `SELECT` on the helper's two tables, `apt_local_migrations` and
+`SELECT` on `sqlite_master`, a read of `PRAGMA journal_mode`, and
+`CREATE TABLE IF NOT EXISTS`, `INSERT`, `DELETE` and `SELECT` on the helper's
+two tables, `apt_local_migrations` and
 `apt_local_migration_marks`. An authorizer the caller sets on the connection
 must allow them: one that denies any of them (a `DELETE`, for example) fails
 the migration, rolled back with nothing recorded.
