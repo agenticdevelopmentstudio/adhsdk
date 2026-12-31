@@ -627,5 +627,54 @@ class GeneratedColumnTests(FileUnchangedTestCase):
 class GeneratedColumnWithForeignKeysOnTests(GeneratedColumnTests):
     FOREIGN_KEYS = True
 
+
+class WithoutRowidTableTests(FileUnchangedTestCase):
+    """An earlier table declared WITHOUT ROWID, with exactly the earlier columns, is refused."""
+
+    def make_links_rowless(self) -> None:
+        self.change(
+            "CREATE TABLE links_aside AS SELECT * FROM record_links",
+            "DROP TABLE record_links",
+            "CREATE TABLE record_links ("
+            " derived_id TEXT NOT NULL, raw_id TEXT NOT NULL, raw_hash TEXT NOT NULL,"
+            " PRIMARY KEY(derived_id, raw_id)) WITHOUT ROWID",
+            "INSERT INTO record_links SELECT * FROM links_aside",
+            "DROP TABLE links_aside",
+        )
+
+    def test_record_links_without_a_rowid_is_refused_and_the_file_unchanged(self) -> None:
+        self.make_links_rowless()
+        self.assert_refused("record_links", "WITHOUT ROWID")
+
+    def test_the_clause_in_lower_case_is_refused_too(self) -> None:
+        self.change(
+            "CREATE TABLE links_aside AS SELECT * FROM record_links",
+            "DROP TABLE record_links",
+            "create table record_links ("
+            " derived_id TEXT NOT NULL, raw_id TEXT NOT NULL, raw_hash TEXT NOT NULL,"
+            " primary key(derived_id, raw_id)) without   rowid",
+            "INSERT INTO record_links SELECT * FROM links_aside",
+            "DROP TABLE links_aside",
+        )
+        self.assert_refused("record_links", "WITHOUT ROWID")
+
+    def test_a_default_that_spells_the_clause_is_not_taken_for_it(self) -> None:
+        self.change(
+            "CREATE TABLE links_aside AS SELECT * FROM record_links",
+            "DROP TABLE record_links",
+            "CREATE TABLE record_links ("
+            " derived_id TEXT NOT NULL, raw_id TEXT NOT NULL,"
+            " raw_hash TEXT NOT NULL DEFAULT 'WITHOUT ROWID',"
+            " PRIMARY KEY(derived_id, raw_id))",
+            "INSERT INTO record_links SELECT * FROM links_aside",
+            "DROP TABLE links_aside",
+        )
+        self.assertEqual(records.open_store(self.conn), [1])
+
+
+class WithoutRowidTableWithForeignKeysOnTests(WithoutRowidTableTests):
+    FOREIGN_KEYS = True
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -193,8 +193,10 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
     index on ``records`` is let go only when its definition is one of
     narratives' two. A version's byte count is taken inside SQLite, which is
     the UTF-8 count only in a UTF-8 database, so a database in another text
-    encoding is refused too. So is a foreign key the rebuilt tables would
-    leave without its parent key (``_references_the_rebuild_breaks``).
+    encoding is refused too. So are a foreign key the rebuilt tables would
+    leave without its parent key (``_references_the_rebuild_breaks``) and an
+    earlier table declared ``WITHOUT ROWID``, found before the text check,
+    which reads each table's rows by their rowids.
     """
     problems: List[str] = []
     rebuilt = tuple(_COPIES)
@@ -216,7 +218,10 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
         problems.append(f"the {kind} {name} on {table} would be dropped")
     problems.extend(_views_and_triggers_naming(conn, rebuilt))
     problems.extend(_references_the_rebuild_breaks(conn))
-    if encoding == "UTF-8":
+    rowless = [table for table in EARLIER_COLUMNS if _is_without_rowid(conn, table)]
+    for table in rowless:
+        problems.append(f"{table} is declared WITHOUT ROWID, and the store's tables have a rowid")
+    if encoding == "UTF-8" and not rowless:
         problems.extend(_text_that_is_not_utf8(conn))
     if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
         for child, parent, _parent_columns, action in _references(conn, rebuilt):
@@ -280,6 +285,26 @@ def _references_the_rebuild_breaks(conn: sqlite3.Connection) -> List[str]:
                 f"{child} references records{named}, which is not its key id"
             )
     return problems
+
+
+def _is_without_rowid(conn: sqlite3.Connection, table: str) -> bool:
+    """True when the table is declared ``WITHOUT ROWID``.
+
+    Such a table always has a primary-key index (``PRAGMA index_list``
+    origin ``pk``), and that index alone carries no rowid entry (a row whose
+    ``cid`` is -1 in ``PRAGMA index_xinfo``); in a rowid table every index
+    carries one. Read from SQLite's own description of the table, so no text
+    in the table's statement can be mistaken for the clause.
+    """
+    for row in conn.execute(f"PRAGMA index_list({_quoted(table)})").fetchall():
+        # seq, name, unique, origin, partial
+        if row[3] != "pk":
+            continue
+        entries = conn.execute(f"PRAGMA index_xinfo({_quoted(row[1])})").fetchall()
+        # seqno, cid, name, desc, coll, key
+        if not any(entry[1] == -1 for entry in entries):
+            return True
+    return False
 
 
 def _words(sql: str) -> FrozenSet[str]:
