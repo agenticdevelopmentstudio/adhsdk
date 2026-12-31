@@ -161,14 +161,14 @@ The earlier tables are narratives' `records`, `record_versions` and `record_link
   | `meta` | `frontmatter`, the same text |
   | `created_at` | `created_at`, the same value |
 
-  The two columns the earlier table lacks are filled so: `id` is a new random UUID for each row, 36 characters, no two alike, and `size_bytes` is the number of UTF-8 bytes of the row's `content`, counted inside SQLite so the content never passes through Python.
+  The two columns the earlier table lacks are filled so: `id` is a new random UUID for each row, 36 characters, no two alike, and `size_bytes` is the number of UTF-8 bytes of the row's `content`, counted inside SQLite.
 - **adopt-links**: The earlier `record_links` has the store's own three columns, `derived_id`, `raw_id` and `raw_hash`, and the same primary key. Adopting MUST leave the table and its rows as they are: it is not rebuilt.
 - **adopt-same-shape**: After adopting, the columns and the indexes of the three tables MUST be those of a database the store created new, the indexes `idx_records_project_kind` and `idx_records_source_key` included.
 - **adopt-once**: Adopting is the store's migration 1, recorded in the helper's ledger as version 1 of `apt_local.records`, the same version a new database gets. A later `open_store` MUST change nothing: no row is rewritten and no version row gets another `id`. A database the store created new is never run through the change.
 - **adopt-whole**: The change MUST happen in the one transaction the helper gives the migration. When any step fails, the three tables, their rows, every other table and `PRAGMA user_version` are as they were, no table made along the way is left, the namespace has no recorded version, the error reaches the caller, and the next `open_store` makes the whole change.
 - **adopt-rest-untouched**: Adopting MUST leave every other table's rows and definition as they are: a column declared `REFERENCES records(id)` in another table still names `records` and still finds its record, and `PRAGMA foreign_key_check` reports no row it did not report before. It never reads or writes `PRAGMA user_version`, and leaves the connection's `foreign_keys` setting as it found it.
 - **adopt-foreign-keys**: Adopting MUST work with foreign-key enforcement on or off. It sets `PRAGMA defer_foreign_keys` for its transaction, which SQLite clears when the transaction ends, and no other pragma.
-- **adopt-refusals**: Adopting MUST raise `RecordTablesError` and change nothing when carrying on would lose or change something it does not own: a trigger on `records` or `record_versions`; an index on either other than narratives' `idx_records_project_kind` on `records(project_id, kind)` and `idx_records_source_key` on `records(source_key)`, each matched by its definition in `sqlite_master` with whitespace and letter case normalized, so one of those names with another definition (`UNIQUE`, or other columns) is refused, and the indexes SQLite makes for a key are not counted; a database whose text encoding is not UTF-8; with foreign-key enforcement on, another table's reference to either with `ON DELETE CASCADE`, `SET NULL` or `SET DEFAULT`; or a table already named `apt_local_legacy_records` or `apt_local_legacy_record_versions`, the names of the copies it works from.
+- **adopt-refusals**: Adopting MUST raise `RecordTablesError` and change nothing when carrying on would lose or change something it does not own: a trigger on `records` or `record_versions`; an index on either other than narratives' `idx_records_project_kind` on `records(project_id, kind)` and `idx_records_source_key` on `records(source_key)`, each matched by its definition in `sqlite_master` with whitespace and letter case normalized, so one of those names with another definition (`UNIQUE`, or other columns) is refused, and the indexes SQLite makes for a key are not counted; a database whose text encoding is not UTF-8; with foreign-key enforcement on, another table's reference to either with `ON DELETE CASCADE`, `SET NULL` or `SET DEFAULT`; a value in any column of `records`, `record_versions` or `record_links` that is SQLite text but not valid UTF-8, since the store's reads decode every text column and could never return its row (each value is read as its bytes, a batch of rows at a time, and decoded before anything is written, and the error names the table, the column and up to five of the rows' rowids); a view, or a trigger on another table, whose SQL names `records` or `record_versions` as a whole word, letter case ignored, since the renamed columns would break it; or a table already named `apt_local_legacy_records` or `apt_local_legacy_record_versions`, the names of the copies it works from.
 
 **Upsert**
 
@@ -278,9 +278,9 @@ Not applicable: this is a library with no rendered surface.
 - **An earlier version row whose record has no row** is adopted like any other: no row is dropped.
 - **An earlier record with a null `id`** cannot be held by the rebuilt table. The change fails with SQLite's error and nothing changes; the earlier table allowed a null there, and narratives never wrote one.
 - **Earlier content stored as a blob** is copied as it is, and its `size_bytes` in `record_versions` is the number of its bytes.
-- **Earlier version text that is not valid UTF-8** (bytes SQLite holds as text, such as `CAST(X'66FF6F' AS TEXT)`) is copied byte for byte, still text, and its `size_bytes` is the number of its bytes.
+- **Earlier text that is not valid UTF-8** (bytes SQLite holds as text, such as `CAST(X'66FF6F' AS TEXT)`), in a row of any of the three tables, is refused with `RecordTablesError` naming the table, the column and the rows, and nothing changes: `get`, `versions` or `link_reason` could not read such a row. Once the rows are put right, the next `open_store` adopts the tables.
 - **Adopting a large database** writes each row of `records` and `record_versions` twice inside one transaction (a copy, then the rebuilt table), so it needs free disk space of about twice those two tables for as long as it runs. The pages the copies used stay in the file as free pages afterwards: the store never vacuums a file it shares.
-- **A view that reads the earlier tables** is left as it is, and fails when it is next read if it names a column that was renamed.
+- **A view, or a trigger on another table, that names `records` or `record_versions`** is refused with `RecordTablesError` and nothing changes, since it would fail once the columns are renamed. The names are matched as whole words, so one that names only `records_archive` is let through.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -328,9 +328,9 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| python | `packages/local/src/apt_local/records.py` | confirmed (1.1.0) |
-| python | `packages/local/src/apt_local/legacy_records.py` | confirmed (1.1.0) |
-| python | `packages/local/src/apt_local/records_schema.py` | confirmed (1.1.0) |
+| python | `packages/local/src/apt_local/records.py` | confirmed (2.0.0) |
+| python | `packages/local/src/apt_local/legacy_records.py` | confirmed (2.0.0) |
+| python | `packages/local/src/apt_local/records_schema.py` | confirmed (2.0.0) |
 
 ## Design Decisions
 
@@ -353,8 +353,9 @@ a compiled doc or skill shows those rows as a derived section here. -->
 - **A table is rebuilt under its own name.** The rows are copied aside, the table is dropped, created again in the aligned shape, and filled from the copy. No table is renamed, because SQLite rewrites other tables' `REFERENCES` clauses when their target is renamed, and the clauses that name `records` must go on naming it.
 - **Foreign keys are deferred, not switched off.** `PRAGMA foreign_keys` cannot change inside a transaction, and the helper sets no pragma. With enforcement on, dropping `records` would break every row that references it; deferring the check to the commit lets the rebuilt rows, which have the same ids, satisfy it again.
 - **A record with no version row gets `current_version` 0**, not the column's default of 1: no version 1 exists for it, and the change adds no row of its own.
-- **A version's `size_bytes` is counted inside SQLite**, as `length(CAST(content AS BLOB))` in the statement that copies the row, so the content never passes through Python and a stored text value that is not valid UTF-8 is copied and counted like any other. That is the UTF-8 byte count in a UTF-8 database, which is why a database in another text encoding is refused.
+- **A version's `size_bytes` is counted inside SQLite**, as `length(CAST(content AS BLOB))` in the statement that copies the row. That is the UTF-8 byte count in a UTF-8 database, which is why a database in another text encoding is refused.
 - **An index on `records` is let go by its definition, not its name.** The rebuilt table gets the store's own two indexes, so an earlier index is dropped without a refusal only when its `sql` is narratives' definition of `idx_records_project_kind` or `idx_records_source_key`; one with the same name and another definition is something the rebuild would lose.
+- **Text that is not valid UTF-8 is refused, not kept.** The store's reads decode every text column, so a row holding such text could never be read by `get`, `versions` or `link_reason`. Adopting reads each value as its bytes and decodes it before it writes anything, a batch of rows at a time so a large database is never held in memory at once, and leaves putting the rows right to their owner.
 ## Compliance
 
 Not assessed yet: the code is written after this draft.
