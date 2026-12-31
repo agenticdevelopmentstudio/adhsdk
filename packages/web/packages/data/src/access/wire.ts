@@ -18,8 +18,8 @@ export interface AccessGrantRow {
   feature: string;
   /**
    * Comma-letter subset of 'C,R,U,D,M' (M = manage access), and on a workspace's `personas` also 'X'
-   * (Run: the persona's tokens, tools, model roles and default skills). The backend refuses 'X' on any
-   * other feature and in a product's roles.
+   * (Run: the persona's tokens, model roles and default skills, and its tools to read). The backend
+   * refuses 'X' on any other feature and in a product's roles.
    */
   itemVerbs: string;
   /** Comma-letter subset of 'C,R,U,D'. */

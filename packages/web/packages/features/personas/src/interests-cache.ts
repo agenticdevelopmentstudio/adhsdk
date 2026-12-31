@@ -13,3 +13,15 @@
 export function specialInterestsCacheKey(personaId: string | null): string {
   return `persona:${personaId ?? ""}:special-interests`;
 }
+
+/** The cache a persona's tool catalog lives in, one entry per persona (`<name>:<personaId>`). */
+export const PERSONA_TOOLS_CACHE = "persona-tools";
+
+/**
+ * The entry of one persona's tool catalog. `AbilitiesPanel` shows and changes it, the pane of an interest's
+ * documents reads it, and declaring or removing an interest can change it on the server, so the editor of
+ * the interests marks it stale.
+ */
+export function personaToolsCacheKey(personaId: string): string {
+  return `${PERSONA_TOOLS_CACHE}:${personaId}`;
+}

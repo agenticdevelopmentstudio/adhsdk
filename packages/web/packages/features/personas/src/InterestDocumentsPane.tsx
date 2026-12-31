@@ -12,15 +12,19 @@ import { errMsg, useResourceList, useTenantId } from "@adh-sdk/data";
 import { bucketItemsApi } from "@adh-sdk/data/security";
 import {
   interestDocumentsApi,
+  personaToolsApi,
   specialInterestsApi,
   type InterestDocumentRow,
+  type ToolCatalogItem,
   type SpecialInterestRow,
   type Persona,
 } from "@adh-sdk/data/personas";
-import { specialInterestsCacheKey } from "./interests-cache";
+import { personaToolsCacheKey, specialInterestsCacheKey } from "./interests-cache";
 
 // The research corpus behind one special interest: the documents the persona searches mid-
-// conversation (`searchPersonaKnowledge`) when the user wants to nerd out about the topic.
+// conversation when the user wants to nerd out about the topic, if it holds the tool for it
+// (`searchPersonaKnowledge`). Whoever declares an interest gives it that tool only when they administer the
+// persona, and an administrator can take it away, so the pane says which it is.
 //
 // Others read this corpus too: whoever has a seat on its bucket, and the administrators of the organization
 // that owns the persona. So in the hub each document says what it allows them, which its owner alone makes
@@ -52,7 +56,7 @@ function interestLabel(i: SpecialInterestRow): string {
  * an empty one is a row the persona can never usefully match, and letting it through only trades
  * this caption for the rows plane's raw blank-column error. */
 const DOCUMENT_TITLE_REQUIRED = "A title is required.";
-const DOCUMENT_CONTENT_REQUIRED = "Content is required — it's what the persona searches.";
+const DOCUMENT_CONTENT_REQUIRED = "Content is required — it's the text a search finds.";
 
 function documentBlockedReason(title: string, content: string): string | null {
   if (!title.trim()) return DOCUMENT_TITLE_REQUIRED;
@@ -62,6 +66,23 @@ function documentBlockedReason(title: string, content: string): string | null {
 
 /** The persona reads its corpus as the others do, and a document nobody may read is not one it finds. */
 const WITHOUT_READ = "Without R the persona does not find it either.";
+
+const SEARCH_TOOL = "searchPersonaKnowledge";
+
+/** Whether the persona searches these documents, by whether it holds the tool; nothing while that is on its
+ *  way, and no promise when it could not be read. */
+function searchedLine(tools: ToolCatalogItem[] | null, failed: boolean): string {
+  if (tools === null && !failed) return "";
+  const tool = tools?.find((t) => t.toolName === SEARCH_TOOL);
+  if (tool?.granted) {
+    return "The persona searches these documents while it talks — the more you put here, the more it actually knows.";
+  }
+  const ability = `“${tool?.displayName || "Search my knowledge"}”`;
+  if (!tool) return `The persona searches these documents while it talks only if it has the ability ${ability}.`;
+  return tool.mayChange === false
+    ? `The persona does not search these documents: only its owner, or an administrator of the organization that owns it, can give it the ability ${ability}.`
+    : `The persona does not search these documents yet: turn on ${ability} in Abilities.`;
+}
 
 function Notice({ children }: { children: ReactNode }) {
   return (
@@ -106,6 +127,13 @@ export function InterestDocumentsPane({
   const shared = useBucketItems(reachable ? bucketId : "", reachable ? typeId : "");
   const waits = reachable && shared.newItems.value === undefined;
   const refreshShared = useCallback(() => shared.reload().catch(() => {}), [shared.reload]);
+
+  // Whether the persona holds the tool that searches this, from the entry the Abilities panel keeps.
+  const loadTools = useCallback(() => personaToolsApi.list(personaId), [personaId]);
+  const { items: tools, error: toolsError } = useResourceList<ToolCatalogItem>(
+    personaToolsCacheKey(personaId),
+    loadTools,
+  );
 
   // The corpus, cached per INTEREST (its bucket + type) under the persona reading it. Tabbing back
   // to an interest you already opened paints its documents on the first frame and re-reads behind
@@ -216,8 +244,8 @@ export function InterestDocumentsPane({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
       <p className="text-xs text-apt-text-muted">
-        Research on <strong>{interestLabel(interest)}</strong>. The persona searches these
-        documents while it talks — the more you put here, the more it actually knows.
+        Research on <strong>{interestLabel(interest)}</strong>.{" "}
+        {searchedLine(tools, toolsError !== null)}
       </p>
 
       {/* The mutation's message leads: it answers something the user just did, and it is the one
@@ -262,7 +290,7 @@ export function InterestDocumentsPane({
           <Field label="Title">
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Cylon portrayal" />
           </Field>
-          <Field label="Content" hint="Markdown. This is what the persona searches.">
+          <Field label="Content" hint="Markdown. This is the text a search finds.">
             <Textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}

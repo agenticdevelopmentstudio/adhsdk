@@ -9,6 +9,7 @@ const createDoc = vi.fn();
 const deleteDoc = vi.fn();
 const tenantId = vi.fn();
 const listInterests = vi.fn();
+const listTools = vi.fn();
 const { items } = vi.hoisted(() => ({
   items: { newItems: vi.fn(), list: vi.fn(), setPermission: vi.fn() },
 }));
@@ -33,6 +34,7 @@ vi.mock("@adh-sdk/data/personas", () => ({
   specialInterestsApi: {
     list: (...a: unknown[]) => listInterests(...a),
   },
+  personaToolsApi: { list: (...a: unknown[]) => listTools(...a) },
 }));
 
 const interest = {
@@ -51,12 +53,23 @@ const interest = {
   updatedAt: "2026-07-25T00:00:00Z",
 };
 
+const searchTool = (over: { granted: boolean; mayChange?: boolean }) => ({
+  toolName: "searchPersonaKnowledge",
+  source: null,
+  displayName: "Search my knowledge",
+  description: "",
+  readOnly: true,
+  autonomous: false,
+  ...over,
+});
+
 beforeEach(() => {
   listDocs.mockReset().mockResolvedValue([]);
   createDoc.mockReset().mockResolvedValue({ id: "d1", title: "T", content: "C" });
   deleteDoc.mockReset().mockResolvedValue(undefined);
   tenantId.mockReset().mockReturnValue("eco-1");
   listInterests.mockReset().mockResolvedValue([]);
+  listTools.mockReset().mockResolvedValue([searchTool({ granted: true, mayChange: true })]);
   // A corpus in an ecosystem somebody owns, unless a test says it is the hub's.
   items.newItems.mockReset().mockResolvedValue(null);
   items.list.mockReset().mockResolvedValue([]);
@@ -74,6 +87,29 @@ describe("InterestDocumentsPane", () => {
     expect(await screen.findByText("Cylon portrayal")).toBeInTheDocument();
     expect(listDocs).toHaveBeenCalledWith("b1", "t1", "persona.acme.bitbag");
   });
+
+  // 6.6(b): an interest declared by somebody who does not administer the persona brings no tool, so the
+  // pane promises the search only when the persona holds it.
+  it.each([
+    ["it holds the tool", { granted: true, mayChange: false }, /searches these documents while it talks —/],
+    ["it does not, for somebody who may turn it on", { granted: false, mayChange: true }, /turn on “Search my knowledge” in Abilities/],
+    ["it does not, from an older backend", { granted: false }, /turn on “Search my knowledge” in Abilities/],
+    ["it does not, for somebody who may not", { granted: false, mayChange: false }, /only its owner, or an administrator of the organization/],
+  ])("says whether the persona searches the documents: %s", async (_what, over, says) => {
+    listTools.mockResolvedValue([searchTool(over)]);
+    const personaId = `persona.acme.${JSON.stringify(over)}`;
+    render(<InterestDocumentsPane {...props} personaId={personaId} />);
+    expect(await screen.findByText(says)).toBeInTheDocument();
+    expect(listTools).toHaveBeenCalledWith(personaId);
+  });
+
+  it("promises nothing when the persona's tools could not be read", async () => {
+    listTools.mockRejectedValue(new Error("403"));
+    render(<InterestDocumentsPane {...props} personaId="persona.acme.unread" />);
+    expect(
+      await screen.findByText(/only if it has the ability/, {}, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+  }, 15_000);
 
   it("adds a document", async () => {
     render(<InterestDocumentsPane {...props} />);
@@ -124,12 +160,12 @@ describe("InterestDocumentsPane", () => {
     await userEvent.type(screen.getByLabelText(/title/i), "Cylon portrayal");
     expect(screen.queryByText("A title is required.")).not.toBeInTheDocument();
     expect(
-      screen.getByText("Content is required — it's what the persona searches."),
+      screen.getByText("Content is required — it's the text a search finds."),
     ).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText(/content/i), "The reimagined series…");
     expect(
-      screen.queryByText("Content is required — it's what the persona searches."),
+      screen.queryByText("Content is required — it's the text a search finds."),
     ).not.toBeInTheDocument();
   });
 

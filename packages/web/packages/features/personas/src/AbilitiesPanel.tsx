@@ -8,6 +8,7 @@ import { Switch } from "@adh-sdk/ui/components/switch";
 import { FieldGroup } from "@adh-sdk/ui/blocks/field-group";
 import { personaToolsApi, type ToolCatalogItem } from "@adh-sdk/data/personas";
 import { groupBySource } from "./agent-tool-source";
+import { PERSONA_TOOLS_CACHE } from "./interests-cache";
 import { useOptimisticRowActions } from "./useOptimisticRowActions";
 
 /**
@@ -48,7 +49,7 @@ export function AbilitiesPanel({
     busy: busyTools,
     runRowMutation,
   } = useOptimisticRowActions<ToolCatalogItem>(
-    "persona-tools",
+    PERSONA_TOOLS_CACHE,
     personaId,
     (id) => personaToolsApi.list(id),
     (t) => t.toolName,

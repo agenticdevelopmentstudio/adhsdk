@@ -680,7 +680,7 @@ export function ItemAccessPanel({
               {feature === RUN_FEATURE && (
                 <p className="text-xs text-apt-text-dim">
                   A role with Run, such as Persona runner, puts them on the list of who may run this
-                  persona: its tokens, tools, model roles and default skills.
+                  persona: they set its tokens, model roles and default skills, and read its tools.
                 </p>
               )}
             </div>

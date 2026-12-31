@@ -7,8 +7,8 @@ import { Input } from "@adh-sdk/ui/components/input";
 import { Textarea } from "@adh-sdk/ui/components/textarea";
 import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
-import { errMsg, httpStatus, useResourceList } from "@adh-sdk/data";
-import { specialInterestsCacheKey } from "./interests-cache";
+import { errMsg, httpStatus, revalidateResources, useResourceList } from "@adh-sdk/data";
+import { personaToolsCacheKey, specialInterestsCacheKey } from "./interests-cache";
 import {
   specialInterestsApi,
   type SpecialInterestRow,
@@ -326,6 +326,11 @@ export function InterestsEditor({ personaId }: { personaId: string | null }) {
   // synchronous remove of an earlier card), and an index captured at dispatch would then apply the
   // eventual `map`/`filter` to whatever card has slid into that slot — not the card the author
   // actually clicked. Keying by `key` makes the write land on the right row regardless of order.
+  // The first interest of a persona can bring the tool that searches its documents, and the last take it away.
+  const toolsMayHaveChanged = () => {
+    if (personaId) revalidateResources((k) => k === personaToolsCacheKey(personaId));
+  };
+
   const save = async (key: string) => {
     const d = cards.find((row) => row.key === key);
     if (!d) return;
@@ -367,6 +372,7 @@ export function InterestsEditor({ personaId }: { personaId: string | null }) {
           ? stored.map((row) => (row.id === saved.id ? saved : row))
           : [...stored, saved],
       );
+      if (!d.id) toolsMayHaveChanged();
     } catch (err) {
       setError(saveError(err));
     } finally {
@@ -398,6 +404,7 @@ export function InterestsEditor({ personaId }: { personaId: string | null }) {
       setDrafts((prev) => prev.filter((row) => row.key !== key));
       dropBaseline(key);
       publishRows((stored) => stored.filter((row) => row.id !== d.id));
+      toolsMayHaveChanged();
     } catch (err) {
       setError(errMsg(err, "Could not remove this interest."));
     } finally {

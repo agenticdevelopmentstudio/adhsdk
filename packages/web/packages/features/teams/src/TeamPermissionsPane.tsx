@@ -467,8 +467,8 @@ export function TeamPermissionsPane({
   const help = (
     <p>
       Roles bundle what members can do, per feature area. Item verbs cover top-level items —
-      C/R/U/D plus M (manage access &amp; delegation), and on personas Run (its tokens, tools, model
-      roles and default skills); sub-item verbs cover their children. System
+      C/R/U/D plus M (manage access &amp; delegation), and on personas Run (set its tokens, model
+      roles and default skills, and read its tools); sub-item verbs cover their children. System
       roles are built in; the admin role is always full access.
     </p>
   );

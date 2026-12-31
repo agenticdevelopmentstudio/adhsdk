@@ -17307,7 +17307,7 @@
           },
           "item_verbs": {
             "type": "string",
-            "description": "top-level item verbs, comma-letter subset of 'C,R,U,D,M' (M = manage access); on a workspace's 'personas' also 'X' (Run: the persona's tokens, tools, model roles and default skills). 'X' on any other feature, or in a product's roles, is a 400"
+            "description": "top-level item verbs, comma-letter subset of 'C,R,U,D,M' (M = manage access); on a workspace's 'personas' also 'X' (Run: the persona's tokens, model roles and default skills, and its tools to read). 'X' on any other feature, or in a product's roles, is a 400"
           },
           "subitem_verbs": {
             "type": "string",
