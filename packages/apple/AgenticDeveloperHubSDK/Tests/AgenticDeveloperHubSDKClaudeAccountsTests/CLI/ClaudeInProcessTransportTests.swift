@@ -656,5 +656,7 @@ private struct TransportTerminal: ClaudeTerminal {
     func confirm(prompt: String) -> Bool { false }
     func readSecret(prompt: String) -> String? { nil }
     func readStdin() -> String { "" }
-    func execClaude(token: String, arguments: [String]) -> String { "not available in a test" }
+    func execClaude(path: String, token: String, account: String, arguments: [String]) -> String {
+        "not available in a test"
+    }
 }

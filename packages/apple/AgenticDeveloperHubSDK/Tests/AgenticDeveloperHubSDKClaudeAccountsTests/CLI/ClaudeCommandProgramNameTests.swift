@@ -279,5 +279,7 @@ private struct NameFakeTerminal: ClaudeTerminal {
     func confirm(prompt: String) -> Bool { false }
     func readSecret(prompt: String) -> String? { nil }
     func readStdin() -> String { "" }
-    func execClaude(token: String, arguments: [String]) -> String { "exec disabled in tests" }
+    func execClaude(path: String, token: String, account: String, arguments: [String]) -> String {
+        "exec disabled in tests"
+    }
 }

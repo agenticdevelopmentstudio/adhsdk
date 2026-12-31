@@ -337,10 +337,14 @@ private struct World: Sendable {
         loopInterval: Duration? = nil
     ) async -> (code: Int32, stdout: String, stderr: String) {
         let out = FakeLog(), err = FakeLog()
+        guard let claude = try? StandInClaude.one() else {
+            XCTFail("no stand-in claude could be made")
+            return (-1, "", "")
+        }
         let code = await ClaudeCommandRun.run(
             arguments: arguments, program: .claudeAccounts, transport: transport, terminal: terminal,
             stdout: ClaudeOutput { out.append($0) }, stderr: ClaudeOutput { err.append($0) },
-            now: { FakeAccounts.now }, loopInterval: loopInterval)
+            now: { FakeAccounts.now }, loopInterval: loopInterval, programCheck: claude.check)
         return (code, out.all.joined(), err.all.joined())
     }
 }
@@ -363,7 +367,7 @@ private struct StandInTerminal: ClaudeTerminal {
     func confirm(prompt: String) -> Bool { confirms }
     func readSecret(prompt: String) -> String? { typed }
     func readStdin() -> String { "" }
-    func execClaude(token: String, arguments: [String]) -> String {
+    func execClaude(path: String, token: String, account: String, arguments: [String]) -> String {
         started.append(token)
         return "not started in a test"
     }

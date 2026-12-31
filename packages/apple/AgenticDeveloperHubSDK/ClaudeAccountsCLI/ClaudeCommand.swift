@@ -75,17 +75,21 @@ public struct ClaudeCommandRun: Sendable {
     let now: @Sendable () -> Date
     /// How long `usage --loop` waits between refreshes.
     let loopInterval: Duration
+    /// Finds and checks the `claude` a start runs.
+    let programCheck: ClaudeProgramCheck
 
     /// Runs `arguments` (everything after the program's own name) and returns
     /// the exit code. Never calls `exit`: the caller owns the process.
     public static func run(
         arguments: [String], program: ClaudeCommandProgram, transport: any ClaudeAccountsTransport,
         terminal: any ClaudeTerminal, stdout: ClaudeOutput, stderr: ClaudeOutput,
-        now: @escaping @Sendable () -> Date = { Date() }, loopInterval: Duration? = nil
+        now: @escaping @Sendable () -> Date = { Date() }, loopInterval: Duration? = nil,
+        programCheck: ClaudeProgramCheck = ClaudeProgramCheck()
     ) async -> Int32 {
         await ClaudeCommandRun(
             program: program, transport: transport, terminal: terminal, stdout: stdout, stderr: stderr,
-            now: now, loopInterval: loopInterval ?? ClaudeCommand.defaultLoopInterval(for: program)
+            now: now, loopInterval: loopInterval ?? ClaudeCommand.defaultLoopInterval(for: program),
+            programCheck: programCheck
         ).run(arguments)
     }
 
@@ -233,6 +237,8 @@ public struct ClaudeCommandRun: Sendable {
         await printToken(args, confirming: true)
     }
 
+    /// Starts `claude` as a saved account. In order: is this allowed here, who
+    /// is meant, is the program Anthropic's, and only then the token.
     private func launch(_ name: String, arguments: [String]) async -> Int32 {
         guard requireTerminal("run claude as a saved account") else { return 1 }
         guard let accounts = await fetchAccountStates() else { return 1 }
@@ -248,10 +254,22 @@ public struct ClaudeCommandRun: Sendable {
             }
             return fail(failure)
         }
-        guard let token = await fetchToken(ref) else { return 1 }
+        guard let path = checkedProgram(), let token = await fetchToken(ref) else { return 1 }
         stderr.write("Running claude as \(ref.account) (\(ref.kindTitle)).\n")
-        stderr.write(terminal.execClaude(token: token, arguments: arguments) + "\n")
+        stderr.write(terminal.execClaude(path: path, token: token, account: ref.account, arguments: arguments) + "\n")
         return 1
+    }
+
+    /// The `claude` to start, or nil after saying why there is none.
+    private func checkedProgram() -> String? {
+        switch programCheck.run() {
+        case .passed(let path): return path
+        case .refused(let path):
+            stderr.write("\(program.name) will not start \(path): it is not a claude signed by Anthropic.\n")
+        case .notFound:
+            stderr.write("Couldn't start claude: there is no claude on PATH.\n")
+        }
+        return nil
     }
 
     /// `use` and `token`: a saved account's token on stdout. Only for a person

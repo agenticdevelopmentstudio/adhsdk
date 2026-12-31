@@ -35,9 +35,10 @@ public protocol ClaudeTerminal: Sendable {
     func readSecret(prompt: String) -> String?
     /// Everything piped on stdin.
     func readStdin() -> String
-    /// Replaces this process with `claude`, `token` in its environment. Returns
-    /// only if the exec failed, with why.
-    func execClaude(token: String, arguments: [String]) -> String
+    /// Replaces this process with the program at `path`, an absolute path that
+    /// was already checked, with `account`'s `token` in its environment.
+    /// Returns only if the exec failed, with why.
+    func execClaude(path: String, token: String, account: String, arguments: [String]) -> String
 }
 
 /// This process's own terminal and environment. The program says which
@@ -107,14 +108,32 @@ public struct ProcessTerminal: ClaudeTerminal {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    public func execClaude(token: String, arguments: [String]) -> String {
-        setenv("CLAUDE_CODE_OAUTH_TOKEN", token, 1)
-        // Claude Code prefers either of these to the OAuth token; left set,
-        // they would run claude as whoever they belong to.
-        unsetenv("ANTHROPIC_API_KEY")
-        unsetenv("ANTHROPIC_AUTH_TOKEN")
+    public func execClaude(path: String, token: String, account: String, arguments: [String]) -> String {
+        for (name, value) in Self.startEnvironment(token: token, account: account) {
+            if let value { setenv(name, value, 1) } else { unsetenv(name) }
+        }
+        return Self.replaceProcess(path: path, arguments: arguments)
+    }
+
+    /// What a start changes in the environment `claude` inherits; nil removes.
+    /// Everything else is passed on as it came.
+    static func startEnvironment(token: String, account: String) -> [String: String?] {
+        [
+            "CLAUDE_CODE_OAUTH_TOKEN": token,
+            // Claude Code prefers either of these to the OAuth token; left set,
+            // they would run claude as whoever they belong to.
+            "ANTHROPIC_API_KEY": nil,
+            "ANTHROPIC_AUTH_TOKEN": nil
+        ]
+    }
+
+    /// Execs the file at `path` and no other: `execv` searches nothing, so a
+    /// file gone since it was checked is a failure and not another `claude`.
+    static func replaceProcess(path: String, arguments: [String]) -> String {
         let argv = (["claude"] + arguments).map { strdup($0) } + [nil]
-        execvp("claude", argv)
-        return "Couldn't start claude: \(String(cString: strerror(errno)))"
+        execv(path, argv)
+        let reason = String(cString: strerror(errno))
+        argv.forEach { free($0) }
+        return "Couldn't start claude: \(reason)"
     }
 }
