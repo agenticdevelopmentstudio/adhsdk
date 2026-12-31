@@ -111,7 +111,8 @@ final class BrowserDeveloperPanelTests: XCTestCase {
         let picker = try XCTUnwrap(control as? NSPopUpButton)
         XCTAssertEqual(picker.titleOfSelectedItem, "Custom")
         settings.set("", for: UserSettings.browserCustomUserAgent)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        // The panel hears the store through `receive(on: .main)`.
+        pumpMainQueueUntilDrained()
         XCTAssertEqual(BrowserUserAgent.choice(in: settings), .safari)
         XCTAssertEqual(picker.indexOfSelectedItem, 0)
         XCTAssertEqual(picker.titleOfSelectedItem, "Safari")

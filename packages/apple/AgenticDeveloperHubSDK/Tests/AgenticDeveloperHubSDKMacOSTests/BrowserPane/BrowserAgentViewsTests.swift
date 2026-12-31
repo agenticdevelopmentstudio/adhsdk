@@ -290,6 +290,9 @@ final class BrowserAgentViewsTests: XCTestCase {
         XCTAssertTrue(first)
         XCTAssertEqual(counter.reads, 1, "entering an agent mode reads once, at once")
         for _ in 0..<5 { views.setNeedsRefresh() }
+        let refreshed = await waitUntil(timeout: 10) { counter.reads >= 2 }
+        XCTAssertTrue(refreshed, "the triggers were never read")
+        // Long enough for a second read to show, were there one.
         try? await Task.sleep(nanoseconds: 400_000_000)
         XCTAssertEqual(counter.reads, 2, "five triggers inside the interval are one read")
         views.setMode(.website)

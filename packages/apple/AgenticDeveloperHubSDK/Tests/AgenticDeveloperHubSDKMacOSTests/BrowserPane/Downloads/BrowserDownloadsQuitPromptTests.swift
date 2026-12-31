@@ -49,10 +49,15 @@ final class BrowserDownloadsQuitPromptTests: XCTestCase {
         return (id, transfer)
     }
 
-    /// Lets a `Task` the prompt started run.
+    /// Waits until the run loop has turned past everything the prompt has
+    /// scheduled: the retry is a run-loop block, and those run in order, so a
+    /// marker queued behind it the same way runs after it, however loaded the
+    /// machine is. Then drains the main queue.
     private func turnRunLoop() async {
-        for _ in 0..<5 { await Task.yield() }
-        try? await Task.sleep(nanoseconds: 20_000_000)
+        let turned = expectation(description: "the run loop turned")
+        BrowserDownloadsQuitPrompt.onTheNextRunLoopTurn { turned.fulfill() }
+        await fulfillment(of: [turned], timeout: 10)
+        await drainMainQueue()
     }
 
     /// 3.3.1, 3.3.2: nothing running: no alert, the quit goes on.

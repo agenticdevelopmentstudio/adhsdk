@@ -396,7 +396,7 @@ final class BrowserScriptingTests: XCTestCase {
         let alpha = try XCTUnwrap(collection.element(uniqueID: "alpha"))
         try XCTUnwrap(collection.delete)(alpha)
         XCTAssertNil(collection.element(uniqueID: "alpha"), "left out while its removal runs")
-        for _ in 0..<50 where !BrowserScripting.removing.isEmpty {
+        for _ in 0..<500 where !BrowserScripting.removing.isEmpty {
             try await Task.sleep(for: .milliseconds(20))
         }
         XCTAssertEqual(library.installed.map(\.id), ["beta"])

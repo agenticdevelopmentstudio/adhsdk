@@ -66,7 +66,7 @@ final class BrowserDeveloperMenuTests: XCTestCase {
 
     /// Lets the store's change reach the menu (delivered on the main queue).
     private func drain() {
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        pumpMainQueueUntilDrained()
     }
 
     // MARK: - 4.1 In the bar exactly while Developer Mode is on
