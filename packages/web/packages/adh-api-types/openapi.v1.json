@@ -78000,7 +78000,7 @@
           "bucket"
         ],
         "summary": "List rows of a bucket-type table (acting as an app/persona)",
-        "description": "Replaces GET /bucket/buckets/{bucketId}/types/{typeId}/rows.",
+        "description": "By row id, a page at a time. The documents of a special interest are read acting as its persona, by whoever may read the interest, and added, changed and removed by whoever may change it: of an organization's persona, that is its maker while they are in the organization, and the administrators of the organization, as their roles allow. Running the persona is not enough.\n\nReplaces GET /bucket/buckets/{bucketId}/types/{typeId}/rows.",
         "operationId": "getV1DataByType",
         "security": [
           {
@@ -140648,7 +140648,7 @@
           "processing"
         ],
         "summary": "List ecosystem jobs (management)",
-        "description": "List the caller's ecosystem jobs, newest first. Requires a user JWT. Optional ?status= filter and ?limit= cap (default 50, max 200). An operator (an admin acting as itself) asking for status=dead gets every ecosystem's dead rows instead, newest death first, with no payload, as an AiProcessingDeadJobPage paged by ?before=.\n\nReplaces GET /processing/jobs.",
+        "description": "List the caller's ecosystem jobs, newest first. Requires a user JWT. Optional ?status= filter; a page at a time. An operator (an admin acting as itself) asking for status=dead gets every ecosystem's dead rows instead, newest death first, with no payload, as an AiProcessingDeadJobPage paged by ?before=.\n\nReplaces GET /processing/jobs.",
         "operationId": "getV1ProcessingJobs",
         "security": [
           {
@@ -173333,7 +173333,7 @@
           "processing"
         ],
         "summary": "List delivery attempts for a webhook endpoint",
-        "description": "Returns up to 200 delivery-attempt rows for the endpoint, newest first. Returns 404 when the endpoint is not found, soft-deleted, or belongs to another ecosystem.\n\nReplaces GET /processing/webhooks/{id}/deliveries.",
+        "description": "The delivery-attempt rows of the endpoint, newest first, a page at a time. Returns 404 when the endpoint is not found, soft-deleted, or belongs to another ecosystem.\n\nReplaces GET /processing/webhooks/{id}/deliveries.",
         "operationId": "getV1WebhookEndpointsByIdDeliveries",
         "security": [
           {
