@@ -203,13 +203,24 @@ public enum ClaudeAccountKeychainStore {
     }
 
     /// One legacy item, as read, plus the records hiding inside it.
-    private struct LegacyItem {
+    struct LegacyItem {
         let itemKey: String
         let location: ClaudeKeychainLocation
         let records: [ClaudeSavedAccount]
     }
 
-    /// Every credential this app has saved, from both keychains.
+    /// Every credential this app has saved that could be read. It says nothing
+    /// about one that could not: a caller that concludes something from a
+    /// record's absence asks ``contents()``. Throws only when nothing was read
+    /// and a part failed.
+    public static func all() async throws -> [Located] {
+        let contents = await contents()
+        if contents.records.isEmpty, let failure = contents.failure { throw failure }
+        return contents.records
+    }
+
+    /// Every credential this app has saved, from both keychains, and why some
+    /// of them could not be read when they couldn't.
     ///
     /// A location this build can't reach contributes nothing rather than
     /// failing the read: on a the app signed without the Keychain Sharing
@@ -221,51 +232,97 @@ public enum ClaudeAccountKeychainStore {
     /// (`Placement`). That is deliberate: with one migration site, every other
     /// verb in this store deals only with kind-keyed items in their kind's
     /// keychain, instead of each one growing a legacy branch of its own.
-    public static func all() async throws -> [Located] {
-        let unmoved = await ClaudeKeychain.moveLoginItemsToDataProtection(
-            service: ClaudeKeychain.savedAccountsService)
-        if !unmoved.isEmpty {
-            logger.error(
-                "Left \(unmoved.count, privacy: .public) saved login(s) in the login keychain: they could not be moved")
-        }
-        var found: [Located] = []
-        var legacy: [LegacyItem] = []
-        var firstFailure: Error?
-        var sharedReachable = true
+    public static func contents() async -> ClaudeVaultContents {
+        let service = ClaudeKeychain.savedAccountsService
+        let left = await outcome { try await ClaudeKeychain.loginItemsLeftToMove(service: service) }
+        var reads: [ClaudeKeychainLocation: Result<[Row], any Error>] = [:]
         for location in ClaudeKeychainLocation.allCases {
-            do {
-                let rows = try await ClaudeKeychain.readAll(
-                    service: ClaudeKeychain.savedAccountsService, location: location)
-                let isProtected = location == .shared
-                    || ClaudeAccounts.configuration.keepsLoginsInDataProtectionKeychain
-                for row in rows {
-                    let records = ClaudeSavedAccount.records(
-                        storedItem: row.data, itemKey: row.account, isProtected: isProtected)
-                    guard ClaudeCredentialKind.parse(itemKey: row.account) != nil else {
-                        legacy.append(LegacyItem(
-                            itemKey: row.account, location: location, records: records))
-                        continue
-                    }
-                    found += records.map {
-                        Located(account: $0, location: location, itemKey: row.account)
-                    }
-                }
-            } catch let error as ClaudeKeychain.KeychainError
-                        where error.status == errSecMissingEntitlement {
-                if location == .shared { sharedReachable = false }
-                continue
-            } catch {
-                if location == .shared { sharedReachable = false }
-                if firstFailure == nil { firstFailure = error }
+            reads[location] = await outcome {
+                try await ClaudeKeychain.readAll(service: service, location: location)
             }
         }
-        found += await migrate(legacy, alreadyStored: Set(found.map(\.account.itemKey)))
-        if found.isEmpty, let firstFailure { throw firstFailure }
-        let placement = Placement(of: found, sharedReachable: sharedReachable) {
+        let collected = Collected(
+            reads, leftBehind: left, protectsLogins: ClaudeAccounts.configuration.keepsLoginsInDataProtectionKeychain)
+        let found = collected.found
+            + (await migrate(collected.legacy, alreadyStored: Set(collected.found.map(\.account.itemKey))))
+        let placement = Placement(
+            of: found, sharedReachable: collected.sharedReachable, loginReachable: collected.loginReachable) {
             ClaudeLoginIdentity.current()
         }
-        return await settle(placement).sorted {
+        let records = await settle(placement).sorted {
             ($0.account.name, $0.account.kind.title) < ($1.account.name, $1.account.kind.title)
+        }
+        return ClaudeVaultContents(records: records, failure: collected.failure)
+    }
+
+    private static func outcome<T>(_ read: () async throws -> T) async -> Result<T, any Error> {
+        do { return .success(try await read()) } catch { return .failure(error) }
+    }
+
+    /// One stored item, as `ClaudeKeychain.readAll` gives it.
+    typealias Row = (account: String, data: Data)
+
+    /// What the reads of both locations come to: the records, and the first
+    /// thing that kept some of them from being read.
+    ///
+    /// A location this build has no entitlement for is not a failure. It is not
+    /// there for this build, and never held anything it wrote.
+    struct Collected {
+        private(set) var found: [Located] = []
+        private(set) var legacy: [LegacyItem] = []
+        private(set) var failure: (any Error)?
+        private(set) var sharedReachable = true
+        /// This Mac's own logins were read, or are not there for this build.
+        private(set) var loginReachable = true
+
+        init(
+            _ reads: [ClaudeKeychainLocation: Result<[Row], any Error>],
+            leftBehind: Result<[String], any Error>, protectsLogins: Bool
+        ) {
+            for location in ClaudeKeychainLocation.allCases {
+                switch reads[location] {
+                case .success(let rows):
+                    add(rows, from: location, isProtected: location == .shared || protectsLogins)
+                case .failure(let error as ClaudeKeychain.KeychainError)
+                    where error.status == errSecMissingEntitlement:
+                    if location == .shared { sharedReachable = false }
+                case .failure(let error):
+                    refused(location, error)
+                case nil:
+                    continue
+                }
+            }
+            switch leftBehind {
+            case .success(let names):
+                let missing = names.filter { !isStored($0) }
+                if !missing.isEmpty { refused(.login, ClaudeKeychain.LoginsLeftBehind(itemKeys: missing)) }
+            case .failure(let error):
+                refused(.login, error)
+            }
+        }
+
+        private mutating func add(_ rows: [Row], from location: ClaudeKeychainLocation, isProtected: Bool) {
+            for row in rows {
+                let records = ClaudeSavedAccount.records(
+                    storedItem: row.data, itemKey: row.account, isProtected: isProtected)
+                guard ClaudeCredentialKind.parse(itemKey: row.account) != nil else {
+                    legacy.append(LegacyItem(itemKey: row.account, location: location, records: records))
+                    continue
+                }
+                found += records.map { Located(account: $0, location: location, itemKey: row.account) }
+            }
+        }
+
+        private mutating func refused(_ location: ClaudeKeychainLocation, _ error: any Error) {
+            if location == .shared { sharedReachable = false } else { loginReachable = false }
+            if failure == nil { failure = error }
+        }
+
+        /// Whether the item `itemKey` was read from the place its kind belongs
+        /// in. A login in iCloud Keychain may be another Mac's, so it is not
+        /// this Mac's copy of one.
+        private func isStored(_ itemKey: String) -> Bool {
+            found.contains { $0.itemKey == itemKey && ($0.location == .login || $0.account.kind == .longLived) }
         }
     }
 
@@ -289,13 +346,17 @@ public enum ClaudeAccountKeychainStore {
         /// `liveIdentity` is asked only when iCloud Keychain holds a login:
         /// `~/.claude.json` is most of a megabyte, and a listing with nothing to
         /// claim has no reason to parse it.
+        ///
+        /// `loginReachable` is false when this Mac's own logins could not be
+        /// read: whether one is already saved here is then unknown, and a claim
+        /// could write an older login over it, so nothing is claimed.
         init(
-            of found: [Located], sharedReachable: Bool,
+            of found: [Located], sharedReachable: Bool, loginReachable: Bool = true,
             liveIdentity: () -> ClaudeLoginIdentity
         ) {
             let sharedLogins = found.filter { $0.location == .shared && $0.account.kind == .oauth }
             var claimed: String?
-            if !sharedLogins.isEmpty {
+            if loginReachable, !sharedLogins.isEmpty {
                 let live = liveIdentity()
                 let savedHere = found.contains {
                     $0.location == .login && $0.account.isLogin(of: live)

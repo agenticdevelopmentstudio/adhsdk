@@ -46,7 +46,9 @@ struct UnattendedWorld {
         vault = FakeVault(accounts, log: log)
         live = FakeLiveLogin(
             identity: identity,
-            credential: ClaudeOAuthCredential(accessToken: "live-access", refreshToken: "live-refresh"),
+            // Nobody named is nobody logged in, unless a test says otherwise.
+            credential: identity.isEmpty
+                ? nil : ClaudeOAuthCredential(accessToken: "live-access", refreshToken: "live-refresh"),
             accountBlock: "live-block", log: log)
         refresher = FakeRefresher(log: log)
         lock = FakeLock(log: log)
@@ -125,6 +127,8 @@ private final class RecordingTransport: ClaudeAccountsTransport, @unchecked Send
     }
 
     func owner(ofToken token: String) async -> ClaudeTokenOwner { await base.owner(ofToken: token) }
+
+    func machineLoginIdentity() async throws -> ClaudeLoginIdentity { try await base.machineLoginIdentity() }
 
     func setUnattended(
         _ marked: Bool, account: String

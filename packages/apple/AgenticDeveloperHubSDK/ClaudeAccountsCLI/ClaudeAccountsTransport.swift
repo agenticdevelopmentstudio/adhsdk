@@ -1,4 +1,5 @@
 import AgenticDeveloperHubSDK
+import AgenticDeveloperHubSDKClaudeAccounts
 import Foundation
 
 /// Why a request got no answer.
@@ -50,6 +51,11 @@ public protocol ClaudeAccountsTransport: Sendable {
     /// from the terminal's fingerprints file alone.
     func owner(ofToken token: String) async -> ClaudeTokenOwner
 
+    /// Who `~/.claude.json` names, for a command that is about to say nobody is
+    /// logged in. Empty when it names no account; throws when it is there and
+    /// can't be read, which is not the same. The default reads this Mac's file.
+    func machineLoginIdentity() async throws -> ClaudeLoginIdentity
+
     /// Marks `account` for unattended use, or unmarks it.
     ///
     /// Not a request, so nothing that relays requests can carry it: only the
@@ -67,6 +73,10 @@ extension ClaudeAccountsTransport {
     }
 
     public func owner(ofToken token: String) async -> ClaudeTokenOwner { .unknown }
+
+    public func machineLoginIdentity() async throws -> ClaudeLoginIdentity {
+        try await ClaudeLoginIdentity.profile().identity
+    }
 
     public func setUnattended(
         _ marked: Bool, account: String

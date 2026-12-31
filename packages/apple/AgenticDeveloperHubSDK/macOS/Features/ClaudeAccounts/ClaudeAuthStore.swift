@@ -178,7 +178,8 @@ public final class ClaudeAuthStore {
     public func reload() async {
         do {
             listing = try await engine.listing()
-            lastError = nil
+            // The accounts that were read are drawn; the error says some weren't.
+            lastError = listing.readFailure?.localizedDescription
         } catch {
             listing = .empty
             lastError = error.localizedDescription

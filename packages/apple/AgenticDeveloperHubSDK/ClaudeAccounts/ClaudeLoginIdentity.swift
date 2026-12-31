@@ -47,14 +47,59 @@ public struct ClaudeLoginIdentity: Sendable, Equatable {
     /// wholesale) must degrade to "unknown" for one tick rather than take a
     /// window down.
     public nonisolated static func current() -> ClaudeLoginIdentity {
-        guard let data = try? Data(contentsOf: configURL),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let account = root["oauthAccount"] as? [String: Any]
-        else { return ClaudeLoginIdentity() }
-        return ClaudeLoginIdentity(
+        (try? loggedInAccount(at: configURL)).map(ClaudeLoginIdentity.init(account:)) ?? ClaudeLoginIdentity()
+    }
+
+    private init(account: [String: Any]) {
+        self.init(
             email: account["emailAddress"] as? String ?? "",
-            uuid: account["accountUuid"] as? String ?? ""
-        )
+            uuid: account["accountUuid"] as? String ?? "")
+    }
+
+    /// The `oauthAccount` block of the file at `url`, empty when the file is
+    /// missing or names no account. Throws ``ConfigError/unreadable`` for a file
+    /// that is there and can't be read or parsed, which says nothing about who
+    /// is logged in.
+    private nonisolated static func loggedInAccount(at url: URL) throws -> [String: Any] {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch CocoaError.fileReadNoSuchFile {
+            return [:]
+        } catch {
+            throw ConfigError.unreadable
+        }
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw ConfigError.unreadable
+        }
+        return root["oauthAccount"] as? [String: Any] ?? [:]
+    }
+
+    /// Who the file names and that account's block, from one read of it, for a
+    /// caller about to act on the answer.
+    ///
+    /// claude rewrites the file whole, so one that can't be read or parsed is
+    /// read once more after `pause` before this throws
+    /// ``ConfigError/unreadable``. Never called to draw: ``current()`` is.
+    public nonisolated static func profile(
+        at url: URL = configURL, pause: Duration = .milliseconds(200)
+    ) async throws -> ClaudeLoginProfile {
+        let account: [String: Any]
+        do {
+            account = try loggedInAccount(at: url)
+        } catch {
+            try await Task.sleep(for: pause)
+            account = try loggedInAccount(at: url)
+        }
+        return ClaudeLoginProfile(
+            identity: ClaudeLoginIdentity(account: account), accountBlock: serialized(account))
+    }
+
+    private nonisolated static func serialized(_ account: [String: Any]) -> String? {
+        guard !account.isEmpty,
+              let encoded = try? JSONSerialization.data(withJSONObject: account, options: [.sortedKeys])
+        else { return nil }
+        return String(bytes: encoded, encoding: .utf8)
     }
 
     /// When `~/.claude.json` was last written — the cheap half of the watcher's
@@ -73,12 +118,7 @@ public struct ClaudeLoginIdentity: Sendable, Equatable {
     /// the *previous* account's organization and plan attached to the new one,
     /// so the block travels whole and is restored whole.
     public nonisolated static func currentAccountBlock() -> String? {
-        guard let data = try? Data(contentsOf: configURL),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let account = root["oauthAccount"],
-              let encoded = try? JSONSerialization.data(withJSONObject: account, options: [.sortedKeys])
-        else { return nil }
-        return String(bytes: encoded, encoding: .utf8)
+        (try? loggedInAccount(at: configURL)).flatMap(serialized)
     }
 
     /// Puts `block` back into `~/.claude.json` as the logged-in account,
@@ -108,9 +148,25 @@ public struct ClaudeLoginIdentity: Sendable, Equatable {
     public enum ConfigError: Error, LocalizedError {
         case unreadable
 
+        /// Names no app: a command that only relays to one has no
+        /// `ClaudeAccounts` configuration to ask, and says this too.
         public var errorDescription: String? {
-            "Couldn't read ~/.claude.json — Claude Code's own settings file isn't "
-                + "in the format \(ClaudeAccounts.appName) expects."
+            "Couldn't read ~/.claude.json, so there is no telling who Claude Code is logged in as. "
+                + "Claude Code may have been writing it: try again."
         }
+    }
+}
+
+/// Who `~/.claude.json` names and that account's whole block, from one read of
+/// the file.
+public struct ClaudeLoginProfile: Sendable, Equatable {
+    /// Empty when the file is missing or names no account.
+    public let identity: ClaudeLoginIdentity
+    /// The `oauthAccount` block, serialized; nil when there is none.
+    public let accountBlock: String?
+
+    public init(identity: ClaudeLoginIdentity = ClaudeLoginIdentity(), accountBlock: String? = nil) {
+        self.identity = identity
+        self.accountBlock = accountBlock
     }
 }

@@ -149,6 +149,39 @@ final class ClaudeWhichTests: XCTestCase {
         XCTAssertEqual(log.all, [], "the saved accounts were read")
     }
 
+    /// claude rewrites the file whole, so a look can catch it half written. The
+    /// terminal's quick look found nobody and the second look could not tell.
+    func testAFileThatCannotBeReadIsNotNobodyLoggedIn() async {
+        for arguments in [["which", "--json"], ["which"]] {
+            let ran = await run(
+                arguments, vault: FakeVault(), terminal: WhichTerminal(),
+                profileFailure: ClaudeLoginIdentity.ConfigError.unreadable)
+            XCTAssertEqual(ran.code, 1)
+            XCTAssertEqual(ran.stdout, "")
+            XCTAssertTrue(ran.stderr.contains("Couldn't read ~/.claude.json"), ran.stderr)
+        }
+    }
+
+    func testALoginOnlyTheSecondLookFindsIsNamed() async throws {
+        let login = ClaudeLoginIdentity(email: "me@work.example", uuid: "")
+        let vault = FakeVault([FakeAccounts.login("me@work.example")])
+        let json = await run(["which", "--json"], vault: vault, terminal: WhichTerminal(), login: login)
+        XCTAssertEqual(try object(json), ["source": "machine-login", "name": "me@work.example", "saved": true])
+        let plain = await run(["which"], vault: vault, terminal: WhichTerminal(), login: login)
+        XCTAssertEqual(plain.stdout, "🔑 the machine-wide login: me@work.example\n")
+    }
+
+    func testAPartlyReadStoreIsNotReportedAsUnsaved() async {
+        let vault = FakeVault()
+        vault.partialFailure = LockedKeychain()
+        let ran = await run(
+            ["which", "--json"], vault: vault,
+            terminal: WhichTerminal(login: .init(email: "me@work.example", uuid: "")))
+        XCTAssertEqual(ran.code, 1)
+        XCTAssertEqual(ran.stdout, "")
+        XCTAssertEqual(ran.stderr, "The keychain is locked.\n")
+    }
+
     /// Not saved and not known are different answers.
     func testAccountsThatCannotBeReadAreNotReportedAsUnsaved() async {
         let vault = FakeVault([FakeAccounts.login("me@work.example")])
@@ -202,10 +235,13 @@ final class ClaudeWhichTests: XCTestCase {
 
     private func run(
         _ arguments: [String], vault: FakeVault, terminal: WhichTerminal,
-        program: ClaudeCommandProgram = .claudeAccounts
+        program: ClaudeCommandProgram = .claudeAccounts, login: ClaudeLoginIdentity? = nil,
+        profileFailure: (any Error)? = nil
     ) async -> Ran {
         let out = FakeLog(), err = FakeLog()
-        let engine = FakeAccounts.engine(vault: vault, live: FakeLiveLogin(identity: terminal.login))
+        let live = FakeLiveLogin(identity: login ?? terminal.login)
+        live.profileFailure = profileFailure
+        let engine = FakeAccounts.engine(vault: vault, live: live)
         let code = await ClaudeCommandRun.run(
             arguments: arguments, program: program,
             transport: ClaudeInProcessTransport(engine: engine, program: program, send: StandInProbe().send),

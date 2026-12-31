@@ -27,6 +27,8 @@ final class FakeVault: ClaudeAccountVault, @unchecked Sendable {
     var failure: Error?
     /// When set, `save` alone throws it (reads and deletes still work).
     var saveFailure: Error?
+    /// When set, the records read are not all of them, and this is why.
+    var partialFailure: Error?
     /// How many saves succeed before `saveFailure` applies.
     var savesBeforeFailure = 0
     /// Changes a record on its way in, as a store that loses a field would.
@@ -60,6 +62,10 @@ final class FakeVault: ClaudeAccountVault, @unchecked Sendable {
         return lock.withLock { order.compactMap { records[$0] } }
     }
 
+    func contents() async throws -> ClaudeVaultContents {
+        ClaudeVaultContents(records: try await all(), failure: partialFailure)
+    }
+
     @discardableResult
     func save(_ account: ClaudeSavedAccount) async throws -> ClaudeKeychainLocation {
         log?.append("write \(account.itemKey)")
@@ -90,6 +96,11 @@ final class FakeLiveLogin: ClaudeLiveLogin, @unchecked Sendable {
     private var block: String?
     let log: FakeLog?
     private(set) var switches: [(to: ClaudeOAuthCredential, accountBlock: String)] = []
+    /// Who each switch filed the outgoing login under.
+    private(set) var outgoing: [ClaudeLoginIdentity] = []
+    /// When set, `~/.claude.json` is there and can't be read: `profile` throws
+    /// it, and the cheap reads answer that nobody is named.
+    var profileFailure: Error?
     /// When set, reading the live login's credential throws it.
     var credentialFailure: Error?
 
@@ -105,7 +116,13 @@ final class FakeLiveLogin: ClaudeLiveLogin, @unchecked Sendable {
 
     var switchCount: Int { lock.withLock { switches.count } }
 
-    func identity() -> ClaudeLoginIdentity { lock.withLock { current } }
+    func identity() -> ClaudeLoginIdentity {
+        profileFailure == nil ? lock.withLock { current } : ClaudeLoginIdentity()
+    }
+    func profile() async throws -> ClaudeLoginProfile {
+        if let profileFailure { throw profileFailure }
+        return ClaudeLoginProfile(identity: identity(), accountBlock: accountBlock())
+    }
     func credential() async throws -> ClaudeOAuthCredential? {
         if let credentialFailure { throw credentialFailure }
         return lock.withLock { login }
@@ -127,6 +144,7 @@ final class FakeLiveLogin: ClaudeLiveLogin, @unchecked Sendable {
         log?.append("switch")
         lock.withLock {
             switches.append((oauth, accountBlock))
+            self.outgoing.append(outgoing)
             login = oauth
             block = accountBlock
             // The fake's block is the new account's email, so the identity follows it.

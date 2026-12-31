@@ -16,6 +16,9 @@ public enum ClaudeTokenAnswer: Sendable, Equatable {
     case token(String)
     /// The item is the machine-wide login, whose token is never handed out.
     case machineLogin
+    /// The item may be the machine-wide login and it can't be told whether it
+    /// is, so its token was neither handed out nor refreshed.
+    case currentLoginUnknown
     /// The caller asked for a marked record and this one is not marked.
     case notMarked
     /// No saved item has that key.
@@ -50,6 +53,19 @@ public struct ClaudeSaveLoginResult: Sendable, Equatable {
     public let account: ClaudeSavedAccount
     /// The login already had a saved record, which the save updated.
     public let wasSaved: Bool
+}
+
+/// Whether a saved record is the login Claude Code uses on this Mac.
+public enum ClaudeMachineLoginMatch: Sendable, Equatable {
+    /// `~/.claude.json` names the record's account.
+    case named
+    /// The record holds the same token as Claude Code's own login, which this is.
+    case sameToken(ClaudeOAuthCredential)
+    /// It is not the machine-wide login: another account is, or nobody is
+    /// logged in, or the record is a setup token.
+    case notCurrent
+    /// Claude Code may be using this login. Nothing may spend its refresh token.
+    case unknown
 }
 
 /// The record a refresh left behind, and what the refresh did.
@@ -118,28 +134,45 @@ public struct ClaudeAccountEngine: Sendable {
 
     // MARK: - Reading
 
-    // Reads take the lock too. `vault.all()` is not a pure read: it settles
+    // Reads take the lock too. Reading the vault is not a pure read: it settles
     // records into their home keychain location and splits legacy items, both
     // writes. Unlocked, that write can put back a copy read before another
     // process's refresh and overwrite the fresh pair with a spent one. Every
-    // `vault.all()` in the engine therefore runs inside `lock.withLock`.
+    // read of the vault in the engine therefore runs inside `lock.withLock`.
+    //
+    // A read can also be partial, when one keychain location refused. A record
+    // that was read is used; a record's absence counts, and a record is
+    // changed, only when every part was read (`ClaudeVaultContents`).
 
     /// Every saved account, each marked when it is the machine-wide login.
     /// Never refreshes, so listing cannot spend a refresh token.
+    ///
+    /// Lists what could be read, and says so in the listing's `readFailure`
+    /// when that is not everything: a window draws the accounts it can.
     public func listing() async throws -> ClaudeAccountListing {
         try await lock.withLock(timeout: lockTimeout) {
-            let located = try await vault.all()
-            let current = liveLogin.identity()
+            let contents = try await vault.contents()
+            let current = (try? await liveLogin.profile())?.identity ?? ClaudeLoginIdentity()
             return ClaudeAccountListing(
-                accounts: located.map { ClaudeAccountRecord($0, isCurrentLogin: $0.account.isLogin(of: current)) },
-                currentLogin: .init(email: current.email, uuid: current.uuid))
+                accounts: contents.records.map {
+                    ClaudeAccountRecord($0, isCurrentLogin: $0.account.isLogin(of: current))
+                },
+                currentLogin: .init(email: current.email, uuid: current.uuid), readFailure: contents.failure)
         }
+    }
+
+    /// ``listing()`` when it is every saved account, and the failure when it is
+    /// not: for an answer that says something about all of them.
+    public func completeListing() async throws -> ClaudeAccountListing {
+        let listing = try await listing()
+        if let failure = listing.readFailure { throw failure }
+        return listing
     }
 
     /// The token one saved item holds, for someone who asked to see it.
     public func revealToken(itemKey: String) async throws -> String? {
         try await lock.withLock(timeout: lockTimeout) {
-            try await vault.all().first { $0.itemKey == itemKey }?.account.revealableToken
+            try await vault.contents().first { $0.itemKey == itemKey }?.account.revealableToken
         }
     }
 
@@ -153,7 +186,46 @@ public struct ClaudeAccountEngine: Sendable {
     public func accountName(holdingToken token: String) async throws -> String? {
         guard !token.isEmpty else { return nil }
         return try await lock.withLock(timeout: lockTimeout) {
-            try await vault.all().first { $0.account.revealableToken == token }?.account.name
+            try await vault.contents().first { $0.account.revealableToken == token }?.account.name
+        }
+    }
+
+    // MARK: - The machine-wide login
+
+    /// Whether `account` is the login Claude Code uses on this Mac.
+    ///
+    /// **The one answer to that question for anything that would spend or hand
+    /// out a saved login.** The two can hold the same single-use refresh token,
+    /// and whoever spends it second is signed out. The name alone is not enough:
+    /// `~/.claude.json` can name nobody, or be half written, while Claude Code is
+    /// logged in, and a record saved then carries no account to compare. So the
+    /// tokens are compared too, and doubt is `.unknown`, never `.notCurrent`.
+    ///
+    /// Reads Claude Code's item, one run of `security`, so nothing that draws
+    /// asks this. Ask it under the same hold of the lock as what you do next.
+    public func machineLoginMatch(_ account: ClaudeSavedAccount) async -> ClaudeMachineLoginMatch {
+        guard account.kind == .oauth else { return .notCurrent }
+        return await machineLoginMatch(account, identity: (try? await liveLogin.profile())?.identity)
+    }
+
+    /// The same, for a caller that has read who is logged in; nil when that
+    /// could not be read.
+    private func machineLoginMatch(
+        _ account: ClaudeSavedAccount, identity: ClaudeLoginIdentity?
+    ) async -> ClaudeMachineLoginMatch {
+        let named = identity ?? ClaudeLoginIdentity()
+        if account.isLogin(of: named) { return .named }
+        do {
+            guard let live = try await liveLogin.credential() else { return .notCurrent }
+            if account.oauth?.sharesToken(with: live) == true { return .sameToken(live) }
+            return named.isEmpty ? .unknown : .notCurrent
+        } catch {
+            Self.logger.error("""
+                accounts: couldn't read Claude Code's login to compare with \(account.itemKey, privacy: .public): \
+                \(error.localizedDescription, privacy: .public)
+                """)
+            let saysWhoseItIs = !(account.identity.isEmpty && account.accountUUID.isEmpty)
+            return !named.isEmpty && saysWhoseItIs ? .notCurrent : .unknown
         }
     }
 
@@ -169,7 +241,7 @@ public struct ClaudeAccountEngine: Sendable {
     public func saveToken(name: String, token: String) async throws -> ClaudeSavedAccount {
         try await lock.withLock(timeout: lockTimeout) {
             let current = liveLogin.identity()
-            var account = try await vault.all()
+            var account = try await vault.contents().complete()
                 .first { $0.account.name == name && $0.account.kind == .longLived }?.account
                 ?? ClaudeSavedAccount(name: name, kind: .longLived)
             if account.longLivedToken != token { account.unattended = false }
@@ -201,19 +273,23 @@ public struct ClaudeAccountEngine: Sendable {
     ///
     /// The record keeps its mark only when the login is shown to be the same
     /// account's, by an equal uuid. Either uuid missing shows nothing.
+    ///
+    /// The record is filed under this Mac's user name only when
+    /// `~/.claude.json` names nobody. A file that can't be read fails the save.
     public func saveLoginReporting() async throws -> ClaudeSaveLoginResult {
         try await lock.withLock(timeout: lockTimeout) {
-            let current = liveLogin.identity()
+            let profile = try await liveLogin.profile()
+            let current = profile.identity
             guard let oauth = try await liveLogin.credential() else { throw ClaudeCredentialBlobError.noLogin }
             let name = current.displayName.isEmpty ? NSUserName() : current.displayName
-            let existing = try await vault.all()
+            let existing = try await vault.contents().complete()
                 .first { $0.account.name == name && $0.account.kind == .oauth }?.account
             var account = existing ?? ClaudeSavedAccount(name: name, kind: .oauth)
             if current.uuid.isEmpty || account.accountUUID != current.uuid { account.unattended = false }
             account.oauth = oauth
             account.identity = current.email
             account.accountUUID = current.uuid
-            account.configAccount = liveLogin.accountBlock()
+            account.configAccount = profile.accountBlock
             try await vault.save(account)
             return ClaudeSaveLoginResult(account: account, wasSaved: existing != nil)
         }
@@ -248,7 +324,7 @@ public struct ClaudeAccountEngine: Sendable {
     @discardableResult
     public func setUnattended(_ marked: Bool, account name: String) async throws -> Bool {
         try await lock.withLock(timeout: lockTimeout) {
-            let records = try await vault.all().filter { $0.account.name == name }
+            let records = try await vault.contents().complete().filter { $0.account.name == name }
             guard !records.isEmpty else { throw ClaudeAccountEngineError.noSuchAccount(name) }
             let changing = records.filter { Self.countsAsMarked($0) != marked }
             guard !changing.isEmpty else { return false }
@@ -258,7 +334,7 @@ public struct ClaudeAccountEngine: Sendable {
                 try await vault.save(account)
             }
             let written = Set(changing.map(\.account.itemKey))
-            let stored = try await vault.all().filter { written.contains($0.account.itemKey) }
+            let stored = try await vault.contents().complete().filter { written.contains($0.account.itemKey) }
             guard Set(stored.map(\.account.itemKey)) == written,
                   stored.allSatisfy({ Self.countsAsMarked($0) == marked })
             else { throw ClaudeAccountEngineError.markNotStored(name) }
@@ -283,23 +359,40 @@ public struct ClaudeAccountEngine: Sendable {
     /// `requiringMark` refuses a login that is not marked, from the read the
     /// switch acts on and before anything is renewed. Off, any saved login is
     /// taken: when to ask is the caller's rule.
+    ///
+    /// A target that already holds Claude Code's own token, while
+    /// `~/.claude.json` names someone else or nobody, is installed as Claude
+    /// Code has it: renewing it would spend the token in use. One that may hold
+    /// it is refused.
     @discardableResult
     public func switchTo(
         account name: String, requiringMark: Bool = false, renew: Renewer? = nil
     ) async throws -> ClaudeSwitchOutcome {
         try await lock.withLock(timeout: lockTimeout) {
-            let located = try await vault.all()
+            let located = try await vault.contents().complete()
             guard let target = located.first(where: { $0.account.name == name && $0.account.kind == .oauth }),
                   target.account.oauth != nil
             else { throw ClaudeAuthStoreError.noSavedLogin(name) }
-            let outgoing = liveLogin.identity()
+            let outgoing = try await liveLogin.profile().identity
             if target.account.isLogin(of: outgoing) { return .alreadyCurrent }
             guard !requiringMark || Self.countsAsMarked(target) else {
                 throw ClaudeAccountEngineError.notMarked(name)
             }
             guard let block = target.account.configAccount else { throw ClaudeAuthStoreError.noSavedProfile(name) }
-            let oauth = try await renewed(target, renew: renew)
-            try await liveLogin.switchLogin(from: outgoing, in: located, to: oauth, accountBlock: block)
+            switch await machineLoginMatch(target.account, identity: outgoing) {
+            case .named:
+                return .alreadyCurrent
+            case .sameToken(let live):
+                // Nobody is going out: the login in use is the target's own, so
+                // it must not be filed under the account the file names.
+                try await liveLogin.switchLogin(
+                    from: ClaudeLoginIdentity(), in: located, to: live, accountBlock: block)
+            case .unknown:
+                throw ClaudeAccountEngineError.currentLoginUnknown(target.itemKey)
+            case .notCurrent:
+                let oauth = try await renewed(target, renew: renew)
+                try await liveLogin.switchLogin(from: outgoing, in: located, to: oauth, accountBlock: block)
+            }
             return .switched
         }
     }
@@ -374,7 +467,8 @@ public struct ClaudeAccountEngine: Sendable {
     /// another one's refresh finds the renewed pair and makes no call. A long-
     /// lived token, and a login whose expiry is unknown, are returned as they
     /// are. A failed refresh leaves the record unchanged; a fresh pair is stored
-    /// before the lock is released. The machine-wide login is never refreshed.
+    /// before the lock is released. The machine-wide login is never refreshed,
+    /// nor is one that may be it (``machineLoginMatch(_:)``).
     ///
     /// A fresh pair is never dropped: the refresh already spent the old refresh
     /// token, so when storing the new pair fails the error is logged and the
@@ -391,7 +485,7 @@ public struct ClaudeAccountEngine: Sendable {
         itemKey: String, ensuringLifetime lifetime: TimeInterval
     ) async throws -> ClaudeRefreshResult {
         try await lock.withLock(timeout: lockTimeout) {
-            guard let located = try await vault.all().first(where: { $0.itemKey == itemKey }) else {
+            guard let located = try await vault.contents().first(where: { $0.itemKey == itemKey }) else {
                 throw ClaudeAccountEngineError.noSuchItem(itemKey)
             }
             var account = located.account
@@ -402,7 +496,11 @@ public struct ClaudeAccountEngine: Sendable {
                 let left = expiry - now().timeIntervalSince1970
                 return .init(account: account, outcome: .alreadyFresh(secondsLeft: left))
             }
-            if account.isLogin(of: liveLogin.identity()) { throw ClaudeAccountEngineError.machineLogin(itemKey) }
+            switch await machineLoginMatch(account) {
+            case .named, .sameToken: throw ClaudeAccountEngineError.machineLogin(itemKey)
+            case .unknown: throw ClaudeAccountEngineError.currentLoginUnknown(itemKey)
+            case .notCurrent: break
+            }
             account = account.renewed(with: try await refresher.refresh(oauth, now: now()))
             do {
                 try await vault.save(account)
@@ -420,7 +518,8 @@ public struct ClaudeAccountEngine: Sendable {
     /// A bearer token from `itemKey` with at least `minimumLifetime` seconds
     /// left, refreshed under the lock when it has less. The machine-wide login's
     /// token is never handed out: a terminal pinned to an access token nobody
-    /// will refresh stops working within hours.
+    /// will refresh stops working within hours. Nor is the token of a login that
+    /// may be the machine-wide one.
     ///
     /// The whole answer runs under one hold of the lock, from the first read to
     /// the refresh's write (the lock is re-entrant, so `refresh` inside it does
@@ -434,11 +533,16 @@ public struct ClaudeAccountEngine: Sendable {
     ) async -> ClaudeTokenAnswer {
         do {
             return try await lock.withLock(timeout: lockTimeout) {
-                guard let saved = try await vault.all().first(where: { $0.itemKey == itemKey }) else {
+                guard let saved = try await vault.contents().first(where: { $0.itemKey == itemKey }) else {
                     return .noSuchItem
                 }
-                if saved.account.isLogin(of: liveLogin.identity()) { return .machineLogin }
+                let match = await machineLoginMatch(saved.account)
+                switch match {
+                case .named, .sameToken: return .machineLogin
+                case .notCurrent, .unknown: break
+                }
                 guard !requiringMark || Self.countsAsMarked(saved) else { return .notMarked }
+                if match == .unknown { return .currentLoginUnknown }
                 let account = try await refresh(itemKey: itemKey, ensuringLifetime: minimumLifetime)
                 switch account.kind {
                 case .longLived:
@@ -451,6 +555,8 @@ public struct ClaudeAccountEngine: Sendable {
             }
         } catch ClaudeAccountEngineError.machineLogin {
             return .machineLogin
+        } catch ClaudeAccountEngineError.currentLoginUnknown {
+            return .currentLoginUnknown
         } catch ClaudeAccountEngineError.noSuchItem {
             // Forgotten between the read and the refresh's re-read.
             return .noSuchItem
@@ -475,6 +581,15 @@ public struct ClaudeAccountEngine: Sendable {
     static func hasLifetime(_ oauth: ClaudeOAuthCredential, _ lifetime: TimeInterval, now: Date) -> Bool {
         guard let expiry = oauth.expirySeconds else { return true }
         return expiry - now.timeIntervalSince1970 >= lifetime
+    }
+}
+
+extension ClaudeOAuthCredential {
+    /// Whether the two hold the same refresh token or the same access token.
+    /// Either is enough to say they are copies of one login.
+    func sharesToken(with other: ClaudeOAuthCredential) -> Bool {
+        (!refreshToken.isEmpty && refreshToken == other.refreshToken)
+            || (!accessToken.isEmpty && accessToken == other.accessToken)
     }
 }
 

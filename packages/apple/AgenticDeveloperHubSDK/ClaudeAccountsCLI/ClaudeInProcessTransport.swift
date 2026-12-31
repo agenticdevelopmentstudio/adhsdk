@@ -63,7 +63,7 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         do {
             switch request.operation {
-            case .saved: return .success(.init(saved: try await engine.listing().accounts.map(Self.summary)))
+            case .saved: return .success(.init(saved: try await engine.completeListing().accounts.map(Self.summary)))
             case .switchLogin: return try await switchLogin(request)
             case .saveToken: return try await saveToken(request)
             case .saveLogin: return try await saveLogin()
@@ -82,7 +82,7 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     public func accountStates()
         async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         do {
-            return .success(accounts(try await engine.listing().accounts, quotas: [], measuredAt: nil))
+            return .success(accounts(try await engine.completeListing().accounts, quotas: [], measuredAt: nil))
         } catch {
             return .failure(.refused(error.localizedDescription))
         }
@@ -98,6 +98,10 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         } catch {
             return .unknown
         }
+    }
+
+    public func machineLoginIdentity() async throws -> ClaudeLoginIdentity {
+        try await engine.liveLogin.profile().identity
     }
 
     public func setUnattended(
@@ -153,7 +157,7 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         // One per item key: the same item in both keychain locations is one
         // account, and forgetting it deletes both copies.
         var seen = Set<String>()
-        let matches = try await engine.listing().accounts.filter {
+        let matches = try await engine.completeListing().accounts.filter {
             $0.name == name && (request.credentialKind == nil || $0.kind.rawValue == request.credentialKind)
                 && seen.insert($0.itemKey).inserted
         }
@@ -181,6 +185,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
             return .success(.init(token: token))
         case .machineLogin:
             return .failure(.refused(program.machineLoginReason(itemKey)))
+        case .currentLoginUnknown:
+            return .failure(.refused(ClaudeAccountEngineError.currentLoginUnknown(itemKey).localizedDescription))
         case .notMarked:
             let name = ClaudeCredentialKind.parse(itemKey: itemKey)?.name ?? itemKey
             return .failure(.refused(ClaudeAccountEngineError.notMarked(name).localizedDescription))
@@ -200,7 +206,7 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
 
     /// Measures `account`'s saved credentials, or every one when nil.
     private func usage(account: String?) async throws -> ClaudeAccountsWire.ClaudeAccountResponseDTO {
-        let records = try await engine.listing().accounts.filter { account == nil || $0.name == account }
+        let records = try await engine.completeListing().accounts.filter { account == nil || $0.name == account }
         let measured = await measurer.measure(records)
         // Measuring refreshes expired logins, so the states come from a second
         // look. It only improves the answer: the readings stand without it.

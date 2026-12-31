@@ -109,6 +109,18 @@ public enum ClaudeKeychain {
         }
     }
 
+    /// Saved logins still in the file-based login keychain, which are listed
+    /// nowhere and used by nothing until they are moved or deleted.
+    struct LoginsLeftBehind: Error, LocalizedError, Equatable {
+        let itemKeys: [String]
+
+        var errorDescription: String? {
+            "\(itemKeys.count) saved login(s) are still in the login keychain, because they couldn't be moved: "
+                + "\(itemKeys.joined(separator: ", ")). Allow access when macOS asks, or delete them in "
+                + "Keychain Access."
+        }
+    }
+
     // MARK: - Queries
 
     /// The attributes that *identify* one item — the same dictionary for a
@@ -297,8 +309,8 @@ public enum ClaudeKeychain {
 
     // MARK: - Moving logins out of the login keychain
 
-    /// Whether this launch already moved the login-keychain items.
-    private static let movedLoginItems = OSAllocatedUnfairLock(initialState: false)
+    /// The names this launch's move left in the login keychain, nil until a move ran.
+    private static let leftByMove = OSAllocatedUnfairLock<[String]?>(initialState: nil)
 
     /// Held for the whole move, so a second caller waits for the first move
     /// to finish instead of listing logins that are still mid-move.
@@ -318,19 +330,43 @@ public enum ClaudeKeychain {
     /// login is ever lost. Returns the names it could not move.
     @discardableResult
     public static func moveLoginItemsToDataProtection(service: String) async -> [String] {
+        (try? await loginItemsLeftToMove(service: service)) ?? []
+    }
+
+    /// ``moveLoginItemsToDataProtection(service:)``, for a caller that has to
+    /// know what it is not seeing: the names still in the login keychain, on
+    /// every call and not only the one that tried to move them. Throws when
+    /// that keychain could not be listed.
+    static func loginItemsLeftToMove(service: String) async throws -> [String] {
         guard ClaudeAccounts.configuration.keepsLoginsInDataProtectionKeychain,
-              !movedLoginItems.withLock({ $0 }) else { return [] }
-        return (try? await off {
-            moveInProgress.withLock { () -> [String] in
-                guard !movedLoginItems.withLock({ $0 }) else { return [] }
+              leftByMove.withLock({ $0?.isEmpty != true }) else { return [] }
+        return try await off {
+            try moveInProgress.withLock { () -> [String] in
+                // Moved once per launch, so nobody is asked twice. What it left
+                // is looked up again, by name alone, which never prompts: the
+                // user may have deleted it since.
+                if let left = leftByMove.withLock({ $0 }) {
+                    guard !left.isEmpty else { return [] }
+                    let present = try fileKeychainItems(service: service)
+                        .compactMap { $0[kSecAttrAccount as String] as? String }
+                    let still = left.filter(present.contains)
+                    leftByMove.withLock { $0 = still }
+                    return still
+                }
                 // A listing that failed (a locked keychain) moved nothing:
                 // the next call tries again rather than the rest of the launch
                 // going without the move.
-                guard let unmoved = moveLoginItems(service: service) else { return [] }
-                movedLoginItems.withLock { $0 = true }
+                let unmoved = try moveLoginItems(service: service)
+                leftByMove.withLock { $0 = unmoved }
+                if !unmoved.isEmpty {
+                    logger.error("""
+                        Left \(unmoved.count, privacy: .public) saved login(s) in the login keychain: \
+                        they could not be moved
+                        """)
+                }
                 return unmoved
             }
-        }) ?? []
+        }
     }
 
     /// The file-based login keychain's items under `service`, and nothing
@@ -350,22 +386,29 @@ public enum ClaudeKeychain {
         ]
     }
 
-    /// The names it could not move, or nil when the file keychain could not
-    /// be listed at all.
-    private static func moveLoginItems(service: String) -> [String]? {
-        // Attributes and persistent refs only, which never prompts.
-        let fileItems = fileKeychainQuery(service: service)
-        var listing = fileItems
+    /// The attributes of the file-based login keychain's items under `service`.
+    /// Attributes and persistent refs only, which never prompts.
+    private static func fileKeychainItems(service: String) throws -> [[String: Any]] {
+        var listing = fileKeychainQuery(service: service)
         listing[kSecReturnAttributes as String] = kCFBooleanTrue
         listing[kSecReturnPersistentRef as String] = kCFBooleanTrue
         listing[kSecMatchLimit as String] = kSecMatchLimitAll
         var items: CFTypeRef?
         let listed = SecItemCopyMatching(listing as CFDictionary, &items)
-        if listed == errSecItemNotFound { return [] }
-        guard listed == errSecSuccess else { return nil }
+        // A user with no login keychain has nothing in it.
+        if [errSecItemNotFound, errSecNoSuchKeychain, errSecNoDefaultKeychain].contains(listed) { return [] }
+        guard listed == errSecSuccess else {
+            throw KeychainError(status: listed, operation: "read the saved accounts", location: .login)
+        }
+        return items as? [[String: Any]] ?? []
+    }
 
+    /// The names it could not move. Throws when the file keychain could not be
+    /// listed at all.
+    private static func moveLoginItems(service: String) throws -> [String] {
+        let fileItems = fileKeychainQuery(service: service)
         var unmoved: [String] = []
-        for attributes in items as? [[String: Any]] ?? [] {
+        for attributes in try fileKeychainItems(service: service) {
             guard let account = attributes[kSecAttrAccount as String] as? String else { continue }
             var old = fileItems
             old[kSecAttrAccount as String] = account
@@ -455,4 +498,8 @@ public enum ClaudeKeychain {
             }
         }
     }
+}
+
+extension ClaudeKeychain: Loggable {
+    public static let logger = makeLogger()
 }

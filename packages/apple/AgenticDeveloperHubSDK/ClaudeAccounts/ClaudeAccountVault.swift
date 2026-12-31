@@ -6,11 +6,51 @@ import Foundation
 public protocol ClaudeAccountVault: Sendable {
     /// Every saved credential, with where it is kept.
     func all() async throws -> [ClaudeAccountKeychainStore.Located]
+    /// Every saved credential that could be read, and what could not be. The
+    /// default is ``all()``, for a vault that is read whole or not at all.
+    func contents() async throws -> ClaudeVaultContents
     /// Stores `account` under its item key, replacing whatever was there.
     @discardableResult
     func save(_ account: ClaudeSavedAccount) async throws -> ClaudeKeychainLocation
     /// Removes one saved credential.
     func delete(itemKey: String) async throws
+}
+
+extension ClaudeAccountVault {
+    public func contents() async throws -> ClaudeVaultContents {
+        ClaudeVaultContents(records: try await all())
+    }
+}
+
+/// One read of the saved credentials, which may have missed a part of them.
+///
+/// A record that is here is there to use. One that isn't here is known to be
+/// missing only when nothing failed, so whoever concludes something from an
+/// absence, or changes a record, asks for ``complete()``.
+public struct ClaudeVaultContents: Sendable {
+    public let records: [ClaudeAccountKeychainStore.Located]
+    /// Why a part was not read, nil when every part was.
+    public let failure: (any Error)?
+
+    public init(records: [ClaudeAccountKeychainStore.Located], failure: (any Error)? = nil) {
+        self.records = records
+        self.failure = failure
+    }
+
+    /// The records, when they are all of them; the failure otherwise.
+    public func complete() throws -> [ClaudeAccountKeychainStore.Located] {
+        if let failure { throw failure }
+        return records
+    }
+
+    /// The first record `matches` picks. When none does and a part was not
+    /// read, the failure, because the record may be in that part.
+    public func first(
+        where matches: (ClaudeAccountKeychainStore.Located) -> Bool
+    ) throws -> ClaudeAccountKeychainStore.Located? {
+        if let record = records.first(where: matches) { return record }
+        return try complete().first(where: matches)
+    }
 }
 
 /// The keychain itself: `ClaudeAccountKeychainStore`, the store the app has
@@ -20,6 +60,10 @@ public struct ClaudeKeychainVault: ClaudeAccountVault {
 
     public func all() async throws -> [ClaudeAccountKeychainStore.Located] {
         try await ClaudeAccountKeychainStore.all()
+    }
+
+    public func contents() async throws -> ClaudeVaultContents {
+        await ClaudeAccountKeychainStore.contents()
     }
 
     @discardableResult
@@ -42,12 +86,22 @@ public protocol ClaudeLiveLogin: Sendable {
     func credential() async throws -> ClaudeOAuthCredential?
     /// The profile block `~/.claude.json` holds for the current account.
     func accountBlock() -> String?
+    /// Both of those from one read, for a caller about to act on them. Throws
+    /// when `~/.claude.json` is there and can't be read: that is not the same as
+    /// nobody being logged in. The default pairs the two above.
+    func profile() async throws -> ClaudeLoginProfile
     /// Installs `oauth` and `accountBlock` as the machine-wide login, after
     /// filing the outgoing login's current pair into its saved record.
     func switchLogin(
         from outgoing: ClaudeLoginIdentity, in located: [ClaudeAccountKeychainStore.Located],
         to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws
+}
+
+extension ClaudeLiveLogin {
+    public func profile() async throws -> ClaudeLoginProfile {
+        ClaudeLoginProfile(identity: identity(), accountBlock: accountBlock())
+    }
 }
 
 /// This Mac's real Claude Code login.
@@ -61,6 +115,8 @@ public struct ClaudeMachineLogin: ClaudeLiveLogin {
     }
 
     public func accountBlock() -> String? { ClaudeLoginIdentity.currentAccountBlock() }
+
+    public func profile() async throws -> ClaudeLoginProfile { try await ClaudeLoginIdentity.profile() }
 
     public func switchLogin(
         from outgoing: ClaudeLoginIdentity, in located: [ClaudeAccountKeychainStore.Located],

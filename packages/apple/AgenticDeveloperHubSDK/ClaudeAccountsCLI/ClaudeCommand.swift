@@ -207,7 +207,11 @@ public struct ClaudeCommandRun: Sendable {
             }
             return 0
         }
-        let login = terminal.machineLogin
+        var login = terminal.machineLogin
+        if login.isEmpty {
+            guard let identity = await machineLoginIdentity() else { return 1 }
+            login = identity.email
+        }
         stdout.write(login.isEmpty
             ? "Not logged in — no terminal token and no machine-wide login.\n"
             : "🔑 the machine-wide login: \(login)\n")
@@ -223,17 +227,33 @@ public struct ClaudeCommandRun: Sendable {
             printJSONData(WhichAnswer(source: .terminal, name: name), to: stdout)
             return 0
         }
-        guard terminal.hasMachineLogin else {
-            printJSONData(WhichAnswer(source: .none), to: stdout)
-            return 0
+        var email = terminal.machineLogin
+        if !terminal.hasMachineLogin {
+            guard let identity = await machineLoginIdentity() else { return 1 }
+            guard !identity.isEmpty else {
+                printJSONData(WhichAnswer(source: .none), to: stdout)
+                return 0
+            }
+            email = identity.email
         }
         guard let saved = await fetchSaved() else { return 1 }
         let record = saved.first { $0.isCurrentLogin }
-        let email = terminal.machineLogin
         printJSONData(
             WhichAnswer(source: .machineLogin, name: email.isEmpty ? record?.name : email, saved: record != nil),
             to: stdout)
         return 0
+    }
+
+    /// Who is logged in on this Mac, asked before saying that nobody is: the
+    /// terminal's answer is one quick look at a file claude rewrites whole. Nil
+    /// after saying why it could not be read.
+    private func machineLoginIdentity() async -> ClaudeLoginIdentity? {
+        do {
+            return try await transport.machineLoginIdentity()
+        } catch {
+            stderr.write("\(program.name): \(error.localizedDescription)\n")
+            return nil
+        }
     }
 
     // MARK: - Per-terminal accounts

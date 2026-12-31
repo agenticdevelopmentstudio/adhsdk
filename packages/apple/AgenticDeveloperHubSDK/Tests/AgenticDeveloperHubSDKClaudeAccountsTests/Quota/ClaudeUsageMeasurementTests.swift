@@ -347,6 +347,39 @@ final class ClaudeUsageMeasurementTests: XCTestCase {
         }
     }
 
+    /// The file names nobody, and the tokens say whose login it is.
+    func testALoginHoldingTheLiveTokenIsMeasuredWithTheLiveOne() async throws {
+        for (expiresIn, sent) in [(3600.0, ["live"]), (-1, [])] {
+            let live = FakeLiveLogin(credential: ClaudeOAuthCredential(
+                accessToken: "live", refreshToken: "refresh-a@x.com", expiresAt: (now + expiresIn) * 1000))
+            let refresher = FakeRefresher()
+            let probe = StandInProbe()
+            let accounts = try await usage(
+                FakeVault([FakeAccounts.login("a@x.com", expiresIn: -10)]), live: live, refresher: refresher,
+                probe: probe)
+            XCTAssertEqual(probe.tokens, sent)
+            XCTAssertEqual(accounts.quotas.first?.errorText, sent.isEmpty ? expiredText : nil)
+            XCTAssertEqual(refresher.calls, 0)
+        }
+    }
+
+    func testALoginThatMightBeTheCurrentOneIsNeverRefreshedToMeasureIt() async throws {
+        let live = FakeLiveLogin(credential: ClaudeOAuthCredential(accessToken: "live", refreshToken: "live-refresh"))
+        live.profileFailure = ClaudeLoginIdentity.ConfigError.unreadable
+        let refresher = FakeRefresher()
+        let probe = StandInProbe()
+        let accounts = try await usage(
+            FakeVault([
+                FakeAccounts.login("a@x.com"), FakeAccounts.login("b@x.com", expiresIn: -10),
+                FakeAccounts.setupToken("c@x.com")
+            ]), live: live, refresher: refresher, probe: probe)
+        XCTAssertEqual(refresher.calls, 0)
+        XCTAssertEqual(probe.tokens, ["access-a@x.com", "setup-c@x.com"])
+        XCTAssertEqual(
+            accounts.quotas.map(\.errorText),
+            [nil, "can't tell if Claude Code uses this login; not refreshed", nil])
+    }
+
     /// `a` is the current login when the accounts are listed and `b` when their
     /// tokens are read, so `a` is measured as the saved login it now is.
     func testASwitchAfterTheListingMixesUpNoNumbers() async throws {
