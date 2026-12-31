@@ -255,13 +255,15 @@ enum FakeAccounts {
             longLivedToken: token ?? "setup-\(name)", unattended: unattended)
     }
 
-    /// An engine over the given fakes, its clock fixed at `now`.
+    /// An engine over the given fakes, its clock fixed at `now`. Waiting for a
+    /// login to settle takes no time.
     static func engine(
-        vault: FakeVault, live: FakeLiveLogin = FakeLiveLogin(), refresher: FakeRefresher = FakeRefresher(),
-        lock: FakeLock = FakeLock(), lockTimeout: Duration = .seconds(5), now: Date = FakeAccounts.now
+        vault: FakeVault, live: any ClaudeLiveLogin = FakeLiveLogin(), refresher: FakeRefresher = FakeRefresher(),
+        lock: FakeLock = FakeLock(), lockTimeout: Duration = .seconds(5), now: Date = FakeAccounts.now,
+        settle: @escaping @Sendable () async throws -> Void = {}
     ) -> ClaudeAccountEngine {
         ClaudeAccountEngine(
             vault: vault, liveLogin: live, refresher: refresher, lock: lock, lockTimeout: lockTimeout,
-            now: { now })
+            now: { now }, settle: settle)
     }
 }

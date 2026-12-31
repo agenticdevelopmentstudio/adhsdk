@@ -543,8 +543,11 @@ public enum ClaudeAccountKeychainStore {
     /// the way `claude` reads it, so it never raises a prompt — see
     /// `ClaudeCodeKeychainItem`.
     public static func currentLogin() async throws -> ClaudeOAuthCredential? {
-        guard let data = try await ClaudeCodeKeychainItem.read(account: NSUserName())
-        else { return nil }
+        try await currentLogin(through: .live)
+    }
+
+    static func currentLogin(through access: ClaudeLiveLoginAccess) async throws -> ClaudeOAuthCredential? {
+        guard let data = try await access.item() else { return nil }
         return try ClaudeCredentialBlob(data: data).oauth()
     }
 
@@ -562,48 +565,6 @@ public enum ClaudeAccountKeychainStore {
         return logins.first { !$0.account.accountUUID.isEmpty } ?? logins.first
     }
 
-    /// How Claude Code's live pair and the saved copy of the same account stand
-    /// against each other.
-    public enum LiveLoginStanding: Equatable {
-        /// Byte-for-byte the same pair — nothing to do.
-        case same
-        /// The live pair is the newer one: the saved copy gets it.
-        case liveNewer
-        /// The saved copy is newer — it was refreshed apart from Claude Code
-        /// (a login claimed from iCloud Keychain, saved there by a build that
-        /// still shared logins, may have been), which voided the pair Claude
-        /// Code holds here.
-        case savedNewer
-        /// The live pair's refresh token is another saved record's. The identity
-        /// in `~/.claude.json` and the credential in Claude Code's item disagree,
-        /// and filing the pair under the identity would overwrite one account's
-        /// login with another's.
-        case foreign
-    }
-
-    /// Where `live` stands against `saved`, the record `savedLogin(for:in:)`
-    /// picked for the live identity.
-    ///
-    /// Newer is judged by access-token expiry: every refresh mints a later one,
-    /// and the refresh that produced the later pair is the one that voided the
-    /// other. An unknown expiry on either side keeps the live pair — it is the one
-    /// in use.
-    public static func standing(
-        of live: ClaudeOAuthCredential, against saved: Located, among located: [Located]
-    ) -> LiveLoginStanding {
-        if saved.account.oauth == live { return .same }
-        let heldElsewhere = located.contains {
-            $0.itemKey != saved.itemKey && $0.account.kind == .oauth
-                && $0.account.oauth?.refreshToken == live.refreshToken
-        }
-        if heldElsewhere { return .foreign }
-        if let savedExpiry = saved.account.oauth?.expirySeconds,
-           let liveExpiry = live.expirySeconds, savedExpiry > liveExpiry {
-            return .savedNewer
-        }
-        return .liveNewer
-    }
-
     /// Brings Claude Code's live login and the saved record for the account it is
     /// logged in as into agreement, and returns that record as now stored.
     ///
@@ -615,55 +576,93 @@ public enum ClaudeAccountKeychainStore {
     /// answers "login expired". This keeps the saved copy on the live one's
     /// current pair.
     ///
-    /// The newer pair wins, in whichever direction that is. A saved copy
-    /// refreshed apart from Claude Code voided the pair Claude Code holds here;
-    /// copying that dead pair over the good one would leave the account dead, so
-    /// instead the newer saved pair is installed into Claude Code's item.
+    /// **Nothing is filed under a name alone**: ``ClaudeLiveLoginClaim`` says
+    /// whose the live login is, from every saved record, read again here because
+    /// `located` may be only those that could be read. In any doubt both sides
+    /// stay as they are, the reason is logged, and the next round tries again.
+    /// Two equal pairs end it before any of that.
+    ///
+    /// The newer pair wins, and a saved copy that is newer is never replaced. It
+    /// goes the other way, into Claude Code's item, only when it holds the same
+    /// refresh token. That direction was made for logins several Macs shared
+    /// through iCloud Keychain, where another Mac's refresh voided this one's
+    /// pair. Logins stay on one Mac now, so an earlier pair with other tokens is
+    /// as likely to be another account's, saved nowhere.
     ///
     /// Only an EXISTING record is updated. Whether an account is saved at all is
     /// autosave's decision (or the user's), not a side effect of reading it.
-    /// Returns nil when there is no live login, no record to update, or the live
-    /// pair belongs to a different record (`.foreign`).
+    /// Returns nil when there is no live login, no record to update, or doubt.
     @discardableResult
     public static func syncSavedCopyOfLiveLogin(
         _ identity: ClaudeLoginIdentity, in located: [Located]
     ) async throws -> Located? {
-        guard let saved = savedLogin(for: identity, in: located),
-              let item = try await ClaudeCodeKeychainItem.read(account: NSUserName())
+        try await syncSavedCopyOfLiveLogin(identity, in: located, through: .live)
+    }
+
+    static func syncSavedCopyOfLiveLogin(
+        _ identity: ClaudeLoginIdentity, in located: [Located], through access: ClaudeLiveLoginAccess
+    ) async throws -> Located? {
+        guard let seen = savedLogin(for: identity, in: located), let item = try await access.source.item()
         else { return nil }
-        var blob = try ClaudeCredentialBlob(data: item)
-        guard let live = try blob.oauth() else { return nil }
-        switch standing(of: live, against: saved, among: located) {
-        case .same:
-            return saved
-        case .foreign:
+        if seen.account.oauth == item.login { return seen }
+        let contents = try await access.vault.contents()
+        if let failure = contents.failure {
+            logger.error("""
+                accounts: left \(seen.itemKey, privacy: .public) out of step with Claude Code's login, not every \
+                saved account could be read: \(failure.localizedDescription, privacy: .public)
+                """)
             return nil
-        case .liveNewer:
-            return try await file(live, over: saved)
-        case .savedNewer:
-            guard let newer = saved.account.oauth else { return saved }
-            try blob.setOAuth(newer)
-            try await ClaudeCodeKeychainItem.update(account: NSUserName(), data: try blob.serialized())
-            return saved
+        }
+        do {
+            return try await bringIntoStep(identity, item, among: contents.records, through: access)
+        } catch let doubt as ClaudeLiveLoginError {
+            logger.error("""
+                accounts: left \(seen.itemKey, privacy: .public) out of step with Claude Code's login: \
+                \(doubt.localizedDescription, privacy: .public)
+                """)
+            return nil
         }
     }
 
-    /// `saved` with `oauth` stored as its login.
-    private static func file(
-        _ oauth: ClaudeOAuthCredential, over saved: Located
-    ) async throws -> Located {
-        let account = saved.account.renewed(with: oauth)
-        let location = try await save(account)
-        return Located(account: account, location: location, itemKey: account.itemKey)
+    private static func bringIntoStep(
+        _ identity: ClaudeLoginIdentity, _ item: ClaudeLiveLoginClaim.Item, among records: [Located],
+        through access: ClaudeLiveLoginAccess
+    ) async throws -> Located? {
+        let claim = try await ClaudeLiveLoginClaim(
+            on: item, naming: identity, among: records, from: access.source, waitsForAnother: false)
+        if case .another(let holder) = claim.owner {
+            throw ClaudeLiveLoginError.anotherAccounts(holder: holder.name, named: identity.displayName)
+        }
+        if let account = try claim.recordToFile(among: records) {
+            let location = try await access.vault.save(account)
+            return Located(account: account, location: location, itemKey: account.itemKey)
+        }
+        guard let saved = savedLogin(for: identity, in: records), let held = saved.account.oauth else { return nil }
+        if held.isNewer(than: claim.login), held.refreshToken == claim.login.refreshToken {
+            var blob = try ClaudeCredentialBlob(data: claim.item.bytes)
+            try blob.setOAuth(held)
+            try await access.replaceItem(try blob.serialized())
+        }
+        return saved
     }
 
     /// Makes `oauth` the login Claude Code uses and `accountBlock` the account
     /// `~/.claude.json` names — after filing the outgoing login's current pair
     /// into its saved record.
     ///
+    /// `located` must be every saved record (`ClaudeVaultContents.complete()`).
+    ///
     /// **One read of Claude Code's item for all of it.** The outgoing pair is
     /// taken from the same bytes that are then edited and written back, so
     /// nothing Claude Code does between two reads can slip past the capture.
+    ///
+    /// **Whose the outgoing login is comes from ``ClaudeLiveLoginClaim``**, and
+    /// doubt stops the switch with everything as it was. An outgoing login
+    /// another record already holds needs no filing, so a file left naming the
+    /// wrong account by a crash doesn't stand in the way of a switch.
+    ///
+    /// **An item that already holds `oauth` keeps its login**: only the name is
+    /// put right, and nobody is going out.
     ///
     /// **A failure to file the outgoing login stops the switch** before anything
     /// is written: Claude Code's item holds the only copy of that account's
@@ -683,24 +682,40 @@ public enum ClaudeAccountKeychainStore {
         from outgoing: ClaudeLoginIdentity, in located: [Located],
         to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws {
-        let account = NSUserName()
-        guard let original = try await ClaudeCodeKeychainItem.read(account: account) else {
+        try await switchLiveLogin(
+            from: outgoing, in: located, to: oauth, accountBlock: accountBlock, through: .live)
+    }
+
+    static func switchLiveLogin(
+        from outgoing: ClaudeLoginIdentity, in located: [Located],
+        to oauth: ClaudeOAuthCredential, accountBlock: String, through access: ClaudeLiveLoginAccess
+    ) async throws {
+        guard var original = try await access.item() else {
             throw ClaudeCodeKeychainItem.ItemError.failed(
                 operation: "switch Claude Code's login",
                 message: "it has no saved login on this Mac to replace. "
                     + "Sign in with `claude` once first")
         }
-        var blob = try ClaudeCredentialBlob(data: original)
-        if let live = try blob.oauth(), let saved = savedLogin(for: outgoing, in: located),
-           standing(of: live, against: saved, among: located) == .liveNewer {
-            _ = try await file(live, over: saved)
+        let live = try ClaudeCredentialBlob(data: original).oauth()
+        if let live, live.sharesToken(with: oauth), !oauth.isNewer(than: live) {
+            try access.installAccountBlock(accountBlock)
+            return
         }
+        if let live, !live.sharesToken(with: oauth) {
+            // Nobody was going out when the caller looked, and now somebody is.
+            guard !outgoing.isEmpty else { throw ClaudeLiveLoginError.changing }
+            let claim = try await ClaudeLiveLoginClaim(
+                on: .init(login: live, bytes: original), naming: outgoing, among: located, from: access.source)
+            if let account = try claim.recordToFile(among: located) { try await access.vault.save(account) }
+            original = claim.item.bytes
+        }
+        var blob = try ClaudeCredentialBlob(data: original)
         try blob.setOAuth(oauth)
-        try await ClaudeCodeKeychainItem.update(account: account, data: try blob.serialized())
+        try await access.replaceItem(try blob.serialized())
         do {
-            try ClaudeLoginIdentity.installAccountBlock(accountBlock)
+            try access.installAccountBlock(accountBlock)
         } catch {
-            try? await ClaudeCodeKeychainItem.update(account: account, data: original)
+            try? await access.replaceItem(original)
             throw error
         }
     }

@@ -106,24 +106,28 @@ extension ClaudeLiveLogin {
 
 /// This Mac's real Claude Code login.
 public struct ClaudeMachineLogin: ClaudeLiveLogin {
-    public init() {}
+    private let access: ClaudeLiveLoginAccess
+
+    public init() { self.init(access: .live) }
+
+    init(access: ClaudeLiveLoginAccess) { self.access = access }
 
     public func identity() -> ClaudeLoginIdentity { ClaudeLoginIdentity.current() }
 
     public func credential() async throws -> ClaudeOAuthCredential? {
-        try await ClaudeAccountKeychainStore.currentLogin()
+        try await ClaudeAccountKeychainStore.currentLogin(through: access)
     }
 
     public func accountBlock() -> String? { ClaudeLoginIdentity.currentAccountBlock() }
 
-    public func profile() async throws -> ClaudeLoginProfile { try await ClaudeLoginIdentity.profile() }
+    public func profile() async throws -> ClaudeLoginProfile { try await access.profile() }
 
     public func switchLogin(
         from outgoing: ClaudeLoginIdentity, in located: [ClaudeAccountKeychainStore.Located],
         to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws {
         try await ClaudeAccountKeychainStore.switchLiveLogin(
-            from: outgoing, in: located, to: oauth, accountBlock: accountBlock)
+            from: outgoing, in: located, to: oauth, accountBlock: accountBlock, through: access)
     }
 }
 

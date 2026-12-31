@@ -63,58 +63,18 @@ final class ClaudeLiveLoginRecordTests: XCTestCase {
             ClaudeAccountKeychainStore.savedLogin(for: live, in: records)?.account.name, "work")
     }
 
-    // MARK: - Live against saved
+    // MARK: - Live against saved (whose it is: ClaudeLiveLoginOwnershipTests)
 
-    private func login(
-        _ name: String, refresh: String, expiresAt: Double?
-    ) -> ClaudeAccountKeychainStore.Located {
-        var account = ClaudeSavedAccount(name: name, kind: .oauth)
-        account.oauth = ClaudeOAuthCredential(
-            accessToken: "a-\(refresh)", refreshToken: refresh, expiresAt: expiresAt)
-        return .init(account: account, location: .shared, itemKey: account.itemKey)
-    }
-
-    private func standing(
-        _ live: ClaudeOAuthCredential, _ saved: ClaudeAccountKeychainStore.Located,
-        _ others: [ClaudeAccountKeychainStore.Located] = []
-    ) -> ClaudeAccountKeychainStore.LiveLoginStanding {
-        ClaudeAccountKeychainStore.standing(of: live, against: saved, among: [saved] + others)
-    }
-
-    func testTheSamePairNeedsNothing() {
-        let saved = login("a@x.com", refresh: "r1", expiresAt: 1000)
-        XCTAssertEqual(standing(saved.account.oauth!, saved), .same)
-    }
-
-    func testANewerLivePairIsFiledOverTheSavedCopy() {
-        let saved = login("a@x.com", refresh: "r1", expiresAt: 1000)
-        let live = ClaudeOAuthCredential(accessToken: "a2", refreshToken: "r2", expiresAt: 2000)
-        XCTAssertEqual(standing(live, saved), .liveNewer)
-    }
-
-    /// Another Mac refreshed the shared iCloud record, which voided the pair
-    /// Claude Code holds here — copying that dead pair back would kill it
-    /// everywhere.
-    func testANewerSavedCopyIsNeverOverwrittenByAnOlderLivePair() {
-        let saved = login("a@x.com", refresh: "r2", expiresAt: 2000)
-        let live = ClaudeOAuthCredential(accessToken: "a1", refreshToken: "r1", expiresAt: 1000)
-        XCTAssertEqual(standing(live, saved), .savedNewer)
-    }
-
-    func testAnUnknownExpiryKeepsTheLivePair() {
-        let saved = login("a@x.com", refresh: "r2", expiresAt: nil)
-        let live = ClaudeOAuthCredential(accessToken: "a1", refreshToken: "r1", expiresAt: 1000)
-        XCTAssertEqual(standing(live, saved), .liveNewer)
-    }
-
-    /// `~/.claude.json` still names the old account while Claude Code's item
-    /// already holds another's login — filing it would overwrite one account's
-    /// record with the other's credential.
-    func testALivePairAnotherRecordHoldsIsNeverFiled() {
-        let saved = login("a@x.com", refresh: "r1", expiresAt: 1000)
-        let other = login("b@x.com", refresh: "rb", expiresAt: 1500)
-        let live = ClaudeOAuthCredential(accessToken: "ab", refreshToken: "rb", expiresAt: 3000)
-        XCTAssertEqual(standing(live, saved, [other]), .foreign)
+    /// The live pair is the one in use, so it is filed unless the saved one is
+    /// known to be later.
+    func testOnlyAKnownLaterExpiryMakesAPairNewer() {
+        func pair(_ expiresAt: Double?) -> ClaudeOAuthCredential {
+            ClaudeOAuthCredential(accessToken: "a", refreshToken: "r", expiresAt: expiresAt)
+        }
+        XCTAssertTrue(pair(2000).isNewer(than: pair(1000)))
+        for (mine, theirs) in [(1000.0, 2000.0), (1000, 1000), (nil, 1000), (1000, nil), (nil, nil)] {
+            XCTAssertFalse(pair(mine).isNewer(than: pair(theirs)))
+        }
     }
 
     func testAnAccountThatWasNeverSavedHasNoLiveRecord() {

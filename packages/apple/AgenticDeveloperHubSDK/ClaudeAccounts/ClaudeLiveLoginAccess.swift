@@ -1,0 +1,74 @@
+import AgenticDeveloperHubSDK
+import Foundation
+
+/// Why Claude Code's login was neither saved nor replaced: it can't be shown
+/// whose login is in its keychain item, so whatever was written could be the
+/// end of a refresh token that exists nowhere else.
+public enum ClaudeLiveLoginError: Error, LocalizedError, Equatable {
+    /// `~/.claude.json` or Claude Code's item changed while they were read.
+    case changing
+    /// The item holds the login saved as `holder`, and the file names `named`,
+    /// or nobody when that is empty.
+    case anotherAccounts(holder: String, named: String)
+    /// The item holds an earlier login than the one saved under this name, with
+    /// nothing to show it is the same account's.
+    case savedCopyNewer(String)
+    /// The file names nobody, and another login is saved under this name.
+    case nobodyNamed(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .changing:
+            return "Claude Code was changing its login while it was being read, so its login was left "
+                + "as it was. Try again in a moment."
+        case .anotherAccounts(let holder, let named):
+            return "Claude Code holds the login saved as “\(holder)”, but ~/.claude.json names "
+                + (named.isEmpty ? "no account" : "“\(named)”")
+                + ", so nothing was saved. Switch to “\(holder)”, or log in with `claude`, then try again."
+        case .savedCopyNewer(let name):
+            return "Claude Code holds an earlier login than the one saved as “\(name)”, and it may be another "
+                + "account's, so neither was replaced. Log in with `claude`, then try again."
+        case .nobodyNamed(let name):
+            return "~/.claude.json names no account, and another login is already saved as “\(name)”, so it "
+                + "was not replaced. Log in with `claude`, or forget “\(name)”, then try again."
+        }
+    }
+}
+
+/// What the sync and a switch read and write: the two places Claude Code keeps
+/// its login, and the saved records. ``live`` is this Mac's own; a test's is a
+/// machine held in memory, which can change between any two reads.
+struct ClaudeLiveLoginAccess: Sendable {
+    /// Who `~/.claude.json` names, and that account's block.
+    var profile: @Sendable () async throws -> ClaudeLoginProfile
+    /// Claude Code's keychain item, whole; nil when there is none.
+    var item: @Sendable () async throws -> Data?
+    /// Replaces that item's bytes. Only for an item that was just read.
+    var replaceItem: @Sendable (Data) async throws -> Void
+    /// Makes `~/.claude.json` name another account.
+    var installAccountBlock: @Sendable (String) throws -> Void
+    /// The saved records.
+    var vault: any ClaudeAccountVault
+    /// Waits for a login that is being written to land.
+    var settle: @Sendable () async throws -> Void
+
+    static let live = ClaudeLiveLoginAccess(
+        profile: { try await ClaudeLoginIdentity.profile() },
+        item: { try await ClaudeCodeKeychainItem.read(account: NSUserName()) },
+        replaceItem: { try await ClaudeCodeKeychainItem.update(account: NSUserName(), data: $0) },
+        installAccountBlock: { try ClaudeLoginIdentity.installAccountBlock($0) },
+        vault: ClaudeKeychainVault(),
+        settle: ClaudeAccountEngine.settle)
+
+    /// The same places, for asking whose login is there.
+    var source: ClaudeLiveLoginClaim.Source {
+        .init(
+            profile: profile,
+            item: { [item] in
+                guard let bytes = try await item(), let login = try ClaudeCredentialBlob(data: bytes).oauth()
+                else { return nil }
+                return .init(login: login, bytes: bytes)
+            },
+            settle: settle)
+    }
+}

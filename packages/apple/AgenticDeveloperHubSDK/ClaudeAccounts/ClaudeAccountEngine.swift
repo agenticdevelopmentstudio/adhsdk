@@ -128,6 +128,14 @@ public struct ClaudeAccountEngine: Sendable {
     public let lock: any ClaudeCredentialLocking
     public let lockTimeout: Duration
     public let now: @Sendable () -> Date
+    /// Waits for a login that is being written to land (``settle()``), so a test
+    /// that changes it meanwhile never sleeps.
+    let settled: @Sendable () async throws -> Void
+
+    /// How long Claude Code gets to finish writing a login it has half written:
+    /// its keychain item and `~/.claude.json` are two writes. Waited out only
+    /// for a token no saved record of the named account holds.
+    public static func settle() async throws { try await Task.sleep(for: .seconds(2)) }
 
     public init(
         vault: any ClaudeAccountVault = ClaudeKeychainVault(),
@@ -135,7 +143,8 @@ public struct ClaudeAccountEngine: Sendable {
         refresher: any ClaudeCredentialRefresher = ClaudeOAuthRefresher(),
         lock: any ClaudeCredentialLocking = ClaudeCredentialLock(),
         lockTimeout: Duration = .seconds(30),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        settle: @escaping @Sendable () async throws -> Void = ClaudeAccountEngine.settle
     ) {
         self.vault = vault
         self.liveLogin = liveLogin
@@ -143,6 +152,7 @@ public struct ClaudeAccountEngine: Sendable {
         self.lock = lock
         self.lockTimeout = lockTimeout
         self.now = now
+        settled = settle
     }
 
     // MARK: - Reading
@@ -246,9 +256,24 @@ public struct ClaudeAccountEngine: Sendable {
                 accounts: couldn't read Claude Code's login to compare with \(account.itemKey, privacy: .public): \
                 \(error.localizedDescription, privacy: .public)
                 """)
-            let saysWhoseItIs = !(account.identity.isEmpty && account.accountUUID.isEmpty)
-            return !named.isEmpty && saysWhoseItIs ? .notCurrent : .unknown
+            // Whoever the file names: it may be the half of a login that was
+            // written last, and the token that would show it can't be read.
+            return .unknown
         }
+    }
+
+    /// Whose the login in Claude Code's item is, for an operation about to file
+    /// it or write over it. `records` must be every saved record.
+    private func claim(
+        on login: ClaudeOAuthCredential, naming expected: ClaudeLoginIdentity? = nil,
+        among records: [ClaudeAccountKeychainStore.Located]
+    ) async throws -> ClaudeLiveLoginClaim {
+        try await ClaudeLiveLoginClaim(
+            on: .init(login: login), naming: expected, among: records,
+            from: .init(
+                profile: liveLogin.profile,
+                item: { [liveLogin] in try await liveLogin.credential().map { .init(login: $0) } },
+                settle: settled))
     }
 
     // MARK: - Writing
@@ -298,14 +323,34 @@ public struct ClaudeAccountEngine: Sendable {
     ///
     /// The record is filed under this Mac's user name only when
     /// `~/.claude.json` names nobody. A file that can't be read fails the save.
+    ///
+    /// Whose the login is comes from ``ClaudeLiveLoginClaim``. One that another
+    /// record holds is refused, and so is one that would replace a login it is
+    /// not shown to follow: a newer one, or any when nobody is named
+    /// (``ClaudeLiveLoginError``). A login that lands while this looks is the one
+    /// saved, under its own name, so an autosave set off by the first of Claude
+    /// Code's two writes gets both.
     public func saveLoginReporting() async throws -> ClaudeSaveLoginResult {
         try await lock.withLock(timeout: lockTimeout) {
-            let profile = try await liveLogin.profile()
+            let records = try await vault.contents().complete()
+            guard let live = try await liveLogin.credential() else { throw ClaudeCredentialBlobError.noLogin }
+            let claim = try await claim(on: live, among: records)
+            let profile = claim.profile
             let current = profile.identity
-            guard let oauth = try await liveLogin.credential() else { throw ClaudeCredentialBlobError.noLogin }
+            if case .another(let holder) = claim.owner {
+                throw ClaudeLiveLoginError.anotherAccounts(holder: holder.name, named: current.displayName)
+            }
             let name = current.displayName.isEmpty ? NSUserName() : current.displayName
-            let existing = try await vault.contents().complete()
-                .first { $0.account.name == name && $0.account.kind == .oauth }?.account
+            let existing = records.first { $0.account.name == name && $0.account.kind == .oauth }?.account
+            var oauth = claim.login
+            if let held = existing?.oauth, held != oauth {
+                let isSameLogin = held.sharesToken(with: oauth)
+                guard isSameLogin || !current.isEmpty else { throw ClaudeLiveLoginError.nobodyNamed(name) }
+                if held.isNewer(than: oauth) {
+                    guard isSameLogin else { throw ClaudeLiveLoginError.savedCopyNewer(name) }
+                    oauth = held
+                }
+            }
             var account = existing ?? ClaudeSavedAccount(name: name, kind: .oauth)
             if current.uuid.isEmpty || account.accountUUID != current.uuid { account.unattended = false }
             account.oauth = oauth
@@ -386,6 +431,9 @@ public struct ClaudeAccountEngine: Sendable {
     /// `~/.claude.json` names someone else or nobody, is installed as Claude
     /// Code has it: renewing it would spend the token in use. One that may hold
     /// it is refused.
+    ///
+    /// So is any switch while it can't be shown whose login would be written
+    /// over (``ClaudeLiveLoginClaim``): Claude Code's login stays as it was.
     @discardableResult
     public func switchTo(
         account name: String, requiringMark: Bool = false, renew: Renewer? = nil
@@ -412,10 +460,29 @@ public struct ClaudeAccountEngine: Sendable {
             case .unknown:
                 throw ClaudeAccountEngineError.currentLoginUnknown(target.itemKey)
             case .notCurrent:
+                let records = try await filingLogin(of: outgoing, among: located)
                 let oauth = try await renewed(target, renew: renew)
-                try await liveLogin.switchLogin(from: outgoing, in: located, to: oauth, accountBlock: block)
+                try await liveLogin.switchLogin(from: outgoing, in: records, to: oauth, accountBlock: block)
             }
             return .switched
+        }
+    }
+
+    /// `records` with Claude Code's current login stored in `outgoing`'s.
+    ///
+    /// Before the target is renewed, so doubt about whose that login is ends the
+    /// switch with no refresh token spent. The switch asks again when it writes,
+    /// because a renewal takes seconds; what was filed here is known by then.
+    private func filingLogin(
+        of outgoing: ClaudeLoginIdentity, among records: [ClaudeAccountKeychainStore.Located]
+    ) async throws -> [ClaudeAccountKeychainStore.Located] {
+        guard let live = try await liveLogin.credential(),
+              let account = try await claim(on: live, naming: outgoing, among: records).recordToFile(among: records)
+        else { return records }
+        let location = try await vault.save(account)
+        return records.map {
+            guard $0.account.itemKey == account.itemKey else { return $0 }
+            return .init(account: account, location: location, itemKey: account.itemKey)
         }
     }
 

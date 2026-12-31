@@ -77,9 +77,10 @@ final class ClaudeMachineLoginMatchTests: XCTestCase {
         XCTAssertEqual(answer, .notCurrent)
     }
 
-    func testAnUnreadableLoginIsUnknownUnlessBothSidesSayWhoTheyAre() async {
+    /// The name alone may be the half of a login that was written last.
+    func testAnUnreadableLoginIsUnknownWhoeverTheFileNames() async {
         let named = await match(live(someoneElse, nil, unreadableLogin: true))
-        XCTAssertEqual(named, .notCurrent)
+        XCTAssertEqual(named, .unknown)
         var anonymous = FakeAccounts.login("a@x.com")
         anonymous.identity = ""
         let unnamedRecord = await match(live(someoneElse, nil, unreadableLogin: true), anonymous)
@@ -177,6 +178,18 @@ final class ClaudeMachineLoginMatchTests: XCTestCase {
 
     func testASwitchThatMightSpendTheLiveTokenIsRefused() async {
         let live = live(nobody, others)
+        let (engine, vault, refresher) = world(live)
+        await assertThrows(ClaudeAccountEngineError.currentLoginUnknown(key)) {
+            _ = try await engine.switchTo(account: "a@x.com")
+        }
+        XCTAssertEqual(live.switchCount, 0)
+        assertUntouched(vault, refresher)
+    }
+
+    /// The switch has to read that login to edit it, so it could never have
+    /// gone through; it stops before the target's refresh token is spent.
+    func testASwitchWithAnUnreadableLoginRenewsNothing() async {
+        let live = live(someoneElse, nil, unreadableLogin: true)
         let (engine, vault, refresher) = world(live)
         await assertThrows(ClaudeAccountEngineError.currentLoginUnknown(key)) {
             _ = try await engine.switchTo(account: "a@x.com")
