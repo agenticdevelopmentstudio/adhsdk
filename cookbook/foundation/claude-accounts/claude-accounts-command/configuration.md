@@ -15,4 +15,5 @@
 | the program's `shellInitVariable` and `clearedVariable` | environment | unset | The wrapper flag and the cleared-shell pid. |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` | environment | unset | Unset by `use` and by launch because Claude Code prefers them to the OAuth token. |
 | `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, `CLAUDE_CODE_USE_MANTLE`, `CLAUDE_CODE_USE_ANTHROPIC_AWS`, `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD` | environment | unset | Unset by launch for the same reason (`start-outranking`). |
+| `BUN_OPTIONS`, `NODE_OPTIONS` | environment | unset | Unset by launch, so the caller's code is not loaded into the checked `claude` (`start-runtime-options`). |
 

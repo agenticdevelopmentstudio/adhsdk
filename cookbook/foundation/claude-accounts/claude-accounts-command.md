@@ -190,8 +190,9 @@ These subcommands exist only when the program offers unattended use.
 - **terminal-secret**: `readSecret` MUST read with echo off and clear its buffer afterwards.
 - **terminal-pinned-token**: `pinnedToken` MUST be `CLAUDE_CODE_OAUTH_TOKEN` from the process's own environment, else the nearest ancestor's, but when the program's `clearedVariable` holds a pid, MUST NOT read that process or any above it.
 - **terminal-wrapper-flag**: `hasShellWrapper` MUST be true only when the program's `shellInitVariable` is `1` in the environment.
-- **terminal-exec**: `execClaude(path:token:account:arguments:)` MUST set `CLAUDE_CODE_OAUTH_TOKEN` to the token, replacing an inherited one, set `CLAUDE_ACCOUNTS_STARTED_AS`, remove what `start-outranking` names, and exec the file at `path` with `execv`, `argv[0]` staying `claude`. It MUST NOT search `PATH`. A file gone or replaced by something that cannot run makes the exec fail with `Couldn't start claude: <strerror>`; no other `claude` is tried. Every other variable is passed on as it came (see the threat model).
+- **terminal-exec**: `execClaude(path:token:account:arguments:)` MUST set `CLAUDE_CODE_OAUTH_TOKEN` to the token, replacing an inherited one, set `CLAUDE_ACCOUNTS_STARTED_AS`, remove what `start-outranking` and `start-runtime-options` name, and exec the file at `path` with `execv`, `argv[0]` staying `claude`. It MUST NOT search `PATH`. A file gone or replaced by something that cannot run makes the exec fail with `Couldn't start claude: <strerror>`; no other `claude` is tried. Every other variable is passed on as it came (see the threat model).
 - **start-outranking**: A start MUST remove from the environment every variable Claude Code puts before `CLAUDE_CODE_OAUTH_TOKEN` when it picks a credential, and no variable it puts after. They are `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, and the six switches that send its requests to a cloud provider under that provider's own credentials: `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, `CLAUDE_CODE_USE_MANTLE`, `CLAUDE_CODE_USE_ANTHROPIC_AWS` and `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD`. With any of them left, `claude` would run as somebody other than the account the start named. The source is Claude Code's documentation as read on 2026-12-31: the order is under "Authentication precedence" at `code.claude.com/docs/en/authentication`, which puts cloud provider credentials first and names the first three switches; `code.claude.com/docs/en/env-vars` lists the other three as switches of the same kind. A provider's own settings and keys (`ANTHROPIC_AWS_API_KEY`, the `AWS_*` names) stay, because they do nothing without its switch. `ANTHROPIC_PROFILE` and the federation variables stay, because the documented order puts them after the token.
+- **start-runtime-options**: A start MUST remove `BUN_OPTIONS` and `NODE_OPTIONS` from the environment. They are options for a JavaScript runtime and can make it load a file of the caller's choosing, which the signature check says nothing about. What `claude` itself starts then inherits neither, so somebody who sets `NODE_OPTIONS` for their own tools sets it again inside the session.
 
 ### Shell-init
 
@@ -378,7 +379,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-109 | mark, save, save-login | A record added by `save` or `save-login` beside a marked one. | The new row is not marked; the old one still is. |
 | claude-accounts-command-110 | save, save-login | `save work` with another token, and `save-login` as another account uuid, over a marked record; then a start without a terminal. | `list --json` shows it unmarked, and the start is refused. |
 | claude-accounts-command-111 | mark-terminal | `mark work` at a terminal whose stand-in answers no to every question. | Marked; nothing was asked. |
-| claude-accounts-command-112 | start-outranking, terminal-exec | The environment changes of a start. | `CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_ACCOUNTS_STARTED_AS` are set; the names `start-outranking` lists are removed; `ANTHROPIC_BASE_URL`, `ANTHROPIC_PROFILE` and a provider's own keys are not touched. |
+| claude-accounts-command-112 | start-outranking, start-runtime-options, terminal-exec | The environment changes of a start. | `CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_ACCOUNTS_STARTED_AS` are set; the names `start-outranking` and `start-runtime-options` list are removed; `ANTHROPIC_BASE_URL`, `ANTHROPIC_PROFILE` and a provider's own keys are not touched. |
 
 Vectors 065 and later are written before the code; their accounts have one saved record each unless the row says otherwise. A test uses `claude-accounts-test-*` services, temporary homes and stand-ins for the vault, the terminal and the verifier; only the row for `program-check-fails-closed` runs the real verifier, and none starts a real `claude`.
 
@@ -418,6 +419,7 @@ Vectors 065 and later are written before the code; their accounts have one saved
 | the program's `shellInitVariable` and `clearedVariable` | environment | unset | The wrapper flag and the cleared-shell pid. |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` | environment | unset | Unset by `use` and by launch because Claude Code prefers them to the OAuth token. |
 | `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, `CLAUDE_CODE_USE_MANTLE`, `CLAUDE_CODE_USE_ANTHROPIC_AWS`, `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD` | environment | unset | Unset by launch for the same reason (`start-outranking`). |
+| `BUN_OPTIONS`, `NODE_OPTIONS` | environment | unset | Unset by launch, so the caller's code is not loaded into the checked `claude` (`start-runtime-options`). |
 
 ## Deep Linking
 
@@ -515,12 +517,12 @@ What is protected: the saved tokens, the accounts' quota, and which accounts may
 | F3-S2 | F3 | Spoofing | An older `claude` that Anthropic did sign, with a known fault, is put first on the path. | Not addressed: the requirement names the signer and the program, not a version, and revocation is not asked for. |
 | F3-S3 | F3 | Spoofing | `claude` uses a credential other than the token it was given, so the run is billed elsewhere and whoever recorded it names the wrong account. | Mitigated for what the caller's environment can do: `start-outranking`. Not addressed for Claude Code's own settings, which a start does not read: an `apiKeyHelper` comes before the token in the documented order, the `env` block of a settings file can set the removed variables again, and a gateway sign-in replaces the token. |
 | F3-T1 | F3 | Tampering | The checked file is replaced between the check and the start. | Narrowed, not closed: the checked path itself is started and `PATH` is not searched again (`program-resolve`, `terminal-exec`). The owner accepted what remains, in the words below. |
-| F3-T2 | F3 | Tampering | Inherited `BUN_OPTIONS` or `NODE_OPTIONS` make the signed `claude` load the caller's code. | Not addressed: both are passed on. The signature check says nothing about them. |
+| F3-T2 | F3 | Tampering | Inherited `BUN_OPTIONS` or `NODE_OPTIONS` make the signed `claude` load the caller's code. | Mitigated: a start removes both (`start-runtime-options`). |
 | F3-T3 | F3 | Tampering | Inherited `DYLD_*` variables load a library into the signed `claude`. | Not removed by this command. macOS is documented to ignore them for a program with the hardened runtime and without the entitlement that allows them, and `claude` 2.1.358 is signed that way. It does carry `disable-library-validation`, so a library it is led to load need not be Anthropic's. The check does not require either property of a later version. |
 | F3-T4 | F3 | Tampering | `claude`'s own settings, hooks, plugins and MCP servers, or the caller's arguments, make it run other code. | Not addressed: they are the owner's files and the caller's arguments, passed through on purpose. |
 | F3-R1 | F3 | Repudiation | A run cannot be traced to the account it used. | Partly mitigated: the start says `Running claude as <account>` on stderr and the child carries `CLAUDE_ACCOUNTS_STARTED_AS`. Neither is a record. |
 | F3-I1 | F3 | Information disclosure | The token is read from the running process's environment. | Accepted by the owner, in the words below. |
-| F3-I2 | F3 | Information disclosure | `ANTHROPIC_BASE_URL`, a proxy variable or an added certificate authority (`NODE_EXTRA_CA_CERTS`) sends the token to another server. | Not addressed: these are passed on. `ANTHROPIC_BASE_URL` is also how a machine's own router is put in front of `claude`, so removing it would break that use. |
+| F3-I2 | F3 | Information disclosure | `ANTHROPIC_BASE_URL`, a proxy variable or an added certificate authority (`NODE_EXTRA_CA_CERTS`) sends the token to another server. | Not addressed: these are passed on. `ANTHROPIC_BASE_URL` is how a router on the Mac itself is put in front of `claude`, so removing it would break that use. Whether the owner accepts that it is passed on is an open question for the owner. |
 | F3-D1 | F3 | Denial of service | `claude` is missing, being updated, or installed as a script. | Fails closed with a message naming the path or the lack of one (`program-none`, `program-refusal`). |
 | F3-E1 | F3 | Elevation of privilege | The started `claude` does more than the caller could. | Not applicable beyond the account: it runs as the same user with the same rights. |
 | F4-S1 | F4 | Spoofing | Another server answers as Anthropic. | Mitigated by TLS and the system's trust settings, to fixed addresses that no variable changes. The certificate is not pinned. |
@@ -551,7 +553,7 @@ For what the design claims, on paper: a token is not handed to a caller with no 
 Not tested when this was written:
 
 - There was no code for marks, unattended starts or the `switch` default, so none of their mitigations had been run. The vectors above are the plan for it.
-- That `claude` honours `BUN_OPTIONS` or `NODE_OPTIONS` was not tried; the row assumes it may. Nor was `ANTHROPIC_BASE_URL` with a saved account's token.
+- That `claude` honours `BUN_OPTIONS` or `NODE_OPTIONS` was not tried. The row assumes it may, and a start removes both either way. Nor was `ANTHROPIC_BASE_URL` tried with a saved account's token.
 - That `claude` prefers a cloud provider's switch to the token rests on its documentation. No start with a switch set was tried.
 - That `DYLD_*` is ignored rests on Apple's documentation and on the entitlements `codesign` prints for version 2.1.358, not on an attempt.
 - That the `security` tool cannot write into the keychain group was not tried.
@@ -642,8 +644,8 @@ Not applicable: the library makes no logging call; its only output is the two `C
 **Rationale**: A refused program then costs no refresh and never coincides with a token in memory. Searching `PATH` a second time could find another file. A stand-in is no safer for having a person in front of it. Checking the installed `claude` took about 0.2 seconds with `codesign`.
 **Approved**: pending
 
-**Decision**: The caller's other environment variables are passed on, `BUN_OPTIONS`, `NODE_OPTIONS` and `ANTHROPIC_BASE_URL` included.
-**Rationale**: A caller that can set them can read the token from the started process anyway, some are in ordinary use, and removing a few would suggest a protection that is not there. The threat model lists them as not addressed.
+**Decision**: A start removes what Claude Code prefers to the token, and `BUN_OPTIONS` and `NODE_OPTIONS`. It passes on the caller's other environment variables, `ANTHROPIC_BASE_URL` included.
+**Rationale**: The first group would run `claude` as somebody else. The two runtime options have no known use in a start and could load other code into a `claude` that was just checked. `ANTHROPIC_BASE_URL` has a use, a router on the Mac itself; the threat model lists it as not addressed and as an open question for the owner. None of this protects a marked account from a hostile caller, which can read the token from the started process.
 **Approved**: pending
 
 **Decision**: The name of a refreshed login's process comes from a variable the start leaves in it, bound to its token by a fingerprint.
