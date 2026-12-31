@@ -380,6 +380,27 @@ class RefusedTablesTests(LegacyTestCase):
         self.change("CREATE INDEX versions_by_time ON record_versions (created_at)")
         self.assert_refused("index", "versions_by_time")
 
+    def test_a_unique_index_with_the_name_of_narratives_index_is_refused(self) -> None:
+        self.change(
+            "DROP INDEX idx_records_source_key",
+            "CREATE UNIQUE INDEX idx_records_source_key ON records(source_key, title)",
+        )
+        self.assert_refused("index", "idx_records_source_key")
+
+    def test_an_index_with_narratives_name_on_other_columns_is_refused(self) -> None:
+        self.change(
+            "DROP INDEX idx_records_project_kind",
+            "CREATE INDEX idx_records_project_kind ON records(kind, project_id)",
+        )
+        self.assert_refused("index", "idx_records_project_kind")
+
+    def test_narratives_index_written_with_other_spacing_and_case_is_adopted(self) -> None:
+        self.change(
+            "DROP INDEX idx_records_source_key",
+            "create index idx_records_source_key on records ( source_key )",
+        )
+        self.assertEqual(records.open_store(self.conn), [1])
+
     def test_a_table_with_the_name_of_a_working_copy_is_refused(self) -> None:
         self.change("CREATE TABLE apt_local_legacy_records (a)")
         self.assert_refused("apt_local_legacy_records")

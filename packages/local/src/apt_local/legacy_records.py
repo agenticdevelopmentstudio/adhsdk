@@ -36,6 +36,16 @@ EARLIER_COLUMNS: Mapping[str, FrozenSet[str]] = {
     "record_links": frozenset({"derived_id", "raw_id", "raw_hash"}),
 }
 
+# Narratives' two indexes on `records`, as SQLite keeps them in `sqlite_master`
+# (it drops the `IF NOT EXISTS` narratives writes). The rebuilt table gets the
+# store's own two, which have the same names, columns and kind, so an index on
+# the earlier `records` is let go only when it is one of these by its
+# definition, not by its name alone.
+NARRATIVES_RECORDS_INDEXES: Mapping[str, str] = {
+    "idx_records_project_kind": "CREATE INDEX idx_records_project_kind ON records(project_id, kind)",
+    "idx_records_source_key": "CREATE INDEX idx_records_source_key ON records(source_key)",
+}
+
 # The two tables that are rebuilt, and the name each one's rows are copied to
 # while it is. A copy lives only inside the migration's transaction.
 _COPIES = {
@@ -167,10 +177,11 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
 
     Dropping a table drops its triggers and indexes with it and, with
     foreign-key enforcement on, runs the ``ON DELETE`` action of every
-    reference to it. The store puts back only its own two indexes. A
-    version's byte count is taken inside SQLite, which is the UTF-8 count
-    only in a UTF-8 database, so a database in another text encoding is
-    refused too.
+    reference to it. The store puts back only its own two indexes, so an
+    index on ``records`` is let go only when its definition is one of
+    narratives' two. A version's byte count is taken inside SQLite, which is
+    the UTF-8 count only in a UTF-8 database, so a database in another text
+    encoding is refused too.
     """
     problems: List[str] = []
     rebuilt = tuple(_COPIES)
@@ -181,13 +192,13 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
         if _column_names(conn, copy):
             problems.append(f"a table is already named {copy}")
     rows = conn.execute(
-        "SELECT type, name, tbl_name FROM sqlite_master"
+        "SELECT type, name, tbl_name, sql FROM sqlite_master"
         " WHERE type IN ('trigger', 'index') AND sql IS NOT NULL AND tbl_name IN (?, ?)"
         " ORDER BY name",
         rebuilt,
     ).fetchall()
-    for kind, name, table in rows:
-        if kind == "index" and table == "records" and name in records_schema.RECORDS_INDEXES:
+    for kind, name, table, sql in rows:
+        if kind == "index" and table == "records" and _is_narratives_index(name, sql):
             continue
         problems.append(f"the {kind} {name} on {table} would be dropped")
     if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
@@ -201,6 +212,20 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
         raise RecordTablesError(
             "the earlier record tables cannot be adopted as they are: " + "; ".join(problems)
         )
+
+
+def _is_narratives_index(name: str, sql: str) -> bool:
+    """True when the index is one of narratives' two on ``records``, by its definition."""
+    expected = NARRATIVES_RECORDS_INDEXES.get(name)
+    return expected is not None and _normalized_sql(sql) == _normalized_sql(expected)
+
+
+def _normalized_sql(sql: str) -> str:
+    """The statement with its whitespace normalized and its letters in one case."""
+    normalized = " ".join(sql.split())
+    for mark in "(),":
+        normalized = normalized.replace(" " + mark, mark).replace(mark + " ", mark)
+    return normalized.casefold()
 
 
 def _references(
