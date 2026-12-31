@@ -151,7 +151,7 @@ wording kept byte for byte and no DaemonKit or Stenographer type in it.
 Entry point:
 
 ```swift
-ClaudeCommandRun.run(arguments:program:transport:terminal:stdout:stderr:now:loopInterval:) async -> Int32
+ClaudeCommandRun.run(arguments:program:transport:terminal:stdout:stderr:now:loopInterval:programCheck:) async -> Int32
 ```
 
 It runs the arguments after the program's own name, returns the exit code and
@@ -162,6 +162,22 @@ never calls `exit`. `now` is `@Sendable () -> Date`; `loopInterval` defaults to
 `-x` option exits 2 with usage on stderr; an unknown bare word is an account
 name to launch. `ClaudeCommand.helpText(for:)` and `ClaudeShellInit.script(for:)`
 render the help and the shell function for a program.
+
+`which --json` prints one object: `source` (`terminal`, `machine-login` or
+`none`), `name` when it is known, and `saved` for the machine-wide login. When
+the saved accounts can't be read it exits 1 rather than say `saved` is false.
+
+### Starting `claude`
+
+A start hands the program a token, so `ClaudeProgramCheck` looks at the program
+first: it takes the first executable `claude` on `PATH`, resolves every link to
+one real file, and checks that file's signature in this process (Apple's root,
+team `Q6L2SF6YDW`, identifier `com.anthropic.claude-code`, bundle seal
+included). Only then is the token fetched, and `execv` starts that same path. A
+first `claude` that fails is refused even when a later one would pass. It holds
+at a terminal too, and under `steno claude`. A script named `claude`, such as a
+wrapper or an npm install, is refused. The file can still be replaced between
+the check and the start; the command recipe's threat model covers that.
 
 ### `ClaudeCommandProgram`: everything that used to be a `steno` literal
 
@@ -209,7 +225,10 @@ daemon") or `.refused(reason)`. It replaced Stenographer's `StenoDaemonError`.
 
 `which`, `doctor` and the usage/list marker share one lookup: the terminal's
 fingerprints file first (`ProcessTerminal.accountName(forToken:)`, from
-`program.accountFingerprintsPath`), then the transport's `owner(ofToken:)`. A
+`program.accountFingerprintsPath`), then the transport's `owner(ofToken:)`, then
+`CLAUDE_ACCOUNTS_STARTED_AS`, which a start leaves in the child's environment
+(the token's fingerprint and the account's name). The last one names a login
+that was refreshed after the start, whose old token the store no longer holds. A
 miss reads "unrecognized" only when a lookup ran (a fingerprints path, or a
 transport that looked); otherwise the command says the account is unknown rather
 than claim something nobody checked. `claude-accounts` has no fingerprints file,
