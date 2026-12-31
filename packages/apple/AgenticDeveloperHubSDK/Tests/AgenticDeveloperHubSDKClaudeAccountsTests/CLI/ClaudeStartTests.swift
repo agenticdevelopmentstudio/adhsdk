@@ -81,8 +81,13 @@ final class ClaudeStartTests: XCTestCase {
         XCTAssertEqual(
             changes["CLAUDE_ACCOUNTS_STARTED_AS"],
             AccountFingerprints.fingerprint(of: "the-token") + ":me@work.example")
-        XCTAssertEqual(changes["ANTHROPIC_API_KEY"], .some(nil))
-        XCTAssertEqual(changes["ANTHROPIC_AUTH_TOKEN"], .some(nil))
+        // Every name here and no other: a caller's own variables are passed on.
+        XCTAssertEqual(Set(changes.filter { $0.value == nil }.keys), [
+            "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
+            "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
+            "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD"
+        ])
+        XCTAssertEqual(changes.count, 10)
     }
 
     /// The file went away after it was checked. `true` is on every `PATH`, so
