@@ -13,5 +13,6 @@
 - **An account removed or renewed after a start**: a process started as an account keeps its token and its name (`started-as`) when the account is forgotten, unmarked or refreshed afterwards. Unmarking stops the next start and ends nothing already running (MUST).
 - **`claude` replaced during a start**: an update that removes or swaps the checked file between the check and the exec either fails the exec or runs what is there now; this is the gap the accepted risk names (see the threat model). There is no second search (MUST).
 - **A cloud provider's switch in a pinned terminal**: `use` unsets it with the other variables that come before the token (`shell-use`), so a `claude` typed there uses the pinned account (MUST). `clear` does not set it again: the function never keeps what it unset, as with `ANTHROPIC_API_KEY`. A new terminal has it.
+- **A start with `-p` when bare mode becomes its default**: Claude Code's documentation (`code.claude.com/docs/en/headless`, read on 2026-12-31) says `--bare` will become the default for `-p` in a future release, and a start with `-p` will then not use the token it is given; today's `-p` is not bare.
 - **An account inside an account**: `claude-accounts <b>` run from a process started as `<a>` applies `<b>`'s own mark and replaces the inherited token (MUST).
 

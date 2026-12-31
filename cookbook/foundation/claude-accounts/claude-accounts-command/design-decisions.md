@@ -63,8 +63,8 @@
 **Rationale**: A refused program then costs no refresh and never coincides with a token in memory. Searching `PATH` a second time could find another file. A stand-in is no safer for having a person in front of it. Checking the installed `claude` took about 0.2 seconds with `codesign`.
 **Approved**: pending
 
-**Decision**: A start removes what Claude Code prefers to the token, and `BUN_OPTIONS` and `NODE_OPTIONS`. It passes on the caller's other environment variables, `ANTHROPIC_BASE_URL` included.
-**Rationale**: The first group would run `claude` as somebody else. The two runtime options have no known use in a start and could load other code into a `claude` that was just checked. `ANTHROPIC_BASE_URL` has a use, a router on the Mac itself; the threat model lists it as not addressed and as an open question for the owner. None of this protects a marked account from a hostile caller, which can read the token from the started process.
+**Decision**: A start removes what Claude Code prefers to the token or what turns the token off, and `BUN_OPTIONS` and `NODE_OPTIONS`. It passes on the caller's other environment variables, `ANTHROPIC_BASE_URL` included.
+**Rationale**: The first group would run `claude` as somebody else, or as nobody. The two runtime options have no known use in a start and could load other code into a `claude` that was just checked. `ANTHROPIC_BASE_URL` has a use, a router on the Mac itself; the threat model lists it as not addressed and as an open question for the owner. None of this protects a marked account from a hostile caller, which can read the token from the started process.
 **Approved**: pending
 
 **Decision**: The name of a refreshed login's process comes from a variable the start leaves in it, bound to its token by a fingerprint.
