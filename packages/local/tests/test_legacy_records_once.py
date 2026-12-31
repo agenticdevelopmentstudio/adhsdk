@@ -1,0 +1,437 @@
+"""The change to narratives' tables happens once, and a failure leaves them as they were.
+
+(apt_local.records.open_store, apt_local.legacy_records.) A failure is
+injected by replacing one of the module's steps for the length of one
+``open_store``; the steps themselves are not changed.
+"""
+from __future__ import annotations
+
+import sqlite3
+import unittest
+import uuid
+from typing import Any, Callable, Dict, List
+from unittest import mock
+
+from apt_local import legacy_records, records
+from apt_local.migrations import (
+    LEDGER_TABLE,
+    MigrationError,
+    migration_history,
+    schema_version,
+)
+
+import legacy_fixture as fixture
+from support import (
+    RECORDS_COLUMNS,
+    STORE_TABLES_BY_KEY,
+    T1,
+    T2,
+    AdoptedTestCase,
+    LegacyTestCase,
+    TemporaryDirectoryTestCase,
+    all_rows,
+    column_names,
+    foreign_key_violations,
+    table_names,
+    user_version,
+)
+
+# Where the change is made to fail.
+BEFORE_ANYTHING = "before any table is rebuilt"
+AFTER_RECORDS = "after records is rebuilt"
+IN_VERSIONS = "partway through record_versions"
+AFTER_VERSIONS = "after record_versions is rebuilt"
+RECORDING = "while the version is recorded"
+
+
+class Injected(Exception):
+    """The failure a test injects."""
+
+
+def _then_fail(step: Callable[[sqlite3.Connection], None], point: str) -> Callable[..., None]:
+    """The step, followed by the injected failure."""
+
+    def run(conn: sqlite3.Connection) -> None:
+        step(conn)
+        raise Injected(point)
+
+    return run
+
+
+def open_store_failing(conn: sqlite3.Connection, point: str) -> None:
+    """``records.open_store(conn)``, made to raise ``Injected`` at the point."""
+    if point == BEFORE_ANYTHING:
+        with mock.patch.object(legacy_records, "_rebuild_records", side_effect=Injected(point)):
+            records.open_store(conn)
+    elif point == AFTER_RECORDS:
+        step = _then_fail(legacy_records._rebuild_records, point)
+        with mock.patch.object(legacy_records, "_rebuild_records", step):
+            records.open_store(conn)
+    elif point == IN_VERSIONS:
+        # Two version rows get an id, and the third does not.
+        ids = [str(uuid.uuid4()), str(uuid.uuid4()), Injected(point)]
+        with mock.patch.object(legacy_records, "_new_version_id", side_effect=ids):
+            records.open_store(conn)
+    elif point == AFTER_VERSIONS:
+        step = _then_fail(legacy_records._rebuild_record_versions, point)
+        with mock.patch.object(legacy_records, "_rebuild_record_versions", step):
+            records.open_store(conn)
+    elif point == RECORDING:
+        # The helper reads the clock after the migration ran, for its ledger row.
+        records.open_store(conn, clock=mock.Mock(side_effect=Injected(point)))
+    else:
+        raise ValueError(f"no such point: {point}")
+
+
+def store_rows(conn: sqlite3.Connection) -> Dict[str, List[Dict[str, Any]]]:
+    """The rows of the store's three tables, each in the order of its key."""
+    return {
+        "records": all_rows(conn, "records", "id"),
+        "record_versions": all_rows(conn, "record_versions", "document_id, version"),
+        "record_links": all_rows(conn, "record_links", "derived_id, raw_id"),
+    }
+
+
+def without_version_ids(rows: Dict[str, List[Dict[str, Any]]]) -> Dict[str, List[Dict[str, Any]]]:
+    """``store_rows`` with each version row's ``id`` left out: it is random in every run."""
+    out = dict(rows)
+    out["record_versions"] = [
+        {name: value for name, value in row.items() if name != "id"}
+        for row in rows["record_versions"]
+    ]
+    return out
+
+
+class SecondOpenTests(AdoptedTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.after_first = store_rows(self.conn)
+        self.history = migration_history(self.conn, records.NAMESPACE)
+
+    def test_a_second_open_applies_nothing(self) -> None:
+        self.assertEqual(records.open_store(self.conn), [])
+
+    def test_a_second_open_leaves_the_rows_of_the_three_tables_as_they_were(self) -> None:
+        records.open_store(self.conn)
+        self.assertEqual(store_rows(self.conn), self.after_first)
+
+    def test_a_second_open_gives_no_version_another_id_and_adds_none(self) -> None:
+        ids = [row["id"] for row in self.after_first["record_versions"]]
+        records.open_store(self.conn)
+        again = store_rows(self.conn)["record_versions"]
+        self.assertEqual([row["id"] for row in again], ids)
+        self.assertEqual(len(again), len(fixture.LEGACY_VERSIONS))
+
+    def test_a_second_open_leaves_the_recorded_version_and_its_time(self) -> None:
+        records.open_store(self.conn, clock=lambda: T2)
+        self.assertEqual(migration_history(self.conn, records.NAMESPACE), self.history)
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 1)
+
+    def test_a_second_open_does_not_run_the_change_again(self) -> None:
+        with mock.patch.object(legacy_records, "adopt") as adopt:
+            with mock.patch.object(legacy_records, "find_earlier_tables") as find:
+                records.open_store(self.conn)
+        adopt.assert_not_called()
+        find.assert_not_called()
+
+    def test_a_second_open_from_another_connection_changes_nothing(self) -> None:
+        other = self.connect()
+        self.assertEqual(records.open_store(other), [])
+        self.assertEqual(store_rows(other), self.after_first)
+
+    def test_a_third_open_after_a_write_keeps_the_write(self) -> None:
+        records.upsert(
+            self.conn, project_id=fixture.PROJECT_ID, kind="doc", ref="new.md", content="new", now=T1
+        )
+        self.conn.commit()
+        self.assertEqual(records.open_store(self.conn), [])
+        self.assertEqual(len(all_rows(self.conn, "records")), len(fixture.LEGACY_RECORDS) + 1)
+
+
+class SecondOpenWithForeignKeysOnTests(SecondOpenTests):
+    FOREIGN_KEYS = True
+
+
+class NewDatabaseTests(TemporaryDirectoryTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.conn = self.open(self.tmp / "new.db")
+
+    def test_a_new_database_is_not_run_through_the_change(self) -> None:
+        with mock.patch.object(legacy_records, "adopt") as adopt:
+            self.assertEqual(records.open_store(self.conn), [1])
+        adopt.assert_not_called()
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+
+    def test_a_database_the_store_created_is_not_looked_at_again(self) -> None:
+        records.open_store(self.conn)
+        records.upsert(self.conn, project_id="p1", kind="doc", ref="a.md", content="one", now=T1)
+        self.conn.commit()
+        before = store_rows(self.conn)
+        with mock.patch.object(legacy_records, "adopt") as adopt:
+            with mock.patch.object(legacy_records, "find_earlier_tables") as find:
+                self.assertEqual(records.open_store(self.conn), [])
+        adopt.assert_not_called()
+        find.assert_not_called()
+        self.assertEqual(store_rows(self.conn), before)
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 1)
+
+    def test_a_new_database_and_an_adopted_one_are_at_the_same_version(self) -> None:
+        records.open_store(self.conn)
+        adopted = self.open(fixture.build_legacy_database(self.tmp / "narratives.db"))
+        records.open_store(adopted)
+        self.assertEqual(
+            schema_version(adopted, records.NAMESPACE),
+            schema_version(self.conn, records.NAMESPACE),
+        )
+
+
+class ChangeFailingAfterRecordsTests(LegacyTestCase):
+    """The change fails once ``records`` is rebuilt; subclasses fail it at other points."""
+
+    POINT = AFTER_RECORDS
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.before = self.legacy_state()
+        with self.assertRaises(Injected) as raised:
+            open_store_failing(self.conn, self.POINT)
+        self.error = raised.exception
+
+    def test_the_failure_reaches_the_caller(self) -> None:
+        self.assertEqual(str(self.error), self.POINT)
+
+    def test_the_three_tables_have_the_rows_they_had(self) -> None:
+        after = self.legacy_state()
+        for table in STORE_TABLES_BY_KEY:
+            with self.subTest(table=table):
+                self.assertEqual(after[table], self.before[table])
+        self.assertEqual(len(after["records"]), len(fixture.LEGACY_RECORDS))
+        self.assertEqual(len(after["record_versions"]), len(fixture.LEGACY_VERSIONS))
+
+    def test_the_three_tables_have_their_legacy_columns(self) -> None:
+        self.assertIn("meta", column_names(self.conn, "records"))
+        self.assertIn("gathered_at", column_names(self.conn, "records"))
+        self.assertNotIn("frontmatter", column_names(self.conn, "records"))
+        self.assertIn("record_id", column_names(self.conn, "record_versions"))
+        self.assertNotIn("document_id", column_names(self.conn, "record_versions"))
+
+    def test_every_table_and_index_is_defined_as_it_was(self) -> None:
+        self.assertEqual(self.legacy_state()["schema"], self.before["schema"])
+
+    def test_the_stores_namespace_has_no_recorded_version(self) -> None:
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 0)
+        self.assertEqual(migration_history(self.conn, records.NAMESPACE), [])
+        self.assertNotIn(LEDGER_TABLE, table_names(self.conn))
+
+    def test_the_referencing_table_has_the_rows_it_had_and_still_resolves(self) -> None:
+        after = self.legacy_state()
+        self.assertEqual(after[fixture.REFERENCING_TABLE], self.before[fixture.REFERENCING_TABLE])
+        self.assertEqual(foreign_key_violations(self.conn), [])
+
+    def test_user_version_still_reads_9(self) -> None:
+        self.assertEqual(user_version(self.conn), 9)
+
+    def test_no_table_made_along_the_way_is_left(self) -> None:
+        self.assertEqual(
+            table_names(self.conn),
+            sorted(list(STORE_TABLES_BY_KEY) + [fixture.REFERENCING_TABLE]),
+        )
+        temporary = self.conn.execute("SELECT COUNT(*) FROM sqlite_temp_master").fetchone()[0]
+        self.assertEqual(temporary, 0)
+
+    def test_the_connection_is_left_with_no_transaction_open(self) -> None:
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_another_connection_sees_the_database_as_it_was(self) -> None:
+        other = self.connect()
+        self.assertEqual(all_rows(other, "records"), self.before["records"])
+        self.assertEqual(schema_version(other, records.NAMESPACE), 0)
+
+    def test_the_next_open_completes_the_change(self) -> None:
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 1)
+        self.assertEqual(foreign_key_violations(self.conn), [])
+        self.assertEqual(user_version(self.conn), 9)
+
+    def test_the_next_open_ends_where_a_run_with_no_failure_ends(self) -> None:
+        clean = self.open(fixture.build_legacy_database(self.tmp / "clean.db"))
+        records.open_store(clean)
+        records.open_store(self.conn)
+        self.assertEqual(
+            without_version_ids(store_rows(self.conn)), without_version_ids(store_rows(clean))
+        )
+        ids = [row["id"] for row in store_rows(self.conn)["record_versions"]]
+        self.assertEqual(len(set(ids)), len(fixture.LEGACY_VERSIONS))
+
+    def test_the_next_open_from_another_connection_completes_the_change(self) -> None:
+        other = self.connect()
+        self.assertEqual(records.open_store(other), [1])
+        self.assertEqual(len(all_rows(other, "records")), len(fixture.LEGACY_RECORDS))
+
+
+class ChangeFailingAfterRecordsWithForeignKeysOnTests(ChangeFailingAfterRecordsTests):
+    FOREIGN_KEYS = True
+
+
+class ChangeFailingBeforeAnythingTests(ChangeFailingAfterRecordsTests):
+    POINT = BEFORE_ANYTHING
+
+
+class ChangeFailingInVersionsTests(ChangeFailingAfterRecordsTests):
+    POINT = IN_VERSIONS
+
+
+class ChangeFailingInVersionsWithForeignKeysOnTests(ChangeFailingAfterRecordsTests):
+    POINT = IN_VERSIONS
+    FOREIGN_KEYS = True
+
+
+class ChangeFailingAfterVersionsTests(ChangeFailingAfterRecordsTests):
+    POINT = AFTER_VERSIONS
+
+
+class ChangeFailingWhileRecordingTests(ChangeFailingAfterRecordsTests):
+    POINT = RECORDING
+
+
+class ChangeFailingWhileRecordingWithForeignKeysOnTests(ChangeFailingAfterRecordsTests):
+    POINT = RECORDING
+    FOREIGN_KEYS = True
+
+
+class RowTheAlignedTableCannotHoldTests(LegacyTestCase):
+    """A real failure, no step replaced: the legacy ``records`` allows a null ``id``."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.conn.execute("UPDATE records SET id = NULL WHERE id = ?", (fixture.NO_VERSION_ID,))
+        self.conn.commit()
+        self.before = self.legacy_state()
+
+    def test_the_change_fails_with_sqlites_error_and_changes_nothing(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            records.open_store(self.conn)
+        self.assertEqual(self.legacy_state(), self.before)
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 0)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_once_the_row_is_put_right_the_next_open_completes_the_change(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            records.open_store(self.conn)
+        self.conn.execute("UPDATE records SET id = ? WHERE id IS NULL", (fixture.NO_VERSION_ID,))
+        self.conn.commit()
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(len(all_rows(self.conn, "records")), len(fixture.LEGACY_RECORDS))
+
+
+class RefusedTablesTests(LegacyTestCase):
+    """Record tables the store can neither create nor adopt are refused and left alone."""
+
+    def assert_refused(self, *named: str) -> None:
+        """open_store raises RecordTablesError naming each of ``named``, and nothing changes."""
+        before = self.legacy_state_or_none()
+        with self.assertRaises(records.RecordTablesError) as raised:
+            records.open_store(self.conn)
+        for text in named:
+            self.assertIn(text, str(raised.exception))
+        self.assertEqual(self.legacy_state_or_none(), before)
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 0)
+        self.assertFalse(self.conn.in_transaction)
+
+    def legacy_state_or_none(self) -> Any:
+        """The schema and, where the tables are all there, the rows too."""
+        present = set(table_names(self.conn))
+        if set(STORE_TABLES_BY_KEY) <= present:
+            return self.legacy_state()
+        return [tuple(row) for row in self.conn.execute("SELECT * FROM sqlite_master")]
+
+    def change(self, *statements: str) -> None:
+        for statement in statements:
+            self.conn.execute(statement)
+        self.conn.commit()
+
+    def test_the_error_is_a_migration_error_of_the_helper(self) -> None:
+        self.assertTrue(issubclass(records.RecordTablesError, MigrationError))
+        self.assertIs(records.RecordTablesError, legacy_records.RecordTablesError)
+
+    def test_a_records_table_with_a_column_narratives_does_not_have_is_refused(self) -> None:
+        self.change("ALTER TABLE records ADD COLUMN extra TEXT")
+        self.assert_refused("records", "extra")
+
+    def test_a_record_versions_table_lacking_a_column_is_refused(self) -> None:
+        self.change(
+            "DROP TABLE record_versions",
+            "CREATE TABLE record_versions (record_id TEXT NOT NULL, version INTEGER NOT NULL,"
+            " content TEXT NOT NULL, PRIMARY KEY (record_id, version))",
+        )
+        self.assert_refused("record_versions")
+
+    def test_one_of_the_three_tables_missing_is_refused(self) -> None:
+        self.change("DROP TABLE record_links")
+        self.assert_refused("record_links")
+
+    def test_a_trigger_on_records_is_refused(self) -> None:
+        self.change("CREATE TRIGGER note_insert AFTER INSERT ON records BEGIN SELECT 1; END")
+        self.assert_refused("trigger", "note_insert")
+
+    def test_an_index_of_another_tools_on_record_versions_is_refused(self) -> None:
+        self.change("CREATE INDEX versions_by_time ON record_versions (created_at)")
+        self.assert_refused("index", "versions_by_time")
+
+    def test_a_table_with_the_name_of_a_working_copy_is_refused(self) -> None:
+        self.change("CREATE TABLE apt_local_legacy_records (a)")
+        self.assert_refused("apt_local_legacy_records")
+
+
+class AlignedTablesWithNoRecordedVersionTests(TemporaryDirectoryTestCase):
+    def test_the_stores_own_tables_with_their_ledger_row_gone_are_refused(self) -> None:
+        conn = self.open(self.tmp / "store.db")
+        records.open_store(conn)
+        records.upsert(conn, project_id="p1", kind="doc", ref="a.md", content="one", now=T1)
+        conn.execute(f"DELETE FROM {LEDGER_TABLE}")
+        conn.commit()
+        with self.assertRaises(records.RecordTablesError):
+            records.open_store(conn)
+        self.assertEqual(column_names(conn, "records"), RECORDS_COLUMNS)
+        self.assertEqual(len(all_rows(conn, "records")), 1)
+
+
+class RowChangingReferenceTestCase(LegacyTestCase):
+    """Another table whose reference to ``records`` deletes its own rows with the record."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.conn.execute(
+            "CREATE TABLE notes (record_id TEXT REFERENCES records(id) ON DELETE CASCADE, body TEXT)"
+        )
+        self.conn.execute("INSERT INTO notes VALUES (?, 'kept')", (fixture.LIVE_ID,))
+        self.conn.commit()
+
+    def notes(self) -> List[Dict[str, Any]]:
+        return all_rows(self.conn, "notes")
+
+
+class RowChangingReferenceTests(RowChangingReferenceTestCase):
+    def test_with_enforcement_off_the_tables_are_adopted_and_its_rows_kept(self) -> None:
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(self.notes(), [{"record_id": fixture.LIVE_ID, "body": "kept"}])
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+
+
+class RowChangingReferenceWithForeignKeysOnTests(RowChangingReferenceTestCase):
+    FOREIGN_KEYS = True
+
+    def test_with_enforcement_on_the_change_is_refused_and_its_rows_kept(self) -> None:
+        with self.assertRaises(records.RecordTablesError) as raised:
+            records.open_store(self.conn)
+        self.assertIn("notes", str(raised.exception))
+        self.assertIn("CASCADE", str(raised.exception))
+        self.assertEqual(self.notes(), [{"record_id": fixture.LIVE_ID, "body": "kept"}])
+        self.assertIn("meta", column_names(self.conn, "records"))
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

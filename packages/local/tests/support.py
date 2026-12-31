@@ -8,11 +8,13 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from apt_local import records
 from apt_local.database import open_database, open_database_readonly
 from apt_local.migrations import Migration
+
+from legacy_fixture import REFERENCING_TABLE, build_legacy_database
 
 # Times the record store's tests pass as `now`, in order.
 T1 = "2026-01-01T00:00:00+00:00"
@@ -125,6 +127,121 @@ class StoreTestCase(TemporaryDirectoryTestCase):
     def count(self, table: str) -> int:
         """How many rows the table holds."""
         return int(self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+
+
+# The store's three tables, and the column each one's rows are read in order of.
+STORE_TABLES_BY_KEY = {
+    "records": "id",
+    "record_versions": "version",
+    "record_links": "derived_id",
+}
+
+
+class LegacyTestCase(TemporaryDirectoryTestCase):
+    """A test case with ``self.conn`` on a copy of the fixture database, the store not yet opened.
+
+    The database is built new under the test's temporary directory, in
+    narratives' shape (``legacy_fixture``). ``FOREIGN_KEYS`` says whether the
+    connection enforces foreign keys; SQLite's default, and narratives', is
+    that it does not.
+    """
+
+    FOREIGN_KEYS = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.path = build_legacy_database(self.tmp / "narratives.db")
+        self.conn = self.connect()
+
+    def connect(self) -> sqlite3.Connection:
+        """Another connection to the database, with the test case's foreign-key setting."""
+        conn = self.open(self.path)
+        if self.FOREIGN_KEYS:
+            conn.execute("PRAGMA foreign_keys = ON")
+        return conn
+
+    def legacy_state(self) -> Dict[str, Any]:
+        """What a failed change must leave as it was: see ``database_state``."""
+        return database_state(self.conn)
+
+
+class AdoptedTestCase(LegacyTestCase):
+    """A test case whose fixture database the store has been opened on, once.
+
+    What the database held before is kept: ``before_records`` by ``id``,
+    ``before_versions`` by ``record_id`` and ``version``, ``before_links``,
+    and the referencing table's rows and definition. ``applied`` is what
+    ``open_store`` returned; ``after_records`` and ``after_versions`` are the
+    rebuilt rows, the versions by ``document_id`` and ``version``.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.prepare()
+        self.before_records = rows_by(self.conn, "records", "id")
+        self.before_versions = rows_by(self.conn, "record_versions", "record_id", "version")
+        self.before_links = all_rows(self.conn, "record_links", "derived_id, raw_id")
+        self.before_referencing = all_rows(self.conn, REFERENCING_TABLE)
+        self.before_definition = table_definition(self.conn, REFERENCING_TABLE)
+        self.applied = records.open_store(self.conn)
+        self.after_records = rows_by(self.conn, "records", "id")
+        self.after_versions = rows_by(self.conn, "record_versions", "document_id", "version")
+
+    def prepare(self) -> None:
+        """Change the fixture database before the store is opened; nothing by default."""
+
+
+def all_rows(conn: sqlite3.Connection, table: str, order_by: str = "rowid") -> List[Dict[str, Any]]:
+    """Every row of the table as a dict, in ``order_by`` order."""
+    return [dict(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY {order_by}")]
+
+
+def rows_by(conn: sqlite3.Connection, table: str, *key: str) -> Dict[Tuple[Any, ...], Dict[str, Any]]:
+    """The table's rows as dicts, keyed by the values of the ``key`` columns."""
+    return {tuple(row[name] for name in key): row for row in all_rows(conn, table)}
+
+
+def schema_rows(conn: sqlite3.Connection) -> List[Tuple[str, str, str, Optional[str]]]:
+    """Every table, index, trigger and view of the database: type, name, table and definition."""
+    rows = conn.execute("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name")
+    return [(row[0], row[1], row[2], row[3]) for row in rows]
+
+
+def table_definition(conn: sqlite3.Connection, table: str) -> str:
+    """The statement the database holds for the table."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)
+    ).fetchone()
+    return str(row[0])
+
+
+def database_state(conn: sqlite3.Connection) -> Dict[str, Any]:
+    """The schema, the rows of the three record tables and of the referencing table, and user_version."""
+    state: Dict[str, Any] = {"schema": schema_rows(conn), "user_version": user_version(conn)}
+    for table in list(STORE_TABLES_BY_KEY) + [REFERENCING_TABLE]:
+        state[table] = all_rows(conn, table)
+    return state
+
+
+def table_shape(conn: sqlite3.Connection, table: str) -> Dict[str, Any]:
+    """What ``PRAGMA table_info`` and ``PRAGMA index_list`` say of the table.
+
+    The columns are whole rows (position, name, type, not-null, default,
+    primary key). An index is its name, whether it is unique, where it came
+    from and its columns, sorted by name.
+    """
+    columns = [tuple(row) for row in conn.execute(f"PRAGMA table_info({table})")]
+    indexes = []
+    for row in conn.execute(f"PRAGMA index_list({table})").fetchall():
+        name = row[1]
+        indexed = [info[2] for info in conn.execute(f"PRAGMA index_info({name})").fetchall()]
+        indexes.append((name, row[2], row[3], indexed))
+    return {"columns": columns, "indexes": sorted(indexes)}
+
+
+def foreign_key_violations(conn: sqlite3.Connection) -> List[Tuple[Any, ...]]:
+    """The rows of ``PRAGMA foreign_key_check``: empty when every reference finds its row."""
+    return [tuple(row) for row in conn.execute("PRAGMA foreign_key_check")]
 
 
 def column_names(conn: sqlite3.Connection, table: str) -> List[str]:

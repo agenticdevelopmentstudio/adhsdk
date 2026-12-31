@@ -1,0 +1,457 @@
+"""Opening the store on narratives' tables brings them to the aligned shape, no row lost.
+
+(apt_local.records.open_store, apt_local.legacy_records.) Each test reads the
+fixture database's rows before the store is opened and again after. A class
+whose name ends ``WithForeignKeysOnTests`` runs its parent's tests on a
+connection that enforces foreign keys.
+"""
+from __future__ import annotations
+
+import sqlite3
+import unittest
+import uuid
+from typing import Any, Dict, List
+
+from apt_local import records
+from apt_local.migrations import LEDGER_TABLE, Migration, apply_migrations, schema_version
+
+import legacy_fixture as fixture
+from support import (
+    RECORDS_COLUMNS,
+    T1,
+    VERSIONS_COLUMNS,
+    AdoptedTestCase,
+    all_rows,
+    column_names,
+    foreign_key_violations,
+    schema_rows,
+    table_definition,
+    table_names,
+    table_shape,
+    user_version,
+)
+
+STORE_TABLES = ["record_links", "record_versions", "records"]
+
+# The columns of `records` whose values the change keeps under the same name.
+KEPT_RECORD_COLUMNS = [
+    "project_id",
+    "layer",
+    "kind",
+    "ref",
+    "source_key",
+    "title",
+    "content",
+    "content_hash",
+    "size_bytes",
+    "occurred_at",
+    "changed_at",
+    "origin_uri",
+    "origin_rev",
+    "collector",
+    "seen_at",
+    "updated_at",
+]
+
+# The columns of `record_versions` whose values the change keeps under the same name.
+KEPT_VERSION_COLUMNS = ["version", "content", "content_hash", "title", "created_at"]
+
+# A second narratives-style table that references records(id), one without a rowid
+# (narratives' `fact_labels` and `label_calls` are such tables).
+CREATE_ROWLESS_REFERENCING_TABLE = (
+    "CREATE TABLE label_calls ("
+    " source_id TEXT NOT NULL REFERENCES records(id),"
+    " section INTEGER NOT NULL,"
+    " PRIMARY KEY (source_id, section)"
+    ") WITHOUT ROWID"
+)
+
+
+class RecordsRowsTests(AdoptedTestCase):
+    def test_opening_the_store_applies_its_one_migration(self) -> None:
+        self.assertEqual(self.applied, [1])
+
+    def test_records_has_the_same_number_of_rows(self) -> None:
+        self.assertEqual(len(self.before_records), len(fixture.LEGACY_RECORDS))
+        self.assertEqual(len(self.after_records), len(self.before_records))
+        self.assertEqual(sorted(self.after_records), sorted(self.before_records))
+
+    def test_each_record_keeps_the_sixteen_values_that_keep_their_names(self) -> None:
+        for key, before in self.before_records.items():
+            after = self.after_records[key]
+            for column in KEPT_RECORD_COLUMNS:
+                with self.subTest(record=before["ref"], column=column):
+                    self.assertEqual(after[column], before[column])
+
+    def test_crlf_and_multi_byte_content_is_the_same_bytes(self) -> None:
+        stored = self.conn.execute(
+            "SELECT CAST(content AS BLOB) FROM records WHERE id = ?", (fixture.CRLF_ID,)
+        ).fetchone()[0]
+        self.assertEqual(stored, fixture.CRLF_CONTENT.encode("utf-8"))
+
+    def test_each_records_frontmatter_is_its_old_meta_text(self) -> None:
+        for key, before in self.before_records.items():
+            with self.subTest(record=before["ref"]):
+                self.assertEqual(self.after_records[key]["frontmatter"], before["meta"])
+
+    def test_non_empty_meta_json_is_kept_character_for_character(self) -> None:
+        self.assertEqual(
+            self.after_records[(fixture.META_ID,)]["frontmatter"], fixture.META_JSON
+        )
+
+    def test_empty_meta_stays_an_empty_json_object(self) -> None:
+        self.assertEqual(self.after_records[(fixture.LIVE_ID,)]["frontmatter"], "{}")
+
+    def test_each_records_created_at_is_its_old_gathered_at(self) -> None:
+        for key, before in self.before_records.items():
+            with self.subTest(record=before["ref"]):
+                self.assertEqual(self.after_records[key]["created_at"], before["gathered_at"])
+
+    def test_a_deleted_at_that_was_an_empty_string_is_null(self) -> None:
+        was_empty = [key for key, row in self.before_records.items() if row["deleted_at"] == ""]
+        self.assertEqual(len(was_empty), 5)
+        for key in was_empty:
+            with self.subTest(record=self.before_records[key]["ref"]):
+                self.assertIsNone(self.after_records[key]["deleted_at"])
+
+    def test_no_record_is_left_with_an_empty_string_in_deleted_at(self) -> None:
+        count = self.conn.execute("SELECT COUNT(*) FROM records WHERE deleted_at = ''").fetchone()[0]
+        self.assertEqual(count, 0)
+
+    def test_a_tombstoned_record_keeps_its_deleted_at(self) -> None:
+        self.assertEqual(
+            self.after_records[(fixture.TOMBSTONED_ID,)]["deleted_at"], fixture.TOMBSTONED_AT
+        )
+
+    def test_current_version_of_a_record_with_two_versions_is_2(self) -> None:
+        self.assertEqual(self.after_records[(fixture.LIVE_ID,)]["current_version"], 2)
+
+    def test_current_version_of_a_record_with_one_version_is_1(self) -> None:
+        self.assertEqual(self.after_records[(fixture.META_ID,)]["current_version"], 1)
+        self.assertEqual(self.after_records[(fixture.TOMBSTONED_ID,)]["current_version"], 1)
+
+    def test_current_version_of_a_record_with_no_version_row_is_0(self) -> None:
+        self.assertEqual(self.after_records[(fixture.NO_VERSION_ID,)]["current_version"], 0)
+
+    def test_every_record_is_private_and_draft(self) -> None:
+        for key, after in self.after_records.items():
+            with self.subTest(record=after["ref"]):
+                self.assertEqual(after["visibility"], "private")
+                self.assertEqual(after["stage"], "draft")
+
+
+class RecordsRowsWithForeignKeysOnTests(RecordsRowsTests):
+    FOREIGN_KEYS = True
+
+
+class VersionRowsTests(AdoptedTestCase):
+    def test_record_versions_has_the_same_number_of_rows(self) -> None:
+        self.assertEqual(len(self.before_versions), len(fixture.LEGACY_VERSIONS))
+        self.assertEqual(len(self.after_versions), len(self.before_versions))
+
+    def test_each_versions_document_id_is_its_old_record_id(self) -> None:
+        # Both are keyed by (record, version): the same keys are the same pairs.
+        self.assertEqual(sorted(self.after_versions), sorted(self.before_versions))
+
+    def test_each_version_keeps_its_version_content_hash_title_and_created_at(self) -> None:
+        for key, before in self.before_versions.items():
+            after = self.after_versions[key]
+            for column in KEPT_VERSION_COLUMNS:
+                with self.subTest(version=key, column=column):
+                    self.assertEqual(after[column], before[column])
+
+    def test_each_versions_frontmatter_is_its_old_meta_text(self) -> None:
+        for key, before in self.before_versions.items():
+            with self.subTest(version=key):
+                self.assertEqual(self.after_versions[key]["frontmatter"], before["meta"])
+        self.assertEqual(
+            self.after_versions[(fixture.LIVE_ID, 1)]["frontmatter"], fixture.VERSION_META_JSON
+        )
+
+    def test_each_versions_size_bytes_is_the_utf8_byte_count_of_its_content(self) -> None:
+        for key, after in self.after_versions.items():
+            with self.subTest(version=key):
+                self.assertEqual(after["size_bytes"], len(after["content"].encode("utf-8")))
+
+    def test_size_bytes_of_multi_byte_content_is_its_bytes_and_not_its_characters(self) -> None:
+        after = self.after_versions[(fixture.CRLF_ID, 1)]
+        self.assertEqual(after["size_bytes"], len(fixture.CRLF_CONTENT.encode("utf-8")))
+        self.assertNotEqual(after["size_bytes"], len(fixture.CRLF_CONTENT))
+
+    def test_a_versions_crlf_and_multi_byte_content_is_the_same_bytes(self) -> None:
+        stored = self.conn.execute(
+            "SELECT CAST(content AS BLOB) FROM record_versions WHERE document_id = ?",
+            (fixture.CRLF_ID,),
+        ).fetchone()[0]
+        self.assertEqual(stored, fixture.CRLF_CONTENT.encode("utf-8"))
+
+    def test_each_version_has_a_36_character_uuid_id(self) -> None:
+        for key, after in self.after_versions.items():
+            with self.subTest(version=key):
+                self.assertEqual(len(after["id"]), 36)
+                self.assertEqual(str(uuid.UUID(after["id"])), after["id"])
+
+    def test_no_two_versions_share_an_id_and_none_has_a_records_id(self) -> None:
+        ids = [after["id"] for after in self.after_versions.values()]
+        self.assertEqual(len(set(ids)), len(ids))
+        record_ids = {key[0] for key in self.after_records}
+        self.assertEqual(set(ids) & record_ids, set())
+
+
+class VersionRowsWithForeignKeysOnTests(VersionRowsTests):
+    FOREIGN_KEYS = True
+
+
+class LinkRowsTests(AdoptedTestCase):
+    def test_record_links_has_the_same_rows_as_before(self) -> None:
+        self.assertEqual(len(self.before_links), 1)
+        self.assertEqual(all_rows(self.conn, "record_links", "derived_id, raw_id"), self.before_links)
+
+
+class LinkRowsWithForeignKeysOnTests(LinkRowsTests):
+    FOREIGN_KEYS = True
+
+
+class AlignedShapeTests(AdoptedTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.new = self.open(self.tmp / "new.db")
+        records.open_store(self.new)
+
+    def test_the_columns_and_indexes_of_records_are_a_new_databases(self) -> None:
+        self.assertEqual(table_shape(self.conn, "records"), table_shape(self.new, "records"))
+
+    def test_the_columns_and_indexes_of_record_versions_are_a_new_databases(self) -> None:
+        self.assertEqual(
+            table_shape(self.conn, "record_versions"), table_shape(self.new, "record_versions")
+        )
+
+    def test_the_columns_and_indexes_of_record_links_are_a_new_databases(self) -> None:
+        self.assertEqual(
+            table_shape(self.conn, "record_links"), table_shape(self.new, "record_links")
+        )
+
+    def test_the_tables_have_exactly_the_aligned_columns(self) -> None:
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+        self.assertEqual(column_names(self.conn, "record_versions"), VERSIONS_COLUMNS)
+        self.assertEqual(
+            column_names(self.conn, "record_links"), ["derived_id", "raw_id", "raw_hash"]
+        )
+
+    def test_no_legacy_column_name_remains(self) -> None:
+        for table in STORE_TABLES:
+            columns = column_names(self.conn, table)
+            for name in ("meta", "gathered_at", "record_id"):
+                with self.subTest(table=table, column=name):
+                    self.assertNotIn(name, columns)
+
+    def test_records_has_the_two_named_indexes(self) -> None:
+        names = [row["name"] for row in self.conn.execute("PRAGMA index_list(records)")]
+        self.assertIn("idx_records_project_kind", names)
+        self.assertIn("idx_records_source_key", names)
+
+    def test_a_second_record_for_a_project_kind_and_ref_is_still_refused(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.conn.execute(
+                "INSERT INTO records (id, project_id, kind, ref, source_key, content_hash,"
+                " seen_at, created_at, updated_at) VALUES ('other', ?, 'doc', 'docs/plan.md',"
+                " 'key', 'hash', ?, ?, ?)",
+                (fixture.PROJECT_ID, T1, T1, T1),
+            )
+
+
+class AlignedShapeWithForeignKeysOnTests(AlignedShapeTests):
+    FOREIGN_KEYS = True
+
+
+class RestOfTheFileTests(AdoptedTestCase):
+    def test_the_referencing_table_keeps_its_rows(self) -> None:
+        self.assertEqual(len(self.before_referencing), 1)
+        self.assertEqual(all_rows(self.conn, fixture.REFERENCING_TABLE), self.before_referencing)
+
+    def test_the_referencing_tables_definition_is_unchanged_and_names_records(self) -> None:
+        definition = table_definition(self.conn, fixture.REFERENCING_TABLE)
+        self.assertEqual(definition, self.before_definition)
+        self.assertIn("REFERENCES records(id)", definition)
+
+    def test_the_reference_resolves_to_the_table_named_records(self) -> None:
+        keys = self.conn.execute(
+            f"PRAGMA foreign_key_list({fixture.REFERENCING_TABLE})"
+        ).fetchall()
+        self.assertEqual([key["table"] for key in keys], ["records"])
+
+    def test_the_referencing_row_still_finds_its_record(self) -> None:
+        row = self.conn.execute(
+            f"SELECT r.ref FROM {fixture.REFERENCING_TABLE} f JOIN records r ON r.id = f.source_id"
+        ).fetchone()
+        self.assertEqual(row["ref"], "docs/plan.md")
+
+    def test_foreign_key_check_returns_no_row(self) -> None:
+        self.assertEqual(foreign_key_violations(self.conn), [])
+
+    def test_user_version_still_reads_9(self) -> None:
+        self.assertEqual(user_version(self.conn), 9)
+
+    def test_the_file_holds_the_store_the_ledger_and_the_referencing_table_and_no_other(
+        self,
+    ) -> None:
+        self.assertEqual(
+            table_names(self.conn),
+            sorted(STORE_TABLES + [LEDGER_TABLE, fixture.REFERENCING_TABLE]),
+        )
+
+    def test_the_referencing_tables_index_is_left_as_it_was(self) -> None:
+        kept = [row for row in schema_rows(self.conn) if row[2] == fixture.REFERENCING_TABLE]
+        self.assertIn("fact_runs_source", [row[1] for row in kept])
+
+    def test_the_ledger_records_version_1_for_the_stores_namespace_alone(self) -> None:
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 1)
+        namespaces = [
+            row[0] for row in self.conn.execute(f"SELECT DISTINCT namespace FROM {LEDGER_TABLE}")
+        ]
+        self.assertEqual(namespaces, [records.NAMESPACE])
+
+    def test_the_connection_is_left_with_no_transaction_open(self) -> None:
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_the_connections_foreign_key_setting_is_as_it_was(self) -> None:
+        enforced = self.conn.execute("PRAGMA foreign_keys").fetchone()[0]
+        self.assertEqual(enforced, 1 if self.FOREIGN_KEYS else 0)
+        self.assertEqual(self.conn.execute("PRAGMA defer_foreign_keys").fetchone()[0], 0)
+
+    def test_another_connection_sees_the_change(self) -> None:
+        other = self.connect()
+        self.assertEqual(column_names(other, "records"), RECORDS_COLUMNS)
+        self.assertEqual(len(all_rows(other, "records")), len(self.before_records))
+
+
+class RestOfTheFileWithForeignKeysOnTests(RestOfTheFileTests):
+    FOREIGN_KEYS = True
+
+    def test_a_reference_to_a_missing_record_is_still_refused(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.conn.execute(
+                f"INSERT INTO {fixture.REFERENCING_TABLE}"
+                " (source_id, source_hash, rules, by, status, started_at)"
+                " VALUES ('no-such-record', 'hash', 1, 'script', 'done', ?)",
+                (T1,),
+            )
+
+
+class OtherTablesTests(AdoptedTestCase):
+    """More in the file before the store is opened: two more tables and another namespace."""
+
+    def prepare(self) -> None:
+        self.conn.execute(CREATE_ROWLESS_REFERENCING_TABLE)
+        self.conn.execute(
+            "INSERT INTO label_calls VALUES (?, 1), (?, 2), (?, 1)",
+            (fixture.LIVE_ID, fixture.LIVE_ID, fixture.CRLF_ID),
+        )
+        self.conn.execute("CREATE TABLE work_stats (project_id TEXT NOT NULL, day TEXT NOT NULL)")
+        self.conn.execute("INSERT INTO work_stats VALUES ('p', '2025-11-01')")
+        self.conn.commit()
+        apply_migrations(
+            self.conn,
+            "another.tool",
+            [Migration(1, lambda conn: conn.execute("CREATE TABLE another_tool (a)"))],
+        )
+        self.before_schema = [row for row in schema_rows(self.conn) if row[2] not in STORE_TABLES]
+        self.before_label_calls = self.label_calls()
+
+    def label_calls(self) -> List[Dict[str, Any]]:
+        return all_rows(self.conn, "label_calls", "source_id, section")
+
+    def test_a_referencing_table_without_a_rowid_keeps_its_rows(self) -> None:
+        self.assertEqual(len(self.before_label_calls), 3)
+        self.assertEqual(self.label_calls(), self.before_label_calls)
+
+    def test_its_definition_still_names_records_and_every_reference_resolves(self) -> None:
+        self.assertIn("REFERENCES records(id)", table_definition(self.conn, "label_calls"))
+        self.assertEqual(foreign_key_violations(self.conn), [])
+
+    def test_a_table_that_references_nothing_keeps_its_rows(self) -> None:
+        self.assertEqual(
+            all_rows(self.conn, "work_stats"), [{"project_id": "p", "day": "2025-11-01"}]
+        )
+
+    def test_every_other_table_and_index_is_defined_as_it_was(self) -> None:
+        after = [row for row in schema_rows(self.conn) if row[2] not in STORE_TABLES]
+        self.assertEqual(after, self.before_schema)
+
+    def test_another_namespaces_version_is_left_as_it_was(self) -> None:
+        self.assertEqual(schema_version(self.conn, "another.tool"), 1)
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 1)
+
+
+class OtherTablesWithForeignKeysOnTests(OtherTablesTests):
+    FOREIGN_KEYS = True
+
+
+class EmptyLegacyTablesTests(AdoptedTestCase):
+    def prepare(self) -> None:
+        for table in (fixture.REFERENCING_TABLE, "record_links", "record_versions", "records"):
+            self.conn.execute(f"DELETE FROM {table}")
+        self.conn.commit()
+
+    def test_tables_with_no_row_are_brought_to_the_aligned_shape(self) -> None:
+        self.assertEqual(self.applied, [1])
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+        self.assertEqual(column_names(self.conn, "record_versions"), VERSIONS_COLUMNS)
+
+    def test_they_stay_empty_and_take_a_first_record(self) -> None:
+        for table in STORE_TABLES:
+            with self.subTest(table=table):
+                self.assertEqual(all_rows(self.conn, table), [])
+        result = records.upsert(
+            self.conn, project_id="p1", kind="doc", ref="a.md", content="one", now=T1
+        )
+        self.assertEqual(result, records.INSERTED)
+
+
+class EmptyLegacyTablesWithForeignKeysOnTests(EmptyLegacyTablesTests):
+    FOREIGN_KEYS = True
+
+
+class ManyVersionsTests(AdoptedTestCase):
+    HIGHEST = 40
+
+    def prepare(self) -> None:
+        for version in range(3, self.HIGHEST + 1):
+            content = f"draft {version} \u00e9"
+            self.conn.execute(
+                "INSERT INTO record_versions (record_id, version, content, content_hash,"
+                " created_at) VALUES (?, ?, ?, ?, ?)",
+                (fixture.LIVE_ID, version, content, fixture.content_hash(content), fixture.G3),
+            )
+        self.conn.commit()
+
+    def test_every_version_of_a_record_with_many_is_kept(self) -> None:
+        kept = [key[1] for key in self.after_versions if key[0] == fixture.LIVE_ID]
+        self.assertEqual(sorted(kept), list(range(1, self.HIGHEST + 1)))
+        self.assertEqual(len(self.after_versions), len(self.before_versions))
+
+    def test_current_version_is_the_highest_of_them(self) -> None:
+        self.assertEqual(self.after_records[(fixture.LIVE_ID,)]["current_version"], self.HIGHEST)
+
+    def test_each_of_them_has_its_own_id_and_its_byte_count(self) -> None:
+        mine = [row for key, row in self.after_versions.items() if key[0] == fixture.LIVE_ID]
+        self.assertEqual(len({row["id"] for row in mine}), self.HIGHEST)
+        self.assertEqual(
+            self.after_versions[(fixture.LIVE_ID, 3)]["size_bytes"], len("draft 3 \u00e9") + 1
+        )
+
+
+class HighestVersionIsNotTheCountTests(AdoptedTestCase):
+    def prepare(self) -> None:
+        self.conn.execute(
+            "UPDATE record_versions SET version = 7 WHERE record_id = ? AND version = 2",
+            (fixture.LIVE_ID,),
+        )
+        self.conn.commit()
+
+    def test_current_version_is_the_highest_number_when_the_numbers_have_a_gap(self) -> None:
+        self.assertEqual(self.after_records[(fixture.LIVE_ID,)]["current_version"], 7)
+
+
+if __name__ == "__main__":
+    unittest.main()
