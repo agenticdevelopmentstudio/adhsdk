@@ -26,10 +26,10 @@
 - **namespaces-apart**: Applying one namespace's migrations MUST leave every other namespace's rows as they were. Two namespaces may use the same numbers.
 - **never-user-version**: The helper MUST never read or write `PRAGMA user_version`.
 - **one-transaction-each**: Each migration MUST run in a transaction of its own, begun with `BEGIN IMMEDIATE`, that holds the migration's changes and its ledger row, and the helper MUST commit it. What was applied stays in the file when the caller never commits.
-- **failure-rolls-back**: When a migration raises, the helper MUST roll back that migration whole, its schema statements included, leave the namespace at the version before it, run no later migration, and let the same exception reach the caller. Migrations applied earlier in the call stay applied.
+- **failure-rolls-back**: When a migration raises, the helper MUST roll back that migration whole, its schema statements included, leave the namespace at the version before it, run no later migration, and let the same exception reach the caller, unless the migration ended the helper's transaction (migration-must-not-commit). Migrations applied earlier in the call stay applied.
 - **too-new**: When the namespace's recorded version is higher than the highest migration given, `apply_migrations` MUST raise `SchemaTooNewError`, whose message names both numbers, and MUST change nothing in the file.
 - **no-open-transaction**: `apply_migrations` MUST refuse a connection that already has a transaction open (`MigrationTransactionError`): the helper's commit would commit the caller's work with it.
-- **migration-must-not-commit**: A migration MUST NOT commit, roll back or call `executescript`. When one has ended the helper's transaction, `apply_migrations` MUST raise `MigrationTransactionError` and record nothing for it.
+- **migration-must-not-commit**: A migration MUST NOT commit, roll back or call `executescript`. When one has ended the helper's transaction, `apply_migrations` MUST raise `MigrationTransactionError` and record nothing for it, whether the migration then returned or raised; when it raised, its exception MUST be the error's cause, and the error MUST say that what the migration committed may remain in the file.
 - **namespace-name**: A namespace MUST be a non-empty string; anything else is refused with `ValueError` before the database is touched.
 
 **Clock**
