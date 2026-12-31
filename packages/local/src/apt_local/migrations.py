@@ -151,7 +151,7 @@ def apply_migrations(
 
     Each migration runs in its own transaction with its ledger row, and that
     transaction is committed here. When one raises, what of it is still open
-    is rolled back, nothing is recorded for it, later ones do not run and
+    is rolled back, this attempt records nothing for it, later ones do not run and
     earlier ones stay. Its own exception reaches the caller, unless its
     attempt's mark shows that it committed inside the helper's transaction:
     then what reaches the caller is ``MigrationTransactionError``, raised from
@@ -391,11 +391,11 @@ def _committed_then_raised(
         return MigrationTransactionError(
             f"migration {number} of namespace {namespace!r} failed, and cleaning up after it "
             f"failed too ({cleanup_err!r}); what it committed may still be in the database, "
-            "and nothing is recorded for it"
+            "and this attempt recorded nothing for it"
         )
     return MigrationTransactionError(
         f"migration {number} of namespace {namespace!r} failed after committing the "
-        "transaction it ran in; it is not recorded as applied, and what it committed "
+        "transaction it ran in; this attempt recorded nothing for it, and what it committed "
         "may still be in the database"
     )
 
@@ -406,7 +406,7 @@ def _rollback_failed(
     """The error for a migration that raised when the rollback after it failed."""
     return MigrationTransactionError(
         f"migration {number} of namespace {namespace!r} failed, and rolling back after it "
-        f"failed too ({cleanup_err!r}); nothing is recorded for it"
+        f"failed too ({cleanup_err!r}); this attempt recorded nothing for it"
     )
 
 
@@ -426,7 +426,7 @@ def _savepoint_gone(
     text = (
         f"migration {number} of namespace {namespace!r} returned with the helper's "
         "savepoint gone (removed, for example, by a commit, a rollback, executescript, "
-        "or releasing the savepoint); it is not recorded as applied"
+        "or releasing the savepoint); this attempt recorded nothing for it"
     )
     if mark_found is None:
         text += (

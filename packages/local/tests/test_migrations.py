@@ -976,6 +976,32 @@ class CommitTests(MigrationTestCase):
         self.assertIsInstance(rows[0][2], str)
         self.assertEqual(mark_count(self.conn), 0)
 
+    def test_a_raced_commit_then_raise_says_only_that_this_attempt_recorded_nothing(
+        self,
+    ) -> None:
+        def raises() -> None:
+            raise RuntimeError("A failed after its commit")
+
+        outcome = self.race(raises)
+        text = str(outcome["a"])
+        self.assertIn("this attempt recorded nothing for it", text)
+        self.assertNotIn("not recorded as applied", text)
+        self.assertEqual(outcome["b"], [1])
+        self.assertEqual([number for number, _ in migration_history(self.conn, "ns")], [1])
+        self.assertEqual(schema_version(self.conn, "ns"), 1)
+
+    def test_a_raced_commit_then_return_says_only_that_this_attempt_recorded_nothing(
+        self,
+    ) -> None:
+        outcome = self.race(lambda: None)
+        text = str(outcome["a"])
+        self.assertIn("returned with the helper's savepoint gone", text)
+        self.assertIn("this attempt recorded nothing for it", text)
+        self.assertNotIn("not recorded as applied", text)
+        self.assertEqual(outcome["b"], [1])
+        self.assertEqual([number for number, _ in migration_history(self.conn, "ns")], [1])
+        self.assertEqual(schema_version(self.conn, "ns"), 1)
+
     def last_mark_deleted_after_as_rollback(
         self, a_migration: Callable[[sqlite3.Connection], None]
     ) -> Dict[str, object]:
