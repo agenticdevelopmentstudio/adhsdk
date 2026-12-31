@@ -19,3 +19,5 @@
 | sqlite-database-016 | caller-clock | a clock returning `2026-01-02T03:04:05+00:00` | that string is the migration's `applied_at` |
 | sqlite-database-017 | utc-iso | `utc_now()` | parses with `datetime.fromisoformat`, offset zero, ends `+00:00` |
 | sqlite-database-018 | migration-must-not-commit | a migration that calls `conn.commit()` | `MigrationTransactionError`; the namespace's version is unchanged |
+| sqlite-database-019 | failure-rolls-back | a migration whose `INSERT` breaks a `UNIQUE ON CONFLICT ROLLBACK` column | that `sqlite3.IntegrityError` reaches the caller; version 0; nothing recorded; no transaction open |
+| sqlite-database-020 | migration-must-not-commit | a migration that creates a table, calls `conn.commit()`, then raises `RuntimeError` | `MigrationTransactionError` from the `RuntimeError`; no ledger row for it; the table it committed remains |
