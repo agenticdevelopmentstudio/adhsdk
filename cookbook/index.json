@@ -1898,11 +1898,29 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:f69bdde445c0560ce8932f26dabf17efd53d0ea2b444dc56f3049340148da740",
+            "hash": "sha256:78210f107307dee8979e94be83feaf66b1f2ba38b566952135404c593d7e8cfd",
             "state": "confirmed",
             "version": "1.0.1"
           },
-          "location": "packages/local/src/apt_local",
+          "location": "packages/local/src/apt_local/database.py",
+          "platform": "python"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:4b41e4324064eeb2ce842ddc9c13dd78038c4008530c959faeb554809a023fea",
+            "state": "confirmed",
+            "version": "1.0.1"
+          },
+          "location": "packages/local/src/apt_local/migrations.py",
+          "platform": "python"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:aa66e44ba58165361e5c9bb0c56bedea39d0498213ebf40e0a035bb4e40231dd",
+            "state": "confirmed",
+            "version": "1.0.1"
+          },
+          "location": "packages/local/src/apt_local/clock.py",
           "platform": "python"
         }
       ],
