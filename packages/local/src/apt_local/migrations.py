@@ -13,16 +13,24 @@ package commits.
 
 Before a migration runs, the helper inserts a mark of that attempt's own, a
 fresh random value, into ``apt_local_migration_marks`` in the same
-transaction. The mark is how a commit is told apart from a rollback: SQLite's
-own rollback of the whole transaction takes it away, and a migration's commit
-leaves it in the file. No connection reads or deletes another attempt's mark,
-so a second connection migrating the same file cannot take it away. It can
-drop the marks table, when it deletes the table's last mark, but never while
-this attempt's committed mark is in it: so the mark is looked up in one
-statement, and a missing table is read as a missing mark. On
-success the mark is deleted and the ledger row written in the same
-transaction, so the ledger holds only rows of applied migrations. A mark left
-by a cleanup that failed is harmless: nothing counts or reads it.
+transaction. A mark that is in the file once what is open is rolled back
+proves the migration committed inside that transaction. A mark that is not
+there proves nothing either way: SQLite's own rollback of the whole
+transaction takes it away, but so does a rollback by the migration, and what
+the migration does after that (a commit, a schema statement, which commits at
+once outside a transaction, or ``executescript``) is outside the helper's
+transaction, leaves no mark and is not undone. So the helper claims only what
+the mark proves. When the mark is absent it says only that it rolled back what
+was still open and recorded nothing.
+
+No connection reads or deletes another attempt's mark, so a second connection
+migrating the same file cannot take it away. It can drop the marks table,
+when it deletes the table's last mark, but never while this attempt's
+committed mark is in it: so the mark is looked up in one statement, and a
+missing table is read as a missing mark. On success the mark is deleted and
+the ledger row written in the same transaction, so the ledger holds only rows
+of applied migrations. A mark left by a cleanup that failed is harmless:
+nothing counts or reads it.
 """
 from __future__ import annotations
 
@@ -132,13 +140,17 @@ def apply_migrations(
     """Apply the namespace's migrations not yet applied; return their numbers.
 
     Each migration runs in its own transaction with its ledger row, and that
-    transaction is committed here. When one raises, what of it is uncommitted
-    is rolled back, later ones do not run, earlier ones stay, and its own
-    exception reaches the caller when nothing of it was committed. When it had
-    committed first, what reaches the caller is ``MigrationTransactionError``,
-    raised from its exception (an exception that is not an ``Exception``, such
-    as ``KeyboardInterrupt``, reaches the caller as itself). ``clock`` gives
-    the time recorded for each migration (``utc_now`` when none is given).
+    transaction is committed here. When one raises, what of it is still open
+    is rolled back, nothing is recorded for it, later ones do not run and
+    earlier ones stay. Its own exception reaches the caller, unless its
+    attempt's mark shows that it committed inside the helper's transaction:
+    then what reaches the caller is ``MigrationTransactionError``, raised from
+    its exception (an exception that is not an ``Exception``, such as
+    ``KeyboardInterrupt``, reaches the caller as itself). An absent mark proves
+    nothing either way: what a migration did after rolling the helper's
+    transaction back is outside it, is not undone, and is neither reported nor
+    ruled out. ``clock`` gives the time recorded for each migration
+    (``utc_now`` when none is given).
 
     Raises ``MigrationListError`` for a list with a gap, a repeat or a first
     number other than 1, ``SchemaTooNewError`` when the database is ahead of
@@ -213,10 +225,10 @@ def _apply_one(
         # The savepoint is gone when the migration committed or rolled back,
         # whatever it did afterwards.
         try:
-            committed = _clean_up(conn, mark)
+            mark_found = _clean_up(conn, mark)
         except Exception as cleanup_err:
             raise _transaction_ended(namespace, number, None, cleanup_err) from err
-        raise _transaction_ended(namespace, number, committed) from err
+        raise _transaction_ended(namespace, number, mark_found) from err
 
     try:
         applied_at = read_time()
@@ -245,24 +257,28 @@ def _after_raise(
 ) -> None:
     """Clean up after a migration that raised; raise what replaces its error.
 
-    Returns, so the caller re-raises the migration's own error, when nothing
-    of the migration was committed, and for an error that is not an
-    ``Exception`` (``KeyboardInterrupt``, ``SystemExit``) whatever happened.
+    Returns, so the caller re-raises the migration's own error, when the
+    attempt's mark is not in the file (which proves nothing either way about a
+    commit), and for an error that is not an ``Exception``
+    (``KeyboardInterrupt``, ``SystemExit``) whatever happened.
     """
     try:
-        committed = _clean_up(conn, mark)
+        mark_found = _clean_up(conn, mark)
     except Exception as cleanup_err:
         if isinstance(err, Exception):
             raise _transaction_ended(namespace, number, None, cleanup_err) from err
         return
-    if committed and isinstance(err, Exception):
+    if mark_found and isinstance(err, Exception):
         raise _transaction_ended(namespace, number, True) from err
 
 
 def _clean_up(conn: sqlite3.Connection, mark: str) -> bool:
     """Roll back what is open and delete this attempt's mark if it is in the
-    file; True when it was, which means the migration committed.
+    file; True when it was.
 
+    True proves the migration committed inside the helper's transaction.
+    False proves nothing either way: a migration that rolled that transaction
+    back took the mark with it, and what it committed afterwards left none.
     Only this attempt's mark is read or deleted.
     """
     _roll_back(conn)
@@ -311,25 +327,30 @@ def _roll_back(conn: sqlite3.Connection) -> None:
 def _transaction_ended(
     namespace: str,
     number: int,
-    committed: Optional[bool],
+    mark_found: Optional[bool],
     cleanup_err: Optional[BaseException] = None,
 ) -> MigrationTransactionError:
     """The error for a migration that ended the transaction it ran in.
 
-    ``committed`` is None when the cleanup after it failed (``cleanup_err``).
+    ``mark_found`` is True when the attempt's mark proved a commit, False when
+    the mark was absent, which proves nothing either way, so the text then
+    makes no claim about a commit, and None when the cleanup after the
+    migration failed (``cleanup_err``).
     """
     text = (
         f"migration {number} of namespace {namespace!r} ended the transaction it ran in "
         "(a commit, a rollback or executescript); it is not recorded as applied"
     )
-    if committed is None:
+    if mark_found is None:
         text = (
             f"migration {number} of namespace {namespace!r} failed, and cleaning up after it "
             f"failed too ({cleanup_err!r}); what it committed may still be in the database, "
             "and nothing is recorded for it"
         )
-    elif committed:
+    elif mark_found:
         text += ", and what it committed may still be in the database"
+    else:
+        text += ", and anything it did outside that transaction is not undone"
     return MigrationTransactionError(text)
 
 

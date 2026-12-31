@@ -665,6 +665,71 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(table_names(self.conn), [])
         self.assertFalse(self.conn.in_transaction)
 
+    def test_a_rollback_then_a_committed_insert_then_a_raise_keeps_its_own_error(self) -> None:
+        self.conn.execute("CREATE TABLE t (x)")
+        self.conn.commit()
+        cause = RuntimeError("after a rollback, an insert and a commit")
+
+        def rolls_back_inserts_commits_raises(conn: sqlite3.Connection) -> None:
+            conn.rollback()
+            conn.execute("INSERT INTO t VALUES (1)")
+            conn.commit()
+            raise cause
+
+        with self.assertRaises(RuntimeError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_inserts_commits_raises)])
+        self.assertIs(caught.exception, cause)
+        self.assertNotIsInstance(caught.exception, MigrationTransactionError)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        # The ledger table was made in the rolled-back transaction: none is left.
+        self.assertNotIn(LEDGER_TABLE, table_names(self.conn))
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertFalse(self.conn.in_transaction)
+        # What it committed outside the helper's transaction is not undone.
+        self.assertEqual([tuple(row) for row in self.conn.execute("SELECT x FROM t")], [(1,)])
+
+    def test_a_rollback_then_a_create_then_a_raise_keeps_its_own_error(self) -> None:
+        cause = ValueError("after a rollback and a create")
+
+        def rolls_back_creates_raises(conn: sqlite3.Connection) -> None:
+            conn.rollback()
+            conn.execute("CREATE TABLE kept (x)")
+            raise cause
+
+        with self.assertRaises(ValueError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_creates_raises)])
+        self.assertIs(caught.exception, cause)
+        self.assertNotIsInstance(caught.exception, MigrationTransactionError)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        # The ledger table was made in the rolled-back transaction: none is left.
+        self.assertNotIn(LEDGER_TABLE, table_names(self.conn))
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertFalse(self.conn.in_transaction)
+        # The CREATE committed at once, outside the helper's transaction.
+        self.assertIn("kept", table_names(self.conn))
+
+    def test_a_rollback_then_a_create_then_a_return_makes_no_commit_claim(self) -> None:
+        def rolls_back_creates_returns(conn: sqlite3.Connection) -> None:
+            conn.rollback()
+            conn.execute("CREATE TABLE kept (x)")
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_creates_returns)])
+        text = str(caught.exception)
+        self.assertIn("ended the transaction it ran in", text)
+        self.assertIn("anything it did outside that transaction is not undone", text)
+        self.assertNotIn("nothing", text)
+        self.assertNotIn("may still be in the database", text)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        # The ledger table was made in the rolled-back transaction: none is left.
+        self.assertNotIn(LEDGER_TABLE, table_names(self.conn))
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertFalse(self.conn.in_transaction)
+        self.assertIn("kept", table_names(self.conn))
+
     def test_an_on_conflict_rollback_reaches_the_caller_as_itself(self) -> None:
         migration = Migration(
             1,
@@ -889,7 +954,7 @@ class CommitTests(MigrationTestCase):
     def test_a_raise_keeps_its_own_error_when_another_connection_drops_the_marks_table(
         self,
     ) -> None:
-        cause = ValueError("A plain failure, nothing committed")
+        cause = ValueError("A plain failure")
 
         def raises(conn: sqlite3.Connection) -> None:
             conn.execute("CREATE TABLE a_made (a)")
@@ -903,7 +968,7 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(mark_count(self.conn), 0)
         self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "c_made"])
 
-    def test_a_rollback_then_return_is_refused_as_not_committed_when_the_marks_table_goes(
+    def test_a_rollback_then_return_is_refused_without_a_commit_claim_when_the_marks_table_goes(
         self,
     ) -> None:
         def rolls_back(conn: sqlite3.Connection) -> None:
@@ -914,6 +979,7 @@ class CommitTests(MigrationTestCase):
         self.assertIsInstance(outcome["a"], MigrationTransactionError)
         self.assertIn("ended the transaction it ran in", str(outcome["a"]))
         self.assertNotIn("may still be in the database", str(outcome["a"]))
+        self.assertIn("outside that transaction is not undone", str(outcome["a"]))
         self.assertNotIn("cleaning up after it failed", str(outcome["a"]))
         self.assertIsInstance(outcome["c"], MigrationTransactionError)
         self.assertEqual(ledger_row_count(self.conn), 0)
