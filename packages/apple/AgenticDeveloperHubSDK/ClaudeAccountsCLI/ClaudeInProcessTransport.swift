@@ -189,7 +189,7 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         case .lockUnavailable(let reason):
             return .failure(.refused(reason))
         case .unavailable:
-            let minutes = Int((floor / 60).rounded())
+            let minutes = wholeNumber((floor / 60).rounded())
             let shortOf = minutes > 0 ? "no token with \(minutes) minutes of life left" : "no usable token"
             return .failure(.refused("""
                 \(itemKey) has \(shortOf), and refreshing it failed — \
@@ -239,7 +239,7 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
             return "Refreshed \(itemKey), but couldn't store the new login in the keychain — "
                 + "the saved copy still holds the old one, whose refresh token is now spent."
         case .alreadyFresh(let secondsLeft):
-            let minutes = Int(secondsLeft / 60)
+            let minutes = wholeNumber(secondsLeft / 60)
             return "\(itemKey) already has \(minutes) minutes left; nothing refreshed."
         case .unknownExpiry:
             return "\(itemKey) doesn't say when it expires; nothing refreshed."

@@ -148,7 +148,7 @@ public enum ClaudeAccountsPresentation {
 
     static func window(_ pct: Double?, _ resetsAt: Int?, error: String?, now: Date) -> String {
         guard let pct else { return error == nil ? "—" : "error" }
-        let used = "\(Int(pct.rounded()))%"
+        let used = "\(wholeNumber(pct.rounded()))%"
         guard let resetsAt else { return used }
         let left = Double(resetsAt) - now.timeIntervalSince1970
         return left > 0 ? "\(used) ↻\(compact(left))" : used
@@ -169,7 +169,7 @@ public enum ClaudeAccountsPresentation {
 
     /// `3d4h`, `2h10m`, `45m` — narrow enough for a table cell.
     static func compact(_ seconds: Double) -> String {
-        let total = Int(seconds)
+        let total = wholeNumber(seconds)
         let days = total / 86_400, hours = (total % 86_400) / 3600, minutes = (total % 3600) / 60
         if days > 0 { return "\(days)d\(hours)h" }
         if hours > 0 { return "\(hours)h\(minutes)m" }
