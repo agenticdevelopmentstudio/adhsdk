@@ -42,6 +42,11 @@ cleanup ran, or by a migration that breaks the rules above (one that commits,
 opens a savepoint of the same name again and returns, when a step after the
 helper's release of it then fails, such as the clock); such a mark is
 harmless: nothing counts or reads it.
+
+Whatever fails once a migration's transaction is begun, with any exception,
+the helper rolls back what is still open before the exception goes on, so no
+transaction is left open and the file's write lock is not held. Only a
+rollback that fails itself can leave one open, and the error then says so.
 """
 from __future__ import annotations
 
@@ -169,8 +174,15 @@ def apply_migrations(
     rolling the helper's transaction back is rolled back here, and what it
     committed (a commit, a schema statement, which commits at once outside a
     transaction, or ``executescript``) is not undone, and is neither reported
-    nor ruled out. ``clock`` gives the time recorded for each migration
-    (``utc_now`` when none is given).
+    nor ruled out. Whatever fails, and with any exception, no transaction
+    is left open when this raises: what is still open is rolled back first.
+    Only a rollback that fails itself can leave one open, and the error then
+    says so: ``MigrationTransactionError`` saying the rollback failed, raised
+    from the original, or, for one that is already a
+    ``MigrationTransactionError`` (which says its cleanup failed) or is not an
+    ``Exception``, the original itself, the rollback's failure as its context.
+    ``clock`` gives the time recorded for each migration (``utc_now`` when
+    none is given).
 
     Raises ``MigrationListError`` for a list with a gap, a repeat or a first
     number other than 1, ``SchemaTooNewError`` when the database is ahead of
@@ -178,8 +190,8 @@ def apply_migrations(
     has a transaction open, when a migration that raised has a mark that
     proves it committed the helper's transaction, when the rollback after a
     migration that raised, or deleting its found mark, fails, and when a
-    migration returned and the helper's release of its savepoint then failed
-    (with the release's error as its cause, no claim about a commit unless
+    migration returned and the helper's release of its savepoint then failed,
+    whatever the release raised (with the release's error as its cause, no claim about a commit unless
     its mark was found, and the cleanup's failure as its cause instead when
     the rollback, the lookup of the mark or deleting it failed).
     """
@@ -214,9 +226,18 @@ def _apply_one(
     highest: int,
     read_time: Clock,
 ) -> bool:
-    """Apply one migration in one transaction; False when it was already applied."""
-    number = migration.number
-    mark = uuid.uuid4().hex
+    """Apply one migration in one transaction; False when it was already applied.
+
+    Whatever escapes the attempt (any exception, from the migration, the
+    helper's release, the clock, the ledger row, deleting the mark, the
+    commit or the helper's own cleanup), what is still open is rolled back
+    here before it goes on, so no transaction is left open. When that
+    rollback fails too, the original is never hidden: an ``Exception``
+    reaches the caller as ``MigrationTransactionError`` raised from it (one
+    that already is a ``MigrationTransactionError`` says its cleanup failed
+    and goes on as itself), and any other exception goes on as itself, the
+    rollback's failure as its context.
+    """
     # An explicit BEGIN, because the sqlite3 module opens a transaction by
     # itself only before INSERT, UPDATE, DELETE and REPLACE: without this a
     # migration's CREATE or ALTER would commit at once and survive a failure.
@@ -224,20 +245,42 @@ def _apply_one(
     # processes migrating the same file cannot both apply the same number.
     conn.execute("BEGIN IMMEDIATE")
     try:
-        recorded = schema_version(conn, namespace)
-        if recorded > highest:
-            raise SchemaTooNewError(namespace, recorded, highest)
-        if recorded >= number:
-            # Another connection applied it between the first read and the lock.
-            conn.execute("ROLLBACK")
-            return False
-        conn.execute(_CREATE_LEDGER)
-        conn.execute(_CREATE_MARKS)
-        conn.execute(f"INSERT INTO {MARKS_TABLE} (mark) VALUES (?)", (mark,))
-        conn.execute(f"SAVEPOINT {_SAVEPOINT}")
-    except BaseException:
-        _roll_back(conn)
+        return _attempt(conn, namespace, migration, highest, read_time)
+    except BaseException as err:
+        if conn.in_transaction:
+            try:
+                conn.execute("ROLLBACK")
+            except BaseException as rollback_err:
+                if isinstance(err, Exception) and not isinstance(
+                    err, MigrationTransactionError
+                ):
+                    raise _left_open(namespace, migration.number, rollback_err) from err
+                raise err
         raise
+
+
+def _attempt(
+    conn: sqlite3.Connection,
+    namespace: str,
+    migration: Migration,
+    highest: int,
+    read_time: Clock,
+) -> bool:
+    """The attempt inside the transaction ``_apply_one`` began; a raise leaves
+    any rollback still owed to it."""
+    number = migration.number
+    mark = uuid.uuid4().hex
+    recorded = schema_version(conn, namespace)
+    if recorded > highest:
+        raise SchemaTooNewError(namespace, recorded, highest)
+    if recorded >= number:
+        # Another connection applied it between the first read and the lock.
+        conn.execute("ROLLBACK")
+        return False
+    conn.execute(_CREATE_LEDGER)
+    conn.execute(_CREATE_MARKS)
+    conn.execute(f"INSERT INTO {MARKS_TABLE} (mark) VALUES (?)", (mark,))
+    conn.execute(f"SAVEPOINT {_SAVEPOINT}")
 
     try:
         migration.apply(conn)
@@ -249,29 +292,24 @@ def _apply_one(
 
     try:
         conn.execute(f"RELEASE {_SAVEPOINT}")
-    except sqlite3.OperationalError as err:
+    except Exception as err:
         # All the helper observes is that its RELEASE failed after the
-        # migration returned: the savepoint may have been gone (removed by a
-        # commit, a rollback, executescript or releasing it), or still there
-        # (an interrupt from a progress handler, for example). This always
-        # raises.
+        # migration returned, whatever it raised (SQLite's own error, an
+        # authorizer's refusal, a MemoryError): the savepoint may have been
+        # gone (removed by a commit, a rollback, executescript or releasing
+        # it), or still there (an interrupt from a progress handler, for
+        # example). This always raises.
         _after_release_failed(conn, namespace, number, mark, err)
 
-    try:
-        applied_at = read_time()
-        if not isinstance(applied_at, str) or not applied_at:
-            raise TypeError(
-                f"the clock must return a non-empty string, not {applied_at!r}"
-            )
-        _forget_mark(conn, mark)
-        conn.execute(
-            f"INSERT INTO {LEDGER_TABLE} (namespace, version, applied_at) VALUES (?, ?, ?)",
-            (namespace, number, applied_at),
-        )
-        conn.execute("COMMIT")
-    except BaseException:
-        _roll_back(conn)
-        raise
+    applied_at = read_time()
+    if not isinstance(applied_at, str) or not applied_at:
+        raise TypeError(f"the clock must return a non-empty string, not {applied_at!r}")
+    _forget_mark(conn, mark)
+    conn.execute(
+        f"INSERT INTO {LEDGER_TABLE} (namespace, version, applied_at) VALUES (?, ?, ?)",
+        (namespace, number, applied_at),
+    )
+    conn.execute("COMMIT")
     return True
 
 
@@ -321,7 +359,7 @@ def _after_release_failed(
     namespace: str,
     number: int,
     mark: str,
-    release_err: sqlite3.OperationalError,
+    release_err: Exception,
 ) -> None:
     """Clean up after a migration that returned when the helper's release of
     its savepoint failed, then raise ``MigrationTransactionError``.
@@ -415,6 +453,18 @@ def _rollback_failed(
     return MigrationTransactionError(
         f"migration {number} of namespace {namespace!r} failed, and rolling back after it "
         f"failed too ({cleanup_err!r}); this attempt recorded nothing for it"
+    )
+
+
+def _left_open(
+    namespace: str, number: int, rollback_err: BaseException
+) -> MigrationTransactionError:
+    """The error for an attempt that failed when rolling back after it failed
+    too, so its transaction may still be open."""
+    return MigrationTransactionError(
+        f"applying migration {number} of namespace {namespace!r} failed, and rolling back "
+        f"after it failed too ({rollback_err!r}), so its transaction may still be open; "
+        "this attempt recorded nothing for it"
     )
 
 
