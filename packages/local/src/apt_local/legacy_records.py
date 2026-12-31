@@ -250,7 +250,8 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
     inside SQLite, which is the UTF-8 count only in a UTF-8 database, so a
     database in another text encoding is refused, and text that is not valid
     UTF-8 is refused because the store could not read it back. So are a
-    view, or a trigger on another table, that names a rebuilt table; a
+    view, a trigger on another table or a virtual table that names a rebuilt
+    table (``_objects_naming``); a
     foreign key the rebuilt tables would leave without its parent key
     (``_references_the_rebuild_breaks``); and, with foreign-key enforcement
     on, a reference whose ``ON DELETE`` action would change its rows when a
@@ -263,7 +264,7 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
     if encoding != "UTF-8":
         problems.append(f"the database's text encoding is {encoding}, not UTF-8")
     problems.extend(_names_the_rebuild_creates_already_held(conn))
-    problems.extend(_views_and_triggers_naming(conn, rebuilt))
+    problems.extend(_objects_naming(conn, rebuilt))
     problems.extend(_references_the_rebuild_breaks(conn))
     if encoding == "UTF-8":
         problems.extend(_text_that_is_not_utf8(conn))
@@ -311,18 +312,27 @@ def _names_the_rebuild_creates_already_held(conn: sqlite3.Connection) -> List[st
     return problems
 
 
-def _views_and_triggers_naming(conn: sqlite3.Connection, rebuilt: Tuple[str, ...]) -> List[str]:
-    """One line for each view, and each trigger on another table, whose SQL names a rebuilt table.
+def _objects_naming(conn: sqlite3.Connection, rebuilt: Tuple[str, ...]) -> List[str]:
+    """One line for each view, trigger on another table or virtual table whose SQL names a rebuilt table.
 
     A name is matched as a whole word, letter case ignored. A trigger on one
     of the three tables never reaches here: ``find_earlier_tables`` refuses it.
+    A virtual table is a ``table`` row whose statement is ``CREATE VIRTUAL
+    TABLE`` (``_is_virtual``), such as an FTS5 index whose ``content`` is
+    ``records``. The tables a virtual table keeps its own data in (an FTS5
+    table's ``_data``, ``_idx``, ``_content``, ``_docsize`` and ``_config``)
+    are ordinary tables and are not looked at.
     """
     rows = conn.execute(
         "SELECT type, name, tbl_name, sql FROM sqlite_master"
-        " WHERE type IN ('view', 'trigger') AND sql IS NOT NULL ORDER BY name"
+        " WHERE type IN ('view', 'trigger', 'table') AND sql IS NOT NULL ORDER BY name"
     ).fetchall()
     problems = []
     for kind, name, _table, sql in rows:
+        if kind == "table":
+            if not _is_virtual(sql):
+                continue
+            kind = "virtual table"
         named = sorted(set(rebuilt) & _words(sql))
         if named:
             problems.append(
@@ -357,6 +367,11 @@ def _references_the_rebuild_breaks(conn: sqlite3.Connection) -> List[str]:
                 f"{child} references records{named}, which is not its key id"
             )
     return problems
+
+
+def _is_virtual(sql: str) -> bool:
+    """True when the statement is ``CREATE VIRTUAL TABLE``, whatever its spacing and letter case."""
+    return " ".join(sql.split()).casefold().startswith("create virtual table")
 
 
 def _words(sql: str) -> FrozenSet[str]:

@@ -140,8 +140,8 @@ it fails partway nothing has changed, and the next `open_store` makes it whole.
 `open_store` raises `RecordTablesError` (a `MigrationError`) and changes nothing
 when the record tables are neither absent nor exactly narratives', and when it
 cannot adopt them safely: when the rebuild would lose, break or change something
-it does not own (a trigger, an index, a view or a foreign key that names the
-tables, for example), or the file holds what the store could not read back. The
+it does not own (a trigger, an index, a view, a virtual table or a foreign key
+that names the tables, for example), or the file holds what the store could not read back. The
 full list is the record-store recipe's `adopt-refusals` requirement, and the column-by-column
 account is in the recipe, under "Adopting the earlier tables".
 

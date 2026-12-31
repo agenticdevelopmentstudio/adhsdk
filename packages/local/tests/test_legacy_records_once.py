@@ -865,5 +865,96 @@ class NameTheRebuildCreatesWithForeignKeysOnTests(NameTheRebuildCreatesTests):
     FOREIGN_KEYS = True
 
 
+# Narratives' three FTS5 tables in the one database the store is to adopt, as
+# its `sqlite_master` holds them, character for character: the name and the
+# `sql` of each. They name no table of the store's.
+LIVE_VIRTUAL_TABLES = {
+    "text_index": (
+        "CREATE VIRTUAL TABLE text_index USING fts5(record_id UNINDEXED, kind UNINDEXED, body)"
+    ),
+    "text_index_sources": (
+        "CREATE VIRTUAL TABLE text_index_sources USING fts5(record_id UNINDEXED, kind UNINDEXED, hash UNINDEXED, body)"
+    ),
+    "text_index_facts": (
+        "CREATE VIRTUAL TABLE text_index_facts USING fts5(fact_id UNINDEXED, record_id UNINDEXED, kind UNINDEXED, doc_kind UNINDEXED, fact_date UNINDEXED, hash UNINDEXED, body, people, projects, reworded)"
+    ),
+}
+
+
+class VirtualTableTests(FileUnchangedTestCase):
+    """A virtual table whose statement names records or record_versions is refused."""
+
+    def fts5_schema(self) -> List[Any]:
+        """The schema rows of narratives' FTS5 tables and of the tables each keeps its data in."""
+        rows = self.conn.execute("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY name")
+        return [tuple(row) for row in rows if row[1].startswith("text_index")]
+
+    def test_an_fts5_table_whose_content_is_records_is_refused(self) -> None:
+        self.change(
+            "CREATE VIRTUAL TABLE records_fts USING fts5("
+            "title, meta, content='records', content_rowid='rowid')",
+            "INSERT INTO records_fts(records_fts) VALUES('rebuild')",
+        )
+        self.assert_refused("virtual table records_fts", "records")
+
+    def test_an_fts5_table_whose_content_is_record_versions_is_refused(self) -> None:
+        self.change(
+            "CREATE VIRTUAL TABLE version_fts USING fts5("
+            "title, content, content='Record_Versions', content_rowid='rowid')",
+            "INSERT INTO version_fts(version_fts) VALUES('rebuild')",
+        )
+        self.assert_refused("virtual table version_fts", "record_versions")
+
+    def test_the_statement_in_lower_case_with_other_spacing_is_refused_too(self) -> None:
+        self.change(
+            "create   virtual\n table notes_fts using fts5(title, content='records')",
+        )
+        self.assert_refused("virtual table notes_fts", "records")
+
+    def test_narratives_three_fts5_tables_are_adopted_and_left_as_they_were(self) -> None:
+        self.change(
+            *LIVE_VIRTUAL_TABLES.values(),
+            "INSERT INTO text_index (record_id, kind, body)"
+            f" VALUES ('{fixture.LIVE_ID}', 'doc', 'second draft')",
+        )
+        before = self.fts5_schema()
+        self.assertEqual(
+            {row[1]: row[3] for row in before if row[1] in LIVE_VIRTUAL_TABLES},
+            LIVE_VIRTUAL_TABLES,
+        )
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+        self.assertEqual(self.fts5_schema(), before)
+        found = self.conn.execute(
+            "SELECT record_id FROM text_index WHERE text_index MATCH 'draft'"
+        ).fetchall()
+        self.assertEqual([row[0] for row in found], [fixture.LIVE_ID])
+
+    def test_an_fts5_table_of_its_own_content_named_after_records_is_adopted(self) -> None:
+        self.change(
+            "CREATE VIRTUAL TABLE records_search USING fts5(title, body)",
+            "INSERT INTO records_search (title, body) VALUES ('Plan', 'second draft')",
+        )
+        shadows = [
+            row[0]
+            for row in self.conn.execute(
+                "SELECT name FROM sqlite_master WHERE name LIKE 'records_search_%' ORDER BY name"
+            )
+        ]
+        self.assertEqual(
+            shadows,
+            ["records_search_config", "records_search_content", "records_search_data",
+             "records_search_docsize", "records_search_idx"],
+        )
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.conn.execute(
+            "INSERT INTO records_search(records_search, rank) VALUES('integrity-check', 1)"
+        )
+
+
+class VirtualTableWithForeignKeysOnTests(VirtualTableTests):
+    FOREIGN_KEYS = True
+
+
 if __name__ == "__main__":
     unittest.main()
