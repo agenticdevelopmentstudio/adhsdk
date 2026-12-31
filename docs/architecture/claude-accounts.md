@@ -175,8 +175,8 @@ one real file, and checks that file's signature in this process (Apple's root,
 team `Q6L2SF6YDW`, identifier `com.anthropic.claude-code`, bundle seal
 included). Only then is the token fetched, and `execv` starts that same path. A
 first `claude` that fails is refused even when a later one would pass. It holds
-at a terminal too, and under `steno claude`. A script named `claude`, such as a
-wrapper or an npm install, is refused. The file can still be replaced between
+at a terminal too, and under `steno claude`. A script named `claude`, such as
+a wrapper that starts the real one, is refused. The file can still be replaced between
 the check and the start; the command recipe's threat model covers that.
 
 ### `ClaudeCommandProgram`: everything that used to be a `steno` literal
