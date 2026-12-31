@@ -40,6 +40,27 @@ public enum ClaudeAuthTerminal {
         guard NSWorkspace.shared.open(url) else { throw TerminalError.couldNotOpen }
     }
 
+    /// What the window runs.
+    ///
+    /// The per-terminal account pin is cleared for the same reason
+    /// `ClaudeAuthCLI` clears it, with every variable Claude Code prefers to it:
+    /// this window is about the machine-wide login, and a credential or a cloud
+    /// provider's switch inherited from whatever launched the app, or set by the
+    /// terminal, would answer as somebody else.
+    nonisolated static func script(for command: String, appName: String) -> String {
+        """
+        #!/bin/sh
+        unset CLAUDE_CODE_OAUTH_TOKEN \(ClaudeCredentialPrecedence.outranking.joined(separator: " "))
+        echo "\(appName) — \(command)"
+        echo
+        \(command)
+        status=$?
+        echo
+        echo "Finished (exit $status). You can close this window."
+
+        """
+    }
+
     /// The script, rewritten on every run so it never goes stale, at a fixed
     /// path so the app leaves one file behind rather than one per login.
     private static func writeScript(for command: String) throws -> URL {
@@ -47,23 +68,7 @@ public enum ClaudeAuthTerminal {
             .homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Caches/\(ClaudeAccounts.configuration.identifier)")
         let url = directory.appendingPathComponent("claude-auth.command")
-        // The per-terminal account pins are cleared for the same reason
-        // `ClaudeAuthCLI` clears them: this window is about the machine-wide
-        // login, and a pinned `CLAUDE_CODE_OAUTH_TOKEN` inherited from whatever
-        // launched the app would answer as a different account.
-        let script = """
-            #!/bin/sh
-            unset CLAUDE_CODE_OAUTH_TOKEN
-            unset ANTHROPIC_API_KEY
-            unset ANTHROPIC_AUTH_TOKEN
-            echo "\(ClaudeAccounts.appName) — \(command)"
-            echo
-            \(command)
-            status=$?
-            echo
-            echo "Finished (exit $status). You can close this window."
-
-            """
+        let script = script(for: command, appName: ClaudeAccounts.appName)
         do {
             try FileManager.default.createDirectory(
                 at: directory, withIntermediateDirectories: true)

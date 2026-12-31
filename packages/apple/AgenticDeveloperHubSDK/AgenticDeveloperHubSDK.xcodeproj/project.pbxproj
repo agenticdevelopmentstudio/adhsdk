@@ -942,6 +942,7 @@
 		25620375713861E8E5D8D1BB /* AccountMenuModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01DC0855F9406998DD6D3434 /* AccountMenuModel.swift */; };
 		256ABD93FEE92698B9F90B75 /* GitLogQueryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 568FCCB2D762004AC7EECF7F /* GitLogQueryTests.swift */; };
 		2575E01EC96B689BF3B47724 /* ADHSharedRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 5BD51A5AFE16EC3886EDC433 /* ADHSharedRuntime */; };
+		2582ACA933FAA063418F6567 /* ClaudeAuthTerminalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D417C15C6F961916A27B70A /* ClaudeAuthTerminalTests.swift */; };
 		259674B2555AC5AF2347ECF0 /* ClaudeCredentialKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405E929AE3A38F5870907A3D /* ClaudeCredentialKind.swift */; };
 		259F8EBF8852417FE10231B1 /* SystemWindowContextPickerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA49D7DFEACD8DBC3D0BC944 /* SystemWindowContextPickerPanel.swift */; };
 		25A5ACEEE3B1E29D3632435A /* ModelHandlers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 804DCE3FCBED3C9A97DE33D0 /* ModelHandlers.swift */; };
@@ -1993,6 +1994,7 @@
 		5E60C31DF5B2C60BF1AFB845 /* AppCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3612A22C8737C575AC0A42 /* AppCoordinatorTests.swift */; };
 		5E6B775F821B4E0E7AC78E4D /* AgentsJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA0258B592981704F18DA0C /* AgentsJSON.swift */; };
 		5E7D45EA41C2F0B56A2538BE /* HookCaptureCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8DB03C241AECFD5B23C1606 /* HookCaptureCommand.swift */; };
+		5EAF17C0B3D45EEF8B28310C /* ClaudeShellInitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8999342812E5EC6A12E31193 /* ClaudeShellInitTests.swift */; };
 		5EB1FFB5AEF3BB0492C5844A /* DirectoryWatchCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 375B3B8089115B90F2DF7DE0 /* DirectoryWatchCoordinator.swift */; };
 		5EB7D4D021B2D6C9DCF488F3 /* ExtensionManifestLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE29971566D359C2758DB01B /* ExtensionManifestLocalization.swift */; };
 		5ED16784EA167D60202120AF /* MarkdownStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CE35F375BB762A56711B73 /* MarkdownStore.swift */; };
@@ -2079,6 +2081,7 @@
 		62EFA45518B7408C439E60ED /* SettingsCardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E54FCB57007118C7039A492 /* SettingsCardViews.swift */; };
 		62F3E260BABE67F4042B107E /* ChoiceViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A49F2B5C35C96464EB86D94 /* ChoiceViewModel.swift */; };
 		630968C4A8E91D5D8854F606 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = C07244CD1A827FA5650FE8E0 /* GRDB */; };
+		63270E5CBCB307FE2E4014EF /* ClaudeCredentialPrecedence.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC4DC13F058AB2DF9862403B /* ClaudeCredentialPrecedence.swift */; };
 		632757F9CD4B82B48AEA3ED9 /* ThemeContributionPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C03D2F17AF8C3B6A425E9 /* ThemeContributionPoint.swift */; };
 		632897ABE76E3C201BD6D0EC /* AgenticDeveloperHubSDKUI-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 32A2D6DCF1DCC4BC4671793A /* AgenticDeveloperHubSDKUI-macOS.framework */; };
 		632F4300DCF768CE3C7F9E97 /* AgenticDeveloperHubSDKHubAuth-iOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 81976C76CEC8B5DB9D73AFF8 /* AgenticDeveloperHubSDKHubAuth-iOS.framework */; };
@@ -10398,6 +10401,7 @@
 		8975A64DDD7D9797FEF9B502 /* AIProviderChatSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProviderChatSession.swift; sourceTree = "<group>"; };
 		898700C439DD16D620AF92EA /* CommandActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandActivity.swift; sourceTree = "<group>"; };
 		898AF77934F5A1AB20EF6534 /* TabPaneDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabPaneDataSource.swift; sourceTree = "<group>"; };
+		8999342812E5EC6A12E31193 /* ClaudeShellInitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeShellInitTests.swift; sourceTree = "<group>"; };
 		89AB484BD5E99D11A49EE9B4 /* ApplicationSuiteHelperCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationSuiteHelperCatalog.swift; sourceTree = "<group>"; };
 		89AC3F0362403E86DD0F9C54 /* BrowserActivationShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserActivationShield.swift; sourceTree = "<group>"; };
 		89C4B607C7515638CC483007 /* ObservationSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservationSources.swift; sourceTree = "<group>"; };
@@ -10692,6 +10696,7 @@
 		9D0E4913204FE7749AEDBB98 /* SharedWindowLifecycleSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWindowLifecycleSourceTests.swift; sourceTree = "<group>"; };
 		9D2155AE5C1F245602379D1A /* RepoStateSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepoStateSnapshot.swift; sourceTree = "<group>"; };
 		9D3B0DA29E7E0DA109DDB3BC /* ActivationEventMatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivationEventMatcherTests.swift; sourceTree = "<group>"; };
+		9D417C15C6F961916A27B70A /* ClaudeAuthTerminalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAuthTerminalTests.swift; sourceTree = "<group>"; };
 		9D47B4EC4F0AF0EF78D39381 /* BoundedDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoundedDatabase.swift; sourceTree = "<group>"; };
 		9D5A83D5DB424DC3C5A0A402 /* PaneMinimizeGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneMinimizeGeometry.swift; sourceTree = "<group>"; };
 		9D7C92F2F6B9A37DD6D8D88D /* SemanticPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticPalette.swift; sourceTree = "<group>"; };
@@ -11608,6 +11613,7 @@
 		DC1E8A74B516616F8E53AF81 /* ContextStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextStoreTests.swift; sourceTree = "<group>"; };
 		DC2B6D379F47B07BF4B4937C /* ModelCapability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelCapability.swift; sourceTree = "<group>"; };
 		DC2F404989F1619C8AF9478F /* EventIngestStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventIngestStore.swift; sourceTree = "<group>"; };
+		DC4DC13F058AB2DF9862403B /* ClaudeCredentialPrecedence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeCredentialPrecedence.swift; sourceTree = "<group>"; };
 		DC505A774D27F659EF3F3699 /* MachineDescriptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineDescriptor.swift; sourceTree = "<group>"; };
 		DC510BE599DD1B7ACEF01B08 /* BillingAppRunsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillingAppRunsTests.swift; sourceTree = "<group>"; };
 		DC6DF8E15CF4FCE469096777 /* StatusBarImageControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarImageControllerTests.swift; sourceTree = "<group>"; };
@@ -13518,6 +13524,14 @@
 			path = Monitoring;
 			sourceTree = "<group>";
 		};
+		1571E7E37A720D70E4941AB0 /* ClaudeAccounts */ = {
+			isa = PBXGroup;
+			children = (
+				9D417C15C6F961916A27B70A /* ClaudeAuthTerminalTests.swift */,
+			);
+			path = ClaudeAccounts;
+			sourceTree = "<group>";
+		};
 		158B753FADF18CBBD9F7E063 /* Chat */ = {
 			isa = PBXGroup;
 			children = (
@@ -13639,6 +13653,7 @@
 				D6FF0345E06617C07AB7AF5A /* BrowserAutomation */,
 				7E9CA35D2EF285362B602301 /* BrowserPane */,
 				FD69A3C254D4ED16101F55D8 /* Chat */,
+				1571E7E37A720D70E4941AB0 /* ClaudeAccounts */,
 				8218FDB0DAE0296F5886CE3C /* CommandPalette */,
 				54D04DA8638584BB54FACB15 /* ComposableSettings */,
 				B451CD8E3E5FD1D160965F69 /* ComposableTabs */,
@@ -14102,6 +14117,7 @@
 				74C6B9EEAC3A93A4D9CDBCAD /* ClaudeNumbersTests.swift */,
 				D39D454D8A075DB8CBB79C7C /* ClaudeProgramCheckTests.swift */,
 				EBAB63B0B1711F3DE36ED658 /* ClaudeSaveLoginCommandTests.swift */,
+				8999342812E5EC6A12E31193 /* ClaudeShellInitTests.swift */,
 				A43D8CD8FD3217451A720BE6 /* ClaudeStartTests.swift */,
 				9556BA70A3B4F1A787665011 /* ClaudeSwitchMarkTests.swift */,
 				B84783C2A01ADE40113A7989 /* ClaudeTokenNoticeTests.swift */,
@@ -19530,6 +19546,7 @@
 				3B17E9232904C25C3C24F79C /* ClaudeCodeKeychainItem.swift */,
 				88700392FD86BBFD29B5B9A1 /* ClaudeCredentialBlob.swift */,
 				1854758CACCFA5EE891B09DA /* ClaudeCredentialLock.swift */,
+				DC4DC13F058AB2DF9862403B /* ClaudeCredentialPrecedence.swift */,
 				A8215CEC1B8E08CA576FF7A2 /* ClaudeKeychain.swift */,
 				EFCED3C19EE64CE2FAB07741 /* ClaudeLoginIdentity.swift */,
 				7319A832D10F624F12BFC5F9 /* ClaudeLoginRenewal.swift */,
@@ -25098,6 +25115,7 @@
 				383FF8569472F1DC737F2E66 /* ClaudeQuotaBurnRateTests.swift in Sources */,
 				23EA6B0FF488E9500600D885 /* ClaudeQuotaProbeTests.swift in Sources */,
 				18530E8C54AC8CC4E6340239 /* ClaudeSaveLoginCommandTests.swift in Sources */,
+				5EAF17C0B3D45EEF8B28310C /* ClaudeShellInitTests.swift in Sources */,
 				A781CAC5E85E14A437F5CCF4 /* ClaudeStartTests.swift in Sources */,
 				E434C8500FB745ECF9404D4E /* ClaudeSwitchMarkTests.swift in Sources */,
 				E61CC48E38FCCDC06DD4F779 /* ClaudeTokenNoticeTests.swift in Sources */,
@@ -25329,6 +25347,7 @@
 				03450D862EE7A91D78D418FA /* ChatViewScrollTests.swift in Sources */,
 				E28AEF8D4FCD6B2E2D846850 /* ChromeExtensionsTopicTests.swift in Sources */,
 				5C46B901770D41E5EB2A08B5 /* ChromeNavigationPolicyTests.swift in Sources */,
+				2582ACA933FAA063418F6567 /* ClaudeAuthTerminalTests.swift in Sources */,
 				009154328C23AF319C048D6F /* ClaudeStreamFixtures.swift in Sources */,
 				FB1B035936A0D62AC95F9D4A /* ClientsWindowControllerTests.swift in Sources */,
 				6D22D228E4952D0FDA821D06 /* CodeReviewsSchedulerTests.swift in Sources */,
@@ -27627,6 +27646,7 @@
 				DAF6B6822657552CB5746FC9 /* ClaudeCodeKeychainItem.swift in Sources */,
 				B21E52B0ABB731DCB6DCDABC /* ClaudeCredentialBlob.swift in Sources */,
 				CE821557A434CA38D8400011 /* ClaudeCredentialLock.swift in Sources */,
+				63270E5CBCB307FE2E4014EF /* ClaudeCredentialPrecedence.swift in Sources */,
 				6A5ADD813F0B7F32323E7A92 /* ClaudeKeychain.swift in Sources */,
 				793BF81B0C8F59486D60E1E9 /* ClaudeLoginIdentity.swift in Sources */,
 				639C8AA6744BA2B52CA33AA0 /* ClaudeLoginRenewal.swift in Sources */,

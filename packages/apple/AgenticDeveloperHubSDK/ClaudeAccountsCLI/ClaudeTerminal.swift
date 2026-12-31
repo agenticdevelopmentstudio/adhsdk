@@ -166,18 +166,6 @@ public struct ProcessTerminal: ClaudeTerminal {
         return Self.replaceProcess(path: path, arguments: arguments)
     }
 
-    /// What Claude Code puts before `CLAUDE_CODE_OAUTH_TOKEN` when it picks a
-    /// credential, so that any of them left set runs `claude` as somebody other
-    /// than the account named: an API key, a bearer token, and each switch that
-    /// sends requests to a cloud provider under that provider's credentials.
-    /// From "Authentication precedence" at code.claude.com/docs/en/authentication
-    /// and the switches at code.claude.com/docs/en/env-vars.
-    private static let outranking = [
-        "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
-        "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_MANTLE",
-        "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD"
-    ]
-
     /// Options for a JavaScript runtime, which can name a file to load: the
     /// caller's code inside a `claude` whose signature was just checked.
     private static let runtimeOptions = ["BUN_OPTIONS", "NODE_OPTIONS"]
@@ -189,7 +177,7 @@ public struct ProcessTerminal: ClaudeTerminal {
             "CLAUDE_CODE_OAUTH_TOKEN": token,
             ClaudeStartedAs.variable: ClaudeStartedAs(token: token, account: account).environmentValue
         ]
-        for name in outranking + runtimeOptions { changes.updateValue(nil, forKey: name) }
+        for name in ClaudeCredentialPrecedence.outranking + runtimeOptions { changes.updateValue(nil, forKey: name) }
         return changes
     }
 

@@ -170,6 +170,9 @@ final class ClaudeCommandProgramNameTests: XCTestCase {
     // MARK: - Shell function
 
     func testStenoShellInitIsTodays() {
+        let outranking = "ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN "
+            + "CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY CLAUDE_CODE_USE_MANTLE "
+            + "CLAUDE_CODE_USE_ANTHROPIC_AWS CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD"
         let todays = """
             steno() {
               if [ "$1" = claude ] && [ "$2" = use ]; then
@@ -178,7 +181,7 @@ final class ClaudeCommandProgramNameTests: XCTestCase {
                 __steno_token="$(STENO_SHELL_INIT=1 command steno claude use "$@")" || return $?
                 [ -n "$__steno_token" ] || return 1
                 export CLAUDE_CODE_OAUTH_TOKEN="$__steno_token"
-                unset __steno_token STENO_CLAUDE_CLEARED ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+                unset __steno_token STENO_CLAUDE_CLEARED \(outranking)
                 STENO_SHELL_INIT=1 command steno claude which
               elif [ "$1" = claude ] && [ "$2" = clear ]; then
                 unset CLAUDE_CODE_OAUTH_TOKEN

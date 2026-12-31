@@ -171,6 +171,11 @@ the listing, a switch and a token all ask it.
 - `ClaudeLoginRenewal`, `ClaudeAuthStoreError`, `ClaudeAccountEngineError`,
   `ClaudeLoginIdentity` (public `init(email:uuid:)`), `ClaudeAuthCLI`
   (`childEnvironment` is public; `PartnerController` calls it).
+- `ClaudeCredentialPrecedence.outranking`: the one list of the variables Claude
+  Code prefers to `CLAUDE_CODE_OAUTH_TOKEN`, an API key, a bearer token and the
+  cloud provider switches. A start, the shell function's `use`,
+  `ClaudeAuthCLI.childEnvironment` and the login window's script
+  (`ClaudeAuthTerminal`) all take the names from it.
 
 ## The command library: `ClaudeAccountsCLI/`
 
@@ -210,9 +215,8 @@ team `Q6L2SF6YDW`, identifier `com.anthropic.claude-code`, bundle seal
 included). Only then is the token fetched, and `execv` starts that same path.
 `ProcessTerminal.startEnvironment` says what changes in the environment `claude`
 inherits: the token and `CLAUDE_ACCOUNTS_STARTED_AS` are set, and what Claude
-Code prefers to the token (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and the
-cloud provider switches such as `CLAUDE_CODE_USE_BEDROCK`), `BUN_OPTIONS` and
-`NODE_OPTIONS` are removed. The rest is passed on, `ANTHROPIC_BASE_URL` included. A
+Code prefers to the token (`ClaudeCredentialPrecedence.outranking`),
+`BUN_OPTIONS` and `NODE_OPTIONS` are removed. The rest is passed on, `ANTHROPIC_BASE_URL` included. A
 first `claude` that fails is refused even when a later one would pass. It holds
 at a terminal too, and under `steno claude`. A script named `claude`, such as
 a wrapper that starts the real one, is refused. The file can still be replaced between

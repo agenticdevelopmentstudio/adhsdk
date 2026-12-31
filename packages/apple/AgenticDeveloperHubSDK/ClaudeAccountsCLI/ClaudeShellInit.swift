@@ -1,3 +1,5 @@
+import AgenticDeveloperHubSDKClaudeAccounts
+
 /// The shell function behind `use` and `clear`.
 ///
 /// A child process cannot change its parent shell's environment, so pinning a
@@ -11,9 +13,9 @@
 ///   never exported: a script or a nested shell that inherits this shell's
 ///   environment but not its functions must not tell `doctor` the function is
 ///   there.
-/// - `use` unsets `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`: Claude Code
-///   prefers either one to `CLAUDE_CODE_OAUTH_TOKEN`, so leaving them would pin
-///   the terminal in name only.
+/// - `use` unsets what Claude Code prefers to `CLAUDE_CODE_OAUTH_TOKEN`
+///   (``ClaudeCredentialPrecedence/outranking``): with one of them left, the
+///   terminal would be pinned in name only.
 /// - `clear` exports the program's `clearedVariable` as this shell's pid, and
 ///   the binary stops looking for an inherited token there: this shell and its
 ///   ancestors were started with the token that was just cleared, and still
@@ -26,6 +28,7 @@ public enum ClaudeShellInit {
         let marker = program.shellInitVariable
         let cleared = program.clearedVariable
         let local = "__" + binary.replacingOccurrences(of: "-", with: "_") + "_token"
+        let outranking = ClaudeCredentialPrecedence.outranking.joined(separator: " ")
         let words = program.commandWords.joined(separator: " ")
         let command = words.isEmpty ? binary : "\(binary) \(words)"
         func test(_ subcommand: String) -> String {
@@ -41,7 +44,7 @@ public enum ClaudeShellInit {
                 \(local)="$(\(marker)=1 command \(command) use "$@")" || return $?
                 [ -n "$\(local)" ] || return 1
                 export CLAUDE_CODE_OAUTH_TOKEN="$\(local)"
-                unset \(local) \(cleared) ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+                unset \(local) \(cleared) \(outranking)
                 \(marker)=1 command \(command) which
               elif \(test("clear")); then
                 unset CLAUDE_CODE_OAUTH_TOKEN

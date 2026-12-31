@@ -255,11 +255,13 @@ final class PartnerControllerTests: XCTestCase {
         // The inherited credential is handed in, never `setenv`'d: the process
         // environment is shared with every test running beside this one, and
         // its children would briefly inherit the key.
-        let parent = ProcessInfo.processInfo.environment.merging(["ANTHROPIC_API_KEY": "inherited"]) { _, new in new }
+        let inherited = ["ANTHROPIC_API_KEY": "inherited", "CLAUDE_CODE_USE_BEDROCK": "1"]
+        let parent = ProcessInfo.processInfo.environment.merging(inherited) { _, new in new }
         let controller = makeController(parentEnvironment: { parent })
         await startIdle(controller)
         XCTAssertEqual(controller.environment["ADH_SDK_HEADLESS"], "1")
         XCTAssertNil(controller.environment["ANTHROPIC_API_KEY"])
+        XCTAssertNil(controller.environment["CLAUDE_CODE_USE_BEDROCK"])
         XCTAssertNotNil(controller.environment["HOME"], "the environment is whole, not a list of overrides")
     }
 

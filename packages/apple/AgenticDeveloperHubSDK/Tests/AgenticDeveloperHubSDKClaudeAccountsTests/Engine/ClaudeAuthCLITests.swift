@@ -21,14 +21,16 @@ final class ClaudeAuthCLITests: XCTestCase {
     /// Every variable that would run `claude` as some other account goes, and
     /// nothing else of the parent's does.
     func testChildEnvironmentDropsEveryCredentialItInheritsAndKeepsTheRest() {
-        let env = ClaudeAuthCLI.childEnvironment(executable: "/usr/local/bin/claude", parent: [
-            "CLAUDE_CODE_OAUTH_TOKEN": "pinned", "ANTHROPIC_API_KEY": "key", "ANTHROPIC_AUTH_TOKEN": "bearer",
-            "LANG": "en_US.UTF-8"
-        ])
-        XCTAssertNil(env["CLAUDE_CODE_OAUTH_TOKEN"])
-        XCTAssertNil(env["ANTHROPIC_API_KEY"])
-        XCTAssertNil(env["ANTHROPIC_AUTH_TOKEN"])
-        XCTAssertEqual(env["LANG"], "en_US.UTF-8")
+        let dropped = [
+            "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
+            "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_MANTLE",
+            "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD"
+        ]
+        let kept = ["LANG": "en_US.UTF-8", "ANTHROPIC_BASE_URL": "http://localhost:1"]
+        let parent = kept.merging(dropped.map { ($0, "1") }) { kept, _ in kept }
+        let env = ClaudeAuthCLI.childEnvironment(executable: "/usr/local/bin/claude", parent: parent)
+        XCTAssertEqual(dropped.filter { env[$0] != nil }, [])
+        for (name, value) in kept { XCTAssertEqual(env[name], value) }
     }
 
     // MARK: - What an error says
