@@ -11,8 +11,9 @@ private final class ScriptedBrowserEngine: BrowserEngine {
     weak var delegate: BrowserEngineDelegate?
     var url: URL?
     var title: String?
-    var isLoading = false
-    var loadingChanges: AnyPublisher<Bool, Never> { Just(false).eraseToAnyPublisher() }
+    var isLoading = false { didSet { if isLoading != oldValue { loading.send(isLoading) } } }
+    private let loading = PassthroughSubject<Bool, Never>()
+    var loadingChanges: AnyPublisher<Bool, Never> { loading.eraseToAnyPublisher() }
     let view = NSView()
     var viewportSize: CGSize { .zero }
     var canGoBack = false
@@ -45,6 +46,23 @@ private final class ScriptedBrowserEngine: BrowserEngine {
     }
     func snapshot(cssRect: CGRect?) async throws -> CGImage { throw CancellationError() }
     func nativeClick(atViewportX viewportX: Double, viewportY: Double) async throws {}
+
+    /// A load under way toward `url`, which WebKit names before it commits.
+    func head(to url: URL) {
+        isLoading = true
+        self.url = url
+        delegate?.browserEngineAddressDidChange(self)
+    }
+
+    /// The load under way ends with nothing told but this, as WebKit's does
+    /// when it is stopped: the engine is back on `url`, the page it shows,
+    /// and reports an address only when that is a change.
+    func endLoad(on url: URL?) {
+        let moved = url != self.url
+        self.url = url
+        isLoading = false
+        if moved { delegate?.browserEngineAddressDidChange(self) }
+    }
 
     /// The page `url`, titled `title`, committed and finished.
     func show(_ url: URL, titled title: String) {
@@ -443,6 +461,111 @@ final class BrowserPaneTabTests: XCTestCase {
         pane.browserEngine(engines[0], download: "start", host: "c.example")
         pane.browserEngineDidFinishNavigation(engines[0])
         try assertItsPageMayCloseIt(pane)
+    }
+
+    /// A load that ended without committing, stopped or failed, leaves nothing
+    /// behind: what the tab's page does next is its own doing.
+    func testAPageReplacingItsAddressAfterAnotherLoadEndedIsNotANewPage() throws {
+        for error in [nil, URLError(.cannotFindHost)] {
+            engines = []
+            let pane = try paneRestoredOnPageA()
+            engines[0].show(pageA, titled: "Ay")
+            pane.load(pageB)
+            engines[0].head(to: pageB)
+            engines[0].endLoad(on: pageA)
+            if let error { pane.browserEngine(engines[0], didFailNavigationWith: error) }
+            engines[0].url = pageC
+            pane.browserEngineAddressDidChange(engines[0])
+            pane.browserEngineDidFinishNavigation(engines[0])
+            XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false])
+            pane.rebuildEngine()
+            try frontEngine(of: pane).show(pageC, titled: "Ay")
+            try assertItsPageMayCloseIt(pane)
+        }
+    }
+
+    /// The same, the page going on by `location.replace`.
+    func testAPageReplacedByItselfAfterAnotherLoadEndedIsNotANewPage() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        pane.load(pageB)
+        engines[0].head(to: pageB)
+        engines[0].endLoad(on: pageA)
+        engines[0].show(pageC, titled: "Sea")
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    /// Stored while the other address was loading, and again when it stopped.
+    func testAStoppedLoadIsStoredAsThePageTheTabHolds() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        pane.load(pageB)
+        engines[0].head(to: pageB)
+        pane.browserEngineDidFinishNavigation(engines[0])
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [true])
+        engines[0].endLoad(on: pageA)
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString])
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    /// A page that replaced its own address while it was still loading, and
+    /// never finished.
+    func testAPageReplacingItsAddressBeforeItsLoadIsStoppedIsNotANewPage() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].head(to: pageA)
+        pane.browserEngineDidCommitNavigation(engines[0])
+        engines[0].url = pageC
+        pane.browserEngineAddressDidChange(engines[0])
+        engines[0].endLoad(on: pageC)
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false])
+        pane.rebuildEngine()
+        try frontEngine(of: pane).show(pageC, titled: "Ay")
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    /// A tab rebuilt part way through a redirect of its page goes on to where
+    /// that page was leading.
+    func testARebuildDuringARedirectOfTheTabsPageIsNotANewPage() throws {
+        let pane = try paneRestoredOnPageA()
+        pane.load(pageA)
+        engines[0].head(to: pageB)
+        pane.rebuildEngine()
+        let front = try frontEngine(of: pane)
+        XCTAssertEqual(front.loads, [pageB])
+        front.show(pageB, titled: "Bee")
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    /// A rebuild while the tab is on its way to another page, told to go there
+    /// or following a link of its page's, whatever that page redirects to.
+    func testARebuildOnTheWayToAnotherPageIsRefused() throws {
+        for told in [true, false] {
+            engines = []
+            let pane = try paneRestoredOnPageA()
+            engines[0].show(pageA, titled: "Ay")
+            if told { pane.load(pageB) }
+            engines[0].head(to: pageC)
+            pane.rebuildEngine()
+            let front = try frontEngine(of: pane)
+            front.show(pageC, titled: "Sea")
+            assertRefused(front, in: pane)
+        }
+    }
+
+    /// WebKit reports the load a newer one replaced as ended after the newer
+    /// one was asked for; the tab is still on its way to another page.
+    func testAReplacedLoadsEndDoesNotHideTheNewOne() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        pane.load(pageB)
+        engines[0].head(to: pageB)
+        pane.load(pageC)
+        engines[0].endLoad(on: pageA)
+        engines[0].head(to: pageC)
+        pane.rebuildEngine()
+        let front = try frontEngine(of: pane)
+        front.show(pageC, titled: "Sea")
+        assertRefused(front, in: pane)
     }
 
     /// A pane with a popup tab in front that has been through two pages.

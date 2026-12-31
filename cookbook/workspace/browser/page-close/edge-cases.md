@@ -21,6 +21,12 @@
   the scheme or host, or in a missing `/` path, MUST count as the same page.
 - **A restored address that never loaded**: The store does not say whether a
   tab's address ever committed, so a restored one counts as held.
+- **A page reloaded, not loaded again, that redirects**: A reload is the
+  engine's own and the pane does not hear where it was going. Stored or rebuilt
+  before the redirect commits, the tab counts as navigated.
+- **A redirect cut short by a rebuild that then fails**: The tab holds the
+  redirect's address, as it would after a relaunch, so going back to the address
+  it started from counts as another page.
 - **An address typed in an engine's own toolbar**: Before the tab's page has
   committed, the pane cannot tell it from a redirect of that page, so it counts
   only by the engine's own history.

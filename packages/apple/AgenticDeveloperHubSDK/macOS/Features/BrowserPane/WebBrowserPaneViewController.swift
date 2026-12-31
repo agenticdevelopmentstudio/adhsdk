@@ -539,7 +539,7 @@ open class WebBrowserPaneViewController: NSViewController {
         jarLabel = jar.jarID == nil ? nil : Self.untitledLabel
         context.jars?.noteUse(of: jar.jarID, by: self)
         recordJarFallback(jar)
-        tabs.forEach { wireEngine($0.engine) }
+        tabs.forEach { wireEngine(of: $0) }
         engine = activeTab.engine
         if activeTab.pendingURL == nil { activeTab.pendingURL = restorationURL }
         tabStrip.delegate = self
@@ -592,8 +592,15 @@ open class WebBrowserPaneViewController: NSViewController {
     /// Everything a new engine needs from the pane before it shows a page.
     /// One place, so the engine a rebuild makes is wired exactly as the first
     /// one was (`dry`).
-    private func wireEngine(_ engine: BrowserEngine) {
+    private func wireEngine(of tab: BrowserTab) {
+        let engine = tab.engine
         engine.delegate = self
+        tab.loadEnds = engine.loadingChanges.filter { !$0 }.sink { [weak self, weak engine] _ in
+            // Not from an engine being torn down, whose reports are over.
+            guard let self, let engine, engine.delegate === self else { return }
+            self.settle(engine)
+            self.persistTabs()
+        }
         engine.onInputDecision = { [weak self] channel, event, delivered, synthesized, detail in
             self?.recordInput(channel, event, delivered: delivered, synthesized: synthesized, detail: detail)
         }
@@ -942,7 +949,9 @@ open class WebBrowserPaneViewController: NSViewController {
         let consoleLogs = tabs.map { $0.engine.consoleLog }
         let destinations = tabs.map { tab -> URL? in
             let shown = tab.engine.url.flatMap { $0 == Self.blankPage ? nil : $0 }
-            return tab.engine.heldLoadURL ?? shown ?? tab.requestedURL ?? tab.pendingURL
+            let destination = tab.engine.heldLoadURL ?? shown ?? tab.requestedURL ?? tab.pendingURL
+            tab.willReload(at: destination)
+            return destination
         }
         // Each tab's name, too: a new engine has no title until its page
         // loads, and a tab behind the front one loads only when brought
@@ -981,7 +990,7 @@ open class WebBrowserPaneViewController: NSViewController {
             tab.resetVisit()
             // The new engine loads the page itself; no page or script opened it.
             tab.becomePanesOwn()
-            wireEngine(made)
+            wireEngine(of: tab)
             onEngineMade?(made)
             tabObserver?.pane(self, didReplaceTab: old, with: made)
             tab.content.show(made.view)
@@ -2050,7 +2059,7 @@ open class WebBrowserPaneViewController: NSViewController {
         tabsOpened += 1
         let tab = BrowserTab(accessibilityKey: Self.tabKey(ordinal: tabsOpened, in: store),
                              engine: tabEngine, pendingURL: pendingURL, storedTitle: nil)
-        wireEngine(tabEngine)
+        wireEngine(of: tab)
         tabEngine.applyCookiePolicy(
             acceptsCookies: Self.acceptsCookies(settings: settings, ownsDataStore: resolvedJar.isOwnedByPane))
         onEngineMade?(tabEngine)
@@ -2264,7 +2273,7 @@ open class WebBrowserPaneViewController: NSViewController {
         tab.engine = made
         tabObserver?.pane(self, didReplaceTab: old, with: made)
         tab.resetVisit()
-        wireEngine(made)
+        wireEngine(of: tab)
         made.applyCookiePolicy(
             acceptsCookies: Self.acceptsCookies(settings: settings, ownsDataStore: resolvedJar.isOwnedByPane))
         onEngineMade?(made)
@@ -2359,13 +2368,28 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
         // same-document change (`pushState`), which keeps its document and
         // the words it was drawn through. The commit sets them.
         if isFront(engine) { updateHideItemsAvailability() }
-        // With nothing loading, the page on screen changed its own address.
-        if let tab = tab(for: engine), tab.requestedURL == nil, !engine.isLoading { tab.hold(engine.url) }
+        settle(engine)
         guard isFront(engine), let url = engine.url else { return }
         // Text the user typed is theirs; overwriting it mid-keystroke because
         // a redirect landed would throw away what they typed.
         if !addressFieldHoldsTheUsersText { showAddress(url) }
         announceTitleChange()
+    }
+
+    /// With nothing loading, the page `engine` names is the one it shows, at
+    /// the address it has given itself: the tab holds that page, and a load
+    /// that ended without committing (failed, refused, stopped, a download) is
+    /// no longer one the tab is making. While the engine shows no page the
+    /// request stays, since it is all the tab has.
+    ///
+    /// WebKit also reports this of a load that a newer one replaced, after
+    /// the newer one was asked for. The newer page still counts: it joins this
+    /// one in the engine's own history, and until then its address differs
+    /// from the held page's with no request to explain it.
+    private func settle(_ engine: BrowserEngine) {
+        guard !engine.isLoading, let tab = tab(for: engine), let url = engine.url, url != Self.blankPage else { return }
+        tab.hold(url)
+        tab.requestedURL = nil
     }
 
     public func browserEngineHistoryDidChange(_ engine: BrowserEngine) {
@@ -2395,7 +2419,9 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
         if tab(for: engine) != nil, isAgentPrivacyOn { engine.setPageWordFilter(pageWordFilter(for: engine)) }
         if let tab = tab(for: engine) {
             tab.storedTitle = nil
-            if tab.hasLeftHeldPage(for: engine.url) { recordHistory(of: tab) }
+            // A page nobody asked for is the held one's own doing (a redirect,
+            // `location.replace`) or is in the engine's history.
+            if tab.requestedURL != nil, tab.isLeavingHeldPage(for: engine.url) { recordHistory(of: tab) }
             tab.hold(engine.url)
             // The engine names its own page from here on.
             tab.requestedURL = nil
@@ -2425,8 +2451,6 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     public func browserEngineDidFinishNavigation(_ engine: BrowserEngine) {
         if let tab = tab(for: engine) {
             recordVisit(in: tab)
-            // It may have changed its own address as it loaded.
-            if tab.requestedURL == nil { tab.hold(engine.url) }
             tabObserver?.pane(self, tabDidChange: engine)
         }
         recordNavigation("finish", of: engine)
@@ -3089,7 +3113,8 @@ private final class BrowserTab {
     /// The page to load when the tab is first brought forward.
     var pendingURL: URL?
     /// The page the tab was last told to load, until its engine commits a
-    /// page: an engine reports no URL before then, and the pane's address
+    /// page or the load ends with the engine still on the one it showed: an
+    /// engine reports no URL before its first page, and the pane's address
     /// and stored tabs must not read that gap as "no page".
     var requestedURL: URL?
     /// The page the tab holds: the last one an engine of its committed, or
@@ -3109,28 +3134,23 @@ private final class BrowserTab {
         heldURL = url
     }
 
-    /// Whether the load the tab was last told to make is for another page
-    /// than the one it holds. False for that page's own load, so a retry or a
-    /// redirect of it is not another page.
-    var wasToldToLeaveHeldPage: Bool {
-        guard let heldURL, let requestedURL else { return false }
+    /// Whether `url`, where the tab's load is or has come to, is another page
+    /// than the one it holds. False when the load is that page's own (a retry,
+    /// a redirect of it), wherever it leads.
+    func isLeavingHeldPage(for url: URL?) -> Bool {
+        guard let heldURL, let url, !Self.isSamePage(url, heldURL) else { return false }
+        guard let requestedURL else { return true }
         return !Self.isSamePage(requestedURL, heldURL)
     }
 
-    /// Whether `url`, which just committed, is another page than the one the
-    /// tab holds, loaded because the tab was told to. The request alone does
-    /// not say: one that failed stays on record while the held page reloads.
-    func hasLeftHeldPage(for url: URL?) -> Bool {
-        guard let heldURL, let url else { return false }
-        return wasToldToLeaveHeldPage && !Self.isSamePage(url, heldURL)
+    /// Its next engine loads `url` in place of the page it holds. Where that
+    /// page's own load had led is the same page, as after a relaunch.
+    func willReload(at url: URL?) {
+        if heldURL != nil, !isLeavingHeldPage(for: url) { hold(url) }
     }
 
-    /// Whether the tab, stored now as being on `url`, is on its way there from
-    /// the page it holds: a relaunch would bring it back on `url` alone.
-    func isLeavingHeldPage(for url: URL?) -> Bool {
-        guard let heldURL, let url, !Self.isSamePage(url, heldURL) else { return false }
-        return requestedURL == nil || wasToldToLeaveHeldPage
-    }
+    /// Watches for its engine's loads ending; goes with the engine it is for.
+    var loadEnds: AnyCancellable?
 
     /// The same address, however it is spelled: `https://A.example` as typed
     /// is `https://a.example/` as an engine reports it.

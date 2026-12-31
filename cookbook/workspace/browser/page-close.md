@@ -2,7 +2,7 @@
 id: f9b908a4-e0b6-4465-b663-fc7a9190f3ca
 title: "Browser Page Close"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-12-31
@@ -69,6 +69,14 @@ Tab is the person's act and is never refused by this rule.
 - **own-page-is-not-another**: Loading the page a tab holds, a retry of it
   after a failure, a redirect of that load, and that page loading again after
   another address failed MUST NOT make the tab count as navigated.
+- **ended-load-is-forgotten**: A load that ends without committing, because it
+  failed, was refused or was stopped, while the engine still shows a page MUST
+  NOT affect what counts afterwards. The tab holds the page shown, at the address
+  that page has by then given itself, and MUST be stored so when the load ends.
+- **own-redirect-survives-rebuild**: A tab rebuilt part way through a redirect of
+  the page it holds MUST go on to the redirect's address and hold it as that
+  same page. One rebuilt on its way to any other page MUST still count as
+  navigated once that page commits.
 - **uncommitted-address-is-not-held**: An address that never commits, because it
   failed, was replaced or became a download, MUST NOT count as a page the tab
   held.
@@ -156,6 +164,11 @@ Not applicable: it adds no control. The tab strip announces the tabs it shows.
 | page-close-023 | uncommitted-address-is-not-held | A new tab's first address fails and a second one commits; in a second run a tab holding A is sent to one address that fails and one that becomes a download (`testAFirstAddressThatNeverLoadedIsNotAPageTheTabHeld`, `testAnAddressThatNeverReplacedTheTabsPageIsNotANewPage`) | The page closes the tab |
 | page-close-024 | own-page-is-not-another | A page replaces its own address and the tab is rebuilt on it (`testAnAddressThePageReplacedIsNotANewPage`) | The page closes the tab |
 | page-close-025 | own-page-is-not-another, uncommitted-address-is-not-held | A tab holding A is sent to an address that fails, then A loads again (`testTheTabsPageLoadingAgainAfterAnotherAddressFailedIsNotANewPage`) | The page closes the tab |
+| page-close-026 | ended-load-is-forgotten | A tab showing A is sent to B, which is stopped, and in a second run fails; A then replaces its own address and the tab is rebuilt, or A goes on by `location.replace` (`testAPageReplacingItsAddressAfterAnotherLoadEndedIsNotANewPage`, `testAPageReplacedByItselfAfterAnotherLoadEndedIsNotANewPage`) | Stored as not navigated; the page closes the tab |
+| page-close-027 | ended-load-is-forgotten, leaving-stored | A tab showing A is sent to B, stored while B loads, and B is stopped (`testAStoppedLoadIsStoredAsThePageTheTabHolds`) | Stored as navigated while B loads; once it stops, stored on A as not navigated |
+| page-close-028 | held-page, ended-load-is-forgotten | A page commits, replaces its own address while still loading and is stopped; the tab is rebuilt (`testAPageReplacingItsAddressBeforeItsLoadIsStoppedIsNotANewPage`) | Stored as not navigated; the page closes the tab |
+| page-close-029 | own-redirect-survives-rebuild | A restored tab's page is redirecting to B, uncommitted, when the tab is rebuilt (`testARebuildDuringARedirectOfTheTabsPageIsNotANewPage`) | The new engine loads B; B closes the tab |
+| page-close-030 | own-redirect-survives-rebuild, replaced-page-counts | A tab showing A is rebuilt while on its way to C: told to load B, which redirects there, or following a link of A's; in a further run, after C's load replaced B's (`testARebuildOnTheWayToAnotherPageIsRefused`, `testAReplacedLoadsEndDoesNotHideTheNewOne`) | C's request is refused |
 ## Edge Cases
 
 - **Request from an engine in no tab**: It MUST be ignored; nothing closes and
@@ -180,6 +193,12 @@ Not applicable: it adds no control. The tab strip announces the tabs it shows.
   the scheme or host, or in a missing `/` path, MUST count as the same page.
 - **A restored address that never loaded**: The store does not say whether a
   tab's address ever committed, so a restored one counts as held.
+- **A page reloaded, not loaded again, that redirects**: A reload is the
+  engine's own and the pane does not hear where it was going. Stored or rebuilt
+  before the redirect commits, the tab counts as navigated.
+- **A redirect cut short by a rebuild that then fails**: The tab holds the
+  redirect's address, as it would after a relaunch, so going back to the address
+  it started from counts as another page.
 - **An address typed in an engine's own toolbar**: Before the tab's page has
   committed, the pane cannot tell it from a redirect of that page, so it counts
   only by the engine's own history.
@@ -245,8 +264,13 @@ The pane's own event log, not the system log.
   (`StoredBrowserTab`). `recordHistory` stores a tab as soon as it first counts as
   navigated; the engines report history changes through
   `browserEngineHistoryDidChange`. Every load the pane tells a tab to make goes through
-  `startLoad`, and the commit compares what was asked for, and what came, with
-  `BrowserTab.heldURL`. WebKit's `webViewDidClose` only stops a
+  `startLoad`, which keeps it as `BrowserTab.requestedURL` until it commits or
+  ends; the commit, the stored entry and a rebuild all ask
+  `isLeavingHeldPage(for:)`, which compares it with `BrowserTab.heldURL`. The end
+  of a load is read from the engine's `loadingChanges`, because WebKit reports a
+  stopped one to nobody else. `WKWebView.url` names a load's address, and each
+  redirect's, before it commits, and goes back to the page shown when the load
+  ends without one. WebKit's `webViewDidClose` only stops a
   page, which stays usable; Chromium has already destroyed its browser
   (`isClosedByPage`).
 - **Compose**: Android's `WebView` reports the request through
@@ -305,5 +329,6 @@ cover the rule, the relaunch and the log; the swap to an extension's page (007) 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-31 | Mike Fullerton | A load that ends without committing is forgotten at once, and a redirect of the tab's page survives a rebuild: three cases that wrongly refused a one-page tab |
 | 1.1.0 | 2026-12-31 | Mike Fullerton | A page the tab held but its engine never showed counts: another page loaded in a restored or rebuilt tab makes it navigated |
 | 1.0.0 | 2026-12-31 | Mike Fullerton | First version: the page-close rule as the code has it, with a tab's history stored so the rule outlives a relaunch |

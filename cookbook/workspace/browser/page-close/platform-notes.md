@@ -7,8 +7,13 @@
   (`StoredBrowserTab`). `recordHistory` stores a tab as soon as it first counts as
   navigated; the engines report history changes through
   `browserEngineHistoryDidChange`. Every load the pane tells a tab to make goes through
-  `startLoad`, and the commit compares what was asked for, and what came, with
-  `BrowserTab.heldURL`. WebKit's `webViewDidClose` only stops a
+  `startLoad`, which keeps it as `BrowserTab.requestedURL` until it commits or
+  ends; the commit, the stored entry and a rebuild all ask
+  `isLeavingHeldPage(for:)`, which compares it with `BrowserTab.heldURL`. The end
+  of a load is read from the engine's `loadingChanges`, because WebKit reports a
+  stopped one to nobody else. `WKWebView.url` names a load's address, and each
+  redirect's, before it commits, and goes back to the page shown when the load
+  ends without one. WebKit's `webViewDidClose` only stops a
   page, which stays usable; Chromium has already destroyed its browser
   (`isClosedByPage`).
 - **Compose**: Android's `WebView` reports the request through

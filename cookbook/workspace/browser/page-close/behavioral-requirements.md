@@ -24,6 +24,14 @@
 - **own-page-is-not-another**: Loading the page a tab holds, a retry of it
   after a failure, a redirect of that load, and that page loading again after
   another address failed MUST NOT make the tab count as navigated.
+- **ended-load-is-forgotten**: A load that ends without committing, because it
+  failed, was refused or was stopped, while the engine still shows a page MUST
+  NOT affect what counts afterwards. The tab holds the page shown, at the address
+  that page has by then given itself, and MUST be stored so when the load ends.
+- **own-redirect-survives-rebuild**: A tab rebuilt part way through a redirect of
+  the page it holds MUST go on to the redirect's address and hold it as that
+  same page. One rebuilt on its way to any other page MUST still count as
+  navigated once that page commits.
 - **uncommitted-address-is-not-held**: An address that never commits, because it
   failed, was replaced or became a download, MUST NOT count as a page the tab
   held.
