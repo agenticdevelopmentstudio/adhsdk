@@ -2245,24 +2245,39 @@ schemes:
       config: Debug
     test:
       config: Debug
+      # The same environment and parallel bundles as the AgenticDeveloperHubSDKMacOS
+      # scheme's test action, whose comment says why each is there.
+      environmentVariables:
+        SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: "4"
+        HOOKDROPCONFORMANCE_DROP_DIR: /tmp/from-process-env
       targets:
         - AgenticDeveloperHubSDKTests-macOS
         - AgenticDeveloperHubSDKUITests-macOS
-        - AIPluginKitTests
-        - AgenticDeveloperHubSDKCoreMacOSTests
-        - AgenticDeveloperHubSDKCoreTests
-        - AgenticDeveloperHubSDKCoreUITests
-        - AgenticDeveloperHubSDKPermissionsTests
-        - AgenticDeveloperHubSDKPermissionsUITests
+        - name: AIPluginKitTests
+          parallelizable: true
+        - name: AgenticDeveloperHubSDKCoreMacOSTests
+          parallelizable: true
+        - name: AgenticDeveloperHubSDKCoreTests
+          parallelizable: true
+        - name: AgenticDeveloperHubSDKCoreUITests
+          parallelizable: true
+        - name: AgenticDeveloperHubSDKPermissionsTests
+          parallelizable: true
+        - name: AgenticDeveloperHubSDKPermissionsUITests
+          parallelizable: true
         - AgenticDeveloperHubSDKLaunchTests
         - AgenticDeveloperHubSDKLaunchUITests
-        - AgenticDeveloperHubSDKDisplaysTests
-        - AgenticDeveloperHubSDKMacOSTests
-        - AgenticDeveloperHubSDKClaudeAccountsTests
+        - name: AgenticDeveloperHubSDKDisplaysTests
+          parallelizable: true
+        - name: AgenticDeveloperHubSDKMacOSTests
+          parallelizable: true
+        - name: AgenticDeveloperHubSDKClaudeAccountsTests
+          parallelizable: true
         - AgenticDeveloperHubSDKSystemMonitorTests
         - AgenticDeveloperHubSDKSystemMonitorUITests
         - AgenticDeveloperHubSDKMenuBarTests
-        - AgenticDeveloperHubSDKDatabaseTests
+        - name: AgenticDeveloperHubSDKDatabaseTests
+          parallelizable: true
         - AgenticDeveloperHubSDKNotificationsTests
         - AgenticDeveloperHubSDKNotificationsUITests
         - AgenticDeveloperHubSDKLanguageTests
