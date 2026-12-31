@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 import unittest
 from pathlib import Path
-from typing import List
+from typing import Callable, Dict, List
 
+from apt_local.database import open_database
 from apt_local.migrations import (
     LEDGER_TABLE,
+    MARKS_TABLE,
     Migration,
     MigrationListError,
     MigrationTransactionError,
@@ -26,7 +29,7 @@ def creating(log: List[int], *numbers: int) -> List[Migration]:
 
 
 def ledger_row_count(conn: sqlite3.Connection) -> int:
-    """Every row of the ledger table, pending ones included."""
+    """Every row of the ledger table."""
     return int(conn.execute(f"SELECT count(*) FROM {LEDGER_TABLE}").fetchone()[0])
 
 
@@ -35,6 +38,13 @@ def ledger_rows(conn: sqlite3.Connection) -> List[tuple]:
         f"SELECT namespace, version, applied_at FROM {LEDGER_TABLE} ORDER BY namespace, version"
     )
     return [tuple(row) for row in rows]
+
+
+def mark_count(conn: sqlite3.Connection) -> int:
+    """The marks in the marks table, 0 when the table is absent."""
+    if MARKS_TABLE not in table_names(conn):
+        return 0
+    return int(conn.execute(f"SELECT count(*) FROM {MARKS_TABLE}").fetchone()[0])
 
 
 class MigrationTestCase(TemporaryDirectoryTestCase):
@@ -558,7 +568,7 @@ class CommitTests(MigrationTestCase):
         self.assertIn("made", table_names(self.conn))
         self.assertFalse(self.conn.in_transaction)
 
-    def test_a_committed_pending_row_is_never_counted_or_listed(self) -> None:
+    def test_a_migration_that_commits_leaves_nothing_another_connection_counts(self) -> None:
         seen: List[tuple] = []
 
         def commits_then_looks(conn: sqlite3.Connection) -> None:
@@ -609,13 +619,16 @@ class CommitTests(MigrationTestCase):
         self.assertIsInstance(caught.exception.__context__, sqlite3.OperationalError)
         blocker.execute("ROLLBACK")
         self.assertFalse(conn.in_transaction)
-        # The row the cleanup could not delete is pending: not counted, and
-        # replaced when the migration is applied again.
+        # The mark the cleanup could not delete is left, never counted, and
+        # stops no later attempt.
         self.assertEqual(schema_version(conn, "alpha"), 0)
         self.assertEqual(migration_history(conn, "alpha"), [])
+        self.assertEqual(ledger_row_count(conn), 0)
+        self.assertEqual(mark_count(conn), 1)
         self.assertEqual(apply_migrations(conn, "alpha", creating(self.log, 1)), [1])
         self.assertEqual([n for n, _ in migration_history(conn, "alpha")], [1])
         self.assertEqual(ledger_row_count(conn), 1)
+        self.assertEqual(mark_count(conn), 1)
 
     def test_a_migration_that_commits_writes_then_raises_is_refused(self) -> None:
         cause = RuntimeError("after commit and a write")
@@ -704,6 +717,109 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(migration_history(self.conn, "alpha"), [])
         self.assertNotIn("half_made", table_names(self.conn))
         self.assertFalse(self.conn.in_transaction)
+
+    def test_a_successful_migration_leaves_no_mark_and_no_marks_table(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1, 2))
+        self.assertNotIn(MARKS_TABLE, table_names(self.conn))
+        self.assertEqual(
+            [type(applied_at) for _, _, applied_at in ledger_rows(self.conn)], [str, str]
+        )
+
+    def test_a_stale_mark_never_affects_another_attempt(self) -> None:
+        self.conn.execute(f"CREATE TABLE {MARKS_TABLE} (mark TEXT PRIMARY KEY)")
+        self.conn.execute(f"INSERT INTO {MARKS_TABLE} (mark) VALUES ('left by a failed cleanup')")
+        self.conn.commit()
+        self.assertEqual(apply_migrations(self.conn, "alpha", creating(self.log, 1, 2)), [1, 2])
+        self.assertEqual(schema_version(self.conn, "alpha"), 2)
+        with self.assertRaises(RuntimeError):
+            apply_migrations(
+                self.conn, "alpha", creating(self.log, 1, 2) + [failing(3, RuntimeError("stop"))]
+            )
+
+        def commits_then_raises(conn: sqlite3.Connection) -> None:
+            conn.commit()
+            raise RuntimeError("after commit")
+
+        with self.assertRaises(MigrationTransactionError):
+            apply_migrations(
+                self.conn, "alpha", creating(self.log, 1, 2) + [Migration(3, commits_then_raises)]
+            )
+        self.assertEqual(schema_version(self.conn, "alpha"), 2)
+        rows = self.conn.execute(f"SELECT mark FROM {MARKS_TABLE}").fetchall()
+        self.assertEqual([row[0] for row in rows], ["left by a failed cleanup"])
+
+    def race(self, ends_a: Callable[[], None]) -> Dict[str, object]:
+        """Connection A's migration 1 commits; connection B applies migration 1
+        of the same namespace to completion; then A's migration ends with
+        ``ends_a``. Each connection is opened, used and closed in its own thread."""
+        a_committed = threading.Event()
+        b_done = threading.Event()
+        outcome: Dict[str, object] = {}
+
+        def a_migration(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE a_made (a)")
+            conn.commit()
+            a_committed.set()
+            if not b_done.wait(30):
+                raise AssertionError("B never finished")
+            ends_a()
+
+        def run_a() -> None:
+            conn = open_database(self.path)
+            try:
+                outcome["a"] = apply_migrations(conn, "ns", [Migration(1, a_migration)])
+            except BaseException as err:  # the outcome under test
+                outcome["a"] = err
+            finally:
+                a_committed.set()
+                conn.close()
+
+        def run_b() -> None:
+            a_committed.wait(30)
+            conn = open_database(self.path)
+            try:
+                migration = recording(1, [], ["CREATE TABLE b_made (a)"])
+                outcome["b"] = apply_migrations(conn, "ns", [migration])
+            except BaseException as err:
+                outcome["b"] = err
+            finally:
+                b_done.set()
+                conn.close()
+
+        threads = [threading.Thread(target=run_a), threading.Thread(target=run_b)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(60)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        return outcome
+
+    def test_a_commit_then_raise_raced_by_another_connection_is_still_refused(self) -> None:
+        cause = RuntimeError("A failed after its commit")
+
+        def raises() -> None:
+            raise cause
+
+        outcome = self.race(raises)
+        self.assertIsInstance(outcome["a"], MigrationTransactionError)
+        self.assertIs(outcome["a"].__cause__, cause)
+        self.assertIn("may still be in the database", str(outcome["a"]))
+        self.assertEqual(outcome["b"], [1])
+        rows = ledger_rows(self.conn)
+        self.assertEqual([(ns, v) for ns, v, _ in rows], [("ns", 1)])
+        self.assertIsInstance(rows[0][2], str)
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertEqual(table_names(self.conn), ["a_made", LEDGER_TABLE, "b_made"])
+
+    def test_a_commit_then_return_raced_by_another_connection_is_still_refused(self) -> None:
+        outcome = self.race(lambda: None)
+        self.assertIsInstance(outcome["a"], MigrationTransactionError)
+        self.assertIn("may still be in the database", str(outcome["a"]))
+        self.assertEqual(outcome["b"], [1])
+        rows = ledger_rows(self.conn)
+        self.assertEqual([(ns, v) for ns, v, _ in rows], [("ns", 1)])
+        self.assertIsInstance(rows[0][2], str)
+        self.assertEqual(mark_count(self.conn), 0)
 
     def test_a_migration_cannot_be_applied_on_a_read_only_connection(self) -> None:
         apply_migrations(self.conn, "alpha", creating(self.log, 1))
