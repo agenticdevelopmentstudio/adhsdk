@@ -8,9 +8,11 @@ the backend has carries the backend's name. The store holds no column the
 backend fills itself, and reads no table but its own three.
 
 ``open_store`` brings a database to the store's schema, through the helper's
-migrations and under the store's own namespace. Every other function works
-inside the caller's transaction and never ends it: after a write, the caller
-decides whether it stays.
+migrations and under the store's own namespace: a new database gets the
+tables, and one that holds the earlier tables (``apt_local.legacy_records``)
+has them rebuilt in the store's shape, once, with every row kept. Every other
+function works inside the caller's transaction and never ends it: after a
+write, the caller decides whether it stays.
 """
 from __future__ import annotations
 
@@ -21,6 +23,8 @@ import uuid
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set
 
 from apt_local import clock as _clock
+from apt_local import legacy_records, records_schema
+from apt_local.legacy_records import RecordTablesError  # noqa: F401  (open_store raises it)
 from apt_local.migrations import Clock, Migration, apply_migrations
 
 # The namespace the store's schema version is kept under in the helper's ledger.
@@ -36,83 +40,31 @@ REVIVED = "revived"
 REASON_CHANGED = "a record it rests on changed"
 REASON_REMOVED = "a record it rests on was removed"
 
-# Column order is the order the recipe lists; `deleted_at` is null while a
-# record is live, and nothing else says whether it is.
-_CREATE_RECORDS = """
-CREATE TABLE records (
-    id              TEXT PRIMARY KEY NOT NULL,
-    project_id      TEXT NOT NULL DEFAULT '',
-    layer           TEXT NOT NULL DEFAULT 'raw',
-    kind            TEXT NOT NULL,
-    ref             TEXT NOT NULL DEFAULT '',
-    source_key      TEXT NOT NULL,
-    title           TEXT NOT NULL DEFAULT '',
-    content         TEXT NOT NULL DEFAULT '',
-    content_hash    TEXT NOT NULL,
-    size_bytes      INTEGER NOT NULL DEFAULT 0,
-    frontmatter     TEXT NOT NULL DEFAULT '{}',
-    visibility      TEXT NOT NULL DEFAULT 'private',
-    stage           TEXT NOT NULL DEFAULT 'draft',
-    current_version INTEGER NOT NULL DEFAULT 1,
-    occurred_at     TEXT NOT NULL DEFAULT '',
-    changed_at      TEXT NOT NULL DEFAULT '',
-    origin_uri      TEXT NOT NULL DEFAULT '',
-    origin_rev      TEXT NOT NULL DEFAULT '',
-    collector       TEXT NOT NULL DEFAULT '',
-    seen_at         TEXT NOT NULL,
-    created_at      TEXT NOT NULL,
-    updated_at      TEXT NOT NULL,
-    deleted_at      TEXT,
-    UNIQUE (project_id, kind, ref)
-)
-"""
 
-_CREATE_RECORD_VERSIONS = """
-CREATE TABLE record_versions (
-    id           TEXT PRIMARY KEY NOT NULL,
-    document_id  TEXT NOT NULL,
-    version      INTEGER NOT NULL,
-    content      TEXT NOT NULL,
-    content_hash TEXT NOT NULL,
-    size_bytes   INTEGER NOT NULL DEFAULT 0,
-    frontmatter  TEXT NOT NULL DEFAULT '{}',
-    title        TEXT NOT NULL DEFAULT '',
-    created_at   TEXT NOT NULL,
-    UNIQUE (document_id, version)
-)
-"""
+def _create_or_adopt_tables(conn: sqlite3.Connection) -> None:
+    """Migration 1: the three tables and the two indexes.
 
-_CREATE_RECORD_LINKS = """
-CREATE TABLE record_links (
-    derived_id TEXT NOT NULL,
-    raw_id     TEXT NOT NULL,
-    raw_hash   TEXT NOT NULL,
-    PRIMARY KEY (derived_id, raw_id)
-)
-"""
-
-_CREATE_INDEXES = (
-    "CREATE INDEX idx_records_project_kind ON records (project_id, kind)",
-    "CREATE INDEX idx_records_source_key ON records (source_key)",
-)
+    It runs on a database with no version recorded for the store, which is a
+    new one or one that holds the earlier tables (narratives' at its schema
+    version 9). The earlier tables are rebuilt in the store's shape with their
+    rows kept; tables that are neither absent nor the earlier ones are refused
+    (``RecordTablesError``). Either way the database ends at version 1.
+    """
+    if legacy_records.find_earlier_tables(conn):
+        legacy_records.adopt(conn)
+    else:
+        records_schema.create_tables(conn)
 
 
-def _create_tables(conn: sqlite3.Connection) -> None:
-    """Migration 1: the three tables and the two indexes, on a database with none."""
-    conn.execute(_CREATE_RECORDS)
-    conn.execute(_CREATE_RECORD_VERSIONS)
-    conn.execute(_CREATE_RECORD_LINKS)
-    for statement in _CREATE_INDEXES:
-        conn.execute(statement)
-
-
-MIGRATIONS = (Migration(1, _create_tables),)
+MIGRATIONS = (Migration(1, _create_or_adopt_tables),)
 
 
 def open_store(conn: sqlite3.Connection, *, clock: Optional[Clock] = None) -> List[int]:
     """Bring the connection's database to the store's schema; return the migrations applied.
 
-    A database already there gets nothing and returns an empty list. The
+    A database already there gets nothing and returns an empty list. One
+    whose record tables are neither absent nor the earlier ones raises
+    ``RecordTablesError`` and is left as it was. The
     helper ends a transaction of its own for each migration it applies, so the
     connection must have none open (``MigrationTransactionError`` otherwise).
     ``clock`` gives the time recorded for each migration, ``utc_now`` when

@@ -63,7 +63,7 @@ from apt_local import records
 from apt_local.database import open_database
 
 conn = open_database("/path/the/caller/chose/store.db")
-records.open_store(conn)  # creates the tables the first time
+records.open_store(conn)  # creates the tables the first time, or adopts narratives'
 
 result = records.upsert(
     conn,
@@ -112,11 +112,43 @@ the owner and the author, the latest version's id, the public route).
 The store keeps its schema version under the namespace `apt_local.records` in
 the helper's ledger, and never touches `PRAGMA user_version`.
 
+### A database that already holds narratives' tables
+
+`open_store` also adopts the tables this store replaces: narratives' `records`,
+`record_versions` and `record_links`, as they are at its schema version 9. The
+first open of such a database rebuilds `records` and `record_versions` in the
+shape above, in one transaction, and every row is kept:
+
+- `meta` becomes `frontmatter`, `gathered_at` becomes `created_at`, and in
+  `record_versions` `record_id` becomes `document_id`. Every other column keeps
+  its name and its value, `content` byte for byte.
+- A `deleted_at` that was the empty string becomes null; a tombstone keeps its
+  time.
+- `visibility` is `private`, `stage` is `draft`, and `current_version` is the
+  record's highest version number (0 for a record with no version row).
+- Each version row gets a UUID `id` of its own, and `size_bytes`, the UTF-8 byte
+  count of its content.
+- `record_links` already has this shape and is left as it is.
+
+The rest of the file is left alone: other tables keep their rows and their
+definitions (a column declared `REFERENCES records(id)` still names `records`),
+`PRAGMA user_version` is not read or written, and it works with foreign-key
+enforcement on or off. The change is recorded as version 1 of
+`apt_local.records`, the version a new database gets, so it happens once. When
+it fails partway nothing has changed, and the next `open_store` makes it whole.
+
+`open_store` raises `RecordTablesError` (a `MigrationError`) and changes nothing
+when the record tables are neither absent nor exactly narratives', and when
+rebuilding would lose something it does not own: a trigger or an extra index on
+`records` or `record_versions`, or, with enforcement on, a reference to either
+with `ON DELETE CASCADE`, `SET NULL` or `SET DEFAULT`. The column-by-column
+account is in the recipe, under "Adopting the earlier tables".
+
 ### Functions
 
 | Function | What it does |
 |---|---|
-| `open_store(conn, *, clock=None)` | Applies the store's migrations; returns the numbers it applied, `[]` when the database is up to date. The connection must have no transaction open. |
+| `open_store(conn, *, clock=None)` | Applies the store's migrations (the tables on a new database, or narratives' tables rebuilt in this shape); returns the numbers it applied, `[]` when the database is up to date. The connection must have no transaction open. |
 | `upsert(conn, *, project_id, kind, ref, content, title="", frontmatter=None, occurred_at="", changed_at="", origin_uri="", origin_rev="", collector="", layer="raw", scope="", now=None)` | Inserts or refreshes one record. Returns `inserted`; `unchanged` when the content is the same (the record is marked seen and takes the new title, frontmatter, times and origin); `updated` when it differs (a version is added); `revived` when the record was tombstoned. |
 | `live_refs(conn, project_id, kind)` | The set of the refs of the project and kind's live records. |
 | `tombstone(conn, record_id, now=None)` | Marks a live record removed, keeping its content and versions. Returns 1 when it did, 0 when the record was already tombstoned or is unknown. |

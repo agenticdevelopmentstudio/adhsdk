@@ -1,0 +1,234 @@
+"""Adopt the earlier record tables: rebuild them in the record store's shape.
+
+The earlier tables are narratives' ``records``, ``record_versions`` and
+``record_links`` at its schema version 9. ``records`` and ``record_versions``
+are rebuilt with every row kept; ``record_links`` already has the store's
+shape and is left as it is. The recipe's "Adopting the earlier tables" says
+what becomes of each column.
+
+``adopt`` runs inside the transaction the migrations helper gives a migration
+and never ends it, so a failure anywhere leaves the database as it was. A
+table is rebuilt under its own name (copied aside, dropped, created again,
+filled from the copy) and never renamed: SQLite rewrites other tables'
+``REFERENCES`` clauses when their target is renamed, and the clauses that name
+``records`` must go on naming it.
+"""
+from __future__ import annotations
+
+import sqlite3
+import uuid
+from typing import FrozenSet, List, Mapping, Tuple, Union
+
+from apt_local import records_schema
+from apt_local.migrations import MigrationError
+
+EARLIER_COLUMNS: Mapping[str, FrozenSet[str]] = {
+    "records": frozenset(
+        {
+            "id", "project_id", "layer", "kind", "ref", "source_key", "title", "content",
+            "content_hash", "size_bytes", "meta", "occurred_at", "changed_at", "origin_uri",
+            "origin_rev", "collector", "gathered_at", "seen_at", "updated_at", "deleted_at",
+        }
+    ),
+    "record_versions": frozenset(
+        {"record_id", "version", "content", "content_hash", "title", "meta", "created_at"}
+    ),
+    "record_links": frozenset({"derived_id", "raw_id", "raw_hash"}),
+}
+
+# The two tables that are rebuilt, and the name each one's rows are copied to
+# while it is. A copy lives only inside the migration's transaction.
+_COPIES = {
+    "records": "apt_local_legacy_records",
+    "record_versions": "apt_local_legacy_record_versions",
+}
+
+# What a reference to a rebuilt table does to its own rows when the table is
+# dropped with foreign-key enforcement on.
+_ROW_CHANGING_ACTIONS = ("CASCADE", "SET NULL", "SET DEFAULT")
+
+# `visibility` and `stage` are not named, so each row takes the column's default.
+# A record with no version row gets 0: no version 1 exists for it.
+_COPY_RECORDS = f"""
+INSERT INTO records
+    (id, project_id, layer, kind, ref, source_key, title, content, content_hash, size_bytes,
+     frontmatter, current_version, occurred_at, changed_at, origin_uri, origin_rev, collector,
+     seen_at, created_at, updated_at, deleted_at)
+SELECT
+    r.id, r.project_id, r.layer, r.kind, r.ref, r.source_key, r.title, r.content, r.content_hash,
+    r.size_bytes, r.meta,
+    COALESCE((SELECT MAX(v.version) FROM record_versions v WHERE v.record_id = r.id), 0),
+    r.occurred_at, r.changed_at, r.origin_uri, r.origin_rev, r.collector, r.seen_at,
+    r.gathered_at, r.updated_at, NULLIF(r.deleted_at, '')
+FROM {_COPIES["records"]} r
+ORDER BY r.rowid
+"""
+
+# One row at a time, found by its rowid in the copy: the content goes from
+# table to table inside SQLite, so its bytes are never re-encoded.
+_COPY_VERSION = f"""
+INSERT INTO record_versions
+    (id, document_id, version, content, content_hash, size_bytes, frontmatter, title, created_at)
+SELECT ?, record_id, version, content, content_hash, ?, meta, title, created_at
+FROM {_COPIES["record_versions"]}
+WHERE rowid = ?
+"""
+
+
+class RecordTablesError(MigrationError):
+    """The database's record tables are not ones the store can create or adopt."""
+
+
+def find_earlier_tables(conn: sqlite3.Connection) -> bool:
+    """True when the database holds the earlier tables, False when it holds none of the three.
+
+    Raises ``RecordTablesError`` for anything between: one or two of the
+    tables, or a table whose columns are not the earlier ones by name. Such
+    tables may hold what a rebuild would drop, so nothing is guessed.
+    """
+    found = {table: _column_names(conn, table) for table in EARLIER_COLUMNS}
+    if not any(found.values()):
+        return False
+    wrong = [
+        f"{table} ({', '.join(columns) if columns else 'no such table'})"
+        for table, columns in found.items()
+        if frozenset(columns) != EARLIER_COLUMNS[table]
+    ]
+    if wrong:
+        raise RecordTablesError(
+            "the database has record tables that are neither the record store's own "
+            "(no version is recorded for it) nor the earlier ones it can adopt: "
+            + "; ".join(wrong)
+        )
+    return True
+
+
+def adopt(conn: sqlite3.Connection) -> None:
+    """Rebuild the earlier ``records`` and ``record_versions`` in the store's shape.
+
+    Call it only when ``find_earlier_tables`` returned True, inside a
+    transaction; it never ends the transaction. Every row is kept. Raises
+    ``RecordTablesError``, before anything changes, when the rebuild would
+    lose something it does not own (see ``_refuse_what_a_rebuild_would_lose``).
+    """
+    _refuse_what_a_rebuild_would_lose(conn)
+    # With enforcement on, dropping `records` breaks every row that references
+    # it until the rebuilt rows, which have the same ids, are back. Deferring
+    # moves the check to the commit. SQLite clears this pragma itself when the
+    # transaction ends; with enforcement off it does nothing.
+    conn.execute("PRAGMA defer_foreign_keys = ON")
+    # `records` first: its current_version is read from the earlier version rows.
+    _rebuild_records(conn)
+    _rebuild_record_versions(conn)
+
+
+def _rebuild_records(conn: sqlite3.Connection) -> None:
+    copy = _copy_aside(conn, "records")
+    conn.execute(records_schema.CREATE_RECORDS)
+    conn.execute(_COPY_RECORDS)
+    records_schema.create_records_indexes(conn)
+    _drop_copy(conn, "records", copy)
+
+
+def _rebuild_record_versions(conn: sqlite3.Connection) -> None:
+    copy = _copy_aside(conn, "record_versions")
+    conn.execute(records_schema.CREATE_RECORD_VERSIONS)
+    for row in conn.execute(f"SELECT rowid, content FROM {copy} ORDER BY rowid"):
+        conn.execute(_COPY_VERSION, (_new_version_id(), _utf8_size(row[1]), row[0]))
+    _drop_copy(conn, "record_versions", copy)
+
+
+def _copy_aside(conn: sqlite3.Connection, table: str) -> str:
+    """Copy the table's rows to its copy table and drop it; return the copy's name."""
+    copy = _COPIES[table]
+    conn.execute(f"CREATE TABLE {copy} AS SELECT * FROM {table}")
+    conn.execute(f"DROP TABLE {table}")
+    return copy
+
+
+def _drop_copy(conn: sqlite3.Connection, table: str, copy: str) -> None:
+    """Drop the copy, once the rebuilt table is seen to hold as many rows."""
+    copied = _count(conn, copy)
+    rebuilt = _count(conn, table)
+    if rebuilt != copied:
+        raise RecordTablesError(
+            f"the rebuilt {table} holds {rebuilt} rows where the earlier one held {copied}"
+        )
+    conn.execute(f"DROP TABLE {copy}")
+
+
+def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
+    """Raise ``RecordTablesError`` when dropping a rebuilt table would lose something.
+
+    Dropping a table drops its triggers and indexes with it and, with
+    foreign-key enforcement on, runs the ``ON DELETE`` action of every
+    reference to it. The store puts back only its own two indexes.
+    """
+    problems: List[str] = []
+    rebuilt = tuple(_COPIES)
+    for copy in _COPIES.values():
+        if _column_names(conn, copy):
+            problems.append(f"a table is already named {copy}")
+    rows = conn.execute(
+        "SELECT type, name, tbl_name FROM sqlite_master"
+        " WHERE type IN ('trigger', 'index') AND sql IS NOT NULL AND tbl_name IN (?, ?)"
+        " ORDER BY name",
+        rebuilt,
+    ).fetchall()
+    for kind, name, table in rows:
+        if kind == "index" and table == "records" and name in records_schema.RECORDS_INDEXES:
+            continue
+        problems.append(f"the {kind} {name} on {table} would be dropped")
+    if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
+        for child, parent, action in _references(conn, rebuilt):
+            if action in _ROW_CHANGING_ACTIONS:
+                problems.append(
+                    f"{child} references {parent} with ON DELETE {action}, "
+                    "which would change its rows"
+                )
+    if problems:
+        raise RecordTablesError(
+            "the earlier record tables cannot be adopted as they are: " + "; ".join(problems)
+        )
+
+
+def _references(
+    conn: sqlite3.Connection, parents: Tuple[str, ...]
+) -> List[Tuple[str, str, str]]:
+    """Each reference to one of ``parents``: the referencing table, the parent, its ON DELETE."""
+    tables = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+    ).fetchall()
+    found = []
+    for (child,) in tables:
+        for row in conn.execute(f"PRAGMA foreign_key_list({_quoted(child)})").fetchall():
+            # id, seq, table, from, to, on_update, on_delete, match
+            if row[2] in parents:
+                found.append((child, row[2], str(row[6]).upper()))
+    return found
+
+
+def _column_names(conn: sqlite3.Connection, table: str) -> List[str]:
+    """The table's column names in order; an empty list when there is no such table."""
+    return [row[1] for row in conn.execute(f"PRAGMA table_info({_quoted(table)})").fetchall()]
+
+
+def _count(conn: sqlite3.Connection, table: str) -> int:
+    return int(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+
+
+def _quoted(name: str) -> str:
+    """The name as a SQL identifier, whatever characters another tool's table has."""
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _new_version_id() -> str:
+    """The id of one adopted version row: a random UUID, 36 characters."""
+    return str(uuid.uuid4())
+
+
+def _utf8_size(content: Union[str, bytes]) -> int:
+    """How many bytes the content is as UTF-8; a blob's own length."""
+    if isinstance(content, bytes):
+        return len(content)
+    return len(content.encode("utf-8"))
