@@ -308,9 +308,9 @@ The shared functions and the standalone measurer log nothing: the standalone too
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeQuotaProbe.swift` | planned |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeQuotaBurnRate.swift` | planned |
-| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/ClaudeQuotaMeasurer.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeQuotaProbe.swift` | confirmed (2.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeQuotaBurnRate.swift` | confirmed (2.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/ClaudeQuotaMeasurer.swift` | confirmed (2.0.0) |
 
 ## Design Decisions
 
