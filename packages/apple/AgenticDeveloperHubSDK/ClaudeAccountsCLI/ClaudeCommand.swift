@@ -210,13 +210,15 @@ public struct ClaudeCommandRun: Sendable {
 
     /// The same for `usage`, whose rows don't say which is the current login:
     /// the one named by the login's uuid, or else the one the saved accounts name.
+    /// Behind a daemon only the first: the app answers for the saved accounts, and
+    /// a marker is no reason to launch it.
     private func markedLogin(in accounts: ClaudeAccountsWire.ClaudeAccountsDTO) async -> String {
         guard namesNoEmail else { return terminal.machineLogin }
         let name = (try? await transport.machineLoginIdentity())?.displayName ?? ""
         let isShown = accounts.tokens.contains {
             $0.account == name && $0.credentialKind == ClaudeCredentialKind.oauth.rawValue
         }
-        if isShown { return name }
+        if isShown || program.appName != nil { return name }
         // Only a marker hangs on this, so a failure is not the command's.
         let reply = await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .saved))
         guard case .success(let response) = reply else { return "" }

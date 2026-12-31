@@ -271,7 +271,9 @@ ClaudeAccountsTransportError>`, plus four functions with a default:
 - `machineLoginIdentity()`: who `~/.claude.json` names, for `which` and `doctor`
   before they say nobody is logged in. It throws when the file cannot be read.
   The default reads this Mac's file. A login that names a uuid and no email is
-  shown by its uuid, and the tables mark the saved record that is that login.
+  shown by its uuid, and the tables mark the saved record that is that login. For
+  a program with an app, `usage` marks only a row named by the uuid, because
+  asking which record it is would launch the app.
 - `setUnattended(_:account:)` (the default refuses).
 
 `ClaudeAccountsTransportError` is `.unreachable(reason, service:)` (reads

@@ -51,6 +51,18 @@ final class ClaudeLoginWithoutEmailTests: XCTestCase {
         XCTAssertEqual(unsaved, ["source": "machine-login", "saved": false])
     }
 
+    /// The app answers `saved` for a program that has one, so asking would launch it.
+    func testUsageAsksNoAppWhichRowToMark() async throws {
+        for (name, marked) in [("me@home.example", false), ("u-1", true)] {
+            let transport = Relay([other, FakeAccounts.login(name, uuid: "u-1")], login: Self.login)
+            let ran = await run(["usage"], transport: transport, program: UnattendedWorld.hosted)
+            XCTAssertEqual(ran.code, 0, ran.stderr)
+            XCTAssertEqual(ran.stdout.contains("🔑 \(name) "), marked, ran.stdout)
+            XCTAssertEqual(ran.stdout.contains("🔑"), marked, ran.stdout)
+            XCTAssertEqual(transport.operations.all, ["usage"])
+        }
+    }
+
     private func answer(_ accounts: [ClaudeSavedAccount]) async throws -> NSDictionary {
         let ran = await run(["which", "--json"], accounts)
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(ran.stdout.utf8)) as? NSDictionary)
@@ -59,18 +71,46 @@ final class ClaudeLoginWithoutEmailTests: XCTestCase {
     private func run(
         _ arguments: [String], _ accounts: [ClaudeSavedAccount]
     ) async -> (code: Int32, stdout: String, stderr: String) {
-        let out = FakeLog(), err = FakeLog()
         let live = FakeLiveLogin(
             identity: Self.login, credential: ClaudeOAuthCredential(accessToken: "live", refreshToken: "live-refresh"))
         let engine = FakeAccounts.engine(vault: FakeVault(accounts), live: live)
+        return await run(
+            arguments, transport: ClaudeInProcessTransport(
+                engine: engine, program: .claudeAccounts, send: StandInProbe().send), program: .claudeAccounts)
+    }
+
+    private func run(
+        _ arguments: [String], transport: any ClaudeAccountsTransport, program: ClaudeCommandProgram
+    ) async -> (code: Int32, stdout: String, stderr: String) {
+        let out = FakeLog(), err = FakeLog()
         let code = await ClaudeCommandRun.run(
-            arguments: arguments, program: .claudeAccounts,
-            transport: ClaudeInProcessTransport(engine: engine, program: .claudeAccounts, send: StandInProbe().send),
+            arguments: arguments, program: program, transport: transport,
             terminal: NoEmailTerminal(),
             stdout: ClaudeOutput { out.append($0) }, stderr: ClaudeOutput { err.append($0) },
             now: { FakeAccounts.now })
         return (code, out.all.joined(), err.all.joined())
     }
+}
+
+/// A daemon's transport, with every request written down.
+private struct Relay: ClaudeAccountsTransport {
+    let operations = FakeLog()
+    private let base: ClaudeInProcessTransport
+
+    init(_ accounts: [ClaudeSavedAccount], login: ClaudeLoginIdentity) {
+        base = ClaudeInProcessTransport(
+            engine: FakeAccounts.engine(vault: FakeVault(accounts), live: FakeLiveLogin(identity: login)),
+            program: UnattendedWorld.hosted, send: StandInProbe().send)
+    }
+
+    func send(
+        _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
+    ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        operations.append(request.operation.rawValue)
+        return await base.send(request)
+    }
+
+    func machineLoginIdentity() async throws -> ClaudeLoginIdentity { try await base.machineLoginIdentity() }
 }
 
 /// An unpinned process on that Mac, as `ProcessTerminal` would report it.
