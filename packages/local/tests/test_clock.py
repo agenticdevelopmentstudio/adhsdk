@@ -4,12 +4,36 @@ from __future__ import annotations
 import sqlite3
 import unittest
 from datetime import datetime, timedelta, timezone
-from typing import List
+from typing import List, Optional
+from unittest import mock
 
 from apt_local.clock import utc_now
 from apt_local.migrations import apply_migrations, migration_history, schema_version
 
 from support import TemporaryDirectoryTestCase, recording, table_names
+
+# The moment the tests give the clock's time source, written in a zone that is
+# not UTC, and the string the clock must make of it.
+MOMENT = datetime(2026, 1, 2, 8, 34, 5, 678901, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+MOMENT_IN_UTC = "2026-01-02T03:04:05.678901+00:00"
+
+
+def time_source_at(moment: datetime):
+    """Replace the time source ``apt_local.clock`` reads with one fixed at ``moment``.
+
+    The source answers as ``datetime.now`` does: the moment in the zone asked
+    for, or a naive local time when no zone is asked for.
+    """
+
+    def now(tz: Optional[timezone] = None) -> datetime:
+        if tz is None:
+            return moment.replace(tzinfo=None)
+        return moment.astimezone(tz)
+
+    source = mock.patch("apt_local.clock.datetime")
+    started = source.start()
+    started.now.side_effect = now
+    return source
 
 
 class UtcNowTests(unittest.TestCase):
@@ -25,11 +49,14 @@ class UtcNowTests(unittest.TestCase):
         self.assertTrue(utc_now().endswith("+00:00"))
 
     def test_the_clock_gives_the_present_time(self) -> None:
-        before = datetime.now(timezone.utc)
-        moment = datetime.fromisoformat(utc_now())
-        after = datetime.now(timezone.utc)
-        self.assertLessEqual(before, moment)
-        self.assertLessEqual(moment, after)
+        source = time_source_at(MOMENT)
+        self.addCleanup(source.stop)
+        text = utc_now()
+        self.assertEqual(text, MOMENT_IN_UTC)
+        self.assertTrue(text.endswith("+00:00"))
+        moment = datetime.fromisoformat(text)
+        self.assertEqual(moment.utcoffset(), timedelta(0))
+        self.assertEqual(moment, MOMENT)
 
 
 class MigrationClockTests(TemporaryDirectoryTestCase):
@@ -93,16 +120,16 @@ class MigrationClockTests(TemporaryDirectoryTestCase):
         )
 
     def test_with_no_clock_given_the_helpers_clock_is_recorded(self) -> None:
-        before = datetime.now(timezone.utc)
+        source = time_source_at(MOMENT)
+        self.addCleanup(source.stop)
         apply_migrations(self.conn, "alpha", self.migrations(1))
-        after = datetime.now(timezone.utc)
         [(number, applied_at)] = migration_history(self.conn, "alpha")
         self.assertEqual(number, 1)
+        self.assertEqual(applied_at, MOMENT_IN_UTC)
         self.assertTrue(applied_at.endswith("+00:00"))
         moment = datetime.fromisoformat(applied_at)
         self.assertEqual(moment.utcoffset(), timedelta(0))
-        self.assertLessEqual(before, moment)
-        self.assertLessEqual(moment, after)
+        self.assertEqual(moment, MOMENT)
 
     def test_a_clock_that_raises_fails_the_migration_and_rolls_it_back(self) -> None:
         error = OSError("no clock")
