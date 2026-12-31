@@ -724,6 +724,28 @@ class CommitTests(MigrationTestCase):
         # The CREATE committed at once, outside the helper's transaction.
         self.assertIn("kept", table_names(self.conn))
 
+    def test_a_first_migration_that_rolls_back_creates_commits_and_raises_leaves_only_its_table(
+        self,
+    ) -> None:
+        cause = ValueError("after a rollback, a create and a commit")
+
+        def rolls_back_creates_commits_raises(conn: sqlite3.Connection) -> None:
+            conn.rollback()
+            conn.execute("CREATE TABLE kept (x)")
+            conn.commit()
+            raise cause
+
+        with self.assertRaises(ValueError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_creates_commits_raises)])
+        self.assertIs(caught.exception, cause)
+        self.assertNotIsInstance(caught.exception, MigrationTransactionError)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        # It committed, but not the helper's transaction: neither the ledger
+        # table nor the marks table is left, only the migration's own table.
+        self.assertEqual(table_names(self.conn), ["kept"])
+        self.assertFalse(self.conn.in_transaction)
+
     def test_a_rollback_then_a_create_then_a_return_makes_no_commit_claim(self) -> None:
         def rolls_back_creates_returns(conn: sqlite3.Connection) -> None:
             conn.rollback()
