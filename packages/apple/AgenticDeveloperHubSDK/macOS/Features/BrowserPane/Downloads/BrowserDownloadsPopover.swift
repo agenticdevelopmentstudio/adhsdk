@@ -362,7 +362,9 @@ final class BrowserDownloadsPopoverRow: NSView {
         trailing.orientation = .horizontal
         trailing.spacing = 0
         trailing.translatesAutoresizingMaskIntoConstraints = false
-        trailing.setContentHuggingPriority(.required, for: .horizontal)
+        // The stack's own hugging: a stack view does not read its content hugging
+        // priority, and a stretched one leaves its button short of the row's end.
+        trailing.setHuggingPriority(.required, for: .horizontal)
         trailing.detachesHiddenViews = true
         addSubview(trailing)
         NSLayoutConstraint.activate([

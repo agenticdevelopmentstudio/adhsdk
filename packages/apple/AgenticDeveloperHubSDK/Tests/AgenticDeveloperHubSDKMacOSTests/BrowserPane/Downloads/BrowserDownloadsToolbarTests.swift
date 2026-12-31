@@ -241,8 +241,28 @@ final class BrowserDownloadsToolbarTests: XCTestCase {
         row.layoutSubtreeIfNeeded()
         row.frame = NSRect(x: 0, y: 0, width: 352, height: 50)
         row.layoutSubtreeIfNeeded()
-        XCTAssertEqual(row.cancelButton.frame.maxX, row.bounds.maxX, accuracy: 0.5, "at the row's right end")
-        XCTAssertGreaterThan(row.cancelButton.frame.minX, row.progressBar.frame.maxX)
+        // In the row's coordinates: each sits in a stack of its own.
+        let cancel = row.cancelButton.convert(row.cancelButton.bounds, to: row)
+        let progress = row.progressBar.convert(row.progressBar.bounds, to: row)
+        XCTAssertEqual(cancel.maxX, row.bounds.maxX, accuracy: 0.5, "at the row's right end")
+        XCTAssertGreaterThan(cancel.minX, progress.maxX)
+    }
+
+    /// A finished row's Open button sits where the × was, at the right end.
+    func testAFinishedRowsOpenButtonIsAtTheRightEnd() async throws {
+        let (id, _) = await start("one.zip")
+        let popover = makePopover()
+        let row = try XCTUnwrap(popover.rows.first)
+        var entry = try XCTUnwrap(manager.entry(id: id))
+        entry.state = .finished
+        entry.destinationPath = directory.appendingPathComponent("one.zip").path
+        row.show(entry)
+        popover.view.layoutSubtreeIfNeeded()
+        XCTAssertTrue(row.cancelButton.isHidden)
+        XCTAssertFalse(row.openButton.isHidden)
+        let stack = try XCTUnwrap(row.openButton.superview)
+        let open = row.convert(row.openButton.alignmentRect(forFrame: row.openButton.frame), from: stack)
+        XCTAssertEqual(open.maxX, row.bounds.maxX, accuracy: 0.5)
     }
 
     /// 3.2.5: a row's progress bar advances as bytes arrive, kept rather
