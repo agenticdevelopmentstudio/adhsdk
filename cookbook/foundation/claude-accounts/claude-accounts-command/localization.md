@@ -13,6 +13,7 @@ The library writes hardcoded English strings and has no localization table. The 
 | no choices | `No saved accounts to choose from.` | picker |
 | no choice | `No account chosen.` | picker |
 | write default | `Done.` | a write whose response has no message |
+| not stored | the sentence of `inproc-token-unstored` | a start, `use` and `token` |
 | not logged in | `Not logged in — no terminal token and no machine-wide login.` | `which` |
 | in-process answers | the section 5 sentences | `ClaudeInProcessTransport` |
 | marked, unmarked | `<account> is now marked for unattended use.`, `<account> is no longer marked for unattended use.` | `mark`, `unmark` |

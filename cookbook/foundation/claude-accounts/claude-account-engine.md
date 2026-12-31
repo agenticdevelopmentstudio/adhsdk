@@ -157,6 +157,7 @@ A saved login and Claude Code's own can hold the same single-use refresh token. 
 - **token-requires-mark**: `requiringMark` MUST default to false. With it true, a record that does not count as marked MUST answer `.notMarked`, decided from the same read as the token, after `token-machine-login` and before any refresh, so no refresh token is spent for it.
 - **token-held**: A setup token, or a login whose access token passes the `fresh` rule for `minimumLifetime`, MUST answer `.token` with the held secret.
 - **token-refresh**: A login with less than `minimumLifetime` left MUST be refreshed under the lock, and the refreshed access token answered.
+- **token-reporting**: `tokenReporting(itemKey:minimumLifetime:requiringMark:) async -> ClaudeTokenResult` MUST give the same `answer` as `token`, which returns that answer alone, and MUST say in `isUnstored` whether the token came from a refresh whose new pair could not be stored. The saved login is then dead, and only the caller can tell the user. It is false for every other answer. It is a struct beside the enum, so a program that switches over `ClaudeTokenAnswer` needs no change.
 - **token-unavailable**: An unknown item MUST answer `.noSuchItem`, but only from a complete read; after a partial one it answers `.unavailable` and the failure is logged (`complete-read-to-conclude`). A refresh that failed, a record with no token, or a vault that could not be read MUST answer `.unavailable`.
 
 ### Errors and ordering
@@ -255,6 +256,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-067 | complete-read-to-conclude | A vault whose read is partial, through `saveToken`, `saveLogin`, `setUnattended` and `switchTo`, and `refresh`, `token` and `revealToken` for a record that was read and one that was not | The vault's failure and no write; the record that was read is used, the other gives the failure, which `token` answers as `.unavailable` |
 | engine-068 | vault-partial-moves-nothing | A login of the live account in iCloud Keychain while this Mac's logins could not be read | It is not moved and not listed |
 | engine-069 | cli-timeout-text | A program given a stand-in secret as an argument and stopped at its time limit | The error names the program and does not hold the secret |
+| engine-070 | token-reporting | `tokenReporting` for a login that must be refreshed, with a vault whose save throws and with one that saves; then for a login with enough life, a setup token and an unknown item | The fresh token both times, `isUnstored` true only for the save that threw; false for the rest, whose answers are those of `token` |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 
@@ -424,7 +426,7 @@ The engine separates the logic from the UI and the keychain by tier and by four 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 3.0.0 | 2026-12-31 | Mike Fullerton | One answer to which saved record is the Mac's current login, partial keychain reads reported, and no arguments in a timed-out command's error |
+| 3.0.0 | 2026-12-31 | Mike Fullerton | One answer to which saved record is the Mac's current login, partial keychain reads reported, and no arguments in a timed-out command's error; a token says when the refresh behind it could not be stored |
 | 2.0.0 | 2026-12-30 | Mike Fullerton | The unattended mark in the saved record: where it is kept, how it is set, what drops it; switchTo and token can require it; saveLoginReporting; a switch with no host renewer always renews, as the code does |
 | 1.2.0 | 2026-12-30 | Mike Fullerton | A failed read of the live login is worded without the output of the keychain tool |
 | 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core; accountName(holdingToken:) names the saved account a token belongs to, under the lock |

@@ -72,6 +72,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-067 | complete-read-to-conclude | A vault whose read is partial, through `saveToken`, `saveLogin`, `setUnattended` and `switchTo`, and `refresh`, `token` and `revealToken` for a record that was read and one that was not | The vault's failure and no write; the record that was read is used, the other gives the failure, which `token` answers as `.unavailable` |
 | engine-068 | vault-partial-moves-nothing | A login of the live account in iCloud Keychain while this Mac's logins could not be read | It is not moved and not listed |
 | engine-069 | cli-timeout-text | A program given a stand-in secret as an argument and stopped at its time limit | The error names the program and does not hold the secret |
+| engine-070 | token-reporting | `tokenReporting` for a login that must be refreshed, with a vault whose save throws and with one that saves; then for a login with enough life, a setup token and an unknown item | The fresh token both times, `isUnstored` true only for the save that threw; false for the rest, whose answers are those of `token` |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 

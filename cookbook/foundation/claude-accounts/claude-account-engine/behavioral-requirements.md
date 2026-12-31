@@ -115,6 +115,7 @@ A saved login and Claude Code's own can hold the same single-use refresh token. 
 - **token-requires-mark**: `requiringMark` MUST default to false. With it true, a record that does not count as marked MUST answer `.notMarked`, decided from the same read as the token, after `token-machine-login` and before any refresh, so no refresh token is spent for it.
 - **token-held**: A setup token, or a login whose access token passes the `fresh` rule for `minimumLifetime`, MUST answer `.token` with the held secret.
 - **token-refresh**: A login with less than `minimumLifetime` left MUST be refreshed under the lock, and the refreshed access token answered.
+- **token-reporting**: `tokenReporting(itemKey:minimumLifetime:requiringMark:) async -> ClaudeTokenResult` MUST give the same `answer` as `token`, which returns that answer alone, and MUST say in `isUnstored` whether the token came from a refresh whose new pair could not be stored. The saved login is then dead, and only the caller can tell the user. It is false for every other answer. It is a struct beside the enum, so a program that switches over `ClaudeTokenAnswer` needs no change.
 - **token-unavailable**: An unknown item MUST answer `.noSuchItem`, but only from a complete read; after a partial one it answers `.unavailable` and the failure is logged (`complete-read-to-conclude`). A refresh that failed, a record with no token, or a vault that could not be read MUST answer `.unavailable`.
 
 ### Errors and ordering
