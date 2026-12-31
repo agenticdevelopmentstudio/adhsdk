@@ -66,16 +66,17 @@ for all four seams and never touch a real account.
 
 | Method | What it does |
 |---|---|
-| `listing() async throws -> ClaudeAccountListing` | Every saved account, each marked when it is the machine-wide login. Never refreshes. |
+| `listing() async throws -> ClaudeAccountListing` | Every saved account that could be read, each marked when it is the machine-wide login. Never refreshes. `readFailure` says why some could not be read; `completeListing()` throws it instead. |
 | `revealToken(itemKey:)` | The token one item holds, for someone who asked to see it. |
 | `accountName(holdingToken:)` | The saved account whose own token is the given one (a login's current access token or a setup token), else nil. Compares tokens in-process. |
+| `machineLoginMatch(_:) -> ClaudeMachineLoginMatch` | Whether a saved login is the one Claude Code uses on this Mac, by account and then by token: `.named`, `.sameToken`, `.notCurrent` or `.unknown`. |
 | `saveToken(name:token:)` | Stores a `claude setup-token` token; a login under the same name stays. |
-| `saveLogin()` | Copies the machine-wide login into the saved store under the name the account reports. |
+| `saveLogin()` and `saveLoginReporting()` | Copies the machine-wide login into the saved store under the name the account reports; the second also says whether it was saved before. Fails when `~/.claude.json` cannot be read. |
 | `setUnattended(_:account:) -> Bool` | Marks or unmarks every record saved under a name, and says whether anything changed. Refreshes nothing. |
 | `forget(itemKey:)` | Drops one saved credential; never touches Claude Code's own login. |
 | `switchTo(account:requiringMark:renew:) -> ClaudeSwitchOutcome` | Installs a saved login as the machine-wide login (`.switched` or `.alreadyCurrent`). `requiringMark` (default false) refuses an unmarked one. |
 | `refresh(itemKey:ensuringLifetime:)` and `refreshReporting(...) -> ClaudeRefreshResult` | Refreshes under the lock only when the access token has less than the lifetime left. The result says whether the endpoint was called (`ClaudeRefreshOutcome`: `.refreshed(stored:)`, `.alreadyFresh`, `.unknownExpiry`, `.setupToken`). |
-| `token(itemKey:minimumLifetime:requiringMark:) -> ClaudeTokenAnswer` | `.token`, `.machineLogin`, `.notMarked` (only with `requiringMark`), `.noSuchItem`, `.unavailable` or `.lockUnavailable(message)`. |
+| `token(itemKey:minimumLifetime:requiringMark:) -> ClaudeTokenAnswer` | `.token`, `.machineLogin`, `.currentLoginUnknown`, `.notMarked` (only with `requiringMark`), `.noSuchItem`, `.unavailable` or `.lockUnavailable(message)`. `tokenReporting(...) -> ClaudeTokenResult` adds `isUnstored`: the token is from a refresh that could not be stored. |
 
 Rules the code enforces:
 
@@ -89,12 +90,16 @@ Rules the code enforces:
   call; a refresher throw leaves the record unchanged. A fresh pair is never
   dropped: if the vault write fails the error is logged and the pair is returned
   anyway, because the old refresh token is spent. `ClaudeAccountEngineError` also
-  has `.noLogin` and `.machineLogin`, and for the mark `.noSuchAccount`,
+  has `.noLogin`, `.machineLogin` and `.currentLoginUnknown`, and for the mark `.noSuchAccount`,
   `.notMarked` and `.markNotStored`.
 - **The machine-wide login is never refreshed or handed out by the engine.**
-  `refresh` throws `.machineLogin` when it would have to refresh it, and `token`
-  answers `.machineLogin`. Its refresh token is shared with Claude Code's live
+  `refresh` throws `.machineLogin` when it would have to refresh it, and
+  `.currentLoginUnknown` for a login that cannot be told apart from it; `token`
+  answers the same two. Its refresh token is shared with Claude Code's live
   login and is single use.
+- **A partial read never proves an absence.** When one keychain location refuses,
+  a record that was read is used, but nothing is reported missing and nothing is
+  changed (`ClaudeVaultContents`).
 - `switchTo` renews the target first (`renew`, or the engine's refresher when
   nil; always, since only a refresh proves the refresh token alive). The outcome
   mapping is `ClaudeLoginRenewal`: `.unreached` installs as saved; `.lost`
@@ -131,9 +136,10 @@ the listing, a switch and a token all ask it.
 
 ### The seams (`ClaudeAccountVault.swift`)
 
-- `ClaudeAccountVault` (`all`, `save`, `delete`). Live: `ClaudeKeychainVault`
+- `ClaudeAccountVault` (`all`, `contents`, `save`, `delete`). Live: `ClaudeKeychainVault`
   over `ClaudeAccountKeychainStore`.
-- `ClaudeLiveLogin` (`identity`, `credential`, `accountBlock`, `switchLogin`).
+- `ClaudeLiveLogin` (`identity`, `credential`, `accountBlock`, `profile`,
+  `switchLogin`).
   Live: `ClaudeMachineLogin` over `ClaudeLoginIdentity` and
   `ClaudeAccountKeychainStore`.
 - `ClaudeCredentialRefresher` (`refresh(_:now:)`). Live: `ClaudeOAuthRefresher`
@@ -251,13 +257,16 @@ app, no fingerprints file). The `steno claude` value is built by Stenographer
 ### Transports
 
 `ClaudeAccountsTransport.send(_:) async -> Result<ClaudeAccountResponseDTO,
-ClaudeAccountsTransportError>`, plus three functions with a default:
+ClaudeAccountsTransportError>`, plus four functions with a default:
 
 - `accountStates()`: the `usage` reply for a command that needs the saved accounts
   and their token states and no measurement. The default sends a plain `usage`
   request, which a daemon answers from its cache.
 - `owner(ofToken:) -> ClaudeTokenOwner` (`.account(name)`, `.unrecognized`,
   `.unknown`; the default is `.unknown`).
+- `machineLoginIdentity()`: who `~/.claude.json` names, for `which` and `doctor`
+  before they say nobody is logged in. It throws when the file cannot be read.
+  The default reads this Mac's file.
 - `setUnattended(_:account:)` (the default refuses).
 
 `ClaudeAccountsTransportError` is `.unreachable(reason, service:)` (reads
@@ -295,10 +304,14 @@ measures that account alone. No other command measures. The parts:
   lock, then probes them all together with no lock held. An account with a login
   and a setup token is probed twice. One that fails gets a reading with an
   `errorText`, and the others are unaffected.
-- **It refreshes an expired saved login first**, through `engine.refresh`, which
-  spends that login's single-use refresh token and stores the new pair. It never
+- **It refreshes an expired saved login first**, through
+  `engine.refreshReporting`, which spends that login's single-use refresh token
+  and stores the new pair. If the pair cannot be stored, the account's token
+  status is `spent`; a `token` reply says it in `message`, which the command
+  writes to stderr. It never
   refreshes the login the Mac is using now: that one is measured with Claude
-  Code's own live token, and when that has expired the reading says so.
+  Code's own live token, and when that has expired the reading says so. One that
+  may be that login is not refreshed either.
 - `ClaudeQuotaProbe` (`SDK/Sources/ClaudeAccounts/`) is the probe: a request for
   one token of output from the cheapest model, and the reading of the
   `anthropic-ratelimit-unified-*` headers of its reply. Nothing else carries a
