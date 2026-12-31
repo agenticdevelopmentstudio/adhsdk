@@ -140,6 +140,7 @@ extension ClaudeAccountsWire {
         public var callerTrust: String?
         /// A one-line confirmation for a write. Beside a `token`, something the
         /// user must know about the login it came from; the command prints it to stderr.
+        /// Beside `saved`, why it could not be read which login is the current one.
         public var message: String?
 
         public init(

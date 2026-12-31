@@ -187,7 +187,8 @@ public struct ClaudeCommandRun: Sendable {
     }
 
     private func list(_ args: [String]) async -> Int32 {
-        guard let saved = await fetchSaved() else { return 1 }
+        guard let reply = await fetchSavedReply() else { return 1 }
+        let saved = reply.saved ?? []
         if wantsJSON(args) {
             printJSONData(saved, to: stdout)
         } else {
@@ -195,6 +196,8 @@ public struct ClaudeCommandRun: Sendable {
                 saved, terminalAccount: await terminalAccount(), machineLogin: markedLogin(in: saved), now: now(),
                 showsUnattended: program.offersUnattended))
         }
+        // The accounts are all there; which one is the current login is not known.
+        if let reason = reply.message { stderr.write("\(program.name): \(reason)\n") }
         return 0
     }
 
@@ -263,8 +266,13 @@ public struct ClaudeCommandRun: Sendable {
             }
             email = identity.email
         }
-        guard let saved = await fetchSaved() else { return 1 }
-        let record = saved.first { $0.isCurrentLogin }
+        guard let reply = await fetchSavedReply() else { return 1 }
+        let record = reply.saved?.first { $0.isCurrentLogin }
+        if record == nil, let reason = reply.message {
+            // Nobody could check whether it is saved, so it isn't said that it is not.
+            stderr.write("\(program.name): \(reason)\n")
+            return 1
+        }
         printJSONData(
             WhichAnswer(source: .machineLogin, name: email.isEmpty ? record?.name : email, saved: record != nil),
             to: stdout)
@@ -603,8 +611,14 @@ public struct ClaudeCommandRun: Sendable {
     }
 
     private func fetchSaved() async -> [ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO]? {
+        await fetchSavedReply().map { $0.saved ?? [] }
+    }
+
+    /// The saved accounts, with the `message` that says why the current login
+    /// among them could not be read.
+    private func fetchSavedReply() async -> ClaudeAccountsWire.ClaudeAccountResponseDTO? {
         switch await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .saved)) {
-        case .success(let response): return response.saved ?? []
+        case .success(let response): return response
         case .failure(let failure):
             _ = fail(failure)
             return nil

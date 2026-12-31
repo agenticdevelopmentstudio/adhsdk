@@ -71,13 +71,14 @@ struct UnattendedWorld {
 
     func run(
         _ arguments: [String], atTerminal: Bool = true, program: ClaudeCommandProgram = .claudeAccounts,
-        pinnedToken: String? = nil, passes: Bool = true, saysYes: Bool = false,
+        pinnedToken: String? = nil, passes: Bool = true, saysYes: Bool = false, terminalLogin: String = "",
         beforeToken: (@Sendable () async -> Void)? = nil
     ) async throws -> Ran {
         let out = FakeLog(), err = FakeLog()
         let claude = try StandInClaude.one(passes: passes)
         let recorder = RecordingTransport(transport, beforeToken: beforeToken)
-        let person = Person(hasControllingTerminal: atTerminal, pinnedToken: pinnedToken, saysYes: saysYes)
+        let person = Person(hasControllingTerminal: atTerminal, pinnedToken: pinnedToken, saysYes: saysYes,
+            machineLogin: terminalLogin)
         let code = await ClaudeCommandRun.run(
             arguments: arguments, program: program, transport: recorder, terminal: person,
             stdout: ClaudeOutput { out.append($0) }, stderr: ClaudeOutput { err.append($0) },
@@ -150,7 +151,10 @@ private final class Person: ClaudeTerminal, @unchecked Sendable {
 
     private let saysYes: Bool
 
-    init(hasControllingTerminal: Bool, pinnedToken: String?, saysYes: Bool) {
+    let machineLogin: String
+
+    init(hasControllingTerminal: Bool, pinnedToken: String?, saysYes: Bool, machineLogin: String) {
+        self.machineLogin = machineLogin
         self.saysYes = saysYes
         self.hasControllingTerminal = hasControllingTerminal
         self.pinnedToken = pinnedToken
@@ -159,7 +163,6 @@ private final class Person: ClaudeTerminal, @unchecked Sendable {
     var stdinIsTTY: Bool { hasControllingTerminal }
     var stdoutIsTTY: Bool { false }
     var hasShellWrapper: Bool { false }
-    var machineLogin: String { "" }
     func accountName(forToken token: String) -> String { "" }
     func readLine(prompt: String) -> String? { ask(prompt); return nil }
     func confirm(prompt: String) -> Bool { ask(prompt); return saysYes }

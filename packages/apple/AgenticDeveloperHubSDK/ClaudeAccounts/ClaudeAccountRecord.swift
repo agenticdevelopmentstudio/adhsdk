@@ -82,15 +82,20 @@ public struct ClaudeAccountListing: Sendable {
     /// Why some saved accounts could not be read, nil when `accounts` is all of
     /// them. An account missing from a listing with a failure may still be saved.
     public let readFailure: (any Error)?
+    /// Why it could not be read who is logged in, nil when it was. Every record's
+    /// `isCurrentLogin` is false then, and none of them was checked.
+    public let currentLoginFailure: (any Error)?
 
     public static let empty = ClaudeAccountListing(accounts: [], currentLogin: .none)
 
     public init(
-        accounts: [ClaudeAccountRecord], currentLogin: CurrentLogin, readFailure: (any Error)? = nil
+        accounts: [ClaudeAccountRecord], currentLogin: CurrentLogin, readFailure: (any Error)? = nil,
+        currentLoginFailure: (any Error)? = nil
     ) {
         self.accounts = accounts
         self.currentLogin = currentLogin
         self.readFailure = readFailure
+        self.currentLoginFailure = currentLoginFailure
     }
 
     /// The saved OAuth logins, by name — the accounts the app can rotate to,

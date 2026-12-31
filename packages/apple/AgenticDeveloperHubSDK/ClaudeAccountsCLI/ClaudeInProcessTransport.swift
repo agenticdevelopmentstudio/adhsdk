@@ -63,7 +63,11 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         do {
             switch request.operation {
-            case .saved: return .success(.init(saved: try await engine.completeListing().accounts.map(Self.summary)))
+            case .saved:
+                let listing = try await engine.completeListing()
+                return .success(.init(
+                    saved: listing.accounts.map(Self.summary),
+                    message: listing.currentLoginFailure?.localizedDescription))
             case .switchLogin: return try await switchLogin(request)
             case .saveToken: return try await saveToken(request)
             case .saveLogin: return try await saveLogin()

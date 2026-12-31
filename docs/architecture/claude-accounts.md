@@ -66,7 +66,7 @@ for all four seams and never touch a real account.
 
 | Method | What it does |
 |---|---|
-| `listing() async throws -> ClaudeAccountListing` | Every saved account that could be read, each marked when it is the machine-wide login. Never refreshes. `readFailure` says why some could not be read; `completeListing()` throws it instead. |
+| `listing() async throws -> ClaudeAccountListing` | Every saved account that could be read, each marked when it is the machine-wide login. Never refreshes. `readFailure` says why some could not be read; `completeListing()` throws it instead. `currentLoginFailure`, which neither throws, says why it could not be read who is logged in; a `saved` reply carries it in `message`. |
 | `revealToken(itemKey:)` | The token one item holds, for someone who asked to see it. |
 | `accountName(holdingToken:)` | The saved account whose own token is the given one (a login's current access token or a setup token), else nil. Compares tokens in-process. |
 | `machineLoginMatch(_:) -> ClaudeMachineLoginMatch` | Whether a saved login is the one Claude Code uses on this Mac, by account and then by token: `.named`, `.sameToken`, `.notCurrent` or `.unknown`. |

@@ -161,21 +161,30 @@ public struct ClaudeAccountEngine: Sendable {
     /// Never refreshes, so listing cannot spend a refresh token.
     ///
     /// Lists what could be read, and says so in the listing's `readFailure`
-    /// when that is not everything: a window draws the accounts it can.
+    /// when that is not everything: a window draws the accounts it can. When it
+    /// could not be read who is logged in, `currentLoginFailure` says that.
     public func listing() async throws -> ClaudeAccountListing {
         try await lock.withLock(timeout: lockTimeout) {
             let contents = try await vault.contents()
-            let current = (try? await liveLogin.profile())?.identity ?? ClaudeLoginIdentity()
+            var current = ClaudeLoginIdentity()
+            var currentLoginFailure: (any Error)?
+            do {
+                current = try await liveLogin.profile().identity
+            } catch {
+                currentLoginFailure = error
+            }
             return ClaudeAccountListing(
                 accounts: contents.records.map {
                     ClaudeAccountRecord($0, isCurrentLogin: $0.account.isLogin(of: current))
                 },
-                currentLogin: .init(email: current.email, uuid: current.uuid), readFailure: contents.failure)
+                currentLogin: .init(email: current.email, uuid: current.uuid), readFailure: contents.failure,
+                currentLoginFailure: currentLoginFailure)
         }
     }
 
     /// ``listing()`` when it is every saved account, and the failure when it is
-    /// not: for an answer that says something about all of them.
+    /// not: for an answer that says something about all of them. Not knowing who
+    /// is logged in is no such failure, and stays in `currentLoginFailure`.
     public func completeListing() async throws -> ClaudeAccountListing {
         let listing = try await listing()
         if let failure = listing.readFailure { throw failure }
