@@ -203,8 +203,7 @@ final class ClaudeWhichTests: XCTestCase {
             (WhichTerminal(pinnedToken: "a-stranger"), "👈 this terminal: a token no saved account recognizes\n"),
             (WhichTerminal(login: .init(email: "me@home.example", uuid: "")),
              "🔑 the machine-wide login: me@home.example\n"),
-            (WhichTerminal(login: .init(email: "", uuid: "u-1")),
-             "Not logged in — no terminal token and no machine-wide login.\n"),
+            (WhichTerminal(login: .init(email: "", uuid: "u-1")), "🔑 the machine-wide login: u-1\n"),
             (WhichTerminal(), "Not logged in — no terminal token and no machine-wide login.\n")
         ]
         for (terminal, text) in cases {

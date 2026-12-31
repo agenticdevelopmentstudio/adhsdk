@@ -178,8 +178,8 @@ public struct ClaudeCommandRun: Sendable {
             } else {
                 if loop { stdout.write("\u{1B}[H\u{1B}[2J") }
                 stdout.write(ClaudeAccountsPresentation.usageTable(
-                    shown, terminalAccount: await terminalAccount(), machineLogin: terminal.machineLogin, now: now(),
-                    program: program))
+                    shown, terminalAccount: await terminalAccount(), machineLogin: await markedLogin(in: shown),
+                    now: now(), program: program))
             }
             if loop { try? await Task.sleep(for: loopInterval) }
         } while loop && !Task.isCancelled
@@ -192,10 +192,37 @@ public struct ClaudeCommandRun: Sendable {
             printJSONData(saved, to: stdout)
         } else {
             stdout.write(ClaudeAccountsPresentation.savedTable(
-                saved, terminalAccount: await terminalAccount(), machineLogin: terminal.machineLogin, now: now(),
+                saved, terminalAccount: await terminalAccount(), machineLogin: markedLogin(in: saved), now: now(),
                 showsUnattended: program.offersUnattended))
         }
         return 0
+    }
+
+    /// The name 🔑 goes to in `list`. A login that names no email can be saved
+    /// under any name, so the row that is the current login says which it is.
+    private func markedLogin(in saved: [ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO]) -> String {
+        guard namesNoEmail else { return terminal.machineLogin }
+        return saved.first { $0.isCurrentLogin }?.name ?? ""
+    }
+
+    /// The same for `usage`, whose rows don't say which is the current login:
+    /// the one named by the login's uuid, or else the one the saved accounts name.
+    private func markedLogin(in accounts: ClaudeAccountsWire.ClaudeAccountsDTO) async -> String {
+        guard namesNoEmail else { return terminal.machineLogin }
+        let name = (try? await transport.machineLoginIdentity())?.displayName ?? ""
+        let isShown = accounts.tokens.contains {
+            $0.account == name && $0.credentialKind == ClaudeCredentialKind.oauth.rawValue
+        }
+        if isShown { return name }
+        // Only a marker hangs on this, so a failure is not the command's.
+        let reply = await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .saved))
+        guard case .success(let response) = reply else { return "" }
+        return markedLogin(in: response.saved ?? [])
+    }
+
+    /// An unpinned terminal on a Mac whose login names a uuid and no email.
+    private var namesNoEmail: Bool {
+        terminal.pinnedToken == nil && terminal.machineLogin.isEmpty && terminal.hasMachineLogin
     }
 
     private func which() async -> Int32 {
@@ -210,7 +237,7 @@ public struct ClaudeCommandRun: Sendable {
         var login = terminal.machineLogin
         if login.isEmpty {
             guard let identity = await machineLoginIdentity() else { return 1 }
-            login = identity.email
+            login = identity.displayName
         }
         stdout.write(login.isEmpty
             ? "Not logged in — no terminal token and no machine-wide login.\n"
@@ -537,8 +564,8 @@ public struct ClaudeCommandRun: Sendable {
     private func machineLoginText() async -> String {
         guard terminal.machineLogin.isEmpty else { return terminal.machineLogin }
         do {
-            let email = try await transport.machineLoginIdentity().email
-            return email.isEmpty ? "none" : email
+            let name = try await transport.machineLoginIdentity().displayName
+            return name.isEmpty ? "none" : name
         } catch {
             return "unknown. \(error.localizedDescription)"
         }
