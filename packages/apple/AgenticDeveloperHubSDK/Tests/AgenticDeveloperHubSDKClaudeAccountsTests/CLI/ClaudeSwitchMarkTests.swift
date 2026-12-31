@@ -87,10 +87,15 @@ final class ClaudeSwitchMarkTests: XCTestCase {
     func testASetupTokenIsNeverALoginToSwitchTo() async throws {
         for arguments in [["work"], ["work", "--any"]] {
             let world = UnattendedWorld([FakeAccounts.setupToken("work@x.com", unattended: true)])
-            let ran = try await world.run(["switch"] + arguments, atTerminal: false)
-            XCTAssertEqual(ran.code, 1)
-            XCTAssertTrue(ran.stderr.contains("No saved account matches \"work\"."), ran.stderr)
-            assertUntouched(world, ran)
+            let home = try await TemporaryHome.during {
+                let ran = try await world.run(["switch"] + arguments, atTerminal: false)
+                XCTAssertEqual(ran.code, 1)
+                XCTAssertTrue(ran.stderr.contains("No saved account matches \"work\"."), ran.stderr)
+                assertUntouched(world, ran)
+            }
+            // The token is not put in Claude Code's settings either.
+            XCTAssertNotNil(home.before.files[TemporaryHome.settings])
+            XCTAssertEqual(home.after, home.before)
         }
     }
 
