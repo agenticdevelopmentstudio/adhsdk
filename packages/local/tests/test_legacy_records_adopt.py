@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 from unittest import mock
 
 from apt_local import legacy_records, records
-from apt_local.migrations import LEDGER_TABLE, Migration, apply_migrations, schema_version
+from apt_local.migrations import LEDGER_TABLE, MARKS_TABLE, Migration, apply_migrations, schema_version
 
 import legacy_fixture as fixture
 from support import (
@@ -317,12 +317,12 @@ class RestOfTheFileTests(AdoptedTestCase):
     def test_user_version_still_reads_9(self) -> None:
         self.assertEqual(user_version(self.conn), 9)
 
-    def test_the_file_holds_the_store_the_ledger_and_the_referencing_table_and_no_other(
+    def test_the_file_holds_the_store_the_ledger_the_marks_table_and_the_referencing_table_and_no_other(
         self,
     ) -> None:
         self.assertEqual(
             table_names(self.conn),
-            sorted(STORE_TABLES + [LEDGER_TABLE, fixture.REFERENCING_TABLE]),
+            sorted(STORE_TABLES + [LEDGER_TABLE, MARKS_TABLE, fixture.REFERENCING_TABLE]),
         )
 
     def test_the_referencing_tables_index_is_left_as_it_was(self) -> None:
@@ -403,6 +403,16 @@ class OtherTablesTests(AdoptedTestCase):
         after = [row for row in schema_rows(self.conn) if row[2] not in STORE_TABLES]
         self.assertEqual(after, self.before_schema)
 
+    def test_the_marks_table_another_namespace_left_is_kept_and_does_not_block_adopting(
+        self,
+    ) -> None:
+        self.assertEqual(self.applied, [1])
+        self.assertIn(MARKS_TABLE, table_names(self.conn))
+        self.assertEqual(
+            self.conn.execute(f"SELECT count(*) FROM {MARKS_TABLE}").fetchone()[0], 0
+        )
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+
     def test_another_namespaces_version_is_left_as_it_was(self) -> None:
         self.assertEqual(schema_version(self.conn, "another.tool"), 1)
         self.assertEqual(schema_version(self.conn, records.NAMESPACE), 1)
@@ -449,8 +459,8 @@ class NarrativesReferencingTablesTests(AdoptedTestCase):
     }
 
     def other_schema(self) -> List[Any]:
-        """The schema of every table but the store's three and the migrations ledger."""
-        left_out = set(STORE_TABLES) | {LEDGER_TABLE}
+        """The schema of every table but the store's three and the helper's ledger and marks table."""
+        left_out = set(STORE_TABLES) | {LEDGER_TABLE, MARKS_TABLE}
         return [row for row in schema_rows(self.conn) if row[2] not in left_out]
 
     def other_rows(self) -> Dict[str, List[Dict[str, Any]]]:

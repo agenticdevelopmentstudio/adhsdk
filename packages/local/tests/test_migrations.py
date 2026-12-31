@@ -62,7 +62,7 @@ class ApplyInOrderTests(MigrationTestCase):
         applied = apply_migrations(self.conn, "alpha", creating(self.log, 1, 2, 3))
         self.assertEqual(self.log, [1, 2, 3])
         self.assertEqual(applied, [1, 2, 3])
-        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "step_1", "step_2", "step_3"])
+        self.assertEqual(table_names(self.conn), [MARKS_TABLE, LEDGER_TABLE, "step_1", "step_2", "step_3"])
 
     def test_the_recorded_version_is_3_after_1_2_3(self) -> None:
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
@@ -275,9 +275,9 @@ class FailureTests(MigrationTestCase):
         broken = failing(2, RuntimeError("stop"), ["CREATE TABLE half_made (a)"])
         with self.assertRaises(RuntimeError):
             apply_migrations(self.conn, "alpha", creating(self.log, 1) + [broken])
-        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "step_1"])
+        self.assertEqual(table_names(self.conn), [MARKS_TABLE, LEDGER_TABLE, "step_1"])
         self.conn.close()
-        self.assertEqual(table_names(self.plain(self.path)), [LEDGER_TABLE, "step_1"])
+        self.assertEqual(table_names(self.plain(self.path)), [MARKS_TABLE, LEDGER_TABLE, "step_1"])
 
     def test_a_failing_migration_that_mixes_schema_and_data_rolls_back_whole(self) -> None:
         setup = recording(
@@ -307,7 +307,7 @@ class FailureTests(MigrationTestCase):
             apply_migrations(self.conn, "alpha", [setup, broken])
         self.conn.close()
         after = self.plain(self.path)
-        self.assertEqual(table_names(after), [LEDGER_TABLE, "notes"])
+        self.assertEqual(table_names(after), [MARKS_TABLE, LEDGER_TABLE, "notes"])
         self.assertEqual(
             [row[1] for row in after.execute("PRAGMA table_info(notes)")], ["id", "body"]
         )
@@ -342,7 +342,7 @@ class FailureTests(MigrationTestCase):
             apply_migrations(self.conn, "alpha", migrations)
         self.conn.close()
         after = self.plain(self.path)
-        self.assertEqual(table_names(after), [LEDGER_TABLE, "step_1", "step_2"])
+        self.assertEqual(table_names(after), [MARKS_TABLE, LEDGER_TABLE, "step_1", "step_2"])
         self.assertEqual(schema_version(after, "alpha"), 2)
 
     def test_a_failure_in_migration_2_of_3_leaves_3_unrun(self) -> None:
@@ -374,7 +374,7 @@ class FailureTests(MigrationTestCase):
         with self.assertRaises(MigrationTransactionError):
             apply_migrations(self.conn, "alpha", [Migration(1, commits_then_raises)])
         # The commit kept the ledger table made in its transaction, with no row.
-        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "made"])
+        self.assertEqual(table_names(self.conn), [MARKS_TABLE, LEDGER_TABLE, "made"])
         self.assertEqual(ledger_row_count(self.conn), 0)
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertEqual(mark_count(self.conn), 0)
@@ -501,7 +501,7 @@ class CommitTests(MigrationTestCase):
         self.assertFalse(self.conn.in_transaction)
         self.conn.close()
         reopened = self.open(self.path)
-        self.assertEqual(table_names(reopened), [LEDGER_TABLE, "step_1", "step_2", "step_3"])
+        self.assertEqual(table_names(reopened), [MARKS_TABLE, LEDGER_TABLE, "step_1", "step_2", "step_3"])
         self.assertEqual(schema_version(reopened, "alpha"), 3)
 
     def test_each_migration_is_committed_before_the_next_one_runs(self) -> None:
@@ -519,7 +519,7 @@ class CommitTests(MigrationTestCase):
 
         migrations = creating(self.log, 1) + [Migration(2, look_from_outside)]
         apply_migrations(self.conn, "alpha", migrations)
-        self.assertEqual(seen_by_another_connection, [(1, [LEDGER_TABLE, "step_1"])])
+        self.assertEqual(seen_by_another_connection, [(1, [MARKS_TABLE, LEDGER_TABLE, "step_1"])])
         self.assertEqual(schema_version(self.conn, "alpha"), 2)
 
     def test_a_connection_with_a_transaction_open_is_refused(self) -> None:
@@ -854,9 +854,28 @@ class CommitTests(MigrationTestCase):
         self.assertNotIn("half_made", table_names(self.conn))
         self.assertFalse(self.conn.in_transaction)
 
-    def test_a_successful_migration_leaves_no_mark_and_no_marks_table(self) -> None:
+    def test_a_successful_migration_leaves_the_marks_table_empty(self) -> None:
         apply_migrations(self.conn, "alpha", creating(self.log, 1, 2))
-        self.assertNotIn(MARKS_TABLE, table_names(self.conn))
+        self.assertIn(MARKS_TABLE, table_names(self.conn))
+        self.assertEqual(mark_count(self.conn), 0)
+
+    def test_an_unfinished_select_on_the_connection_does_not_fail_a_migration(self) -> None:
+        self.conn.execute("CREATE TABLE src (v)")
+        self.conn.executemany("INSERT INTO src VALUES (?)", [(1,), (2,), (3,)])
+        self.conn.commit()
+        for number in (1, 2):
+            with self.subTest(number=number):
+                pending = self.conn.execute("SELECT v FROM src")
+                pending.fetchone()
+                migrations = [
+                    Migration(n, lambda conn, n=n: conn.execute(f"CREATE TABLE a_{n} (x)"))
+                    for n in range(1, number + 1)
+                ]
+                self.assertEqual(apply_migrations(self.conn, "ns", migrations), [number])
+                self.assertEqual(schema_version(self.conn, "ns"), number)
+                self.assertIn(f"a_{number}", table_names(self.conn))
+                self.assertEqual(mark_count(self.conn), 0)
+                pending.close()
         self.assertEqual(
             [type(applied_at) for _, _, applied_at in ledger_rows(self.conn)], [str, str]
         )
@@ -945,7 +964,7 @@ class CommitTests(MigrationTestCase):
         self.assertEqual([(ns, v) for ns, v, _ in rows], [("ns", 1)])
         self.assertIsInstance(rows[0][2], str)
         self.assertEqual(mark_count(self.conn), 0)
-        self.assertEqual(table_names(self.conn), ["a_made", LEDGER_TABLE, "b_made"])
+        self.assertEqual(table_names(self.conn), ["a_made", MARKS_TABLE, LEDGER_TABLE, "b_made"])
 
     def test_a_commit_then_return_raced_by_another_connection_is_still_refused(self) -> None:
         outcome = self.race(lambda: None)
@@ -957,14 +976,14 @@ class CommitTests(MigrationTestCase):
         self.assertIsInstance(rows[0][2], str)
         self.assertEqual(mark_count(self.conn), 0)
 
-    def marks_table_dropped_after_as_rollback(
+    def last_mark_deleted_after_as_rollback(
         self, a_migration: Callable[[sqlite3.Connection], None]
     ) -> Dict[str, object]:
         """Connection C's migration 1 commits and waits; connection A then
         applies migration 1 of the same namespace, ``a_migration``, which
         fails. Right after A's cleanup rolls back, and before A looks for its
-        mark, C's migration raises and C's cleanup deletes the last mark and
-        drops the marks table. Each connection is opened, used and closed in
+        mark, C's migration raises and C's cleanup deletes the last mark,
+        C's own, leaving the marks table empty. Each connection is opened, used and closed in
         its own thread."""
         c_committed = threading.Event()
         a_rolled_back = threading.Event()
@@ -1020,7 +1039,7 @@ class CommitTests(MigrationTestCase):
         self.assertFalse(any(thread.is_alive() for thread in threads))
         return outcome
 
-    def test_a_raise_keeps_its_own_error_when_another_connection_drops_the_marks_table(
+    def test_a_raise_keeps_its_own_error_when_another_connection_deletes_the_last_mark(
         self,
     ) -> None:
         cause = ValueError("A plain failure")
@@ -1029,22 +1048,22 @@ class CommitTests(MigrationTestCase):
             conn.execute("CREATE TABLE a_made (a)")
             raise cause
 
-        outcome = self.marks_table_dropped_after_as_rollback(raises)
+        outcome = self.last_mark_deleted_after_as_rollback(raises)
         self.assertIs(outcome["a"], cause)
         self.assertIsInstance(outcome["c"], MigrationTransactionError)
         self.assertIn("may still be in the database", str(outcome["c"]))
         self.assertEqual(ledger_row_count(self.conn), 0)
         self.assertEqual(mark_count(self.conn), 0)
-        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "c_made"])
+        self.assertEqual(table_names(self.conn), [MARKS_TABLE, LEDGER_TABLE, "c_made"])
 
-    def test_a_rollback_then_return_is_refused_without_a_commit_claim_when_the_marks_table_goes(
+    def test_a_rollback_then_return_is_refused_without_a_commit_claim_when_the_last_mark_goes(
         self,
     ) -> None:
         def rolls_back(conn: sqlite3.Connection) -> None:
             conn.execute("CREATE TABLE a_made (a)")
             conn.rollback()
 
-        outcome = self.marks_table_dropped_after_as_rollback(rolls_back)
+        outcome = self.last_mark_deleted_after_as_rollback(rolls_back)
         self.assertIsInstance(outcome["a"], MigrationTransactionError)
         self.assertIn("ended the transaction it ran in", str(outcome["a"]))
         self.assertNotIn("may still be in the database", str(outcome["a"]))
@@ -1054,7 +1073,7 @@ class CommitTests(MigrationTestCase):
         self.assertIsInstance(outcome["c"], MigrationTransactionError)
         self.assertEqual(ledger_row_count(self.conn), 0)
         self.assertEqual(mark_count(self.conn), 0)
-        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "c_made"])
+        self.assertEqual(table_names(self.conn), [MARKS_TABLE, LEDGER_TABLE, "c_made"])
 
     def test_a_migration_cannot_be_applied_on_a_read_only_connection(self) -> None:
         apply_migrations(self.conn, "alpha", creating(self.log, 1))

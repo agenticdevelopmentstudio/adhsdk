@@ -25,12 +25,15 @@ the mark proves. When the mark is absent it says only that it rolled back what
 was still open and recorded nothing.
 
 No connection reads or deletes another attempt's mark, so a second connection
-migrating the same file cannot take it away. It can drop the marks table,
-when it deletes the table's last mark, but never while this attempt's
-committed mark is in it: so the mark is looked up in one statement, and a
-missing table is read as a missing mark. On success the mark is deleted and
-the ledger row written in the same transaction, so the ledger holds only rows
-of applied migrations. A mark left by a cleanup that failed, or by a process
+migrating the same file cannot take it away. The marks table, like the ledger,
+is created once and kept, never dropped: SQLite refuses ``DROP TABLE`` while
+another statement on the connection is still reading, which would fail a
+correct migration for a caller with an unfinished ``SELECT``. The mark is
+looked up in one statement, and a missing table is read as a missing mark (in
+a file that held none, the transaction that created it is the one rolled
+back). On success the mark is deleted and the ledger row written in the same
+transaction, so the ledger holds only rows of applied migrations and the
+marks table is left empty. A mark left by a cleanup that failed, or by a process
 that ended after a migration's commit and before its cleanup ran, is
 harmless: nothing counts or reads it.
 """
@@ -54,10 +57,10 @@ CREATE TABLE IF NOT EXISTS {LEDGER_TABLE} (
 )
 """
 
-# Each attempt's mark, the helper's like the ledger. It is dropped when its
-# last mark goes, so a file holds it only while a migration runs, after a
-# cleanup that failed, or after a process ended before its cleanup ran; a mark
-# it keeps then is never counted.
+# Each attempt's mark, the helper's like the ledger, and like it created once
+# and kept: it is empty except while a migration runs, after a cleanup that
+# failed, or after a process ended before its cleanup ran; a mark it keeps
+# then is never counted.
 MARKS_TABLE = "apt_local_migration_marks"
 
 _CREATE_MARKS = f"CREATE TABLE IF NOT EXISTS {MARKS_TABLE} (mark TEXT PRIMARY KEY)"
@@ -160,7 +163,9 @@ def apply_migrations(
     Raises ``MigrationListError`` for a list with a gap, a repeat or a first
     number other than 1, ``SchemaTooNewError`` when the database is ahead of
     the list, and ``MigrationTransactionError`` when the connection already
-    has a transaction open or a migration ended the one it was given.
+    has a transaction open, when a migration's mark proves it committed the
+    helper's transaction, or when a migration returned with the helper's
+    transaction ended.
     """
     _require_namespace(namespace)
     ordered = _ordered(migrations)
@@ -302,11 +307,9 @@ def _clean_up(conn: sqlite3.Connection, mark: str) -> bool:
 def _mark_is_in_the_file(conn: sqlite3.Connection, mark: str) -> bool:
     """Whether this attempt's mark is in the file, asked in one statement.
 
-    A marks table that is absent means the mark is absent. Another connection
-    drops the table only when it deletes the table's last mark, and a
-    committed mark keeps it non-empty, so the table cannot go while this
-    attempt's committed mark is in it. A check that the table exists, made as
-    a statement of its own first, would leave a moment in which it goes.
+    A marks table that is absent means the mark is absent: the table is never
+    dropped, so it is missing only from a file that held none before, where
+    the transaction that created it is the one rolled back.
     """
     try:
         found = conn.execute(f"SELECT 1 FROM {MARKS_TABLE} WHERE mark = ?", (mark,)).fetchone()
@@ -318,10 +321,12 @@ def _mark_is_in_the_file(conn: sqlite3.Connection, mark: str) -> bool:
 
 
 def _forget_mark(conn: sqlite3.Connection, mark: str) -> None:
-    """Delete this attempt's mark, and the marks table once no mark is left in it."""
+    """Delete this attempt's mark; the marks table is kept, even when empty.
+
+    Never ``DROP TABLE``: SQLite refuses it while another statement on the
+    connection is still reading, and a caller may hold an unfinished cursor.
+    """
     conn.execute(f"DELETE FROM {MARKS_TABLE} WHERE mark = ?", (mark,))
-    if conn.execute(f"SELECT 1 FROM {MARKS_TABLE} LIMIT 1").fetchone() is None:
-        conn.execute(f"DROP TABLE {MARKS_TABLE}")
 
 
 def _roll_back(conn: sqlite3.Connection) -> None:
