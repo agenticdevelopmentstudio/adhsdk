@@ -1344,6 +1344,81 @@ class CommitTests(MigrationTestCase):
         self.assertEqual([version for version, _ in migration_history(self.conn, "alpha")], [1])
         self.assertIn("t", table_names(self.conn))
 
+    def test_an_interrupt_from_the_rollback_after_a_raise_reaches_the_caller(self) -> None:
+        interrupt = KeyboardInterrupt("ctrl-c during rollback")
+
+        class InterruptedAfterRollback(sqlite3.Connection):
+            def execute(self, sql, *args):  # type: ignore[override]
+                cursor = super().execute(sql, *args)
+                if sql == "ROLLBACK":
+                    # Where Python delivers a SIGINT pending during the rollback.
+                    raise interrupt
+                return cursor
+
+        conn = sqlite3.connect(str(self.path), factory=InterruptedAfterRollback)
+        self.addCleanup(conn.close)
+        boom = RuntimeError("boom")
+
+        def creates_then_raises(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (a)")
+            raise boom
+
+        with self.assertRaises(KeyboardInterrupt) as caught:
+            apply_migrations(conn, "alpha", [Migration(1, creates_then_raises)])
+        self.assertIs(caught.exception, interrupt)
+        self.assertIs(caught.exception.__context__, boom)
+        self.assertFalse(conn.in_transaction)
+        self.assertEqual(schema_version(conn, "alpha"), 0)
+
+    def test_an_interrupt_whose_rollback_an_authorizer_denies_reaches_the_caller_as_itself(
+        self,
+    ) -> None:
+        interrupt = KeyboardInterrupt()
+
+        def denies_rollback(action: int, arg1, arg2, db_name, trigger) -> int:
+            if action == sqlite3.SQLITE_TRANSACTION and arg1 == "ROLLBACK":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        def creates_then_interrupted(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (a)")
+            raise interrupt
+
+        self.conn.set_authorizer(denies_rollback)
+        try:
+            with self.assertRaises(KeyboardInterrupt) as caught:
+                apply_migrations(self.conn, "alpha", [Migration(1, creates_then_interrupted)])
+            self.assertTrue(self.conn.in_transaction)
+        finally:
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        self.assertIs(caught.exception, interrupt)
+        self.assertEqual(str(caught.exception), "")
+        # The rollback's failure, the authorizer's refusal, is its context.
+        self.assertIsInstance(caught.exception.__context__, sqlite3.DatabaseError)
+        self.conn.execute("ROLLBACK")
+        self.assert_nothing_open_and_nothing_recorded(self.conn)
+
+    def test_a_migration_that_succeeds_with_only_rollback_denied_is_applied(self) -> None:
+        def denies_rollback(action: int, arg1, arg2, db_name, trigger) -> int:
+            if action == sqlite3.SQLITE_TRANSACTION and arg1 == "ROLLBACK":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        def creates(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (a)")
+
+        self.conn.set_authorizer(denies_rollback)
+        try:
+            applied = apply_migrations(self.conn, "alpha", [Migration(1, creates)])
+        finally:
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        self.assertEqual(applied, [1])
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(schema_version(self.conn, "alpha"), 1)
+        self.assertIn("t", table_names(self.conn))
+
     def test_an_authorizer_that_denies_delete_does_not_fail_a_migration(self) -> None:
         def denies_delete(action: int, arg1, arg2, db_name, trigger) -> int:
             if action == sqlite3.SQLITE_DELETE:
