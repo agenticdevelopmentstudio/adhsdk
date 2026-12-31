@@ -179,10 +179,13 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let itemKey = request.itemKey else { return .failure(.refused("No saved credential named.")) }
         let floor = request.minimumLifetime ?? 0
-        switch await engine.token(
-            itemKey: itemKey, minimumLifetime: floor, requiringMark: request.requiresMark ?? false) {
+        let result = await engine.tokenReporting(
+            itemKey: itemKey, minimumLifetime: floor, requiringMark: request.requiresMark ?? false)
+        switch result.answer {
         case .token(let token):
-            return .success(.init(token: token))
+            let name = ClaudeCredentialKind.parse(itemKey: itemKey)?.name ?? itemKey
+            return .success(.init(
+                token: token, message: result.isUnstored ? "\(name): \(Self.unstoredDetail(name))" : nil))
         case .machineLogin:
             return .failure(.refused(program.machineLoginReason(itemKey)))
         case .currentLoginUnknown:
@@ -275,8 +278,12 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     static func spentStatus(_ record: ClaudeAccountRecord) -> ClaudeAccountsWire.ClaudeAccountTokenStatusDTO {
         .init(account: record.name, credentialKind: record.kind.rawValue, itemKey: record.itemKey, state: .spent,
               expiresAt: record.expiresAt, refreshExpiresAt: record.refreshExpiresAt,
-              detail: "refreshed, but the new login couldn't be stored; "
-                  + "log in as \(record.name) with claude and save it again")
+              detail: unstoredDetail(record.name))
+    }
+
+    /// What `usage`, a start and a token all say about such a login.
+    private static func unstoredDetail(_ account: String) -> String {
+        "refreshed, but the new login couldn't be stored; log in as \(account) with claude and save it again"
     }
 
     /// A saved record's token state, judged from the record alone: a setup

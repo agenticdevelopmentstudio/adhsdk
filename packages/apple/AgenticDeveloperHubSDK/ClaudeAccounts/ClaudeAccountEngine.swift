@@ -32,6 +32,19 @@ public enum ClaudeTokenAnswer: Sendable, Equatable {
     case lockUnavailable(String)
 }
 
+/// A token answer, and what its caller has to pass on about it.
+public struct ClaudeTokenResult: Sendable, Equatable {
+    public let answer: ClaudeTokenAnswer
+    /// The token is from a refresh whose new pair could not be stored. The token
+    /// works; the saved login no longer does, because its refresh token is spent.
+    public let isUnstored: Bool
+
+    public init(answer: ClaudeTokenAnswer, isUnstored: Bool = false) {
+        self.answer = answer
+        self.isUnstored = isUnstored
+    }
+}
+
 /// What ``ClaudeAccountEngine/refreshReporting(itemKey:ensuringLifetime:)``
 /// did, so a reply can say whether a refresh actually ran.
 public enum ClaudeRefreshOutcome: Sendable, Equatable {
@@ -531,47 +544,58 @@ public struct ClaudeAccountEngine: Sendable {
     public func token(
         itemKey: String, minimumLifetime: TimeInterval, requiringMark: Bool = false
     ) async -> ClaudeTokenAnswer {
+        await tokenReporting(
+            itemKey: itemKey, minimumLifetime: minimumLifetime, requiringMark: requiringMark).answer
+    }
+
+    /// ``token(itemKey:minimumLifetime:requiringMark:)``, saying whether the
+    /// refresh behind the token could be stored. When it could not, tell the
+    /// user: only logging in again brings the saved login back.
+    public func tokenReporting(
+        itemKey: String, minimumLifetime: TimeInterval, requiringMark: Bool = false
+    ) async -> ClaudeTokenResult {
         do {
             return try await lock.withLock(timeout: lockTimeout) {
                 guard let saved = try await vault.contents().first(where: { $0.itemKey == itemKey }) else {
-                    return .noSuchItem
+                    return .init(answer: .noSuchItem)
                 }
                 let match = await machineLoginMatch(saved.account)
                 switch match {
-                case .named, .sameToken: return .machineLogin
+                case .named, .sameToken: return .init(answer: .machineLogin)
                 case .notCurrent, .unknown: break
                 }
-                guard !requiringMark || Self.countsAsMarked(saved) else { return .notMarked }
-                if match == .unknown { return .currentLoginUnknown }
-                let account = try await refresh(itemKey: itemKey, ensuringLifetime: minimumLifetime)
-                switch account.kind {
+                guard !requiringMark || Self.countsAsMarked(saved) else { return .init(answer: .notMarked) }
+                if match == .unknown { return .init(answer: .currentLoginUnknown) }
+                let refreshed = try await refreshReporting(itemKey: itemKey, ensuringLifetime: minimumLifetime)
+                switch refreshed.account.kind {
                 case .longLived:
-                    return account.longLivedToken.map(ClaudeTokenAnswer.token) ?? .unavailable
+                    return .init(answer: refreshed.account.longLivedToken.map(ClaudeTokenAnswer.token) ?? .unavailable)
                 case .oauth:
-                    guard let oauth = account.oauth, Self.hasLifetime(oauth, minimumLifetime, now: now())
-                    else { return .unavailable }
-                    return .token(oauth.accessToken)
+                    guard let oauth = refreshed.account.oauth, Self.hasLifetime(oauth, minimumLifetime, now: now())
+                    else { return .init(answer: .unavailable) }
+                    return .init(
+                        answer: .token(oauth.accessToken), isUnstored: refreshed.outcome == .refreshed(stored: false))
                 }
             }
         } catch ClaudeAccountEngineError.machineLogin {
-            return .machineLogin
+            return .init(answer: .machineLogin)
         } catch ClaudeAccountEngineError.currentLoginUnknown {
-            return .currentLoginUnknown
+            return .init(answer: .currentLoginUnknown)
         } catch ClaudeAccountEngineError.noSuchItem {
             // Forgotten between the read and the refresh's re-read.
-            return .noSuchItem
+            return .init(answer: .noSuchItem)
         } catch let error as ClaudeCredentialLockError {
             Self.logger.error("""
                 accounts: no token for \(itemKey, privacy: .public): \
                 \(error.localizedDescription, privacy: .public)
                 """)
-            return .lockUnavailable(error.localizedDescription)
+            return .init(answer: .lockUnavailable(error.localizedDescription))
         } catch {
             Self.logger.error("""
                 accounts: no token for \(itemKey, privacy: .public): \
                 \(error.localizedDescription, privacy: .public)
                 """)
-            return .unavailable
+            return .init(answer: .unavailable)
         }
     }
 

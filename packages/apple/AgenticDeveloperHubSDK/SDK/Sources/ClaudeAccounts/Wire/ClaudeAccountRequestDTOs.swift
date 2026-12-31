@@ -138,7 +138,8 @@ extension ClaudeAccountsWire {
         public var custodianConnected: Bool?
         /// `XPCCallerTrust` verdict label for the caller, for `steno claude doctor`.
         public var callerTrust: String?
-        /// A one-line confirmation for a write.
+        /// A one-line confirmation for a write. Beside a `token`, something the
+        /// user must know about the login it came from; the command prints it to stderr.
         public var message: String?
 
         public init(

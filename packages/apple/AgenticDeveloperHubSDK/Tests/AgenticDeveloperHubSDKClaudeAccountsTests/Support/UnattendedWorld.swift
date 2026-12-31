@@ -71,12 +71,13 @@ struct UnattendedWorld {
 
     func run(
         _ arguments: [String], atTerminal: Bool = true, program: ClaudeCommandProgram = .claudeAccounts,
-        pinnedToken: String? = nil, passes: Bool = true, beforeToken: (@Sendable () async -> Void)? = nil
+        pinnedToken: String? = nil, passes: Bool = true, saysYes: Bool = false,
+        beforeToken: (@Sendable () async -> Void)? = nil
     ) async throws -> Ran {
         let out = FakeLog(), err = FakeLog()
         let claude = try StandInClaude.one(passes: passes)
         let recorder = RecordingTransport(transport, beforeToken: beforeToken)
-        let person = Person(hasControllingTerminal: atTerminal, pinnedToken: pinnedToken)
+        let person = Person(hasControllingTerminal: atTerminal, pinnedToken: pinnedToken, saysYes: saysYes)
         let code = await ClaudeCommandRun.run(
             arguments: arguments, program: program, transport: recorder, terminal: person,
             stdout: ClaudeOutput { out.append($0) }, stderr: ClaudeOutput { err.append($0) },
@@ -137,7 +138,7 @@ private final class RecordingTransport: ClaudeAccountsTransport, @unchecked Send
     }
 }
 
-/// Someone who answers no to every question, or nobody at all.
+/// Someone who answers no to every question unless `saysYes`, or nobody at all.
 private final class Person: ClaudeTerminal, @unchecked Sendable {
     let hasControllingTerminal: Bool
     let pinnedToken: String?
@@ -147,7 +148,10 @@ private final class Person: ClaudeTerminal, @unchecked Sendable {
     var started: [UnattendedWorld.Started] { lock.withLock { starts } }
     var prompts: [String] { lock.withLock { asked } }
 
-    init(hasControllingTerminal: Bool, pinnedToken: String?) {
+    private let saysYes: Bool
+
+    init(hasControllingTerminal: Bool, pinnedToken: String?, saysYes: Bool) {
+        self.saysYes = saysYes
         self.hasControllingTerminal = hasControllingTerminal
         self.pinnedToken = pinnedToken
     }
@@ -158,7 +162,7 @@ private final class Person: ClaudeTerminal, @unchecked Sendable {
     var machineLogin: String { "" }
     func accountName(forToken token: String) -> String { "" }
     func readLine(prompt: String) -> String? { ask(prompt); return nil }
-    func confirm(prompt: String) -> Bool { ask(prompt); return false }
+    func confirm(prompt: String) -> Bool { ask(prompt); return saysYes }
     func readSecret(prompt: String) -> String? { ask(prompt); return nil }
     func readStdin() -> String { ask("stdin"); return "" }
     func execClaude(path: String, token: String, account: String, arguments: [String]) -> String {

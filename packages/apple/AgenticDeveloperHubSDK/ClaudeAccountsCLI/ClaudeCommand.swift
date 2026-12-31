@@ -596,6 +596,8 @@ public struct ClaudeCommandRun: Sendable {
                 stderr.write("\(program.answerer) sent no token for \(ref.account).\n")
                 return nil
             }
+            // What the user has to know about the login behind it. The token is good.
+            if let notice = response.message, !notice.isEmpty { stderr.write(notice + "\n") }
             return token
         case .failure(let failure):
             _ = fail(failure)
