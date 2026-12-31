@@ -17,8 +17,9 @@ later, has no dependency, and is imported from a checkout with nothing installed
   `apt_local_migration_marks`, created once and never dropped. A migration that
   succeeds deletes its own mark. A mark can be left behind, for example after a
   cleanup that failed, a process that ended before its cleanup ran, or a
-  migration that commits against the rules and then reopens the helper's
-  savepoint; such a mark is never counted. `apt_local.clock` is the UTC clock.
+  migration that commits against the rules and reopens the helper's
+  savepoint and returns, when a step after the helper's release of it then
+  fails (the clock, for example); such a mark is never counted. `apt_local.clock` is the UTC clock.
 - **A record store**, built on the helper: `apt_local.records` keeps dated,
   versioned, never-removed records in the tables `records`, `record_versions`
   and `record_links`. See [The record store](#the-record-store).

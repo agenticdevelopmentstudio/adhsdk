@@ -39,7 +39,8 @@ transaction, so the ledger holds only rows of applied migrations and that
 attempt leaves no mark. A mark can be left behind, for example after a cleanup
 that failed, by a process that ended after a migration's commit and before its
 cleanup ran, or by a migration that breaks the rules above (one that commits,
-opens a savepoint of the same name again, and then fails); such a mark is
+opens a savepoint of the same name again and returns, when a step after the
+helper's release of it then fails, such as the clock); such a mark is
 harmless: nothing counts or reads it.
 """
 from __future__ import annotations
@@ -66,7 +67,8 @@ CREATE TABLE IF NOT EXISTS {LEDGER_TABLE} (
 # and kept. A successful attempt deletes its own mark; a mark can be left
 # behind, for example after a cleanup that failed, a process that ended before
 # its cleanup ran, or a migration that commits and reopens the helper's
-# savepoint; such a mark is never counted.
+# savepoint when a step after the helper's release then fails; such a mark is
+# never counted.
 MARKS_TABLE = "apt_local_migration_marks"
 
 _CREATE_MARKS = f"CREATE TABLE IF NOT EXISTS {MARKS_TABLE} (mark TEXT PRIMARY KEY)"
@@ -176,9 +178,10 @@ def apply_migrations(
     has a transaction open, when a migration that raised has a mark that
     proves it committed the helper's transaction, when the rollback after a
     migration that raised, or deleting its found mark, fails, and when a
-    migration returned with the helper's savepoint gone (with no claim about
-    a commit unless its mark was found, and the cleanup's failure as its
-    cause when the rollback, the lookup of the mark or deleting it failed).
+    migration returned and the helper's release of its savepoint then failed
+    (with the release's error as its cause, no claim about a commit unless
+    its mark was found, and the cleanup's failure as its cause instead when
+    the rollback, the lookup of the mark or deleting it failed).
     """
     _require_namespace(namespace)
     ordered = _ordered(migrations)
@@ -247,10 +250,12 @@ def _apply_one(
     try:
         conn.execute(f"RELEASE {_SAVEPOINT}")
     except sqlite3.OperationalError as err:
-        # All the helper observes is that its savepoint was gone when the
-        # migration returned; what removed it is not known here. This always
+        # All the helper observes is that its RELEASE failed after the
+        # migration returned: the savepoint may have been gone (removed by a
+        # commit, a rollback, executescript or releasing it), or still there
+        # (an interrupt from a progress handler, for example). This always
         # raises.
-        _after_savepoint_gone(conn, namespace, number, mark, err)
+        _after_release_failed(conn, namespace, number, mark, err)
 
     try:
         applied_at = read_time()
@@ -311,15 +316,15 @@ def _after_raise(
         raise _committed_then_raised(namespace, number) from err
 
 
-def _after_savepoint_gone(
+def _after_release_failed(
     conn: sqlite3.Connection,
     namespace: str,
     number: int,
     mark: str,
     release_err: sqlite3.OperationalError,
 ) -> None:
-    """Clean up after a migration that returned with the savepoint gone, then
-    raise ``MigrationTransactionError``.
+    """Clean up after a migration that returned when the helper's release of
+    its savepoint failed, then raise ``MigrationTransactionError``.
 
     Its cause is the failed ``RELEASE`` (``release_err``), or the cleanup's
     failure when the rollback, the lookup or deleting a found mark failed; a
@@ -329,13 +334,13 @@ def _after_savepoint_gone(
         _roll_back(conn)
         found = _mark_is_in_the_file(conn, mark)
     except Exception as cleanup_err:
-        raise _savepoint_gone(namespace, number, None, cleanup_err) from cleanup_err
+        raise _release_failed(namespace, number, None, cleanup_err) from cleanup_err
     if found:
         try:
             _delete_found_mark(conn, mark)
         except Exception as cleanup_err:
-            raise _savepoint_gone(namespace, number, True, cleanup_err) from cleanup_err
-    raise _savepoint_gone(namespace, number, found) from release_err
+            raise _release_failed(namespace, number, True, cleanup_err) from cleanup_err
+    raise _release_failed(namespace, number, found) from release_err
 
 
 def _delete_found_mark(conn: sqlite3.Connection, mark: str) -> None:
@@ -413,23 +418,27 @@ def _rollback_failed(
     )
 
 
-def _savepoint_gone(
+def _release_failed(
     namespace: str,
     number: int,
     mark_found: Optional[bool],
     cleanup_err: Optional[BaseException] = None,
 ) -> MigrationTransactionError:
-    """The error for a migration that returned with the helper's savepoint gone.
+    """The error for a migration that returned when the helper's release of
+    its savepoint then failed.
 
-    It states only what the helper observed. ``mark_found`` is True when the
-    attempt's mark proved a commit, False when the mark was absent and None
+    It states only what the helper observed: that release failed, perhaps
+    because the savepoint was gone, perhaps with it still there.
+    ``mark_found`` is True when the attempt's mark proved a commit, False
+    when the mark was absent and None
     when the rollback or the lookup failed (``cleanup_err``): neither of those
     proves anything either way, so the text then makes no claim about a commit.
     """
     text = (
-        f"migration {number} of namespace {namespace!r} returned with the helper's "
-        "savepoint gone (removed, for example, by a commit, a rollback, executescript, "
-        "or releasing the savepoint); this attempt recorded nothing for it"
+        f"migration {number} of namespace {namespace!r} returned, and the helper's "
+        "release of its savepoint then failed (for example because the savepoint was "
+        "gone, removed by a commit, a rollback, executescript, or releasing it); "
+        "this attempt recorded nothing for it"
     )
     if mark_found is None:
         text += (

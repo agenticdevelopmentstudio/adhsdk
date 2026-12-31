@@ -754,7 +754,7 @@ class CommitTests(MigrationTestCase):
         with self.assertRaises(MigrationTransactionError) as caught:
             apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_creates_returns)])
         text = str(caught.exception)
-        self.assertIn("returned with the helper's savepoint gone", text)
+        self.assertIn("release of its savepoint then failed", text)
         self.assertIn("what was still open is rolled back", text)
         self.assertIn(
             "anything it committed (a commit, a schema statement outside a transaction, or executescript) is not undone",
@@ -784,7 +784,7 @@ class CommitTests(MigrationTestCase):
         with self.assertRaises(MigrationTransactionError) as caught:
             apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_inserts_returns)])
         text = str(caught.exception)
-        self.assertIn("returned with the helper's savepoint gone", text)
+        self.assertIn("release of its savepoint then failed", text)
         self.assertIn("what was still open is rolled back", text)
         self.assertIn(
             "anything it committed (a commit, a schema statement outside a transaction, or executescript) is not undone",
@@ -998,7 +998,7 @@ class CommitTests(MigrationTestCase):
     ) -> None:
         outcome = self.race(lambda: None)
         text = str(outcome["a"])
-        self.assertIn("returned with the helper's savepoint gone", text)
+        self.assertIn("release of its savepoint then failed", text)
         self.assertIn("this attempt recorded nothing for it", text)
         self.assertNotIn("not recorded as applied", text)
         self.assertEqual(outcome["b"], [1])
@@ -1094,7 +1094,7 @@ class CommitTests(MigrationTestCase):
 
         outcome = self.last_mark_deleted_after_as_rollback(rolls_back)
         self.assertIsInstance(outcome["a"], MigrationTransactionError)
-        self.assertIn("returned with the helper's savepoint gone", str(outcome["a"]))
+        self.assertIn("release of its savepoint then failed", str(outcome["a"]))
         self.assertNotIn("may still be in the database", str(outcome["a"]))
         self.assertIn("what was still open is rolled back", str(outcome["a"]))
         self.assertIn("anything it committed", str(outcome["a"]))
@@ -1152,7 +1152,7 @@ class CommitTests(MigrationTestCase):
         self.assertNotIn("made", table_names(conn))
         self.assertFalse(conn.in_transaction)
 
-    def test_a_return_with_the_savepoint_gone_and_the_lookup_locked_out_claims_no_commit(
+    def test_a_return_with_a_failed_release_and_the_lookup_locked_out_claims_no_commit(
         self,
     ) -> None:
         def rolls_back_then_returns(conn: sqlite3.Connection) -> None:
@@ -1166,7 +1166,7 @@ class CommitTests(MigrationTestCase):
         self.assertIsInstance(error.__cause__, sqlite3.OperationalError)
         self.assertIn("locked", str(error.__cause__))
         text = str(error)
-        self.assertIn("returned with the helper's savepoint gone", text)
+        self.assertIn("release of its savepoint then failed", text)
         self.assertIn("whether it committed is not known", text)
         self.assertNotIn("may still be in the database", text)
         self.assertEqual(schema_version(conn, "alpha"), 0)
@@ -1182,9 +1182,10 @@ class CommitTests(MigrationTestCase):
         with self.assertRaises(MigrationTransactionError) as caught:
             apply_migrations(self.conn, "alpha", [Migration(1, releases_then_returns)])
         text = str(caught.exception)
-        self.assertIn("returned with the helper's savepoint gone", text)
+        self.assertIn("release of its savepoint then failed", text)
         self.assertIn(
-            "for example, by a commit, a rollback, executescript, or releasing the savepoint",
+            "for example because the savepoint was gone, removed by a commit, a rollback, "
+            "executescript, or releasing it",
             text,
         )
         self.assertNotIn("ended the transaction", text)
@@ -1194,6 +1195,72 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(migration_history(self.conn, "alpha"), [])
         self.assertNotIn("z", table_names(self.conn))
         self.assertEqual(mark_count(self.conn), 0)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_commit_then_a_reopened_savepoint_then_a_raise_leaves_no_mark(self) -> None:
+        cause = RuntimeError("after reopening the savepoint")
+
+        def commits_reopens_then_raises(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (x)")
+            conn.commit()
+            conn.execute("SAVEPOINT apt_local_migration")
+            raise cause
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, commits_reopens_then_raises)])
+        self.assertIs(caught.exception.__cause__, cause)
+        self.assertIn("may still be in the database", str(caught.exception))
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_commit_then_a_reopened_savepoint_then_a_failing_clock_leaves_its_mark(
+        self,
+    ) -> None:
+        def commits_reopens_then_returns(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (x)")
+            conn.commit()
+            conn.execute("SAVEPOINT apt_local_migration")
+
+        with self.assertRaises(TypeError) as caught:
+            apply_migrations(
+                self.conn,
+                "alpha",
+                [Migration(1, commits_reopens_then_returns)],
+                clock=lambda: 5,  # type: ignore[arg-type, return-value]
+            )
+        self.assertIn("the clock must return a non-empty string", str(caught.exception))
+        self.assertEqual(mark_count(self.conn), 1)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_release_interrupted_with_the_savepoint_there_is_reported_as_failed(
+        self,
+    ) -> None:
+        armed = [False]
+
+        def cancels_once() -> int:
+            if armed[0]:
+                armed[0] = False
+                return 1
+            return 0
+
+        def creates_then_arms(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (x)")
+            armed[0] = True
+
+        self.conn.set_progress_handler(cancels_once, 1)
+        try:
+            with self.assertRaises(MigrationTransactionError) as caught:
+                apply_migrations(self.conn, "alpha", [Migration(1, creates_then_arms)])
+        finally:
+            self.conn.set_progress_handler(None, 1)
+        cause = caught.exception.__cause__
+        self.assertIsInstance(cause, sqlite3.OperationalError)
+        self.assertEqual(str(cause), "interrupted")
+        self.assertIn("release of its savepoint then failed", str(caught.exception))
+        self.assertNotIn("t", table_names(self.conn))
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertFalse(self.conn.in_transaction)
 
     def test_a_migration_cannot_be_applied_on_a_read_only_connection(self) -> None:
