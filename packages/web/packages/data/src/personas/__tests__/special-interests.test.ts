@@ -31,6 +31,23 @@ describe("specialInterestsApi", () => {
     expect(urlOf()).toContain("persona_id=persona.acme.bitbag");
   });
 
+  it("names the workspace on each call, so that it answers every interest there and not the caller's alone", async () => {
+    const acme = { workspace: "acme" };
+    const body = { personaId: "p1", slug: "x", general: "X" };
+    const calls = [
+      () => specialInterestsApi.list("p1", acme),
+      () => specialInterestsApi.create(body, acme),
+      () => specialInterestsApi.update("i1", { general: "Y" }, acme),
+      () => specialInterestsApi.delete("i1", acme),
+    ];
+    for (const [i, call] of calls.entries()) {
+      await call();
+      const url = new URL(String(fetchMock.mock.calls[i]![0]), "https://hub.test");
+      expect(url.searchParams.get("workspace")).toBe("acme");
+      expect(url.pathname).toBe(`/api/v1/special_interests${i > 1 ? "/i1" : ""}`);
+    }
+  });
+
   it("posts the persona id in the create body", async () => {
     await specialInterestsApi.create({
       personaId: "persona.acme.bitbag",

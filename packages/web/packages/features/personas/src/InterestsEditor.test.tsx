@@ -243,7 +243,21 @@ describe("InterestsEditor", () => {
     render(<InterestsEditor personaId="persona.acme.bitbag" />);
     await screen.findByDisplayValue("Battlestar Galactica");
     await userEvent.click(screen.getByRole("button", { name: /remove/i }));
-    await waitFor(() => expect(del).toHaveBeenCalledWith("i1"));
+    await waitFor(() => expect(del).toHaveBeenCalledWith("i1", { workspace: undefined }));
+  });
+
+  it("lists, saves and removes in the workspace it is given", async () => {
+    list.mockResolvedValue([row]);
+    update.mockResolvedValue(row);
+    del.mockResolvedValue(undefined);
+    render(<InterestsEditor personaId="persona.acme.bitbag" workspaceSlug="acme" />);
+    await userEvent.type(await screen.findByLabelText("General"), "!");
+    const acme = { workspace: "acme" };
+    expect(list).toHaveBeenCalledWith("persona.acme.bitbag", acme);
+    await userEvent.click(screen.getByRole("button", { name: /^save/i }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith("i1", expect.anything(), acme));
+    await userEvent.click(screen.getByRole("button", { name: /remove/i }));
+    await waitFor(() => expect(del).toHaveBeenCalledWith("i1", acme));
   });
 
   it("says removal keeps the research, because the backend deliberately does", async () => {
@@ -278,6 +292,7 @@ describe("InterestsEditor", () => {
       expect(update).toHaveBeenCalledWith(
         "i1",
         expect.objectContaining({ general: "Science Fiction!" }),
+        { workspace: undefined },
       ),
     );
     expect(create).not.toHaveBeenCalled();
@@ -415,8 +430,8 @@ describe("InterestsEditor", () => {
     const [removeA, removeB] = screen.getAllByRole("button", { name: /remove/i });
     await userEvent.click(removeB!); // dispatched first
     await userEvent.click(removeA!); // dispatched second — not blocked, it's a different card
-    expect(del).toHaveBeenCalledWith("b");
-    expect(del).toHaveBeenCalledWith("a");
+    expect(del).toHaveBeenCalledWith("b", { workspace: undefined });
+    expect(del).toHaveBeenCalledWith("a", { workspace: undefined });
 
     // A's delete (dispatched SECOND) settles FIRST.
     delA.resolve();

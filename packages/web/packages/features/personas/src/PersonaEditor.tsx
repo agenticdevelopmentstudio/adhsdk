@@ -534,7 +534,7 @@ export function PersonaEditor({
           {/* Interests are a CHILD table with their own save, so they sit below the three draft
               fields rather than joining them — same facet (this is where an author writes the
               persona's personality), different lifecycle. `persisted` is null for an unsaved draft. */}
-          <InterestsEditor personaId={persisted?.id ?? null} />
+          <InterestsEditor personaId={persisted?.id ?? null} workspaceSlug={workspaceSlug} />
         </div>
       ),
     },
@@ -596,7 +596,13 @@ export function PersonaEditor({
         if (!persisted) {
           return <SaveFirstNotice>Save this persona first to manage its knowledge bases.</SaveFirstNotice>;
         }
-        return <KnowledgeFacet persona={persisted} renderKnowledgeBases={renderKnowledgeBases} />;
+        return (
+          <KnowledgeFacet
+            persona={persisted}
+            workspaceSlug={workspaceSlug}
+            renderKnowledgeBases={renderKnowledgeBases}
+          />
+        );
       },
     },
     {

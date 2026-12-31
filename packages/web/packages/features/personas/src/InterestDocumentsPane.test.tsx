@@ -121,11 +121,26 @@ describe("InterestDocumentsPane", () => {
     expect(createDoc.mock.calls[0].slice(0, 3)).toEqual(["b1", "t1", "persona.acme.bitbag"]);
   });
 
-  it("explains itself instead of failing when the corpus is in another tenant", async () => {
+  it("opens the documents of an organization's persona, which are in another tenant, with nothing of items", async () => {
     tenantId.mockReturnValue("eco-OTHER");
-    render(<InterestDocumentsPane {...props} />);
+    listDocs.mockResolvedValue([{ id: "d1", title: "Cylon portrayal", content: "…" }]);
+    render(<InterestDocumentsPane {...props} personaId="persona.acme.elsewhere" />);
+    expect(await screen.findByText("Cylon portrayal")).toBeInTheDocument();
+    expect(listDocs).toHaveBeenCalledWith("b1", "t1", "persona.acme.elsewhere");
+    expect(items.newItems).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: /add a document/i }));
+    await userEvent.type(screen.getByLabelText(/title/i), "Centurions");
+    await userEvent.type(screen.getByLabelText(/content/i), "Toasters.");
+    await userEvent.click(screen.getByRole("button", { name: /save document/i }));
+    await waitFor(() => expect(createDoc).toHaveBeenCalled());
+  });
+
+  it("explains itself instead of failing when they are in another tenant and not found there", async () => {
+    tenantId.mockReturnValue("eco-OTHER");
+    listDocs.mockRejectedValue(Object.assign(new Error("bucket-type not found"), { status: 404 }));
+    render(<InterestDocumentsPane {...props} personaId="persona.acme.unfound" />);
     expect(await screen.findByText(/another workspace|ingest/i)).toBeInTheDocument();
-    expect(listDocs).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /add a document/i })).toBeNull();
   });
 
   it("says so when the bucket has not been provisioned yet", async () => {
@@ -275,8 +290,16 @@ describe("KnowledgeFacet", () => {
     await userEvent.click(await screen.findByRole("button", { name: LABEL_A }));
 
     await waitFor(() => expect(listDocs).toHaveBeenCalled());
-    expect(listInterests).toHaveBeenCalledWith(persona.id);
+    expect(listInterests).toHaveBeenCalledWith(persona.id, { workspace: undefined });
     expect(listDocs).toHaveBeenCalledWith("b1", "t1", persona.id);
+  });
+
+  it("reads the interests of the workspace it is given, whoever declared them", async () => {
+    listInterests.mockResolvedValue([interest]);
+    render(<KnowledgeFacet persona={persona} workspaceSlug="acme" />);
+    await waitFor(() =>
+      expect(listInterests).toHaveBeenCalledWith(persona.id, { workspace: "acme" }),
+    );
   });
 
   // This `rerender` swaps the `persona` prop WITHOUT a remount — the unkeyed-host case, which is

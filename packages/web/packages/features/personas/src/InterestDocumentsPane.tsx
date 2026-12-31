@@ -8,7 +8,7 @@ import { Textarea } from "@adh-sdk/ui/components/textarea";
 import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { ItemPermission, NewItemPermissionField, useBucketItems } from "@adh-sdk/authentication";
-import { errMsg, useResourceList, useTenantId } from "@adh-sdk/data";
+import { clientRefusal, errMsg, httpStatus, useResourceList, useTenantId } from "@adh-sdk/data";
 import { bucketItemsApi } from "@adh-sdk/data/security";
 import {
   interestDocumentsApi,
@@ -33,11 +33,12 @@ import { personaToolsCacheKey, specialInterestsCacheKey } from "./interests-cach
 //
 // Two things here look odd and are deliberate:
 //  1. Every call names the persona as the ACT-AS principal. The grant on an interest bucket
-//     belongs to the PERSONA, not the user, so the author fills the corpus by acting as their own
-//     persona. The backend checks the persona is theirs.
-//  2. The pane scopes to `corpusEcosystemId` — the OWNER's realm — not the persona's
-//     `ownedEcosystemId` that the knowledge-bases pane beside it uses. They are different
-//     ecosystems and only the former is the one a chat turn runs in.
+//     belongs to the PERSONA, not the user, so the author fills the corpus by acting as the
+//     persona. The backend checks that they may read the interest, or change it.
+//  2. The corpus is in `corpusEcosystemId` — the OWNER's realm — not the persona's
+//     `ownedEcosystemId` that the knowledge-bases pane beside it uses. For an organization's
+//     persona that is the organization's ecosystem and not the caller's; the backend finds it by
+//     the interest, and only the items of the hub's own buckets are not there to draw.
 
 /** The stand-in while the interests read is outstanding or has given up. Module scope so it keeps
  *  one identity: a fresh `[]` per render would re-run every memo derived from it. */
@@ -66,6 +67,9 @@ function documentBlockedReason(title: string, content: string): string | null {
 
 /** The persona reads its corpus as the others do, and a document nobody may read is not one it finds. */
 const WITHOUT_READ = "Without R the persona does not find it either.";
+
+/** The read's own word for documents that cannot be opened from here. */
+const ELSEWHERE = "elsewhere";
 
 const SEARCH_TOOL = "searchPersonaKnowledge";
 
@@ -109,10 +113,9 @@ export function InterestDocumentsPane({
   const tenantId = useTenantId();
   const bucketId = interest.bucketId;
   const typeId = interest.bucketTypeId ?? null;
-  // The rows plane demands the bucket-type sit in the CALLER's tenant (404 otherwise), and the
-  // caller must have created the persona (403 otherwise). Rather than surface either as a raw
-  // error, say what is true: this corpus is filled from elsewhere.
-  const reachable = !!bucketId && !!typeId && !!corpusEcosystemId && corpusEcosystemId === tenantId;
+  const reachable = !!bucketId && !!typeId && !!corpusEcosystemId;
+  // What a document allows others is an item's, and only the caller's own tenant, the hub, has those.
+  const holdsItems = reachable && corpusEcosystemId === tenantId;
 
   // The mutation error only — a failed read has its own, from the hook below. They are separate
   // because they are cleared by different things: this one by the next save or remove, that one by
@@ -124,8 +127,8 @@ export function InterestDocumentsPane({
   const [busy, setBusy] = useState(false);
   // What the document being added allows the others: null for what new items get.
   const [allowing, setAllowing] = useState<string | null>(null);
-  const shared = useBucketItems(reachable ? bucketId : "", reachable ? typeId : "");
-  const waits = reachable && shared.newItems.value === undefined;
+  const shared = useBucketItems(holdsItems ? bucketId : "", holdsItems ? typeId : "");
+  const waits = holdsItems && shared.newItems.value === undefined;
   const refreshShared = useCallback(() => shared.reload().catch(() => {}), [shared.reload]);
 
   // Whether the persona holds the tool that searches this, from the entry the Abilities panel keeps.
@@ -147,11 +150,14 @@ export function InterestDocumentsPane({
     try {
       return await interestDocumentsApi.list(bucketId, typeId, personaId);
     } catch (err) {
+      // Kept elsewhere and not found: for whoever may not read the interest, and from a backend that
+      // looks for documents in the caller's tenant alone. The Notice below, not a transport error.
+      if (!holdsItems && httpStatus(err) === 404) throw clientRefusal(ELSEWHERE, 404);
       // Rethrown with the pane's own wording so the banner says what failed, not what the transport
       // called it — the same message the hand-rolled loader used to set.
       throw new Error(errMsg(err, "Could not load this interest's documents."));
     }
-  }, [reachable, bucketId, typeId, personaId]);
+  }, [reachable, holdsItems, bucketId, typeId, personaId]);
   const {
     items: docs,
     reload: reloadDocs,
@@ -170,7 +176,7 @@ export function InterestDocumentsPane({
     // matching on "not ready yet" (the natural way to describe this state) finds it as a substring.
     return <Notice>This interest&apos;s research space is not ready yet — reopen this persona in a moment.</Notice>;
   }
-  if (!reachable) {
+  if (!reachable || loadError === ELSEWHERE) {
     // The script path is named as plain text, not wrapped in its own element (e.g. <code>): a
     // nested element whose OWN text independently contains "ingest" (unavoidable — it's the
     // filename) would give Testing Library's getByText two independently-matching candidates for
@@ -343,9 +349,12 @@ export function InterestDocumentsPane({
  */
 export function KnowledgeFacet({
   persona,
+  workspaceSlug,
   renderKnowledgeBases,
 }: {
   persona: Persona;
+  /** The workspace that owns the persona, as `InterestsEditor` takes it. */
+  workspaceSlug?: string;
   renderKnowledgeBases?: (scopeEcosystemId: string) => ReactNode;
 }) {
   // The interests, from the one entry `InterestsEditor` writes its saves and deletes through — so
@@ -361,9 +370,12 @@ export function KnowledgeFacet({
   // A failure must not take out the knowledge-bases pane beside it, so the error is not read here:
   // no interests simply means no extra tabs. (The editor renders the same failure, which is where
   // an author acting on it already is.)
-  const loadInterests = useCallback(() => specialInterestsApi.list(persona.id), [persona.id]);
+  const loadInterests = useCallback(
+    () => specialInterestsApi.list(persona.id, { workspace: workspaceSlug }),
+    [persona.id, workspaceSlug],
+  );
   const { items } = useResourceList<SpecialInterestRow>(
-    specialInterestsCacheKey(persona.id),
+    specialInterestsCacheKey(persona.id, workspaceSlug),
     loadInterests,
   );
   const interests = items ?? EMPTY_INTERESTS;

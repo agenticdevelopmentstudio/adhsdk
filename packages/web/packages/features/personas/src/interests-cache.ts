@@ -8,10 +8,11 @@
  * straight through to it.
  *
  * The persona is a key SEGMENT, which is what removes the stale-response race by construction: a
- * read can only ever land on the entry for the persona it was made for.
+ * read can only ever land on the entry for the persona it was made for. So is the workspace the read named,
+ * since the same persona's list without one holds only what the caller declared.
  */
-export function specialInterestsCacheKey(personaId: string | null): string {
-  return `persona:${personaId ?? ""}:special-interests`;
+export function specialInterestsCacheKey(personaId: string | null, workspaceSlug?: string): string {
+  return `persona:${personaId ?? ""}:special-interests${workspaceSlug ? `:${workspaceSlug}` : ""}`;
 }
 
 /** The cache a persona's tool catalog lives in, one entry per persona (`<name>:<personaId>`). */

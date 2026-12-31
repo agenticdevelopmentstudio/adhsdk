@@ -35,8 +35,8 @@ vi.mock("./PersonaAvatarField", () => ({ PersonaAvatarField: () => <div data-tes
 // stub it like every other leaf panel so this file stays isolated from that package's behavior
 // (covered by InterestsEditor.test.tsx) and its `personaId` wiring is directly assertable.
 vi.mock("./InterestsEditor", () => ({
-  InterestsEditor: ({ personaId }: { personaId: string | null }) => (
-    <div data-testid="interests" data-persona-id={personaId ?? ""} />
+  InterestsEditor: (p: { personaId: string | null; workspaceSlug?: string }) => (
+    <div data-testid="interests" data-persona-id={p.personaId ?? ""} data-workspace={p.workspaceSlug} />
   ),
 }));
 // The Memory facet renders a CrudDataView over persona-memory/memories; stub the crud module so the
@@ -565,7 +565,7 @@ describe("PersonaEditor model availability", () => {
 // anything in that host. Absent beats present-and-inert; inside a workspace it is listed as
 // before (gated behind the first save like its neighbours).
 describe("PersonaEditor Access topic is workspace-only", () => {
-  function renderIn(workspaceSlug?: string) {
+  function renderIn(workspaceSlug?: string, subtab?: string) {
     return render(
       <PersonaEditor
         persona={PERSONA}
@@ -573,6 +573,7 @@ describe("PersonaEditor Access topic is workspace-only", () => {
         onSaved={vi.fn()}
         onCancel={vi.fn()}
         workspaceSlug={workspaceSlug}
+        activeSubtab={subtab}
         onSubtabChange={vi.fn()}
         renderKnowledgeBases={renderKnowledgeBases}
         renderChatPane={renderChatPane}
@@ -586,6 +587,11 @@ describe("PersonaEditor Access topic is workspace-only", () => {
   it("lists Access when the editor is mounted inside a workspace", () => {
     renderIn("acme");
     expect(screen.getByRole("button", { name: "Access" })).not.toBeNull();
+  });
+
+  it("names that workspace to the interests editor, so an administrator sees what the maker declared", () => {
+    renderIn("acme", "personality");
+    expect(screen.getByTestId("interests").getAttribute("data-workspace")).toBe("acme");
   });
 
   it("omits Access entirely with no workspace — the registry mount", () => {

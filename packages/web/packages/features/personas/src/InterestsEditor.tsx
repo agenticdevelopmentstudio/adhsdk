@@ -183,7 +183,15 @@ function saveError(err: unknown): string {
   return errMsg(err, "Could not save this interest.");
 }
 
-export function InterestsEditor({ personaId }: { personaId: string | null }) {
+export function InterestsEditor({
+  personaId,
+  workspaceSlug,
+}: {
+  personaId: string | null;
+  /** The workspace that owns the persona. With it the editor holds every interest of the persona,
+   *  whoever declared it; without it, the caller's own. */
+  workspaceSlug?: string;
+}) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   // The MUTATION error only — a failed read has its own, from the hook below.
   const [error, setError] = useState<string | null>(null);
@@ -226,15 +234,20 @@ export function InterestsEditor({ personaId }: { personaId: string | null }) {
   // editor for the length of a round trip. No persona reads nothing: the pane says so below.
   const loadInterests = useCallback(
     () =>
-      personaId ? specialInterestsApi.list(personaId) : Promise.resolve([] as SpecialInterestRow[]),
-    [personaId],
+      personaId
+        ? specialInterestsApi.list(personaId, { workspace: workspaceSlug })
+        : Promise.resolve([] as SpecialInterestRow[]),
+    [personaId, workspaceSlug],
   );
   const {
     items: rows,
     error: loadError,
     isFetching,
     setItems: setRows,
-  } = useResourceList<SpecialInterestRow>(specialInterestsCacheKey(personaId), loadInterests);
+  } = useResourceList<SpecialInterestRow>(
+    specialInterestsCacheKey(personaId, workspaceSlug),
+    loadInterests,
+  );
 
   // What the cards on screen were built from. The cards are DRAFTS — the author's copy — so the
   // server's rows SEED them rather than being them, and this records which seeding already
@@ -339,24 +352,31 @@ export function InterestsEditor({ personaId }: { personaId: string | null }) {
     try {
       let saved: SpecialInterestRow;
       if (d.id) {
-        saved = await specialInterestsApi.update(d.id, {
-          general: d.general,
-          topical: d.topical || null,
-          specific: d.specific || null,
-          stances: d.stances || null,
-        });
+        saved = await specialInterestsApi.update(
+          d.id,
+          {
+            general: d.general,
+            topical: d.topical || null,
+            specific: d.specific || null,
+            stances: d.stances || null,
+          },
+          { workspace: workspaceSlug },
+        );
       } else {
         // The slug is an rdid segment and immutable once minted (it names the interest's
         // storage bucket), so derive it ONCE, on create, from the most specific level.
         const slug = d.slug || slugify(d.general, d.topical, d.specific);
-        saved = await specialInterestsApi.create({
-          personaId,
-          slug,
-          general: d.general,
-          topical: d.topical || null,
-          specific: d.specific || null,
-          stances: d.stances || null,
-        });
+        saved = await specialInterestsApi.create(
+          {
+            personaId,
+            slug,
+            general: d.general,
+            topical: d.topical || null,
+            specific: d.specific || null,
+            stances: d.stances || null,
+          },
+          { workspace: workspaceSlug },
+        );
       }
       // Patch ONLY this card from the server's response, addressed by its stable key — a
       // wholesale `reload()` would replace every card with fresh server rows, silently
@@ -398,7 +418,7 @@ export function InterestsEditor({ personaId }: { personaId: string | null }) {
     setBusy(key, true);
     setError(null);
     try {
-      await specialInterestsApi.delete(d.id);
+      await specialInterestsApi.delete(d.id, { workspace: workspaceSlug });
       // Drop just this card locally, addressed by key — see `save` above for why an
       // index-addressed filter is wrong once a concurrent operation can reorder the array.
       setDrafts((prev) => prev.filter((row) => row.key !== key));
