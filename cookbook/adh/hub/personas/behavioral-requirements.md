@@ -304,8 +304,12 @@
 ### Special interests and interest documents
 
 - **special-interests-list-must-filter-by-persona**: listing special interests MUST always pass
-  `personaId` as a query filter; omitting it would return every special interest the caller owns
-  across all of their personas, not just this one.
+  `personaId` as a query filter; omitting it would return every special interest in scope,
+  across all of the personas there, not just this one.
+- **special-interests-name-the-workspace**: listing, creating, updating and removing a special interest MUST
+  send `workspace` when the editor is mounted in one, as the persona's own calls do. Without it the backend
+  answers only the interests the caller declared, so an administrator would not see what the maker did. The
+  cache entry of the list MUST name the workspace it was read for.
 - **special-interest-update-strips-immutable-fields**: updating a special interest MUST strip
   `personaId` and `bucketId` from the patch body before sending, even when the caller supplies
   them, since the server treats a `personaId` change as a 400 and always assigns `bucketId`
@@ -316,6 +320,9 @@
 - **interest-documents-permission**: creating an interest document MUST send `permission`, the letters the
   document allows the others on the corpus's bucket, as a query parameter when the caller chose one, the empty
   set included, and MUST send none otherwise, so that the backend gives the document what new items get there.
+- **interest-documents-elsewhere**: the documents of an organization's persona are kept in the organization's
+  ecosystem, and the pane MUST list, add and remove them there as anywhere, to whoever the backend lets. When
+  that read is a 404 the pane MUST say that they cannot be opened from here, and offer no way to add one.
 - **interest-documents-choice**: in the hub, the pane of an interest's documents MUST offer that choice on a
   new document, what new items get there or less and no more, MUST hold Save until it is known what they get
   and say when that could not be read, and MUST show what each document allows, which its owner alone changes.
@@ -326,11 +333,10 @@
   pane MUST say so: to somebody who may change its tools, that Abilities turns it on, and to anybody else
   (`mayChange: false`), who decides it. When the catalog cannot be read it MUST promise nothing. Declaring or
   removing an interest MUST mark the catalog's cache entry stale.
-- **interest-documents-list-unpaginated**: listing interest documents MUST NOT send
-  `limit`/`offset`; callers MUST understand this returns only the server-capped first page (500
-  rows) of an interest's document corpus.
+- **interest-documents-list-whole**: listing interest documents MUST read every page of the /v1 list, by its
+  cursor while `has_more`, and answer all of an interest's documents.
 - **interest-documents-response-envelope-differs-by-verb**: listing interest documents MUST
-  unwrap a `{ rows }` envelope, while creating/updating MUST treat the response as a bare row —
+  unwrap the /v1 list envelope, while creating/updating MUST treat the response as a bare row —
   the two shapes MUST NOT be assumed interchangeable.
 
 ### Idle warmer

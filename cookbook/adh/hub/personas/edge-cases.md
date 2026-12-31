@@ -31,8 +31,8 @@
   never be swallowed.
 - The demo-eligibility check treats a raw config that is not an object at all (`"not even an
   object"`) the same as one that is well-formed but switched off: `false`, with no thrown error.
-- Listing interest documents on a corpus with more than 500 documents silently returns only the
-  first (oldest-id-first) 500; the caller receives no signal that more documents exist.
+- Against a backend from before 2026-12-31, listing interest documents on a corpus with more than 500 of them
+  answers the first 500 by id and says that is all.
 - The demo-preview operation called with a `history` longer than the maximum preview-history
   length is rejected by the server with a 400; this client sends the caller's history as given and
   applies no truncation of its own.

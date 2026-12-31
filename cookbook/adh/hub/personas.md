@@ -2,7 +2,7 @@
 id: 4af83bb1-0178-462a-b0fc-ae009b63133f
 title: "Personas"
 type: ingredient
-version: 1.7.0
+version: 1.8.0
 status: review
 language: en
 created: 2026-09-24
@@ -395,8 +395,12 @@ re-exporting it until a later cleanup, and filters its model select by availabil
 ### Special interests and interest documents
 
 - **special-interests-list-must-filter-by-persona**: listing special interests MUST always pass
-  `personaId` as a query filter; omitting it would return every special interest the caller owns
-  across all of their personas, not just this one.
+  `personaId` as a query filter; omitting it would return every special interest in scope,
+  across all of the personas there, not just this one.
+- **special-interests-name-the-workspace**: listing, creating, updating and removing a special interest MUST
+  send `workspace` when the editor is mounted in one, as the persona's own calls do. Without it the backend
+  answers only the interests the caller declared, so an administrator would not see what the maker did. The
+  cache entry of the list MUST name the workspace it was read for.
 - **special-interest-update-strips-immutable-fields**: updating a special interest MUST strip
   `personaId` and `bucketId` from the patch body before sending, even when the caller supplies
   them, since the server treats a `personaId` change as a 400 and always assigns `bucketId`
@@ -407,6 +411,9 @@ re-exporting it until a later cleanup, and filters its model select by availabil
 - **interest-documents-permission**: creating an interest document MUST send `permission`, the letters the
   document allows the others on the corpus's bucket, as a query parameter when the caller chose one, the empty
   set included, and MUST send none otherwise, so that the backend gives the document what new items get there.
+- **interest-documents-elsewhere**: the documents of an organization's persona are kept in the organization's
+  ecosystem, and the pane MUST list, add and remove them there as anywhere, to whoever the backend lets. When
+  that read is a 404 the pane MUST say that they cannot be opened from here, and offer no way to add one.
 - **interest-documents-choice**: in the hub, the pane of an interest's documents MUST offer that choice on a
   new document, what new items get there or less and no more, MUST hold Save until it is known what they get
   and say when that could not be read, and MUST show what each document allows, which its owner alone changes.
@@ -417,11 +424,10 @@ re-exporting it until a later cleanup, and filters its model select by availabil
   pane MUST say so: to somebody who may change its tools, that Abilities turns it on, and to anybody else
   (`mayChange: false`), who decides it. When the catalog cannot be read it MUST promise nothing. Declaring or
   removing an interest MUST mark the catalog's cache entry stale.
-- **interest-documents-list-unpaginated**: listing interest documents MUST NOT send
-  `limit`/`offset`; callers MUST understand this returns only the server-capped first page (500
-  rows) of an interest's document corpus.
+- **interest-documents-list-whole**: listing interest documents MUST read every page of the /v1 list, by its
+  cursor while `has_more`, and answer all of an interest's documents.
 - **interest-documents-response-envelope-differs-by-verb**: listing interest documents MUST
-  unwrap a `{ rows }` envelope, while creating/updating MUST treat the response as a bare row —
+  unwrap the /v1 list envelope, while creating/updating MUST treat the response as a bare row —
   the two shapes MUST NOT be assumed interchangeable.
 
 ### Idle warmer
@@ -523,8 +529,8 @@ component.
   never be swallowed.
 - The demo-eligibility check treats a raw config that is not an object at all (`"not even an
   object"`) the same as one that is well-formed but switched off: `false`, with no thrown error.
-- Listing interest documents on a corpus with more than 500 documents silently returns only the
-  first (oldest-id-first) 500; the caller receives no signal that more documents exist.
+- Against a backend from before 2026-12-31, listing interest documents on a corpus with more than 500 of them
+  answers the first 500 by id and says that is all.
 - The demo-preview operation called with a `history` longer than the maximum preview-history
   length is rejected by the server with a 400; this client sends the caller's history as given and
   applies no truncation of its own.
@@ -811,15 +817,14 @@ no further per-status-code handling in these sources. `graceful-degradation` pas
 facets render a documented, tested notice (`FormDetails.unavailableMessage`) rather than a broken
 form or a crash, and `canDemoChat`/`parseChatStatus`/`resolveChatStatus` are all documented as
 never throwing on malformed input, degrading to `false`/empty/default instead. `pagination-support`
-is `partial`: `api.templates` fetches one explicit, documented max-size page (`pageSize=100`),
-but `interestDocumentsApi.list` sends no `limit`/`offset` at all and silently truncates any corpus
-past the server's 500-row cap — a real caller of that client cannot see or page past 500 documents
-with what these sources provide.
+is `partial`: `interestDocumentsApi.list` reads every page of the /v1 list, and `api.templates` fetches
+one explicit, documented max-size page (`pageSize=100`).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.8.0 | 2026-12-31 | Mike Fullerton | A persona's interests are listed, edited and removed with the workspace named; the documents of an organization's persona open in the hub |
 | 1.7.0 | 2026-12-31 | Mike Fullerton | Whoever runs a persona, and whoever controls it without administering it, sees which abilities it holds and is offered no switch for them (tenant isolation 22.5(a)). |
 | 1.6.0 | 2026-12-30 | Mike Fullerton | A persona's owner chooses in the editor which parts of its profile are shown, and whether a private one has a profile (tenant isolation phase 24) |
 | 1.5.0 | 2026-12-27 | Mike Fullerton | A document added to an interest's corpus can allow the others who read it less than new items get there |

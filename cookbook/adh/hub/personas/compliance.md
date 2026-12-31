@@ -37,8 +37,6 @@ no further per-status-code handling in these sources. `graceful-degradation` pas
 facets render a documented, tested notice (`FormDetails.unavailableMessage`) rather than a broken
 form or a crash, and `canDemoChat`/`parseChatStatus`/`resolveChatStatus` are all documented as
 never throwing on malformed input, degrading to `false`/empty/default instead. `pagination-support`
-is `partial`: `api.templates` fetches one explicit, documented max-size page (`pageSize=100`),
-but `interestDocumentsApi.list` sends no `limit`/`offset` at all and silently truncates any corpus
-past the server's 500-row cap — a real caller of that client cannot see or page past 500 documents
-with what these sources provide.
+is `partial`: `interestDocumentsApi.list` reads every page of the /v1 list, and `api.templates` fetches
+one explicit, documented max-size page (`pageSize=100`).
 
