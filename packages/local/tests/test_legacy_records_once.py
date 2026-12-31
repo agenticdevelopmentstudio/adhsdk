@@ -820,5 +820,50 @@ class EarlierTableDefinedOtherwiseWithForeignKeysOnTests(EarlierTableDefinedOthe
     FOREIGN_KEYS = True
 
 
+class NameTheRebuildCreatesTests(FileUnchangedTestCase):
+    """A schema object of any type already holding a name the rebuild creates is refused."""
+
+    def test_an_index_on_another_table_named_like_a_working_copy_is_refused(self) -> None:
+        self.change(
+            "CREATE TABLE other (x)",
+            "CREATE INDEX apt_local_legacy_record_versions ON other (x)",
+        )
+        self.assert_refused("index", "apt_local_legacy_record_versions")
+
+    def test_an_index_on_another_table_named_like_a_rebuilt_index_is_refused(self) -> None:
+        self.change(
+            "DROP INDEX idx_records_source_key",
+            "CREATE TABLE other (x)",
+            "CREATE INDEX idx_records_source_key ON other (x)",
+        )
+        self.assert_refused("index", "idx_records_source_key", "other")
+
+    def test_a_trigger_named_like_a_working_copy_is_refused(self) -> None:
+        self.change(
+            "CREATE TABLE other (x)",
+            "CREATE TRIGGER apt_local_legacy_records AFTER INSERT ON other BEGIN SELECT 1; END",
+        )
+        self.assert_refused("trigger", "apt_local_legacy_records")
+
+    def test_a_working_copys_name_in_another_letter_case_is_refused(self) -> None:
+        self.change("CREATE TABLE APT_LOCAL_LEGACY_RECORDS (a)")
+        self.assert_refused("table", "APT_LOCAL_LEGACY_RECORDS")
+
+    def test_every_clash_is_named(self) -> None:
+        self.change(
+            "CREATE TABLE apt_local_legacy_records (a)",
+            "CREATE VIEW apt_local_legacy_record_versions AS SELECT 1",
+        )
+        self.assert_refused("apt_local_legacy_records", "view apt_local_legacy_record_versions")
+
+    def test_narratives_tables_with_their_own_two_indexes_are_adopted(self) -> None:
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+
+
+class NameTheRebuildCreatesWithForeignKeysOnTests(NameTheRebuildCreatesTests):
+    FOREIGN_KEYS = True
+
+
 if __name__ == "__main__":
     unittest.main()

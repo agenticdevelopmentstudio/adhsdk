@@ -254,16 +254,15 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
     foreign key the rebuilt tables would leave without its parent key
     (``_references_the_rebuild_breaks``); and, with foreign-key enforcement
     on, a reference whose ``ON DELETE`` action would change its rows when a
-    rebuilt table is dropped.
+    rebuilt table is dropped; and a name the rebuild creates that another
+    schema object already holds (``_names_the_rebuild_creates_already_held``).
     """
     problems: List[str] = []
     rebuilt = tuple(_COPIES)
     encoding = conn.execute("PRAGMA encoding").fetchone()[0]
     if encoding != "UTF-8":
         problems.append(f"the database's text encoding is {encoding}, not UTF-8")
-    for copy in _COPIES.values():
-        if _column_names(conn, copy):
-            problems.append(f"a table is already named {copy}")
+    problems.extend(_names_the_rebuild_creates_already_held(conn))
     problems.extend(_views_and_triggers_naming(conn, rebuilt))
     problems.extend(_references_the_rebuild_breaks(conn))
     if encoding == "UTF-8":
@@ -279,6 +278,37 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
         raise RecordTablesError(
             "the earlier record tables cannot be adopted as they are: " + "; ".join(problems)
         )
+
+
+def _names_the_rebuild_creates_already_held(conn: sqlite3.Connection) -> List[str]:
+    """One line for each schema object holding a name the rebuild will create.
+
+    Every object in ``sqlite_master`` is looked at, whatever its type, its
+    name compared with letter case ignored, as SQLite compares names. A copy
+    name (``_COPIES``) clashes with anything that holds it. An index name of
+    the rebuilt ``records`` (``records_schema.RECORDS_INDEXES``) clashes with
+    anything but narratives' index of that name on ``records``, which
+    ``find_earlier_tables`` has seen is narratives' own and which is dropped
+    with the table before the rebuilt one's is created.
+    """
+    copies = tuple(copy.lower() for copy in _COPIES.values())
+    indexes = tuple(name.lower() for name in records_schema.RECORDS_INDEXES)
+    names = copies + indexes
+    # SQLite's lower() folds ASCII letters only, which is how it compares names.
+    rows = conn.execute(
+        "SELECT type, name, tbl_name, lower(name) FROM sqlite_master"
+        f" WHERE lower(name) IN ({', '.join('?' for _ in names)}) ORDER BY name",
+        names,
+    ).fetchall()
+    problems = []
+    for kind, name, table, held in rows:
+        if held in copies:
+            problems.append(f"the {kind} {name} holds the name of a copy adopting makes")
+        elif (kind, table.lower()) != NARRATIVES_SCHEMA.get(held, ("", "", ""))[:2]:
+            problems.append(
+                f"the {kind} {name} on {table} holds the name of an index the rebuilt records gets"
+            )
+    return problems
 
 
 def _views_and_triggers_naming(conn: sqlite3.Connection, rebuilt: Tuple[str, ...]) -> List[str]:
