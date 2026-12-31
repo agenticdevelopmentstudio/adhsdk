@@ -2805,6 +2805,20 @@
       "path": "ai/providers/provider-config-sync",
       "rdid": "adhsdk.ingredient.ai.providers.provider-config-sync"
     },
+    "1df62015-cd2e-4039-b720-f8cccbc0f795": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/local/src/apt_local/records.py",
+          "platform": "python"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/apt-local/record-store",
+      "rdid": "adhsdk.ingredient.apt-local.record-store"
+    },
     "1e323e69-44d2-4a15-a11e-22a68e8e6a8c": {
       "implementations": [
         {
