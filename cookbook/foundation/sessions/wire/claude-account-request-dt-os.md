@@ -123,7 +123,7 @@ The credential kind fields carry the raw value of Claude Credential Kind ([adhsd
 - **response-init-defaults**: The initializer MUST default every argument to `nil`.
 - **response-codable-sendable**: `ClaudeAccountResponseDTO` MUST conform to `Codable` and `Sendable`.
 - **response-not-equatable**: `ClaudeAccountResponseDTO` MUST NOT be assumed `Equatable`; the source declares no such conformance.
-- **response-per-operation-fields**: Each operation MUST fill only the fields it is about and leave the rest `nil`: `accounts` for `usage`, `saved` for `saved`, `token` for `token`, and `message` as the one-line confirmation of a write. A `token` reply MAY also fill `message`, with something the user must know about the login the token came from.
+- **response-per-operation-fields**: Each operation MUST fill only the fields it is about and leave the rest `nil`: `accounts` for `usage`, `saved` for `saved`, `token` for `token`, and `message` as the one-line confirmation of a write. A `token` reply MAY also fill `message`, with something the user must know about the login the token came from. A `saved` reply MAY fill it with why the Mac's current login could not be read, in which case no summary's `isCurrentLogin` was checked.
 - **response-custodian-connected**: `custodianConnected` MUST report whether the app is connected to answer relayed operations, and MUST be set on every reply the daemon itself writes.
 - **response-caller-trust**: `callerTrust` MUST carry the caller-trust verdict label for the caller, for `steno claude doctor`.
 - **response-no-refusal-field**: A refusal MUST NOT be expressed in the response; it travels as the reply's reason string instead.

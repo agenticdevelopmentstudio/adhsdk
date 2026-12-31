@@ -75,6 +75,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-070 | token-reporting | `tokenReporting` for a login that must be refreshed, with a vault whose save throws and with one that saves; then for a login with enough life, a setup token and an unknown item | The fresh token both times, `isUnstored` true only for the save that threw; false for the rest, whose answers are those of `token` |
 | engine-071 | outranking-list, child-environment | A parent environment with the pin, every listed name, `LANG` and `ANTHROPIC_BASE_URL` | The pin and every listed name are gone; the other two are kept |
 | engine-072 | login-window-environment | The login window's script run by `/bin/sh` with the pin and every listed name set, its command printing the environment | None of them is there; an unrelated variable still is |
+| engine-073 | listing-login-unread | `listing()` and `completeListing()` with a live login whose profile cannot be read, then with one that names nobody | Every account, none current, and `currentLoginFailure` set with `readFailure` nil, from both; then `currentLoginFailure` nil |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 
