@@ -20,6 +20,8 @@ import type { ComponentProps, ReactNode } from "react";
 
 // Prop-echoing stubs for the leaf panels: each renders a testid + the scoping prop it was handed,
 // so the editor's "renders panel X with persona.id / ecosystem" wiring is directly assertable.
+const resolveOrg = vi.hoisted(() => vi.fn());
+vi.mock("@adh-sdk/data/organizations", () => ({ organizationsApi: { resolve: resolveOrg } }));
 vi.mock("./AbilitiesPanel", () => ({
   AbilitiesPanel: ({ personaId }: { personaId: string }) => (
     <div data-testid="abilities" data-persona-id={personaId} />
@@ -559,13 +561,32 @@ describe("PersonaEditor model availability", () => {
   });
 });
 
+// The interests are the persona's owner's, wherever the editor is mounted: with no workspace here, as on the
+// personas site.
+describe("PersonaEditor names the owner's workspace to the interests editor", () => {
+  const shown = async () => (await screen.findByTestId("interests")).getAttribute("data-workspace");
+
+  it("an organization's persona: the organization", async () => {
+    resolveOrg.mockResolvedValue({ id: "org-1", slug: "acme", name: "Acme" });
+    renderEditor("personality", { ...PERSONA, ownerKind: "organization", ownerId: "org-1" });
+    expect(await shown()).toBe("acme");
+    expect(resolveOrg).toHaveBeenCalledWith("org-1");
+  });
+
+  it("the caller's own when the owner's cannot be read", async () => {
+    resolveOrg.mockRejectedValue(new Error("404"));
+    renderEditor("personality", { ...PERSONA, ownerKind: "organization", ownerId: "org-2" });
+    expect(await shown()).toBeNull();
+  });
+});
+
 // Item access is a WORKSPACE concept: the panel needs a workspace to resolve roles and subjects
 // against. The persona registry mounts this editor with no workspace at all, where the topic used
 // to be listed and then say "Open this persona from a workspace…" — a tab that can never do
 // anything in that host. Absent beats present-and-inert; inside a workspace it is listed as
 // before (gated behind the first save like its neighbours).
 describe("PersonaEditor Access topic is workspace-only", () => {
-  function renderIn(workspaceSlug?: string, subtab?: string) {
+  function renderIn(workspaceSlug?: string) {
     return render(
       <PersonaEditor
         persona={PERSONA}
@@ -573,7 +594,6 @@ describe("PersonaEditor Access topic is workspace-only", () => {
         onSaved={vi.fn()}
         onCancel={vi.fn()}
         workspaceSlug={workspaceSlug}
-        activeSubtab={subtab}
         onSubtabChange={vi.fn()}
         renderKnowledgeBases={renderKnowledgeBases}
         renderChatPane={renderChatPane}
@@ -587,11 +607,6 @@ describe("PersonaEditor Access topic is workspace-only", () => {
   it("lists Access when the editor is mounted inside a workspace", () => {
     renderIn("acme");
     expect(screen.getByRole("button", { name: "Access" })).not.toBeNull();
-  });
-
-  it("names that workspace to the interests editor, so an administrator sees what the maker declared", () => {
-    renderIn("acme", "personality");
-    expect(screen.getByTestId("interests").getAttribute("data-workspace")).toBe("acme");
   });
 
   it("omits Access entirely with no workspace — the registry mount", () => {

@@ -47,6 +47,7 @@ import { PersonaAvatarField } from "./PersonaAvatarField";
 import { AbilitiesPanel } from "./AbilitiesPanel";
 import { PermissionsPanel } from "./PermissionsPanel";
 import { InterestsEditor } from "./InterestsEditor";
+import { useOwnerWorkspace } from "./owner-workspace";
 import { KnowledgeFacet } from "./InterestDocumentsPane";
 import { DemoFacet } from "./DemoFacet";
 import { ChatStatusFacet } from "./ChatStatusFacet";
@@ -307,6 +308,8 @@ export function PersonaEditor({
   // the id-gated facets (avatar, knowledge, memory, abilities…) come alive the moment it exists.
   const [created, setCreated] = useState<Persona | null>(null);
   const persisted = persona ?? created;
+  // Whose interests these are is the persona's to say, not the host's `workspaceSlug`.
+  const ownerWorkspace = useOwnerWorkspace(persisted);
 
   const isNew = persisted === null;
   const hasPublicAddress =
@@ -534,7 +537,14 @@ export function PersonaEditor({
           {/* Interests are a CHILD table with their own save, so they sit below the three draft
               fields rather than joining them — same facet (this is where an author writes the
               persona's personality), different lifecycle. `persisted` is null for an unsaved draft. */}
-          <InterestsEditor personaId={persisted?.id ?? null} workspaceSlug={workspaceSlug} />
+          {ownerWorkspace.settled ? (
+            <InterestsEditor
+              personaId={persisted?.id ?? null}
+              workspaceSlug={ownerWorkspace.slug}
+            />
+          ) : (
+            <p className="text-sm text-apt-text-muted">Loading…</p>
+          )}
         </div>
       ),
     },
@@ -596,10 +606,11 @@ export function PersonaEditor({
         if (!persisted) {
           return <SaveFirstNotice>Save this persona first to manage its knowledge bases.</SaveFirstNotice>;
         }
+        if (!ownerWorkspace.settled) return <SaveFirstNotice>Loading…</SaveFirstNotice>;
         return (
           <KnowledgeFacet
             persona={persisted}
-            workspaceSlug={workspaceSlug}
+            workspaceSlug={ownerWorkspace.slug}
             renderKnowledgeBases={renderKnowledgeBases}
           />
         );

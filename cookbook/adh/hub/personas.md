@@ -398,7 +398,8 @@ re-exporting it until a later cleanup, and filters its model select by availabil
   `personaId` as a query filter; omitting it would return every special interest in scope,
   across all of the personas there, not just this one.
 - **special-interests-name-the-workspace**: listing, creating, updating and removing a special interest MUST
-  send `workspace` when the editor is mounted in one, as the persona's own calls do. Without it the backend
+  send the `workspace` of the persona's owner, resolved from the persona's own `ownerKind` and `ownerId` and not
+  from the host's `workspaceSlug`, which some hosts do not give. Without it the backend
   answers only the interests the caller declared, so an administrator would not see what the maker did. The
   cache entry of the list MUST name the workspace it was read for.
 - **special-interest-update-strips-immutable-fields**: updating a special interest MUST strip
