@@ -1,7 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 3.0.0 | 2026-12-31 | Mike Fullerton | One answer to which saved record is the Mac's current login, partial keychain reads reported, and no arguments in a timed-out command's error; a token says when the refresh behind it could not be stored |
+| 3.0.0 | 2026-12-31 | Mike Fullerton | One answer to which saved record is the Mac's current login, partial keychain reads reported, and no arguments in a timed-out command's error; a token says when the refresh behind it could not be stored; one list of the variables Claude Code prefers to the token, used by the app's children and the login window |
 | 2.0.0 | 2026-12-30 | Mike Fullerton | The unattended mark in the saved record: where it is kept, how it is set, what drops it; switchTo and token can require it; saveLoginReporting; a switch with no host renewer always renews, as the code does |
 | 1.2.0 | 2026-12-30 | Mike Fullerton | A failed read of the live login is worded without the output of the keychain tool |
 | 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core; accountName(holdingToken:) names the saved account a token belongs to, under the lock |
