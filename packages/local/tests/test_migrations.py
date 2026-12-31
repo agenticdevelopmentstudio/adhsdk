@@ -365,6 +365,20 @@ class FailureTests(MigrationTestCase):
         self.assertEqual(table_names(self.conn), [])
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
 
+    def test_a_first_migration_that_commits_then_fails_leaves_an_empty_ledger_table(self) -> None:
+        def commits_then_raises(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (v)")
+            conn.commit()
+            raise RuntimeError("after commit")
+
+        with self.assertRaises(MigrationTransactionError):
+            apply_migrations(self.conn, "alpha", [Migration(1, commits_then_raises)])
+        # The commit kept the ledger table made in its transaction, with no row.
+        self.assertEqual(table_names(self.conn), [LEDGER_TABLE, "made"])
+        self.assertEqual(ledger_row_count(self.conn), 0)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(mark_count(self.conn), 0)
+
     def test_a_migration_that_failed_is_applied_by_the_next_call_once_it_works(self) -> None:
         with self.assertRaises(RuntimeError):
             apply_migrations(
@@ -719,7 +733,11 @@ class CommitTests(MigrationTestCase):
             apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_creates_returns)])
         text = str(caught.exception)
         self.assertIn("ended the transaction it ran in", text)
-        self.assertIn("anything it did outside that transaction is not undone", text)
+        self.assertIn("what was still open is rolled back", text)
+        self.assertIn(
+            "anything it committed (a commit, a schema statement outside a transaction, or executescript) is not undone",
+            text,
+        )
         self.assertNotIn("nothing", text)
         self.assertNotIn("may still be in the database", text)
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
@@ -729,6 +747,35 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(mark_count(self.conn), 0)
         self.assertFalse(self.conn.in_transaction)
         self.assertIn("kept", table_names(self.conn))
+
+    def test_a_rollback_then_an_uncommitted_insert_then_a_return_loses_the_insert(self) -> None:
+        self.conn.execute("CREATE TABLE t (x)")
+        self.conn.commit()
+
+        def rolls_back_inserts_returns(conn: sqlite3.Connection) -> None:
+            conn.rollback()
+            conn.execute("INSERT INTO t VALUES (1)")
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_inserts_returns)])
+        text = str(caught.exception)
+        self.assertIn("ended the transaction it ran in", text)
+        self.assertIn("what was still open is rolled back", text)
+        self.assertIn(
+            "anything it committed (a commit, a schema statement outside a transaction, or executescript) is not undone",
+            text,
+        )
+        self.assertNotIn("may still be in the database", text)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertEqual(mark_count(self.conn), 0)
+        self.assertFalse(self.conn.in_transaction)
+        # The helper rolled back the INSERT the migration left open.
+        outside = sqlite3.connect(str(self.path))
+        try:
+            self.assertEqual(outside.execute("SELECT count(*) FROM t").fetchone()[0], 0)
+        finally:
+            outside.close()
 
     def test_an_on_conflict_rollback_reaches_the_caller_as_itself(self) -> None:
         migration = Migration(
@@ -979,7 +1026,8 @@ class CommitTests(MigrationTestCase):
         self.assertIsInstance(outcome["a"], MigrationTransactionError)
         self.assertIn("ended the transaction it ran in", str(outcome["a"]))
         self.assertNotIn("may still be in the database", str(outcome["a"]))
-        self.assertIn("outside that transaction is not undone", str(outcome["a"]))
+        self.assertIn("what was still open is rolled back", str(outcome["a"]))
+        self.assertIn("anything it committed", str(outcome["a"]))
         self.assertNotIn("cleaning up after it failed", str(outcome["a"]))
         self.assertIsInstance(outcome["c"], MigrationTransactionError)
         self.assertEqual(ledger_row_count(self.conn), 0)

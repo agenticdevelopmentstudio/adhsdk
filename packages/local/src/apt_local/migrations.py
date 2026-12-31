@@ -17,9 +17,10 @@ transaction. A mark that is in the file once what is open is rolled back
 proves the migration committed inside that transaction. A mark that is not
 there proves nothing either way: SQLite's own rollback of the whole
 transaction takes it away, but so does a rollback by the migration, and what
-the migration does after that (a commit, a schema statement, which commits at
-once outside a transaction, or ``executescript``) is outside the helper's
-transaction, leaves no mark and is not undone. So the helper claims only what
+the migration commits after that (a commit, a schema statement, which commits
+at once outside a transaction, or ``executescript``) is outside the helper's
+transaction, leaves no mark and is not undone, while what it leaves open the
+helper still rolls back. So the helper claims only what
 the mark proves. When the mark is absent it says only that it rolled back what
 was still open and recorded nothing.
 
@@ -29,8 +30,9 @@ when it deletes the table's last mark, but never while this attempt's
 committed mark is in it: so the mark is looked up in one statement, and a
 missing table is read as a missing mark. On success the mark is deleted and
 the ledger row written in the same transaction, so the ledger holds only rows
-of applied migrations. A mark left by a cleanup that failed is harmless:
-nothing counts or reads it.
+of applied migrations. A mark left by a cleanup that failed, or by a process
+that ended after a migration's commit and before its cleanup ran, is
+harmless: nothing counts or reads it.
 """
 from __future__ import annotations
 
@@ -53,8 +55,9 @@ CREATE TABLE IF NOT EXISTS {LEDGER_TABLE} (
 """
 
 # Each attempt's mark, the helper's like the ledger. It is dropped when its
-# last mark goes, so a file holds it only while a migration runs or after a
-# cleanup that failed.
+# last mark goes, so a file holds it only while a migration runs, after a
+# cleanup that failed, or after a process ended before its cleanup ran; a mark
+# it keeps then is never counted.
 MARKS_TABLE = "apt_local_migration_marks"
 
 _CREATE_MARKS = f"CREATE TABLE IF NOT EXISTS {MARKS_TABLE} (mark TEXT PRIMARY KEY)"
@@ -147,9 +150,11 @@ def apply_migrations(
     then what reaches the caller is ``MigrationTransactionError``, raised from
     its exception (an exception that is not an ``Exception``, such as
     ``KeyboardInterrupt``, reaches the caller as itself). An absent mark proves
-    nothing either way: what a migration did after rolling the helper's
-    transaction back is outside it, is not undone, and is neither reported nor
-    ruled out. ``clock`` gives the time recorded for each migration
+    nothing either way about a commit: what a migration left open after
+    rolling the helper's transaction back is rolled back here, and what it
+    committed (a commit, a schema statement, which commits at once outside a
+    transaction, or ``executescript``) is not undone, and is neither reported
+    nor ruled out. ``clock`` gives the time recorded for each migration
     (``utc_now`` when none is given).
 
     Raises ``MigrationListError`` for a list with a gap, a repeat or a first
@@ -350,7 +355,10 @@ def _transaction_ended(
     elif mark_found:
         text += ", and what it committed may still be in the database"
     else:
-        text += ", and anything it did outside that transaction is not undone"
+        text += (
+            "; what was still open is rolled back, and anything it committed (a commit, "
+            "a schema statement outside a transaction, or executescript) is not undone"
+        )
     return MigrationTransactionError(text)
 
 
