@@ -35,6 +35,14 @@
 **Rationale**: The same engine serves a host's menu and `steno claude switch`, which take any saved login. The check is still the engine's, because only it reads the record and acts on it under one hold of the lock.
 **Approved**: pending
 
+**Decision**: Which record is the current login is decided by the account named and by the tokens held, and doubt counts against spending.
+**Rationale**: The identity alone fails open. `~/.claude.json` can name nobody, or be half written while Claude Code rewrites it, and a login saved then carries no identity to match later. Refreshing such a record spends the token Claude Code is about to use and signs the Mac out, with nobody watching. Reading the live item costs one run of `security` per question, so the listing, which is drawn, does not ask.
+**Approved**: pending
+
+**Decision**: The listing stays partial and says so; everything that acts or concludes needs a complete read.
+**Rationale**: The app draws the listing, and hiding every account because iCloud Keychain did not answer would be worse than drawing the rest. A command that answers "not marked", "not saved" or "no such account" states a fact about all the records, so it needs them all.
+**Approved**: pending
+
 **Decision**: A switch with no host renewer always spends a refresh.
 **Rationale**: It is what the code does and says why; this recipe had said it renewed only an unusable access token.
 **Approved**: pending

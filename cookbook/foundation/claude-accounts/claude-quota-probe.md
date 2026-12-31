@@ -24,10 +24,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: ae480b9d-6aa4-4f83-a338-ef3c2fae49f9
-version: 1.1.1
+version: 2.0.0
 status: draft
 created: 2026-12-30
-modified: 2027-01-01
+modified: 2026-12-31
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -104,10 +104,13 @@ The reading itself is `AccountQuotaReadingDTO`, and its header parsing belongs t
 These rules are the standalone measurement's. Each saved credential is prepared before any probe is sent.
 
 - **token-setup**: A setup token MUST be probed with as saved.
-- **token-saved-login**: A saved login that is not the current machine login MUST be prepared with the engine's `refresh(itemKey:ensuringLifetime:)` and a lifetime of 0, and probed with the access token of the record it returns. There MUST be no second refresh path.
+- **token-saved-login**: A saved login that is not the current machine login MUST be prepared with the engine's `refreshReporting(itemKey:ensuringLifetime:)` and a lifetime of 0, and probed with the access token of the record it returns. There MUST be no second refresh path.
 - **token-refresh-only-expired**: That call refreshes only a login whose access token has expired. A login with any time left, or with no recorded expiry, MUST NOT be refreshed. A refreshed pair is stored by the engine before it releases the credentials lock.
-- **token-refresh-unstored**: When the engine refreshed a login but could not store the new pair, the measurement MUST keep the engine's rule: the engine logs the error and returns the fresh pair, and that pair is probed with. The old refresh token is already spent, so the pair is never dropped.
+- **token-refresh-unstored**: When the engine refreshed a login but could not store the new pair, the measurement MUST keep the engine's rule: the engine logs the error and returns the fresh pair, and that pair is probed with. The old refresh token is already spent, so the pair is never dropped. The reading stays a complete one, with no error text.
+- **token-refresh-unstored-reported**: The user MUST be told of that loss, because the saved login is dead once the process ends. The measurement MUST name the credentials it happened to, and `usage` MUST answer the token status of each as `spent`, with the detail `refreshed, but the new login couldn't be stored; log in as <account> with claude and save it again`. The JSON has it in the status's `state` and `detail`, and the table draws the two in its TOKEN column.
 - **token-refresh-failed**: When the refresh fails, that credential's reading MUST carry no percentage and an error text: a `ClaudeOAuthRefreshError`'s `shortText` (such as `login spent elsewhere — save it again`), or any other engine or lock error's description shortened. Those texts are fixed wording, an HTTP status, an item key or the system's transport description, and MUST NOT be built from the refresh request or the token endpoint's reply. No probe is sent for it, the saved record is left as the engine left it, and the refresh is not tried again in this measurement.
+- **token-current-decided-by-engine**: Whether a saved login is the current machine login MUST be the engine's answer (`machine-login-match` in the engine recipe), by the account named or by the token held, and MUST NOT be judged from the name alone.
+- **token-current-unknown**: When the engine cannot tell, the login MUST NOT be refreshed. One whose saved access token has time left, or no recorded expiry, is probed with it as saved. An expired one MUST get the error text `can't tell if Claude Code uses this login; not refreshed`, and no probe is sent for it.
 - **token-current-login**: The saved login that is the current machine login MUST be probed with the access token read from Claude Code's own live item, never with the saved copy, which goes stale whenever Claude Code refreshes.
 - **token-current-read-only**: Measuring the current machine login MUST NOT refresh it, spend its refresh token, or write to the live item or the saved record. Only Claude Code refreshes it.
 - **token-current-same-login**: The live token MUST be read under one hold of the credentials lock that also confirms the saved record is still the current login, so a switch in between cannot put one account's numbers under another's name. A record that is no longer current is prepared as `token-saved-login` says.
@@ -157,6 +160,8 @@ Not a visual component. One credential's measurement ends in one of these states
 | Answered without windows | Error text `no usage readings in response`, no percentage, no burn rate |
 | Not reached | The transport error's text, no percentage, no burn rate |
 | Refresh failed | The refresh error's text; no probe sent |
+| Refreshed, not stored | The same as measured; the token status says `spent` and what to do |
+| Not known to be another login, expired | Error text `can't tell if Claude Code uses this login; not refreshed`; no probe sent |
 | Current login expired | Error text `login expired; Claude Code renews it when it next runs`; no probe sent |
 | No token | Error text `no saved token`; no probe sent |
 
@@ -190,7 +195,7 @@ Stand-in tokens and stand-in accounts only. No vector reaches the network or a r
 | claude-quota-probe-018 | request-user-agent-standalone | Measure under the `claude-accounts` program | Every request's `User-Agent` is `claude-accounts (macOS)` |
 | claude-quota-probe-019 | token-saved-login, token-refresh-only-expired | An expired saved login that is not the current login | One refresher call, the new pair stored, one probe with the new access token, a reading with percentages |
 | claude-quota-probe-020 | token-refresh-only-expired | Saved logins with 1 second left, with 5 hours left and with no expiry | No refresher call; each is probed with its saved access token |
-| claude-quota-probe-021 | token-refresh-unstored | An expired saved login whose refresh succeeds and whose save throws | One probe with the fresh access token; a reading with percentages; the engine logged the failed save |
+| claude-quota-probe-021 | token-refresh-unstored, token-refresh-unstored-reported | An expired saved login whose refresh succeeds and whose save throws, beside a setup token | One probe with the fresh access token; a reading with percentages and no error text; the engine logged the failed save; that login's status is `spent` with the detail, in the JSON and in the table, and the setup token's is unchanged |
 | claude-quota-probe-022 | token-refresh-failed, measure-isolated-failure | An expired saved login whose refresh fails, beside a setup token | The login's reading has the refresh error's `shortText` and no percentage, one refresher call and no probe; the setup token's reading is complete |
 | claude-quota-probe-023 | token-current-login, token-current-read-only | The current login, with an expired saved copy and a live item that has time left | One probe with the live access token; no refresher call; no write to the vault or the live item |
 | claude-quota-probe-024 | token-current-expired | The current login, with an expired live item | Error text `login expired; Claude Code renews it when it next runs`, no percentage, no probe, no refresher call; the other readings are complete |
@@ -211,6 +216,8 @@ Stand-in tokens and stand-in accounts only. No vector reaches the network or a r
 | claude-quota-probe-039 | shared-home, shared-single-copy, measurer-home, shared-signatures | Search the non-test sources for the probe's model name and its `AccountQuota` refusal | The model name as a probe body and the refusal are each built in one file, in the foundation framework |
 | claude-quota-probe-040 | secret-log, secret-shared-text, seam-daemon-keeps-its-own | A daemon round whose injected header source throws an error holding the stand-in token | The reading's error text and the logged text are both the shared function's and hold no token |
 | claude-quota-probe-041 | measure-only-caller, measure-self-contained | Every command but `usage` over a counting send and refresher; then `usage` with no daemon running | No send and no added refresh; then complete readings |
+| claude-quota-probe-042 | token-current-decided-by-engine, token-current-read-only | An expired saved login that holds the live item's refresh token, while `~/.claude.json` names no account; the live item expired, then with time left | No refresher call and no write; the expired text, then a reading measured with the live token |
+| claude-quota-probe-043 | token-current-unknown | `~/.claude.json` cannot be read and the live item holds another login: a saved login with time left, an expired one and a setup token | No refresher call; the first and the last are measured with their saved tokens; the expired one has the error text and no probe |
 
 ## Edge Cases
 
@@ -254,6 +261,8 @@ English literals with no localization table. They travel in a reading's `error_t
 | (none) | `no usage readings in response` | A reply with neither window (Status Line DTOs) |
 | (none) | `no saved token` | A saved record with nothing to send |
 | (none) | `login expired; Claude Code renews it when it next runs` | The current machine login's live token has expired |
+| (none) | `can't tell if Claude Code uses this login; not refreshed` | An expired saved login that may be the current machine login |
+| (none) | `refreshed, but the new login couldn't be stored; log in as <account> with claude and save it again` | A token status's detail, after a refresh that could not be stored |
 | (none) | `[token]` | Stands in for a token found in an error's description |
 | (engine) | the refresh error's `shortText`, or the engine error's description | A refresh or a live read that failed |
 | (system) | the error's localized description | A transport failure; the system localizes it |
@@ -349,12 +358,12 @@ The shared functions and the standalone measurer log nothing: the standalone too
 | must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 | must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
 
-This is judged from the design; no code exists yet. `should-separate-ui-logic-and-data` passes because the request, the reply, the formula and the measuring are separate, and the send is injected. `must-unit-test-business-logic` is partial until the vectors are tests. `should-return-typed-errors` passes because every reply and failure has a defined reading. `must-leave-consistent-state-on-timeout` passes on the 15-second timeout, and `should-fail-gracefully-in-production-loudly-in-debug` because one account's failure leaves the others' readings whole. `must-not-log-pii` passes because the only text logged is the account's name and an error text with the token removed. `must-make-user-facing-strings-localizable` fails because the error texts are English literals.
+This is judged against the code. `separation-of-concerns` passes because the request, the reply, the formula and the measuring are separate, and the send is injected. `unit-test-coverage` is partial: `claude-quota-probe-039` is a search of the sources and has no test; the request, the reply, the burn rate, the measurement and the daemon's round have theirs. `explicit-error-handling` passes because every reply and failure has a defined reading. `timeout-handling` passes on the 15-second timeout, and `fault-tolerance` because one account's failure leaves the others' readings whole. `secure-log-output` passes because the only text logged is the account's name and an error text with the token removed. `no-hardcoded-strings` fails because the error texts are English literals.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
+| 2.0.0 | 2026-12-31 | Mike Fullerton | The current login is decided by the engine, a refreshed login that could not be stored is reported, and the code exists |
 | 1.1.0 | 2026-12-30 | Mike Fullerton | The shared refusal test isRefusal joins the shared functions, and a failed read of the live login is worded without the tool's output |
 | 1.0.0 | 2026-12-30 | Mike Fullerton | Initial creation, written before the code exists: the shared probe request, reply, error texts and burn rate, and the standalone measurement with its refresh of expired saved logins |

@@ -62,6 +62,16 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-057 | mark-credential-change | `saveLogin` over a marked login whose uuid is `u-1`, with the live login's uuid `u-1`, `u-2` and empty; over a marked login with no uuid | Kept; cleared for the rest |
 | engine-058 | mark-older-build | A marked record encoded by a type without the field, then decoded | `unattended` false |
 | engine-059 | mark-set | `setUnattended` for an account with both records where the second write fails; the same call again | The vault's error with the first record written; then both hold the value |
+| engine-060 | machine-login-match | An empty identity, or a file that cannot be read, with a live item holding the record's refresh token; its access token alone; another login's; none; and one that cannot be read | `.sameToken`, `.sameToken`, `.unknown`, `.notCurrent`, `.unknown` |
+| engine-061 | machine-login-match | The file names another account: a live item holding the record's token; another's; one that cannot be read, for a record that names its account and for one that names none | `.sameToken`, `.notCurrent`, `.notCurrent`, `.unknown` |
+| engine-062 | machine-login-one-answer, machine-login-unknown | An expired saved login that is `.sameToken` and one that is `.unknown`, through `refresh`, `token` and `switchTo` | `machineLogin`, `.machineLogin` and a switch that renews nothing; `currentLoginUnknown` from all three. No refresher call and no vault write |
+| engine-063 | machine-login-match, token-held | A setup token, and a saved login on a Mac with no Claude Code login, while the file names no account | Both are handed out; the expired login is refreshed |
+| engine-064 | live-profile | A file that is missing, names no account, holds half a document for good, and holds half a document until just after the first read | Empty; empty; `unreadable`; the account it then names |
+| engine-065 | save-login-name | `saveLogin` with a file that cannot be read, and with one that names no account | The error and no write; a record under the macOS user name |
+| engine-066 | vault-contents, listing-says-partial | Each location refused in turn, a location with no entitlement, and a login left in the file-based keychain with and without a protected copy | The other location's records beside the failure; no failure; the failure, then none |
+| engine-067 | complete-read-to-conclude | A vault whose read is partial, through `saveToken`, `saveLogin`, `setUnattended` and `switchTo`, and `refresh`, `token` and `revealToken` for a record that was read and one that was not | The vault's failure and no write; the record that was read is used, the other gives the failure |
+| engine-068 | vault-partial-moves-nothing | A login of the live account in iCloud Keychain while this Mac's logins could not be read | It is not moved and not listed |
+| engine-069 | cli-timeout-text | A program given a stand-in secret as an argument and stopped at its time limit | The error names the program and does not hold the secret |
 
-Vectors 040 and later are written before the code, for accounts with one saved record unless the row says otherwise.
+Vectors are for accounts with one saved record unless the row says otherwise.
 

@@ -3,6 +3,7 @@
 - **Unknown item** (reveal, MUST): `revealToken` returns nil and `refresh` throws `noSuchItem`; `token` answers `.noSuchItem`.
 - **Empty name or token** (SHOULD): the engine does no check of its own on `name` or `token`; the in-process transport validates them before calling, per the design's `save_token` row. The sibling command recipe owns that wording.
 - **Boundary lifetime** (MUST): expiry exactly `now + ensuringLifetime` is fresh; one second less refreshes.
+- **A partly readable vault** (MUST): `complete-read-to-conclude` says which operations fail. Unmarking an account whose setup token could not be read therefore fails and names the keychain's error, instead of saying the account is no longer marked.
 - **Vault failure** (MUST): `listing`, `revealToken`, `accountName(holdingToken:)`, `saveToken`, `saveLogin` and `forget` propagate the vault's error; `ClaudeAuthStore` catches it, sets `lastError` and, for a reveal, returns nil, as it does today.
 - **Refresher failure** (MUST): the record is unchanged and the error propagates; the refresh token's state is the refresher error's `leftTokenUntouched`.
 - **Renewal store fails** (MUST): a renewed credential that cannot be saved is logged and still installed, because the renewer already voided the saved one.
