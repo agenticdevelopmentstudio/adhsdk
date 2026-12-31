@@ -13576,6 +13576,31 @@
       "path": "status/dashboard/state/refresh-all",
       "rdid": "adhsdk.ingredient.status.dashboard.state.refresh-all"
     },
+    "888d6d8f-0101-4e94-ba52-c8a4ea6f1d51": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:973709fa7b06b08f58ed71c8fdf34046fecbf16c04e9bba6d683a9f30f4e3719",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Downloads/BrowserDownloadsPopover.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:34cee9ceb7901c87d161796b971ff171635197535e812986fc41018cf150e12e",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/BrowserPopoverAnchorToggle.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "workspace/browser/downloads/browser-downloads-popover",
+      "rdid": "adhsdk.ingredient.workspace.browser.downloads.browser-downloads-popover"
+    },
     "88d2aa75-3a9c-404a-8d3f-7db520d1bec1": {
       "implementations": [
         {
@@ -24750,6 +24775,12 @@
       "kind": "ingredient",
       "path": "landing/blocks/cta",
       "rdid": "adhsdk.ingredient.landing.blocks.cta"
+    },
+    "f9b908a4-e0b6-4465-b663-fc7a9190f3ca": {
+      "implementations": [],
+      "kind": "ingredient",
+      "path": "workspace/browser/page-close",
+      "rdid": "adhsdk.ingredient.workspace.browser.page-close"
     },
     "f9f7ae23-0da9-41fb-a065-968a028d059e": {
       "implementations": [

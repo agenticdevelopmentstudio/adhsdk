@@ -16,8 +16,8 @@ import AgenticDeveloperHubSDKDatabase
 /// downloads only.
 ///
 /// The rows follow the download manager and the history while the popover
-/// shows: a download that starts gets a row, one that finishes turns into a
-/// finished row in place, and one that fails or is canceled leaves.
+/// shows: a download that starts gets a row, and one that ends leaves; a
+/// finished one comes back as a finished row once the history has it.
 @MainActor
 public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate {
 
@@ -214,9 +214,8 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
 
     /// Brings the rows in line with the running downloads, in the
     /// manager's order, then the recent finished ones, newest first: a row
-    /// per download, kept across updates so its progress bar moves (and a
-    /// finished download's row turns finished in place) rather than being
-    /// rebuilt.
+    /// per download, kept across updates so its progress bar moves rather
+    /// than being rebuilt.
     func reload() {
         _ = view
         let running = manager.running

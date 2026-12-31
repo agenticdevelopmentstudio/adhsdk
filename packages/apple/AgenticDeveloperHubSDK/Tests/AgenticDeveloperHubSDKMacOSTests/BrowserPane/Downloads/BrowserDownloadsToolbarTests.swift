@@ -265,6 +265,23 @@ final class BrowserDownloadsToolbarTests: XCTestCase {
         XCTAssertEqual(open.maxX, row.bounds.maxX, accuracy: 0.5)
     }
 
+    /// The finished rows: a day's downloads whose file is still there, the
+    /// most recently finished first, exactly 24 hours included.
+    func testRecentFinishedKeepsADaysFilesNewestFirst() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func entry(_ name: String, hoursAgo: Double, state: BrowserDownloadState = .finished) -> BrowserDownloadEntry {
+            BrowserDownloadEntry(
+                fileName: name, destinationPath: "/tmp/\(name)", sourceURL: nil,
+                endedAt: now.addingTimeInterval(-hoursAgo * 3600), state: state)
+        }
+        let recent = BrowserDownloadsPopover.recentFinished(
+            in: [entry("two", hoursAgo: 2), entry("old", hoursAgo: 25), entry("gone", hoursAgo: 1),
+                 entry("day", hoursAgo: 24), entry("canceled", hoursAgo: 1, state: .canceled),
+                 entry("one", hoursAgo: 1)],
+            now: now, fileExists: { $0 != "/tmp/gone" })
+        XCTAssertEqual(recent.map(\.fileName), ["one", "two", "day"])
+    }
+
     /// 3.2.5: a row's progress bar advances as bytes arrive, kept rather
     /// than rebuilt.
     func testTheProgressBarAdvances() async throws {

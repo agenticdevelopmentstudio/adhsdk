@@ -1,0 +1,266 @@
+---
+id: f9b908a4-e0b6-4465-b663-fc7a9190f3ca
+title: "Browser Page Close"
+type: ingredient
+version: 1.0.0
+status: review
+language: en
+created: 2026-12-31
+modified: 2026-12-31
+author: Mike Fullerton
+copyright: 2026 Mike Fullerton
+license: MIT
+summary: "When a page's window.close() may close its browser pane tab: a script opened the tab, or the tab has only ever held the one page, a fact that is stored with the tab and outlives a relaunch."
+platforms:
+  - swift
+  - macos
+tags:
+  - browser
+  - tabs
+  - window-close
+  - security
+  - persistence
+depends-on: []
+related: []
+references:
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/WebBrowserPaneViewController.swift (adhsdk)
+approved-by: ""
+approved-date: ""
+---
+
+# Browser Page Close
+
+## Overview
+
+A page can call `window.close()` on itself. This is the browser pane's answer:
+which tabs a page may close, what happens to one it may not, and how a tab's
+history is remembered so a navigated tab is still refused after an engine swap
+or a relaunch. It follows the HTML rule for a script-closable window. A sign-in
+popup or an extension's page closes its own tab; a tab the person browsed
+through is theirs to close.
+
+It has no view of its own. Closing a tab from its close button or File ▸ Close
+Tab is the person's act and is never refused by this rule.
+
+## Behavioral Requirements
+
+- **page-opened-tab-closes**: A page MUST be able to close a tab that a page
+  opened as its popup, whatever the tab's history.
+- **script-opened-tab-closes**: A page MUST be able to close a tab that a web
+  extension opened (`tabs.create`, `windows.create`), whatever the tab's
+  history.
+- **one-page-tab-closes**: A page MUST be able to close a tab that holds, and
+  has always held, the one page, whoever opened it.
+- **navigated-tab-refused**: A page MUST NOT be able to close any other tab: one
+  that has been through more than one page and that no page or script opened.
+- **history-counts-both-ways**: A tab MUST count as navigated while its engine
+  can go back or can go forward.
+- **history-survives-engine-swap**: A tab that counted as navigated MUST still
+  count so after it gets a new engine, whose own history starts empty.
+- **extension-page-swap-counts**: A tab showing a page other than the blank one
+  MUST count as navigated once it swaps engines to go to or from a web
+  extension's page.
+- **history-stored**: Each tab in the stored tab list MUST carry whether it
+  counts as navigated.
+- **history-survives-relaunch**: A tab stored as navigated MUST count as
+  navigated when it is restored.
+- **one-page-tab-closes-after-relaunch**: A tab stored as not navigated MUST be
+  restored as not navigated, so its one page can still close it.
+- **history-stored-at-once**: The stored list MUST be written when a tab, in
+  front or behind, first counts as navigated, without waiting for another save.
+- **unknown-history-refused**: A restored tab whose stored entry does not say
+  whether it was navigated MUST count as navigated.
+- **unknown-pane-history-refused**: The tab of a pane that stored an address but
+  no tab list MUST count as navigated.
+- **old-list-readable**: A tab list stored without the navigated value MUST
+  still restore every tab in it.
+- **opener-forgotten-on-rebuild**: A tab whose engine is rebuilt by a settings
+  or storage change MUST stop counting as opened by a page or a script.
+- **opener-not-stored**: A restored tab MUST NOT count as opened by a page or a
+  script.
+- **last-tab-blank**: When the pane's only tab closes, by its page or by the
+  person, the pane MUST keep it as a blank tab.
+- **last-tab-starts-over**: The tab kept blank MUST drop its opened-by-a-page or
+  opened-by-a-script state and its remembered history. It counts as navigated
+  again only by what its engine's own history reports.
+- **closed-page-replaces-engine**: When a page closes the pane's only tab, the
+  blank tab MUST have a new engine.
+- **opener-comes-forward**: When a popup in front closes, the tab whose page
+  opened it MUST come forward if it is still open.
+- **refused-page-stays**: A refused page whose engine is still usable MUST stay
+  as it was, on the same engine.
+- **refused-page-revived**: A refused page whose engine is already destroyed
+  MUST be replaced by a new engine loading the address the tab showed.
+- **outcome-logged**: Each request MUST be recorded in the pane's event log as
+  `close` or `close-refused`, with the page's host.
+
+## Appearance
+
+Not applicable: this is a rule and its stored state; it draws nothing.
+
+## States
+
+| State | Meaning |
+|-------|---------|
+| Opened by a page or a script | The page can close the tab. |
+| Holds, and has always held, one page | The page can close the tab. |
+| Navigated | The page's request is refused. |
+| Unknown (stored before the value was kept) | Taken as navigated. |
+
+## Accessibility
+
+Not applicable: it adds no control. The tab strip announces the tabs it shows.
+
+## Conformance Test Vectors
+
+| ID | Requirements | Input | Expected |
+|----|-------------|-------|----------|
+| page-close-001 | page-opened-tab-closes, opener-comes-forward | A popup opened by the front tab's page asks to close (`testAPopupsPageClosesItsTabAndTheOpenerComesBack`, `testAPopupClosesItselfAndItsOpenerComesForward`) | The popup's engine is torn down; one tab is left; the opener is in front |
+| page-close-002 | script-opened-tab-closes | A tab opened with `closableByPage`, with back history, asks to close (`testATabAScriptOpenedClosesWhateverItsHistory`) | The tab closes |
+| page-close-003 | one-page-tab-closes | A tab the person opened, one page in its history, asks to close (`testAPageAloneInItsTabsHistoryClosesTheTab`) | The tab closes |
+| page-close-004 | navigated-tab-refused, history-counts-both-ways, refused-page-stays | A tab the person opened, with back history, asks to close (`testAPageCannotCloseATabTheUserOpenedAndNavigated`, `testAPageCannotCloseATabBehindTheFrontOneThatTheUserNavigated`) | Nothing closes; the same engine stays |
+| page-close-005 | history-counts-both-ways | The same with only forward history (`testForwardHistoryAloneAlsoKeepsTheTab`) | Nothing closes |
+| page-close-006 | refused-page-revived, history-survives-engine-swap | A navigated tab's page asks to close and its engine is destroyed; the new engine's page asks again (`testAnIgnoredCloseThatDestroyedThePageGetsANewEngineOnTheSamePage`) | A new engine loads the same address; the second request is refused |
+| page-close-007 | extension-page-swap-counts | A tab showing `https://a.example/` goes to an extension's page, which asks to close | Refused |
+| page-close-008 | history-stored, history-stored-at-once, history-survives-relaunch | Two tabs, front and behind, each gain back history with no other save; the pane is made again from the same store and both pages ask to close (`testANavigatedTabIsStillRefusedAfterARelaunch`) | Both are stored as navigated at once; both requests are refused |
+| page-close-009 | one-page-tab-closes-after-relaunch | A tab stored as not navigated is restored and its page asks to close (`testASinglePageTabMayStillCloseAfterARelaunch`) | The tab closes |
+| page-close-010 | unknown-history-refused, old-list-readable | A list with no navigated value is restored and a page asks to close (`testAnOldTabListDecodesAndItsTabsAreRefused`) | Both tabs come back; the request is refused; both are stored as navigated |
+| page-close-011 | unknown-pane-history-refused | A store with an address and no tab list (`testAPaneStoredBeforeTabsIsRefusedToo`) | The request is refused |
+| page-close-012 | last-tab-blank, last-tab-starts-over | The person closes a navigated only tab on an engine that reports no history; the pane is made again and one page asks to close (`testATabThatBecomesThePanesOwnStartsOver`) | Stored as not navigated; that page can close it |
+| page-close-013 | last-tab-blank, closed-page-replaces-engine | The only tab, one page in its history, asks to close (`testAPageAloneInTheOnlyTabsHistoryLeavesABlankTab`) | The engine is torn down; a new one loads the blank page |
+| page-close-014 | opener-forgotten-on-rebuild | A popup tab with back history is rebuilt (`rebuildEngine`, as a storage jar change does) and its page asks to close (`testARebuiltPopupTabIsThePanesOwn`) | Refused |
+| page-close-015 | opener-not-stored | A popup tab with back history is stored, restored, and its page asks to close (`testARestoredPopupTabIsThePanesOwn`) | Refused |
+| page-close-016 | outcome-logged | One request is refused and one allowed (`testEachCloseRequestIsLoggedWithItsHost`) | The event log's navigation channel holds `close` and `close-refused`, each with the host |
+
+## Edge Cases
+
+- **Request from an engine in no tab**: It MUST be ignored; nothing closes and
+  nothing is logged.
+- **Null and empty input**: A tab stored with no address is restored blank,
+  except the front one, which loads the pane's stored address or else the Home
+  Page; its navigated value is read the same way. A refused tab with no address
+  to go back to MUST be revived on the blank page.
+- **Boundary value**: One page is the most a tab can have held and still be
+  closed by it; the second page makes it navigated.
+- **Unreadable list**: A stored list that cannot be decoded is taken as no list.
+  The pane MUST then restore one tab, navigated if an address was stored.
+- **Older build reading a newer list**: The added value is one more key in each
+  entry, which a build that does not know it MUST be able to skip
+  (`testAnOlderBuildStillReadsTheNewTabList`).
+- **A one-page tab from an old list**: Its page is refused after the update and
+  the person closes it by hand.
+- **A last tab closed by the person on an engine that keeps its history**: The
+  engine is reused, so if it still reports back history the blank tab counts as
+  navigated again.
+- **A pane whose store keeps nothing**: A web browser window's tabs are not
+  restored, so only the rule within one launch applies.
+- **Concurrent access**: Not applicable: tabs and engines are used on the main
+  actor alone.
+- **Offline**: Not applicable: the rule reads no network state.
+
+## Configuration
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `closableByPage` | `Bool` argument of `openTab` | `false` | Marks the new tab as opened by a script. The extension host passes `true`. |
+| `tabs[].hadHistory` | optional `Bool` in the pane state's `tabs` JSON | absent in older lists, read as `true` | Whether the tab counts as navigated. |
+
+## Deep Linking
+
+Not applicable: it defines no address.
+
+## Localization
+
+Not applicable: it shows no text.
+
+## Accessibility Options
+
+Not applicable: it draws nothing.
+
+## Feature Flags
+
+Not applicable: no flag guards it.
+
+## Analytics
+
+Not applicable: it sends no analytics event.
+
+## Privacy
+
+- **Data collected**: One yes-or-no value per tab. The pages the tab has been
+  through are not stored by this rule.
+- **Storage**: The pane's own state store, beside the tab's address and title.
+- **Transmission**: None.
+- **Retention**: As long as the tab is in the stored list.
+
+## Logging
+
+The pane's own event log, not the system log.
+
+| Event | Channel | Decision | Detail |
+|-------|---------|----------|--------|
+| `close` | `navigation` | info | the page's host |
+| `close-refused` | `navigation` | withheld | the page's host |
+
+## Platform Notes
+
+- **SwiftUI**: No view is involved. Keep the rule in the model that owns the
+  tabs and store the value with each tab's `Codable` entry.
+- **AppKit / UIKit**: `WebBrowserPaneViewController` in
+  `WebBrowserPaneViewController.swift` holds the rule (`pageMayClose`), the
+  request (`browserEngineDidRequestClose`) and the stored entry
+  (`StoredBrowserTab`). `recordHistory` stores a tab as soon as it first counts as
+  navigated; the engines report history changes through
+  `browserEngineHistoryDidChange`. WebKit's `webViewDidClose` only stops a
+  page, which stays usable; Chromium has already destroyed its browser
+  (`isClosedByPage`).
+- **Compose**: Android's `WebView` reports the request through
+  `WebChromeClient.onCloseWindow`; read `canGoBack` and `canGoForward`, and keep
+  the value with the saved tab.
+- **React/Web**: A web app cannot host another site's top-level page this way.
+  An embedded frame's `window.close()` does nothing, so there is no rule to
+  port.
+- **WinUI 3**: `WebView2` raises `CoreWebView2.WindowCloseRequested`. Handle it
+  by reading `CanGoBack` and `CanGoForward`, mark tabs made from
+  `NewWindowRequested` as opened by a page, and remove the `TabViewItem` only
+  when the rule allows it. Keep the value in the saved session, since a new
+  `WebView2` starts with an empty history.
+
+## Design Decisions
+
+**Decision**: A page alone in its tab's history can close the tab, even one the
+person opened.
+**Rationale**: It is the HTML rule for a script-closable window, and it is what
+an extension's or another app's "Close this tab" page needs.
+**Approved**: pending
+
+**Decision**: The navigated value is stored, and an entry without it counts as
+navigated.
+**Rationale**: A restored engine's history is empty, so without the value every
+restored tab would look like a one-page tab. Nothing in an old entry says the
+tab was not browsed through. Refusing wrongly costs the person one click;
+closing wrongly loses a tab.
+**Approved**: pending
+
+**Decision**: Who opened a tab is not stored.
+**Rationale**: The restored pane loads the page itself, as after a rebuild. A
+popup that held one page can still be closed by it.
+**Approved**: pending
+
+## Compliance
+
+| Check | Status | Category |
+|-------|--------|----------|
+| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best practices |
+| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
+
+The rule is one function over a tab's opened-by flags and history, apart from
+the engines that report the request. The tests named in the vectors
+cover the rule, the relaunch and the log; the swap to an extension's page (007) has no test. The log holds the host, not the address.
+
+## Change History
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 1.0.0 | 2026-12-31 | Mike Fullerton | First version: the page-close rule as the code has it, with a tab's history stored so the rule outlives a relaunch |
