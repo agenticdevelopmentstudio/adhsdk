@@ -354,7 +354,7 @@ The engine logs through the SDK's logger, as `ClaudeAuthStore` does today, with 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/` | confirmed (1.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/` | confirmed (3.0.0) |
 
 ## Design Decisions
 
