@@ -61,8 +61,9 @@ TypeScript and Swift; Windows and Android are planned in
 - **Terminal**: Python, the `apt` CLI for the Agentic Developer backend's `/v1`
   API (`packages/terminal/`).
 - **Local**: Python 3.9 and later, standard library only: `apt_local`, a SQLite
-  helper for local tools (`packages/local/`), imported from the checkout with
-  `packages/local/src` on `sys.path`. Tests:
+  helper and a backend-aligned record store, which also adopts narratives'
+  earlier record tables, for local tools (`packages/local/`), imported from the
+  checkout with `packages/local/src` on `sys.path`. Tests:
   `cd packages/local && PYTHONPATH=src python3 -m unittest discover -s tests`.
 - Windows / Android: port plans only.
 
