@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
-from typing import FrozenSet, List, Mapping, Optional, Tuple
+from typing import Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from apt_local import records_schema
 from apt_local.migrations import MigrationError
@@ -187,7 +187,8 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
     index on ``records`` is let go only when its definition is one of
     narratives' two. A version's byte count is taken inside SQLite, which is
     the UTF-8 count only in a UTF-8 database, so a database in another text
-    encoding is refused too.
+    encoding is refused too. So is a foreign key the rebuilt tables would
+    leave without its parent key (``_references_the_rebuild_breaks``).
     """
     problems: List[str] = []
     rebuilt = tuple(_COPIES)
@@ -208,10 +209,11 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
             continue
         problems.append(f"the {kind} {name} on {table} would be dropped")
     problems.extend(_views_and_triggers_naming(conn, rebuilt))
+    problems.extend(_references_the_rebuild_breaks(conn))
     if encoding == "UTF-8":
         problems.extend(_text_that_is_not_utf8(conn))
     if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
-        for child, parent, action in _references(conn, rebuilt):
+        for child, parent, _parent_columns, action in _references(conn, rebuilt):
             if action in _ROW_CHANGING_ACTIONS:
                 problems.append(
                     f"{child} references {parent} with ON DELETE {action}, "
@@ -241,6 +243,35 @@ def _views_and_triggers_naming(conn: sqlite3.Connection, rebuilt: Tuple[str, ...
         if named:
             problems.append(
                 f"the {kind} {name} names {' and '.join(named)}, whose columns adopting renames"
+            )
+    return problems
+
+
+def _references_the_rebuild_breaks(conn: sqlite3.Connection) -> List[str]:
+    """One line for each foreign key, in a table other than the three, that the rebuild breaks.
+
+    The rebuilt ``record_versions`` has neither the earlier primary key
+    ``(record_id, version)`` nor a ``record_id`` column, so every reference
+    to it breaks, whatever parent columns it names. The rebuilt ``records``
+    keeps ``id`` as its primary key, so a reference naming no parent column
+    (which means ``id``) or exactly ``id`` holds, and any other does not.
+    Enforcement being on or off does not matter: a broken key fails every
+    later write to its table once enforcement is on.
+    """
+    earlier = frozenset(EARLIER_COLUMNS)
+    problems = []
+    for child, parent, parent_columns, _action in _references(conn, tuple(_COPIES)):
+        if child.casefold() in earlier:
+            continue
+        named = f"({', '.join(parent_columns)})" if parent_columns else " (its primary key)"
+        if parent == "record_versions":
+            problems.append(
+                f"{child} references record_versions{named}, whose primary key and"
+                " record_id column adopting replaces"
+            )
+        elif parent_columns and tuple(c.casefold() for c in parent_columns) != ("id",):
+            problems.append(
+                f"{child} references records{named}, which is not its key id"
             )
     return problems
 
@@ -319,17 +350,30 @@ def _normalized_sql(sql: str) -> str:
 
 def _references(
     conn: sqlite3.Connection, parents: Tuple[str, ...]
-) -> List[Tuple[str, str, str]]:
-    """Each reference to one of ``parents``: the referencing table, the parent, its ON DELETE."""
+) -> List[Tuple[str, str, Tuple[str, ...], str]]:
+    """Each foreign key naming one of ``parents``, whatever its letter case.
+
+    One tuple per key, however many columns it has: the referencing table,
+    the parent (as it is spelled in ``parents``), the parent columns the key
+    names (empty when it names none, meaning the parent's primary key), and
+    its ON DELETE action.
+    """
+    by_case = {parent.casefold(): parent for parent in parents}
     tables = conn.execute(
         "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
     ).fetchall()
     found = []
     for (child,) in tables:
+        keys: Dict[int, List[Tuple[int, str, Optional[str], str]]] = {}
         for row in conn.execute(f"PRAGMA foreign_key_list({_quoted(child)})").fetchall():
             # id, seq, table, from, to, on_update, on_delete, match
-            if row[2] in parents:
-                found.append((child, row[2], str(row[6]).upper()))
+            parent = by_case.get(str(row[2]).casefold())
+            if parent is not None:
+                keys.setdefault(row[0], []).append((row[1], parent, row[4], str(row[6]).upper()))
+        for _key, columns in sorted(keys.items()):
+            columns.sort()
+            named = tuple(str(to) for _seq, _parent, to, _action in columns if to is not None)
+            found.append((child, columns[0][1], named, columns[0][3]))
     return found
 
 

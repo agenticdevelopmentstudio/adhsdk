@@ -411,6 +411,71 @@ class OtherTablesWithForeignKeysOnTests(OtherTablesTests):
     FOREIGN_KEYS = True
 
 
+class NarrativesReferencingTablesTests(AdoptedTestCase):
+    """Narratives' four tables that reference records(id), as narratives defines them, are adopted.
+
+    ``fact_runs`` is in the fixture; ``facts``, ``fact_labels`` and
+    ``label_calls`` are added with a row each, one of them naming no record.
+    """
+
+    def prepare(self) -> None:
+        self.conn.executescript(fixture.LEGACY_OTHER_REFERENCING_TABLES)
+        self.conn.execute(
+            "INSERT INTO facts (run_id, source_id, source_hash, seq, text, quote, how, fact_hash)"
+            " VALUES (1, ?, 'h', 1, 'a fact', 'a quote', 'stated', 'fh')",
+            (fixture.LIVE_ID,),
+        )
+        self.conn.execute(
+            "INSERT INTO fact_labels (source_id, fact_hash, label, value, by, made_at)"
+            " VALUES (?, 'fh', 'people', '[]', 'script', ?)",
+            (fixture.LIVE_ID, T1),
+        )
+        self.conn.execute(
+            "INSERT INTO label_calls (source_id, section, text_hash, prompt_hash, rules,"
+            " doc_rules, lookups, status, made_at) VALUES (?, 1, 't', 'p', 1, 1, '', 'done', ?)",
+            (fixture.CRLF_ID, T1),
+        )
+        self.conn.commit()
+        self.before_violations = foreign_key_violations(self.conn)
+        self.before_schema = self.other_schema()
+        self.before_rows = self.other_rows()
+
+    # Each added table, and the columns its rows are read in order of.
+    ADDED = {
+        "facts": "id",
+        "fact_labels": "source_id, fact_hash, label",
+        "label_calls": "source_id, section",
+    }
+
+    def other_schema(self) -> List[Any]:
+        """The schema of every table but the store's three and the migrations ledger."""
+        left_out = set(STORE_TABLES) | {LEDGER_TABLE}
+        return [row for row in schema_rows(self.conn) if row[2] not in left_out]
+
+    def other_rows(self) -> Dict[str, List[Dict[str, Any]]]:
+        return {table: all_rows(self.conn, table, order) for table, order in self.ADDED.items()}
+
+    def test_the_tables_are_adopted(self) -> None:
+        self.assertEqual(self.applied, [1])
+        self.assertEqual(column_names(self.conn, "records"), RECORDS_COLUMNS)
+
+    def test_foreign_key_check_reports_nothing_it_did_not_report_before(self) -> None:
+        self.assertEqual(foreign_key_violations(self.conn), self.before_violations)
+
+    def test_every_reference_still_names_records(self) -> None:
+        for table in ("fact_runs", "facts", "fact_labels", "label_calls"):
+            parents = [row[2] for row in self.conn.execute(f"PRAGMA foreign_key_list({table})")]
+            self.assertIn("records", parents, table)
+
+    def test_their_rows_and_definitions_are_as_they_were(self) -> None:
+        self.assertEqual(self.other_rows(), self.before_rows)
+        self.assertEqual(self.other_schema(), self.before_schema)
+
+
+class NarrativesReferencingTablesWithForeignKeysOnTests(NarrativesReferencingTablesTests):
+    FOREIGN_KEYS = True
+
+
 class EmptyLegacyTablesTests(AdoptedTestCase):
     def prepare(self) -> None:
         for table in (fixture.REFERENCING_TABLE, "record_links", "record_versions", "records"):

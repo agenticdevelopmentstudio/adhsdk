@@ -498,5 +498,89 @@ class RowChangingReferenceWithForeignKeysOnTests(RowChangingReferenceTestCase):
         self.assertEqual(schema_version(self.conn, records.NAMESPACE), 0)
 
 
+
+class FileUnchangedTestCase(LegacyTestCase):
+    """A refusal is checked against the database file's bytes, which must not change."""
+
+    def change(self, *statements: str) -> None:
+        """Run the statements on a connection that enforces no foreign key, and commit."""
+        build = sqlite3.connect(str(self.path))
+        try:
+            for statement in statements:
+                build.execute(statement)
+            build.commit()
+        finally:
+            build.close()
+
+    def assert_refused(self, *named: str) -> None:
+        """open_store raises RecordTablesError naming each of ``named``; the file is as it was."""
+        before = self.path.read_bytes()
+        with self.assertRaises(records.RecordTablesError) as raised:
+            records.open_store(self.conn)
+        for text in named:
+            self.assertIn(text, str(raised.exception))
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(schema_version(self.conn, records.NAMESPACE), 0)
+
+
+class ForeignKeyTheRebuildBreaksTests(FileUnchangedTestCase):
+    """A foreign key the rebuilt tables would leave without its parent key is refused."""
+
+    def test_a_key_naming_record_versions_record_id_and_version_is_refused(self) -> None:
+        self.change(
+            "CREATE TABLE notes (rid TEXT, v INTEGER,"
+            " FOREIGN KEY(rid, v) REFERENCES record_versions(record_id, version))",
+            f"INSERT INTO notes VALUES ('{fixture.LIVE_ID}', 1)",
+        )
+        self.assert_refused("notes", "record_versions(record_id, version)")
+
+    def test_a_bare_reference_to_record_versions_is_refused(self) -> None:
+        self.change(
+            "CREATE TABLE notes (rid TEXT, v INTEGER,"
+            " FOREIGN KEY(rid, v) REFERENCES record_versions)",
+            f"INSERT INTO notes VALUES ('{fixture.LIVE_ID}', 2)",
+        )
+        self.assert_refused("notes", "record_versions (its primary key)")
+
+    def test_a_reference_to_record_versions_in_another_case_is_refused(self) -> None:
+        self.change(
+            "CREATE TABLE notes (rid TEXT, v INTEGER,"
+            " FOREIGN KEY(rid, v) REFERENCES Record_Versions(record_id, version))"
+        )
+        self.assert_refused("notes", "record_versions")
+
+    def test_a_reference_to_records_source_key_is_refused(self) -> None:
+        self.change(
+            "CREATE TABLE notes (sk TEXT REFERENCES records(source_key))",
+            "INSERT INTO notes VALUES ('legacy-project:doc:plan.md')",
+        )
+        self.assert_refused("notes", "records(source_key)")
+
+    def test_a_reference_to_records_naming_id_with_another_column_is_refused(self) -> None:
+        self.change(
+            "CREATE TABLE notes (a TEXT, b TEXT, FOREIGN KEY(a, b) REFERENCES records(id, kind))"
+        )
+        self.assert_refused("notes", "records(id, kind)")
+
+    def test_a_bare_reference_to_records_is_adopted(self) -> None:
+        self.change(
+            "CREATE TABLE notes (rid TEXT REFERENCES records)",
+            f"INSERT INTO notes VALUES ('{fixture.LIVE_ID}')",
+        )
+        before = foreign_key_violations(self.conn)
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(foreign_key_violations(self.conn), before)
+        self.assertEqual(all_rows(self.conn, "notes"), [{"rid": fixture.LIVE_ID}])
+
+    def test_a_reference_to_records_id_in_another_case_is_adopted(self) -> None:
+        self.change("CREATE TABLE notes (rid TEXT REFERENCES Records(ID))")
+        self.assertEqual(records.open_store(self.conn), [1])
+        self.assertEqual(foreign_key_violations(self.conn), [])
+
+
+class ForeignKeyTheRebuildBreaksWithForeignKeysOnTests(ForeignKeyTheRebuildBreaksTests):
+    FOREIGN_KEYS = True
+
 if __name__ == "__main__":
     unittest.main()

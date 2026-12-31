@@ -9,8 +9,10 @@ copied text.
 Copied from the narratives repo at commit
 fa9b110b564f0fcd856f7dc09292fba64b678403, file ``scripts/narratives/db.py``:
 ``LEGACY_RECORD_TABLES`` is lines 188-224 (the three tables and the two
-indexes), and ``LEGACY_FACT_RUNS`` is lines 24-42 (the table ``fact_runs`` and
-its index), both character for character.
+indexes), ``LEGACY_FACT_RUNS`` is lines 24-42 (the table ``fact_runs`` and
+its index), and ``LEGACY_OTHER_REFERENCING_TABLES`` is lines 44-68, 118-130
+and 143-160 (the tables ``facts``, ``fact_labels`` and ``label_calls``, each
+with a column that references ``records(id)``), all character for character.
 """
 from __future__ import annotations
 
@@ -85,6 +87,69 @@ CREATE TABLE IF NOT EXISTS fact_runs (
   UNIQUE (source_id, source_hash, rules)
 );
 CREATE INDEX IF NOT EXISTS fact_runs_source ON fact_runs (source_id, status);
+"""
+
+# Narratives' three other tables whose column references `records(id)`. The
+# fixture database does not hold them; a test that needs them creates them.
+LEGACY_OTHER_REFERENCING_TABLES = """\
+CREATE TABLE IF NOT EXISTS facts (
+  id             INTEGER PRIMARY KEY,
+  run_id         INTEGER NOT NULL REFERENCES fact_runs(id),
+  source_id      TEXT    NOT NULL REFERENCES records(id),
+  source_hash    TEXT    NOT NULL,
+  source_version INTEGER,
+  project_id     TEXT    NOT NULL DEFAULT '',
+  section        INTEGER NOT NULL DEFAULT 0,
+  seq            INTEGER NOT NULL,
+  text           TEXT    NOT NULL,
+  quote          TEXT    NOT NULL,
+  field          TEXT    NOT NULL DEFAULT 'content',
+  subject        TEXT    NOT NULL DEFAULT '',
+  people         TEXT    NOT NULL DEFAULT '[]',
+  projects       TEXT    NOT NULL DEFAULT '[]',
+  fact_date      TEXT    NOT NULL DEFAULT '',
+  date_from      TEXT    NOT NULL DEFAULT 'source' CHECK (date_from IN ('stated', 'source')),
+  about_founder  INTEGER NOT NULL DEFAULT 0 CHECK (about_founder IN (0, 1)),
+  how            TEXT    NOT NULL CHECK (how IN ('stated', 'filled', 'whole')),
+  fact_hash      TEXT    NOT NULL,
+  repeat_key     TEXT    NOT NULL DEFAULT '',
+  UNIQUE (run_id, seq)
+);
+CREATE INDEX IF NOT EXISTS facts_source  ON facts (source_id, run_id);
+CREATE INDEX IF NOT EXISTS facts_project ON facts (project_id);
+
+CREATE TABLE IF NOT EXISTS fact_labels (
+  source_id  TEXT    NOT NULL REFERENCES records(id),
+  fact_hash  TEXT    NOT NULL,
+  label      TEXT    NOT NULL CHECK (label IN ('people', 'projects', 'fact_date',
+                                               'about_founder', 'field', 'reworded')),
+  value      TEXT    NOT NULL,
+  by         TEXT    NOT NULL CHECK (by IN ('script', 'sonnet', 'opus')),
+  model      TEXT    NOT NULL DEFAULT '',
+  rules      INTEGER NOT NULL DEFAULT 1,
+  lookups    TEXT    NOT NULL DEFAULT '',
+  made_at    TEXT    NOT NULL,
+  PRIMARY KEY (source_id, fact_hash, label)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS label_calls (
+  source_id   TEXT    NOT NULL REFERENCES records(id),
+  section     INTEGER NOT NULL,
+  text_hash   TEXT    NOT NULL,
+  prompt_hash TEXT    NOT NULL,
+  rules       INTEGER NOT NULL,
+  doc_rules   INTEGER NOT NULL,
+  lookups     TEXT    NOT NULL,
+  status      TEXT    NOT NULL CHECK (status IN ('done', 'skipped', 'failed')),
+  why         TEXT    NOT NULL DEFAULT '',
+  attempts    INTEGER NOT NULL DEFAULT 0,
+  model       TEXT    NOT NULL DEFAULT '',
+  seconds     REAL    NOT NULL DEFAULT 0,
+  chars       INTEGER NOT NULL DEFAULT 0,
+  answer      TEXT    NOT NULL DEFAULT '{}',
+  made_at     TEXT    NOT NULL,
+  PRIMARY KEY (source_id, section)
+) WITHOUT ROWID;
 """
 
 # The fixture's records, by what each is there for.
