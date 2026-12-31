@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
-from typing import FrozenSet, List, Mapping, Tuple, Union
+from typing import FrozenSet, List, Mapping, Tuple
 
 from apt_local import records_schema
 from apt_local.migrations import MigrationError
@@ -64,12 +64,16 @@ FROM {_COPIES["records"]} r
 ORDER BY r.rowid
 """
 
-# One row at a time, found by its rowid in the copy: the content goes from
-# table to table inside SQLite, so its bytes are never re-encoded.
+# One row at a time, found by its rowid in the copy, with the new id the
+# caller gives it. The content goes from table to table inside SQLite and its
+# byte count is taken there too, so the content never passes through Python
+# and its bytes are never decoded or re-encoded. In a UTF-8 database (the only
+# kind adopted) a text value cast to a blob is its UTF-8 bytes.
 _COPY_VERSION = f"""
 INSERT INTO record_versions
     (id, document_id, version, content, content_hash, size_bytes, frontmatter, title, created_at)
-SELECT ?, record_id, version, content, content_hash, ?, meta, title, created_at
+SELECT ?, record_id, version, content, content_hash, length(CAST(content AS BLOB)), meta, title,
+    created_at
 FROM {_COPIES["record_versions"]}
 WHERE rowid = ?
 """
@@ -133,8 +137,9 @@ def _rebuild_records(conn: sqlite3.Connection) -> None:
 def _rebuild_record_versions(conn: sqlite3.Connection) -> None:
     copy = _copy_aside(conn, "record_versions")
     conn.execute(records_schema.CREATE_RECORD_VERSIONS)
-    for row in conn.execute(f"SELECT rowid, content FROM {copy} ORDER BY rowid"):
-        conn.execute(_COPY_VERSION, (_new_version_id(), _utf8_size(row[1]), row[0]))
+    rowids = [row[0] for row in conn.execute(f"SELECT rowid FROM {copy} ORDER BY rowid")]
+    for rowid in rowids:
+        conn.execute(_COPY_VERSION, (_new_version_id(), rowid))
     _drop_copy(conn, "record_versions", copy)
 
 
@@ -162,10 +167,16 @@ def _refuse_what_a_rebuild_would_lose(conn: sqlite3.Connection) -> None:
 
     Dropping a table drops its triggers and indexes with it and, with
     foreign-key enforcement on, runs the ``ON DELETE`` action of every
-    reference to it. The store puts back only its own two indexes.
+    reference to it. The store puts back only its own two indexes. A
+    version's byte count is taken inside SQLite, which is the UTF-8 count
+    only in a UTF-8 database, so a database in another text encoding is
+    refused too.
     """
     problems: List[str] = []
     rebuilt = tuple(_COPIES)
+    encoding = conn.execute("PRAGMA encoding").fetchone()[0]
+    if encoding != "UTF-8":
+        problems.append(f"the database's text encoding is {encoding}, not UTF-8")
     for copy in _COPIES.values():
         if _column_names(conn, copy):
             problems.append(f"a table is already named {copy}")
@@ -225,10 +236,3 @@ def _quoted(name: str) -> str:
 def _new_version_id() -> str:
     """The id of one adopted version row: a random UUID, 36 characters."""
     return str(uuid.uuid4())
-
-
-def _utf8_size(content: Union[str, bytes]) -> int:
-    """How many bytes the content is as UTF-8; a blob's own length."""
-    if isinstance(content, bytes):
-        return len(content)
-    return len(content.encode("utf-8"))

@@ -21,6 +21,7 @@ from support import (
     T1,
     VERSIONS_COLUMNS,
     AdoptedTestCase,
+    LegacyTestCase,
     all_rows,
     column_names,
     foreign_key_violations,
@@ -462,6 +463,44 @@ class ManyVersionsTests(AdoptedTestCase):
         self.assertEqual(
             self.after_versions[(fixture.LIVE_ID, 3)]["size_bytes"], len("draft 3 \u00e9") + 1
         )
+
+
+class VersionContentThatIsNotUtf8Tests(LegacyTestCase):
+    """A version row whose text is bytes that are not valid UTF-8, which SQLite holds as they are."""
+
+    # "f", a byte that begins no UTF-8 character, "o".
+    CONTENT = b"f\xffo"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.conn.execute(
+            "INSERT INTO record_versions (record_id, version, content, content_hash, created_at)"
+            " VALUES (?, 3, CAST(X'66FF6F' AS TEXT), ?, ?)",
+            (fixture.LIVE_ID, "not-utf8", fixture.G3),
+        )
+        self.conn.commit()
+        self.applied = records.open_store(self.conn)
+
+    def adopted(self) -> Any:
+        return self.conn.execute(
+            "SELECT typeof(content), CAST(content AS BLOB), size_bytes FROM record_versions"
+            " WHERE document_id = ? AND version = 3",
+            (fixture.LIVE_ID,),
+        ).fetchone()
+
+    def test_the_tables_are_adopted(self) -> None:
+        self.assertEqual(self.applied, [1])
+
+    def test_the_content_is_kept_byte_for_byte_as_text(self) -> None:
+        kind, content, _ = self.adopted()
+        self.assertEqual(kind, "text")
+        self.assertEqual(content, self.CONTENT)
+
+    def test_its_size_bytes_is_the_number_of_its_bytes(self) -> None:
+        self.assertEqual(self.adopted()[2], len(self.CONTENT))
+
+    def test_a_later_open_applies_nothing(self) -> None:
+        self.assertEqual(records.open_store(self.conn), [])
 
 
 class HighestVersionIsNotTheCountTests(AdoptedTestCase):

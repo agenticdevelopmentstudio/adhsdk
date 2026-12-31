@@ -385,6 +385,25 @@ class RefusedTablesTests(LegacyTestCase):
         self.assert_refused("apt_local_legacy_records")
 
 
+class DatabaseInAnotherTextEncodingTests(TemporaryDirectoryTestCase):
+    def test_narratives_tables_in_a_utf16_database_are_refused_and_left_as_they_were(
+        self,
+    ) -> None:
+        path = self.tmp / "utf16.db"
+        build = sqlite3.connect(str(path))
+        build.execute("PRAGMA encoding = 'UTF-16le'")
+        build.executescript(fixture.LEGACY_RECORD_TABLES)
+        build.commit()
+        build.close()
+        conn = self.open(path)
+        before = [tuple(row) for row in conn.execute("SELECT * FROM sqlite_master")]
+        with self.assertRaises(records.RecordTablesError) as raised:
+            records.open_store(conn)
+        self.assertIn("UTF-16le", str(raised.exception))
+        self.assertEqual([tuple(row) for row in conn.execute("SELECT * FROM sqlite_master")], before)
+        self.assertEqual(schema_version(conn, records.NAMESPACE), 0)
+
+
 class AlignedTablesWithNoRecordedVersionTests(TemporaryDirectoryTestCase):
     def test_the_stores_own_tables_with_their_ledger_row_gone_are_refused(self) -> None:
         conn = self.open(self.tmp / "store.db")
