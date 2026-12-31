@@ -185,6 +185,8 @@ final class BrowserDeveloperPanelTests: XCTestCase {
     func test_developerModeWritesTheKey() throws {
         let settings = makeSettings()
         let panels = makePanels(settings: settings)
+        // The panel registers its rows when its view loads.
+        _ = developerView(panels)
         let row = try XCTUnwrap(panels.binding.rows(named: UserSettings.browserWebInspectorEnabled.name).first)
         let model = try XCTUnwrap(row.model as? ComposableSettings.ViewModel<Bool>)
         model.settingObserver.value = true
