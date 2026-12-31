@@ -40,6 +40,8 @@ public struct ClaudeAccountRecord: Sendable, Equatable, Identifiable {
     /// already holding the string it counted, and this is the only thing about
     /// it that leaves `ClaudeAuthStore`.
     public let tokenLength: Int
+    /// This record counts as marked for unattended use.
+    public let unattended: Bool
 
     /// Keyed by the item, not the name: two rows can share a name, and a table
     /// whose ids collided would select and redraw the wrong one.
@@ -61,6 +63,7 @@ public struct ClaudeAccountRecord: Sendable, Equatable, Identifiable {
         self.isCurrentLogin = isCurrentLogin
         location = located.location
         tokenLength = account.revealableToken?.count ?? 0
+        unattended = ClaudeAccountEngine.countsAsMarked(located)
     }
 }
 

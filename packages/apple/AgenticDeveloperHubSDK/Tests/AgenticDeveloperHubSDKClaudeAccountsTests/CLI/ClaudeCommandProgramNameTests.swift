@@ -101,6 +101,22 @@ final class ClaudeCommandProgramNameTests: XCTestCase {
         XCTAssertTrue(help.contains("\n  which [--json]          the account this terminal bills\n"), help)
     }
 
+    func testOnlyAProgramThatOffersUnattendedUseTellsOfMarks() {
+        let help = ClaudeCommand.helpText(for: .claudeAccounts)
+        for line in [
+            "\n  switch <name> [--any]   make <name> the machine-wide login\n"
+                + "                          (--any reaches a login that is not marked)\n",
+            "\n  mark <name>             let <name> run claude with no terminal\n  unmark <name>           stop that\n",
+            "🔑 the machine-wide login   ✓ marked for unattended use\n"
+        ] {
+            XCTAssertTrue(help.contains(line), help)
+        }
+        for other in [steno, custom] {
+            let text = ClaudeCommand.helpText(for: other)
+            XCTAssertFalse(text.contains("mark <name>") || text.contains("--any") || text.contains("✓"), text)
+        }
+    }
+
     // MARK: - Messages carry the program's name
 
     func testSubcommandUsageWithEachName() async {
@@ -110,7 +126,7 @@ final class ClaudeCommandProgramNameTests: XCTestCase {
 
         let standalone = await run(["switch"], program: .claudeAccounts)
         XCTAssertEqual(standalone.code, 2)
-        XCTAssertTrue(standalone.stderr.hasPrefix("usage: claude-accounts switch <name>\n"), standalone.stderr)
+        XCTAssertTrue(standalone.stderr.hasPrefix("usage: claude-accounts switch <name> [--any]\n"), standalone.stderr)
         XCTAssertFalse(standalone.stderr.lowercased().contains("steno"), standalone.stderr)
     }
 

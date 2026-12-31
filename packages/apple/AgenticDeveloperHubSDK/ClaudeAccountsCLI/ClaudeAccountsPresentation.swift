@@ -111,19 +111,26 @@ public enum ClaudeAccountsPresentation {
 
     // MARK: - list
 
+    /// `showsUnattended` adds a column for the mark, apart from the leading
+    /// marker, so a row can show both.
     static func savedTable(
         _ saved: [ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO], terminalAccount: String, machineLogin: String,
-        now: Date
+        now: Date, showsUnattended: Bool
     ) -> String {
         guard !saved.isEmpty else { return "No saved accounts.\n" }
-        var lines = ["   " + padRight("ACCOUNT", 34) + padRight("KIND", 11) + padRight("KEYCHAIN", 10) + "SAVED"]
+        func mark(_ text: String) -> String { showsUnattended ? padRight(text, 12) : "" }
+        var lines = [
+            "   " + padRight("ACCOUNT", 34) + padRight("KIND", 11) + padRight("KEYCHAIN", 10) + mark("UNATTENDED")
+                + "SAVED"
+        ]
         for entry in saved {
             let ref = ClaudeCredentialRef(account: entry.name, credentialKind: entry.credentialKind)
             let added = entry.addedAt.map { "\(formatDuration(max(0, now.timeIntervalSince1970 - $0))) ago" } ?? "—"
             lines.append(
                 marker(account: entry.name, kind: entry.credentialKind,
                        terminalAccount: terminalAccount, machineLogin: machineLogin)
-                    + padRight(entry.name, 34) + padRight(ref.kindTitle, 11) + padRight(entry.location, 10) + added)
+                    + padRight(entry.name, 34) + padRight(ref.kindTitle, 11) + padRight(entry.location, 10)
+                    + mark(entry.unattended ? "✓" : "") + added)
         }
         return lines.joined(separator: "\n") + "\n"
     }

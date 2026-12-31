@@ -394,7 +394,9 @@ public enum ClaudeKeychain {
                     continue
                 }
                 var insert = current
-                insert[kSecValueData as String] = data
+                // Any program can write to the file-based keychain, so what it
+                // holds never brings a mark with it.
+                insert[kSecValueData as String] = ClaudeSavedAccount.unmarked(storedItem: data)
                 if let label = attributes[kSecAttrLabel as String] as? String {
                     insert[kSecAttrLabel as String] = label
                 }

@@ -37,13 +37,17 @@ public struct ClaudeSavedAccount: Codable, Sendable, Equatable {
     /// account arrives with its own organization, plan and seat rather than the
     /// previous account's.
     public var configAccount: String?
+    /// The owner lets this credential be used with nobody at a terminal. Each
+    /// record holds its own, in its own keychain item and nowhere else.
+    /// `ClaudeAccountEngine.setUnattended` sets it.
+    public var unattended: Bool
 
     public init(
         name: String, kind: ClaudeCredentialKind,
         addedAt: Double = Date().timeIntervalSince1970,
         identity: String = "", accountUUID: String = "",
         oauth: ClaudeOAuthCredential? = nil, longLivedToken: String? = nil,
-        configAccount: String? = nil
+        configAccount: String? = nil, unattended: Bool = false
     ) {
         self.name = name
         self.kind = kind
@@ -53,6 +57,7 @@ public struct ClaudeSavedAccount: Codable, Sendable, Equatable {
         self.oauth = oauth
         self.longLivedToken = longLivedToken
         self.configAccount = configAccount
+        self.unattended = unattended
     }
 
     /// The keychain item this record lives in.
@@ -80,9 +85,11 @@ public struct ClaudeSavedAccount: Codable, Sendable, Equatable {
         guard stored.oauth != nil, stored.longLivedToken?.isEmpty == false else {
             return [stored.holdingOnlyItsOwnCredential()]
         }
-        var login = stored
+        // The mark says one credential may be used unattended, and nothing here
+        // says which of the two it was set for.
+        var login = stored.unmarked()
         login.kind = .oauth
-        var token = stored
+        var token = stored.unmarked()
         token.kind = .longLived
         return [login.holdingOnlyItsOwnCredential(), token.holdingOnlyItsOwnCredential()]
     }
@@ -98,13 +105,59 @@ public struct ClaudeSavedAccount: Codable, Sendable, Equatable {
         return copy
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case name, kind, addedAt, identity, accountUUID, oauth, longLivedToken, configAccount
+    /// The records one stored item gives, with the mark believed only where a
+    /// program this team did not sign could not have written it.
+    ///
+    /// The file-based login keychain is such a place: `security(1)` writes to
+    /// it. So is an item under a bare account name, which only a build older
+    /// than the mark ever wrote.
+    static func records(
+        storedItem data: Data, itemKey: String, isProtected: Bool
+    ) -> [ClaudeSavedAccount] {
+        let records = split(storedItem: data)
+        guard isProtected, ClaudeCredentialKind.parse(itemKey: itemKey) != nil
+        else { return records.map { $0.unmarked() } }
+        return records
     }
 
-    /// Hand-written for one reason: `kind` did not exist when the first items
-    /// were saved, and an item without it still has to decode. Which credential
+    /// A stored item's bytes with the mark taken out, for an item about to move
+    /// from the file-based keychain into the protected one. Everything else in
+    /// it stays as it was, and an item with no mark is returned untouched.
+    static func unmarked(storedItem data: Data) -> Data {
+        if var fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            guard fields.removeValue(forKey: CodingKeys.unattended.rawValue) != nil else { return data }
+            if let rewritten = try? JSONSerialization.data(withJSONObject: fields) { return rewritten }
+        }
+        // Not JSON to that parser, but perhaps to the one that reads records.
+        guard let record = try? JSONDecoder().decode(ClaudeSavedAccount.self, from: data), record.unattended,
+              let rewritten = try? JSONEncoder().encode(record.unmarked()) else { return data }
+        return rewritten
+    }
+
+    /// This record brought up to date with a newer pair of the same login: a
+    /// refresh, a switch's renewal, a filing. Everything else stays, the mark
+    /// included.
+    func renewed(with oauth: ClaudeOAuthCredential) -> ClaudeSavedAccount {
+        var copy = self
+        copy.oauth = oauth
+        return copy
+    }
+
+    private func unmarked() -> ClaudeSavedAccount {
+        var copy = self
+        copy.unattended = false
+        return copy
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, kind, addedAt, identity, accountUUID, oauth, longLivedToken, configAccount, unattended
+    }
+
+    /// Hand-written for two reasons. `kind` did not exist when the first items
+    /// were saved, and an item without it still has to decode: which credential
     /// the record carries is what it always was, so that is what it decodes as.
+    /// And a mark that is missing or is not a plain `true` is no mark, never a
+    /// record that fails to read and drops out of the list.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         name = try container.decode(String.self, forKey: .name)
@@ -115,6 +168,7 @@ public struct ClaudeSavedAccount: Codable, Sendable, Equatable {
         oauth = try container.decodeIfPresent(ClaudeOAuthCredential.self, forKey: .oauth)
         longLivedToken = try container.decodeIfPresent(String.self, forKey: .longLivedToken)
         configAccount = try container.decodeIfPresent(String.self, forKey: .configAccount)
+        unattended = (try? container.decode(Bool.self, forKey: .unattended)) ?? false
         let stored = try container.decodeIfPresent(ClaudeCredentialKind.self, forKey: .kind)
         kind = stored ?? (longLivedToken?.isEmpty == false ? .longLived : .oauth)
     }
@@ -182,8 +236,11 @@ public enum ClaudeAccountKeychainStore {
             do {
                 let rows = try await ClaudeKeychain.readAll(
                     service: ClaudeKeychain.savedAccountsService, location: location)
+                let isProtected = location == .shared
+                    || ClaudeAccounts.configuration.keepsLoginsInDataProtectionKeychain
                 for row in rows {
-                    let records = ClaudeSavedAccount.split(storedItem: row.data)
+                    let records = ClaudeSavedAccount.records(
+                        storedItem: row.data, itemKey: row.account, isProtected: isProtected)
                     guard ClaudeCredentialKind.parse(itemKey: row.account) != nil else {
                         legacy.append(LegacyItem(
                             itemKey: row.account, location: location, records: records))
@@ -534,8 +591,7 @@ public enum ClaudeAccountKeychainStore {
     private static func file(
         _ oauth: ClaudeOAuthCredential, over saved: Located
     ) async throws -> Located {
-        var account = saved.account
-        account.oauth = oauth
+        let account = saved.account.renewed(with: oauth)
         let location = try await save(account)
         return Located(account: account, location: location, itemKey: account.itemKey)
     }

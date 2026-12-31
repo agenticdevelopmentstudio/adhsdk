@@ -90,11 +90,11 @@ final class ClaudeInProcessTransportTests: XCTestCase {
             Sessions.ClaudeSavedAccountSummaryDTO(
                 name: "a@x.com", credentialKind: "oauth", itemKey: "oauth:a@x.com", addedAt: added,
                 expiresAt: now + 3600, refreshExpiresAt: nil, isCurrentLogin: true,
-                location: ClaudeKeychainLocation.home(of: .oauth).rawValue),
+                location: ClaudeKeychainLocation.home(of: .oauth).rawValue, unattended: false),
             Sessions.ClaudeSavedAccountSummaryDTO(
                 name: "a@x.com", credentialKind: "long-lived", itemKey: "long-lived:a@x.com", addedAt: added,
                 expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false,
-                location: ClaudeKeychainLocation.home(of: .longLived).rawValue)
+                location: ClaudeKeychainLocation.home(of: .longLived).rawValue, unattended: false)
         ])
         // The reply carries only `saved`.
         XCTAssertNil(response.message)
@@ -419,7 +419,7 @@ final class ClaudeInProcessTransportTests: XCTestCase {
         XCTAssertNil(tokenReply.saved)
         // The machine-wide login's token is never handed out.
         let machine = try refusal(await sut.send(Request(operation: .token, itemKey: "oauth:a@x.com")))
-        XCTAssertEqual(machine, sut.machineLoginReason("oauth:a@x.com"))
+        XCTAssertEqual(machine, sut.program.machineLoginReason("oauth:a@x.com"))
         XCTAssertTrue(machine.contains("is the machine-wide login"))
         XCTAssertTrue(machine.contains("`claude-accounts clear`"))
         XCTAssertTrue(machine.contains("`claude-accounts save`"))

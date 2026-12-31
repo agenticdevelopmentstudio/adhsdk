@@ -27,6 +27,10 @@ final class FakeVault: ClaudeAccountVault, @unchecked Sendable {
     var failure: Error?
     /// When set, `save` alone throws it (reads and deletes still work).
     var saveFailure: Error?
+    /// How many saves succeed before `saveFailure` applies.
+    var savesBeforeFailure = 0
+    /// Changes a record on its way in, as a store that loses a field would.
+    var rewrite: (@Sendable (ClaudeSavedAccount) -> ClaudeSavedAccount)?
     /// Called at the start of each `all()` with its number, from 1, so a test can
     /// change something between two reads.
     var onRead: (@Sendable (Int) -> Void)?
@@ -59,8 +63,12 @@ final class FakeVault: ClaudeAccountVault, @unchecked Sendable {
     @discardableResult
     func save(_ account: ClaudeSavedAccount) async throws -> ClaudeKeychainLocation {
         log?.append("write \(account.itemKey)")
-        if let failure = failure ?? saveFailure { throw failure }
-        put(account)
+        if let failure { throw failure }
+        if let saveFailure {
+            guard savesBeforeFailure > 0 else { throw saveFailure }
+            savesBeforeFailure -= 1
+        }
+        put(rewrite?(account) ?? account)
         return ClaudeKeychainLocation.home(of: account.kind)
     }
 
@@ -209,7 +217,8 @@ enum FakeAccounts {
 
     /// A saved login whose access token expires `expiresIn` seconds after `now`.
     static func login(
-        _ name: String, expiresIn: TimeInterval? = 3600, uuid: String = "", block: String? = nil
+        _ name: String, expiresIn: TimeInterval? = 3600, uuid: String = "", block: String? = nil,
+        unattended: Bool = false
     ) -> ClaudeSavedAccount {
         ClaudeSavedAccount(
             name: name, kind: .oauth, addedAt: now.timeIntervalSince1970 - 86_400, identity: name,
@@ -217,13 +226,15 @@ enum FakeAccounts {
             oauth: ClaudeOAuthCredential(
                 accessToken: "access-\(name)", refreshToken: "refresh-\(name)",
                 expiresAt: expiresIn.map { (now.timeIntervalSince1970 + $0) * 1000 }),
-            configAccount: block ?? name)
+            configAccount: block ?? name, unattended: unattended)
     }
 
-    static func setupToken(_ name: String, token: String? = nil) -> ClaudeSavedAccount {
+    static func setupToken(
+        _ name: String, token: String? = nil, unattended: Bool = false
+    ) -> ClaudeSavedAccount {
         ClaudeSavedAccount(
             name: name, kind: .longLived, addedAt: now.timeIntervalSince1970 - 86_400,
-            longLivedToken: token ?? "setup-\(name)")
+            longLivedToken: token ?? "setup-\(name)", unattended: unattended)
     }
 
     /// An engine over the given fakes, its clock fixed at `now`.

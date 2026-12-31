@@ -49,6 +49,15 @@ public protocol ClaudeAccountsTransport: Sendable {
     /// app) answers `.unknown`, the default, and the command names the token
     /// from the terminal's fingerprints file alone.
     func owner(ofToken token: String) async -> ClaudeTokenOwner
+
+    /// Marks `account` for unattended use, or unmarks it.
+    ///
+    /// Not a request, so nothing that relays requests can carry it: only the
+    /// command, run at a terminal, reaches a transport that does this. The
+    /// default refuses.
+    func setUnattended(
+        _ marked: Bool, account: String
+    ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
 }
 
 extension ClaudeAccountsTransport {
@@ -58,4 +67,10 @@ extension ClaudeAccountsTransport {
     }
 
     public func owner(ofToken token: String) async -> ClaudeTokenOwner { .unknown }
+
+    public func setUnattended(
+        _ marked: Bool, account: String
+    ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        .failure(.refused("Accounts can be marked only with \(ClaudeCommandProgram.claudeAccounts.name)."))
+    }
 }

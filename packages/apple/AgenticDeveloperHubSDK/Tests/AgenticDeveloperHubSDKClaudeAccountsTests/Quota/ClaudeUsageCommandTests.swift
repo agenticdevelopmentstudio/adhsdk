@@ -82,7 +82,7 @@ final class ClaudeUsageCommandTests: XCTestCase {
     }
 
     func testResolvingANameToSwitchOrForgetProbesNothing() async {
-        await assertProbesNothing(["switch", "work"], refreshes: 1)
+        await assertProbesNothing(["switch", "work", "--any"], refreshes: 1)
         await assertProbesNothing(["switch", "nobody"])
         await assertProbesNothing(["forget", "home"], terminal: StandInTerminal(confirms: true))
         await assertProbesNothing(["forget", "home"], terminal: StandInTerminal(confirms: false))

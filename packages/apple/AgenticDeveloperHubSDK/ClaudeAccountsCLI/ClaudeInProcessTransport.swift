@@ -100,6 +100,23 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         }
     }
 
+    public func setUnattended(
+        _ marked: Bool, account: String
+    ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        do {
+            let changed = try await engine.setUnattended(marked, account: account)
+            let state = switch (marked, changed) {
+            case (true, true): "is now marked"
+            case (true, false): "was already marked"
+            case (false, true): "is no longer marked"
+            case (false, false): "was not marked"
+            }
+            return .success(.init(message: "\(account) \(state) for unattended use."))
+        } catch {
+            return .failure(.refused(error.localizedDescription))
+        }
+    }
+
     // MARK: - Operations
 
     private func switchLogin(
@@ -107,7 +124,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     ) async throws -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let name = request.account else { return .failure(.refused("No account named.")) }
         // Already current is the same success: the account asked for is the login.
-        try await engine.switchTo(account: name, renew: renew)
+        try await engine.switchTo(
+            account: name, requiringMark: request.requiresMark ?? false, renew: renew)
         return .success(.init(message: "Claude Code is now logged in as \(name)."))
     }
 
@@ -161,11 +179,15 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let itemKey = request.itemKey else { return .failure(.refused("No saved credential named.")) }
         let floor = request.minimumLifetime ?? 0
-        switch await engine.token(itemKey: itemKey, minimumLifetime: floor) {
+        switch await engine.token(
+            itemKey: itemKey, minimumLifetime: floor, requiringMark: request.requiresMark ?? false) {
         case .token(let token):
             return .success(.init(token: token))
         case .machineLogin:
-            return .failure(.refused(machineLoginReason(itemKey)))
+            return .failure(.refused(program.machineLoginReason(itemKey)))
+        case .notMarked:
+            let name = ClaudeCredentialKind.parse(itemKey: itemKey)?.name ?? itemKey
+            return .failure(.refused(ClaudeAccountEngineError.notMarked(name).localizedDescription))
         case .noSuchItem:
             return .failure(.refused(ClaudeAccountEngineError.noSuchItem(itemKey).localizedDescription))
         case .lockUnavailable(let reason):
@@ -232,22 +254,13 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
 
     // MARK: - Shapes
 
-    /// The daemon's sentence for the machine-wide login, with this program's name.
-    func machineLoginReason(_ itemKey: String) -> String {
-        """
-        \(itemKey) is the machine-wide login — Claude Code refreshes it, so a terminal can't be pinned \
-        to it. Every terminal without a pin already uses it; `\(program.invocation("clear"))` removes a pin, \
-        or save a setup token for the account (`\(program.invocation("save"))`) to pin that instead.
-        """
-    }
-
     /// One saved record as the custodian lists it, field for field.
     static func summary(_ record: ClaudeAccountRecord) -> ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO {
         ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO(
             name: record.name, credentialKind: record.kind.rawValue, itemKey: record.itemKey,
             addedAt: record.addedAt, expiresAt: record.expiresAt,
             refreshExpiresAt: record.refreshExpiresAt, isCurrentLogin: record.isCurrentLogin,
-            location: record.location.rawValue)
+            location: record.location.rawValue, unattended: record.unattended)
     }
 
     /// A saved record's token state, judged from the record alone: a setup

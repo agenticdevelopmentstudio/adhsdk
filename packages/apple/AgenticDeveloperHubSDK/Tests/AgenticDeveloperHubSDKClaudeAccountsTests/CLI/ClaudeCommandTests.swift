@@ -94,7 +94,8 @@ final class ClaudeCommandTests: XCTestCase {
         let transport = FakeTransport(accounts: accounts, saved: [
             Sessions.ClaudeSavedAccountSummaryDTO(
                 name: "me@work.example", credentialKind: "oauth", itemKey: "oauth:me@work.example", addedAt: nil,
-                expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "login")
+                expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "login",
+                unattended: false)
         ])
         let result = await run(["switch", "work"], transport: transport)
         XCTAssertEqual(result.code, 0)
@@ -136,22 +137,41 @@ final class ClaudeCommandTests: XCTestCase {
         XCTAssertEqual(confirmed.stdout, "the-token\n")
     }
 
+    /// Marked for unattended use or not, and whatever flags are passed: a mark
+    /// lets `claude` run as the account, never a caller have its token.
     func testNoTokenIsHandedOutWithoutAControllingTerminal() async {
-        for command in [["use", "work"], ["token", "work"], ["work"]] {
-            let transport = FakeTransport(accounts: accounts, tokens: ["long-lived:me@work.example": "the-token"])
-            let terminal = FakeTerminal(stdoutIsTTY: false, hasControllingTerminal: false, confirms: true)
-            let result = await run(command, transport: transport, terminal: terminal)
-            XCTAssertEqual(result.code, 1, "\(command)")
-            XCTAssertEqual(result.stdout, "", "\(command)")
-            XCTAssertTrue(result.stderr.contains("for someone at a terminal"), result.stderr)
-            XCTAssertTrue(transport.requests.isEmpty, "\(command) asked the daemon for something")
+        let marked = ["oauth", "long-lived"].map {
+            Sessions.ClaudeSavedAccountSummaryDTO(
+                name: "me@work.example", credentialKind: $0, itemKey: "\($0):me@work.example", addedAt: nil,
+                expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "login", unattended: true)
+        }
+        let handOuts = [
+            ["use", "work"], ["token", "work"], ["use"], ["token"], ["token", "--any", "work"],
+            ["use", "--any", "work"], ["token", "work", "--token"]
+        ]
+        let runs = [(Self.steno, handOuts + [["work"]]), (ClaudeCommandProgram.claudeAccounts, handOuts)]
+        for (program, commands) in runs {
+            for command in commands {
+                let transport = FakeTransport(
+                    accounts: accounts, saved: marked, tokens: ["long-lived:me@work.example": "the-token"])
+                let terminal = FakeTerminal(
+                    stdoutIsTTY: false, hasControllingTerminal: false, typed: "1", confirms: true)
+                let result = await Self.execute(
+                    command, program: program, transport: transport, terminal: terminal, now: now,
+                    loopInterval: .seconds(60))
+                XCTAssertEqual(result.code, 1, "\(command)")
+                XCTAssertEqual(result.stdout, "", "\(command)")
+                XCTAssertTrue(result.stderr.contains("for someone at a terminal"), result.stderr)
+                XCTAssertTrue(transport.requests.isEmpty, "\(command) asked the daemon for something")
+            }
         }
     }
 
     func testForgetConfirmsANameFoundByAFragment() async {
         let saved = [Sessions.ClaudeSavedAccountSummaryDTO(
             name: "me@work.example", credentialKind: "oauth", itemKey: "oauth:me@work.example", addedAt: nil,
-            expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "login")]
+            expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "login",
+                unattended: false)]
 
         let declining = FakeTransport(accounts: accounts, saved: saved)
         let declined = await run(["forget", "work"], transport: declining, terminal: FakeTerminal(confirms: false))
@@ -174,10 +194,12 @@ final class ClaudeCommandTests: XCTestCase {
         let transport = FakeTransport(accounts: accounts, saved: [
             Sessions.ClaudeSavedAccountSummaryDTO(
                 name: "me@work.example", credentialKind: "oauth", itemKey: "oauth:me@work.example", addedAt: nil,
-                expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "login"),
+                expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "login",
+                unattended: false),
             Sessions.ClaudeSavedAccountSummaryDTO(
                 name: "ci@work.example", credentialKind: "long-lived", itemKey: "long-lived:ci@work.example",
-                addedAt: nil, expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "token")
+                addedAt: nil, expiresAt: nil, refreshExpiresAt: nil, isCurrentLogin: false, location: "token",
+                unattended: false)
         ])
         let result = await run(["switch", "work"], transport: transport)
         XCTAssertEqual(result.code, 0, result.stderr)
@@ -324,13 +346,13 @@ final class ClaudeCommandTests: XCTestCase {
 
     /// `run` without `self`, for a call made from a `Task`.
     private static func execute(
-        _ args: [String], transport: FakeTransport, terminal: FakeTerminal, now fixed: Date,
-        loopInterval: Duration
+        _ args: [String], program: ClaudeCommandProgram = steno, transport: FakeTransport, terminal: FakeTerminal,
+        now fixed: Date, loopInterval: Duration
     ) async -> (code: Int32, stdout: String, stderr: String) {
         let out = ClaudeCaptured()
         let err = ClaudeCaptured()
         let code = await ClaudeCommandRun.run(
-            arguments: args, program: steno, transport: transport, terminal: terminal,
+            arguments: args, program: program, transport: transport, terminal: terminal,
             stdout: ClaudeOutput { out.append($0) }, stderr: ClaudeOutput { err.append($0) },
             now: { fixed }, loopInterval: loopInterval)
         return (code, out.text, err.text)

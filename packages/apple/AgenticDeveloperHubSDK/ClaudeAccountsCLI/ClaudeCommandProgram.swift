@@ -34,10 +34,16 @@ public struct ClaudeCommandProgram: Sendable, Equatable {
     /// say where would lose the pinned token's account without a word, so
     /// every host names its file, or nil, where it builds its program.
     public let accountFingerprintsPath: String?
+    /// Whether accounts can be marked, and used with nobody at a terminal,
+    /// through this program: `mark` and `unmark` exist, a marked account
+    /// starts without a terminal, and `switch` goes to marked logins unless
+    /// `--any` is passed. False keeps the terminal rule for every start.
+    public let offersUnattended: Bool
 
     public init(
         name: String, shellFunction: String, commandWords: [String], shellInitVariable: String,
-        clearedVariable: String, appName: String?, accountFingerprintsPath: String?
+        clearedVariable: String, appName: String?, accountFingerprintsPath: String?,
+        offersUnattended: Bool = false
     ) {
         self.name = name
         self.shellFunction = shellFunction
@@ -46,16 +52,27 @@ public struct ClaudeCommandProgram: Sendable, Equatable {
         self.clearedVariable = clearedVariable
         self.appName = appName
         self.accountFingerprintsPath = accountFingerprintsPath
+        self.offersUnattended = offersUnattended
     }
 
     /// The standalone command: the accounts in-process, no daemon, no app.
     public static let claudeAccounts = ClaudeCommandProgram(
         name: "claude-accounts", shellFunction: "claude-accounts", commandWords: [],
         shellInitVariable: "CLAUDE_ACCOUNTS_SHELL_INIT", clearedVariable: "CLAUDE_ACCOUNTS_CLEARED",
-        appName: nil, accountFingerprintsPath: nil)
+        appName: nil, accountFingerprintsPath: nil, offersUnattended: true)
 
     /// `<name> <subcommand>`, as a message tells someone to type it.
     func invocation(_ subcommand: String) -> String { "\(name) \(subcommand)" }
+
+    /// Why the machine-wide login's token is never handed out, as every
+    /// answerer says it.
+    func machineLoginReason(_ itemKey: String) -> String {
+        """
+        \(itemKey) is the machine-wide login — Claude Code refreshes it, so a terminal can't be pinned \
+        to it. Every terminal without a pin already uses it; `\(invocation("clear"))` removes a pin, \
+        or save a setup token for the account (`\(invocation("save"))`) to pin that instead.
+        """
+    }
 
     /// Who answered, for the messages about an empty answer.
     var answerer: String { appName == nil ? "The account store" : "The daemon" }

@@ -34,7 +34,18 @@ public enum ClaudeCommand {
         let switchLine = program.appName == nil
             ? "make <name> the machine-wide login"
             : "make <name> the machine-wide login, as the Auth menu does"
-        let which = program.appName == nil ? "which [--json]          " : "which                   "
+        let unattended = program.offersUnattended
+        let which = unattended ? "which [--json]          " : "which                   "
+        let switchTo = unattended ? "switch <name> [--any]   " : "switch <name>           "
+        let anyLine = unattended
+            ? "\n                          (--any reaches a login that is not marked)" : ""
+        let markLines = unattended
+            ? """
+
+              mark <name>             let <name> run claude with no terminal
+              unmark <name>           stop that
+            """ : ""
+        let legend = unattended ? "   ✓ marked for unattended use" : ""
         let doctor = program.appName == nil
             ? "check the saved accounts and this shell"
             : "check the daemon, the app and this shell"
@@ -53,14 +64,14 @@ public enum ClaudeCommand {
                                       print a saved account's token
               save <name>             save a `claude setup-token` token (stdin, or prompted)
               save-login              save the machine-wide login
-              switch <name>           \(switchLine)
+              \(switchTo)\(switchLine)\(anyLine)\(markLines)
               forget <name> [--login|--token]
                                       drop a saved credential
               doctor                  \(doctor)
               shell-init              print the shell function `use`/`clear` need:
                                         eval "$(\(program.invocation("shell-init")))"
 
-            👈 this terminal's account   🔑 the machine-wide login
+            👈 this terminal's account   🔑 the machine-wide login\(legend)
 
             """
     }
@@ -107,6 +118,8 @@ public struct ClaudeCommandRun: Sendable {
         case "save": return await save(rest)
         case "save-login": return await write(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .saveLogin))
         case "switch": return await switchLogin(rest)
+        case "mark" where program.offersUnattended: return await setUnattended(true, rest)
+        case "unmark" where program.offersUnattended: return await setUnattended(false, rest)
         case "forget": return await forget(rest)
         case "doctor": return await doctor()
         case "shell-init":
@@ -179,7 +192,8 @@ public struct ClaudeCommandRun: Sendable {
             printJSONData(saved, to: stdout)
         } else {
             stdout.write(ClaudeAccountsPresentation.savedTable(
-                saved, terminalAccount: await terminalAccount(), machineLogin: terminal.machineLogin, now: now()))
+                saved, terminalAccount: await terminalAccount(), machineLogin: terminal.machineLogin, now: now(),
+                showsUnattended: program.offersUnattended))
         }
         return 0
     }
@@ -261,11 +275,25 @@ public struct ClaudeCommandRun: Sendable {
     }
 
     /// Starts `claude` as a saved account. In order: is this allowed here, who
-    /// is meant, is the program Anthropic's, and only then the token.
+    /// is meant, may they be used with nobody watching, is the program
+    /// Anthropic's, and only then the token.
+    ///
+    /// Without a terminal the name is still looked up among every account, and
+    /// the mark is asked about the record that lookup chose: it never decides
+    /// who is meant.
     private func launch(_ name: String, arguments: [String]) async -> Int32 {
-        guard requireTerminal("run claude as a saved account") else { return 1 }
-        guard let accounts = await fetchAccountStates() else { return 1 }
-        let refs = ClaudeAccountsPresentation.refs(from: accounts)
+        let unattended = program.offersUnattended && !terminal.hasControllingTerminal
+        guard unattended || requireTerminal("run claude as a saved account") else { return 1 }
+        var saved: [ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO] = []
+        let refs: [ClaudeCredentialRef]
+        if unattended {
+            guard let fetched = await fetchSaved() else { return 1 }
+            saved = fetched
+            refs = ClaudeAccountsPresentation.refs(from: saved)
+        } else {
+            guard let accounts = await fetchAccountStates() else { return 1 }
+            refs = ClaudeAccountsPresentation.refs(from: accounts)
+        }
         let ref: ClaudeCredentialRef
         switch ClaudeAccountsPresentation.resolve(name, among: refs) {
         case .success(let hit): ref = hit
@@ -277,10 +305,26 @@ public struct ClaudeCommandRun: Sendable {
             }
             return fail(failure)
         }
-        guard let path = checkedProgram(), let token = await fetchToken(ref) else { return 1 }
+        if unattended, let refusal = unattendedRefusal(ref, in: saved) {
+            stderr.write(refusal + "\n")
+            return 1
+        }
+        guard let path = checkedProgram(), let token = await fetchToken(ref, requiresMark: unattended)
+        else { return 1 }
         stderr.write("Running claude as \(ref.account) (\(ref.kindTitle)).\n")
         stderr.write(terminal.execClaude(path: path, token: token, account: ref.account, arguments: arguments) + "\n")
         return 1
+    }
+
+    /// Why `claude` may not start as `ref` with no terminal, or nil when it may.
+    private func unattendedRefusal(
+        _ ref: ClaudeCredentialRef, in saved: [ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO]
+    ) -> String? {
+        let record = saved.first { $0.itemKey == ref.itemKey }
+        if record?.isCurrentLogin == true { return program.machineLoginReason(ref.itemKey) }
+        guard record?.unattended != true else { return nil }
+        return "\(ref.account) is not marked for unattended use, so \(program.name) will not start claude as it "
+            + "without a terminal. Run `\(program.invocation("mark \(ref.account)"))` in a terminal to allow it."
     }
 
     /// The `claude` to start, or nil after saying why there is none.
@@ -335,8 +379,29 @@ public struct ClaudeCommandRun: Sendable {
             ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .saveToken, account: name, token: token))
     }
 
+    /// Marks an account for unattended use, or unmarks it. Nothing is read
+    /// until a terminal is seen, so a refused call takes no lock and moves no
+    /// keychain item.
+    private func setUnattended(_ marked: Bool, _ args: [String]) async -> Int32 {
+        guard args.count == 1, let typed = args.first, !typed.hasPrefix("-") else {
+            return usageError("usage: \(program.invocation(marked ? "mark <name>" : "unmark <name>"))")
+        }
+        guard requireTerminal("change which accounts run unattended") else { return 1 }
+        guard let saved = await fetchSaved() else { return 1 }
+        switch ClaudeAccountsPresentation.resolve(typed, among: ClaudeAccountsPresentation.refs(from: saved)) {
+        case .success(let ref): return report(await transport.setUnattended(marked, account: ref.account))
+        case .failure(let failure): return fail(failure)
+        }
+    }
+
+    /// Where the program offers unattended use, an unmarked login takes
+    /// `--any`. That is a default and not a barrier: anyone may pass it.
     private func switchLogin(_ args: [String]) async -> Int32 {
-        guard let name = positional(args) else { return usageError("usage: \(program.invocation("switch <name>"))") }
+        guard let name = positional(args) else {
+            let flag = program.offersUnattended ? " [--any]" : ""
+            return usageError("usage: \(program.invocation("switch <name>\(flag)"))")
+        }
+        let requiresMark = program.offersUnattended && !args.contains("--any")
         guard let saved = await fetchSaved() else { return 1 }
         // Only logins can be switched to, so only logins are candidates: a
         // setup-token account sharing the typed fragment isn't an ambiguity.
@@ -344,8 +409,19 @@ public struct ClaudeCommandRun: Sendable {
             .filter { $0.credentialKind == ClaudeCredentialKind.oauth.rawValue }
         switch ClaudeAccountsPresentation.resolve(name, among: logins, kind: .oauth) {
         case .success(let ref):
-            return await write(
-                ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .switchLogin, account: ref.account))
+            let record = saved.first { $0.itemKey == ref.itemKey }
+            // Switching to the login already in use changes nothing, so it
+            // needs no mark.
+            if requiresMark, record?.unattended != true, record?.isCurrentLogin != true {
+                stderr.write("""
+                    \(ref.account) is not marked for unattended use. Pass --any to switch to it anyway, \
+                    or run `\(program.invocation("mark \(ref.account)"))` in a terminal to mark it.
+
+                    """)
+                return 1
+            }
+            return await write(ClaudeAccountsWire.ClaudeAccountRequestDTO(
+                operation: .switchLogin, account: ref.account, requiresMark: requiresMark ? true : nil))
         case .failure(let failure): return fail(failure)
         }
     }
@@ -375,7 +451,13 @@ public struct ClaudeCommandRun: Sendable {
     }
 
     private func write(_ request: ClaudeAccountsWire.ClaudeAccountRequestDTO) async -> Int32 {
-        switch await transport.send(request) {
+        report(await transport.send(request))
+    }
+
+    private func report(
+        _ reply: Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
+    ) -> Int32 {
+        switch reply {
         case .success(let response):
             stdout.write((response.message ?? "Done.") + "\n")
             return 0
@@ -471,10 +553,12 @@ public struct ClaudeCommandRun: Sendable {
         }
     }
 
-    private func fetchToken(_ ref: ClaudeCredentialRef) async -> String? {
+    /// `requiresMark` has the answerer look at the mark again, in the read the
+    /// token comes from, so an unmark since the command looked still counts.
+    private func fetchToken(_ ref: ClaudeCredentialRef, requiresMark: Bool = false) async -> String? {
         let request = ClaudeAccountsWire.ClaudeAccountRequestDTO(
             operation: .token, account: ref.account, credentialKind: ref.credentialKind, itemKey: ref.itemKey,
-            minimumLifetime: ClaudeCommand.terminalTokenLifetime)
+            minimumLifetime: ClaudeCommand.terminalTokenLifetime, requiresMark: requiresMark ? true : nil)
         switch await transport.send(request) {
         case .success(let response):
             guard let token = response.token, !token.isEmpty else {

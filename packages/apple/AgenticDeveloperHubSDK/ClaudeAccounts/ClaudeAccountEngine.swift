@@ -10,12 +10,14 @@ public enum ClaudeSwitchOutcome: Sendable, Equatable {
     case switched
 }
 
-/// What ``ClaudeAccountEngine/token(itemKey:minimumLifetime:)`` found.
+/// What ``ClaudeAccountEngine/token(itemKey:minimumLifetime:requiringMark:)`` found.
 public enum ClaudeTokenAnswer: Sendable, Equatable {
     /// A bearer token with at least the asked lifetime left.
     case token(String)
     /// The item is the machine-wide login, whose token is never handed out.
     case machineLogin
+    /// The caller asked for a marked record and this one is not marked.
+    case notMarked
     /// No saved item has that key.
     case noSuchItem
     /// The item is saved but could not be brought to the asked lifetime: its
@@ -160,6 +162,9 @@ public struct ClaudeAccountEngine: Sendable {
     /// Stores a `claude setup-token` token under `name`, replacing a setup token
     /// already saved for it. A login saved under the same name is a separate
     /// record and stays as it was.
+    ///
+    /// Another token clears the record's mark: anything can call this, and the
+    /// owner marked the token that was there.
     @discardableResult
     public func saveToken(name: String, token: String) async throws -> ClaudeSavedAccount {
         try await lock.withLock(timeout: lockTimeout) {
@@ -167,6 +172,7 @@ public struct ClaudeAccountEngine: Sendable {
             var account = try await vault.all()
                 .first { $0.account.name == name && $0.account.kind == .longLived }?.account
                 ?? ClaudeSavedAccount(name: name, kind: .longLived)
+            if account.longLivedToken != token { account.unattended = false }
             account.longLivedToken = token
             if account.identity.isEmpty, current.displayName == name {
                 account.identity = current.email
@@ -192,6 +198,9 @@ public struct ClaudeAccountEngine: Sendable {
     /// ``saveLogin()``, saying whether the login was saved before. Decided from
     /// the read the write is based on, under the one hold of the lock; a setup
     /// token under the same name is another credential and doesn't count.
+    ///
+    /// The record keeps its mark only when the login is shown to be the same
+    /// account's, by an equal uuid. Either uuid missing shows nothing.
     public func saveLoginReporting() async throws -> ClaudeSaveLoginResult {
         try await lock.withLock(timeout: lockTimeout) {
             let current = liveLogin.identity()
@@ -200,6 +209,7 @@ public struct ClaudeAccountEngine: Sendable {
             let existing = try await vault.all()
                 .first { $0.account.name == name && $0.account.kind == .oauth }?.account
             var account = existing ?? ClaudeSavedAccount(name: name, kind: .oauth)
+            if current.uuid.isEmpty || account.accountUUID != current.uuid { account.unattended = false }
             account.oauth = oauth
             account.identity = current.email
             account.accountUUID = current.uuid
@@ -218,6 +228,44 @@ public struct ClaudeAccountEngine: Sendable {
         }
     }
 
+    // MARK: - The unattended mark
+
+    /// Whether `record` may be used with nobody at a terminal: its own mark
+    /// says so. The other record under the same name has no say. The listing,
+    /// a switch and a token all ask this, so they cannot disagree.
+    static func countsAsMarked(_ record: ClaudeAccountKeychainStore.Located) -> Bool {
+        record.account.unattended
+    }
+
+    /// Marks every record saved under `account` right now, or unmarks them, and
+    /// says whether that changed anything. A record added later is unmarked.
+    ///
+    /// Only the mark changes: nothing is refreshed, and every other field is
+    /// written back as it was read under this same hold of the lock. The
+    /// records are then read again, because a store that drops the mark (the
+    /// file-based keychain, whose marks are never believed) must not answer
+    /// that it is set, or worse, that it is gone.
+    @discardableResult
+    public func setUnattended(_ marked: Bool, account name: String) async throws -> Bool {
+        try await lock.withLock(timeout: lockTimeout) {
+            let records = try await vault.all().filter { $0.account.name == name }
+            guard !records.isEmpty else { throw ClaudeAccountEngineError.noSuchAccount(name) }
+            let changing = records.filter { Self.countsAsMarked($0) != marked }
+            guard !changing.isEmpty else { return false }
+            for record in changing {
+                var account = record.account
+                account.unattended = marked
+                try await vault.save(account)
+            }
+            let written = Set(changing.map(\.account.itemKey))
+            let stored = try await vault.all().filter { written.contains($0.account.itemKey) }
+            guard Set(stored.map(\.account.itemKey)) == written,
+                  stored.allSatisfy({ Self.countsAsMarked($0) == marked })
+            else { throw ClaudeAccountEngineError.markNotStored(name) }
+            return true
+        }
+    }
+
     // MARK: - Switch
 
     /// Installs saved login `name` as the machine-wide login, holding the lock
@@ -231,8 +279,14 @@ public struct ClaudeAccountEngine: Sendable {
     /// `renew` runs while this switch holds the credentials lock, and must
     /// never take that lock itself, in this process or another (see
     /// ``Renewer``).
+    ///
+    /// `requiringMark` refuses a login that is not marked, from the read the
+    /// switch acts on and before anything is renewed. Off, any saved login is
+    /// taken: when to ask is the caller's rule.
     @discardableResult
-    public func switchTo(account name: String, renew: Renewer? = nil) async throws -> ClaudeSwitchOutcome {
+    public func switchTo(
+        account name: String, requiringMark: Bool = false, renew: Renewer? = nil
+    ) async throws -> ClaudeSwitchOutcome {
         try await lock.withLock(timeout: lockTimeout) {
             let located = try await vault.all()
             guard let target = located.first(where: { $0.account.name == name && $0.account.kind == .oauth }),
@@ -240,6 +294,9 @@ public struct ClaudeAccountEngine: Sendable {
             else { throw ClaudeAuthStoreError.noSavedLogin(name) }
             let outgoing = liveLogin.identity()
             if target.account.isLogin(of: outgoing) { return .alreadyCurrent }
+            guard !requiringMark || Self.countsAsMarked(target) else {
+                throw ClaudeAccountEngineError.notMarked(name)
+            }
             guard let block = target.account.configAccount else { throw ClaudeAuthStoreError.noSavedProfile(name) }
             let oauth = try await renewed(target, renew: renew)
             try await liveLogin.switchLogin(from: outgoing, in: located, to: oauth, accountBlock: block)
@@ -274,10 +331,8 @@ public struct ClaudeAccountEngine: Sendable {
             guard let fresh else {
                 throw ClaudeAuthStoreError.renewalUncertain(name, "the renewal came back with no login")
             }
-            var account = target.account
-            account.oauth = fresh
             do {
-                try await vault.save(account)
+                try await vault.save(target.account.renewed(with: fresh))
             } catch {
                 Self.logger.error("""
                     accounts: renewed \(name, privacy: .public) but couldn't store it \
@@ -323,7 +378,8 @@ public struct ClaudeAccountEngine: Sendable {
     ///
     /// A fresh pair is never dropped: the refresh already spent the old refresh
     /// token, so when storing the new pair fails the error is logged and the
-    /// fresh pair is returned anyway, as ``switchTo(account:renew:)`` does.
+    /// fresh pair is returned anyway, as
+    /// ``switchTo(account:requiringMark:renew:)`` does.
     @discardableResult
     public func refresh(itemKey: String, ensuringLifetime lifetime: TimeInterval) async throws -> ClaudeSavedAccount {
         try await refreshReporting(itemKey: itemKey, ensuringLifetime: lifetime).account
@@ -347,7 +403,7 @@ public struct ClaudeAccountEngine: Sendable {
                 return .init(account: account, outcome: .alreadyFresh(secondsLeft: left))
             }
             if account.isLogin(of: liveLogin.identity()) { throw ClaudeAccountEngineError.machineLogin(itemKey) }
-            account.oauth = try await refresher.refresh(oauth, now: now())
+            account = account.renewed(with: try await refresher.refresh(oauth, now: now()))
             do {
                 try await vault.save(account)
             } catch {
@@ -369,13 +425,20 @@ public struct ClaudeAccountEngine: Sendable {
     /// The whole answer runs under one hold of the lock, from the first read to
     /// the refresh's write (the lock is re-entrant, so `refresh` inside it does
     /// not wait on itself).
-    public func token(itemKey: String, minimumLifetime: TimeInterval) async -> ClaudeTokenAnswer {
+    ///
+    /// `requiringMark` answers `.notMarked` for a record that is not marked,
+    /// before any refresh. The mark and the token come from one hold of the
+    /// lock, so a mark removed before this ran always stops it.
+    public func token(
+        itemKey: String, minimumLifetime: TimeInterval, requiringMark: Bool = false
+    ) async -> ClaudeTokenAnswer {
         do {
             return try await lock.withLock(timeout: lockTimeout) {
                 guard let saved = try await vault.all().first(where: { $0.itemKey == itemKey }) else {
                     return .noSuchItem
                 }
                 if saved.account.isLogin(of: liveLogin.identity()) { return .machineLogin }
+                guard !requiringMark || Self.countsAsMarked(saved) else { return .notMarked }
                 let account = try await refresh(itemKey: itemKey, ensuringLifetime: minimumLifetime)
                 switch account.kind {
                 case .longLived:

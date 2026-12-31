@@ -49,11 +49,16 @@ extension ClaudeAccountsWire {
         public let minimumLifetime: Double?
         /// For `usage`: re-probe every account now instead of serving the cache.
         public let remeasure: Bool?
+        /// For `token` and `switch`: refuse unless the record used is marked for
+        /// unattended use. It only narrows a request; nothing in a request can
+        /// set a mark. An answerer older than the field ignores it, so it is
+        /// sent only to one in this process.
+        public let requiresMark: Bool?
 
         public init(
             operation: ClaudeAccountOperation, account: String? = nil, credentialKind: String? = nil,
             itemKey: String? = nil, token: String? = nil, minimumLifetime: Double? = nil,
-            remeasure: Bool? = nil
+            remeasure: Bool? = nil, requiresMark: Bool? = nil
         ) {
             self.operation = operation
             self.account = account
@@ -62,6 +67,7 @@ extension ClaudeAccountsWire {
             self.token = token
             self.minimumLifetime = minimumLifetime
             self.remeasure = remeasure
+            self.requiresMark = requiresMark
         }
     }
 
@@ -82,10 +88,13 @@ extension ClaudeAccountsWire {
         public let isCurrentLogin: Bool
         /// Which keychain holds it (`login` or `shared`).
         public let location: String
+        /// The owner marked this record for use with nobody at a terminal.
+        public let unattended: Bool
 
         public init(
             name: String, credentialKind: String, itemKey: String, addedAt: Double?,
-            expiresAt: Double?, refreshExpiresAt: Double?, isCurrentLogin: Bool, location: String
+            expiresAt: Double?, refreshExpiresAt: Double?, isCurrentLogin: Bool, location: String,
+            unattended: Bool
         ) {
             self.name = name
             self.credentialKind = credentialKind
@@ -95,6 +104,22 @@ extension ClaudeAccountsWire {
             self.refreshExpiresAt = refreshExpiresAt
             self.isCurrentLogin = isCurrentLogin
             self.location = location
+            self.unattended = unattended
+        }
+
+        /// Hand-written for `unattended`: a sender older than the mark leaves it
+        /// out, and its silence is a no.
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            name = try container.decode(String.self, forKey: .name)
+            credentialKind = try container.decode(String.self, forKey: .credentialKind)
+            itemKey = try container.decode(String.self, forKey: .itemKey)
+            addedAt = try container.decodeIfPresent(Double.self, forKey: .addedAt)
+            expiresAt = try container.decodeIfPresent(Double.self, forKey: .expiresAt)
+            refreshExpiresAt = try container.decodeIfPresent(Double.self, forKey: .refreshExpiresAt)
+            isCurrentLogin = try container.decode(Bool.self, forKey: .isCurrentLogin)
+            location = try container.decode(String.self, forKey: .location)
+            unattended = try container.decodeIfPresent(Bool.self, forKey: .unattended) ?? false
         }
     }
 
