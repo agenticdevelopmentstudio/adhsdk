@@ -1,8 +1,8 @@
 
 - **An empty migration list** applies nothing and returns `[]` for a namespace at 0; for a namespace with a recorded version it is the too-new case.
-- **A database with no ledger table** reads as version 0 for every namespace, and reading the version creates nothing; the table is made inside the first migration's transaction, so a first migration that fails leaves no ledger table either.
+- **A database with no ledger table** reads as version 0 for every namespace, and reading the version creates nothing; the table is made inside the first migration's transaction, so a first migration that fails leaves no ledger table either, and no marks table.
 - **Tables the helper does not own** (another tool's, in the same file) are never read or changed by it.
-- **Two processes migrating at once**: `BEGIN IMMEDIATE` takes the write lock before the version is read again, so the second process sees what the first applied and skips it.
+- **Two processes migrating at once**: `BEGIN IMMEDIATE` takes the write lock before the version is read again, so the second process sees what the first applied and skips it. A migration of the first that commits, waits while the second applies the same number to completion, and then raises or returns is still reported as having committed (`MigrationTransactionError`), because its mark is its own.
 - **Python 3.9's `sqlite3` module** opens a transaction by itself only before `INSERT`, `UPDATE`, `DELETE` and `REPLACE`, so a schema statement outside a transaction commits at once. The helper's explicit `BEGIN IMMEDIATE` is what puts a migration's schema statements in the transaction that a failure rolls back.
 - **`executescript`** commits before it runs, which ends the helper's transaction; a migration runs its statements one `execute` at a time.
 - **`PRAGMA foreign_keys`** does nothing inside a transaction, so a migration cannot turn enforcement on or off; a caller that needs it changed does so before `apply_migrations`.
