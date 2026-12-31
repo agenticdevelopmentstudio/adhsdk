@@ -25,6 +25,11 @@ def creating(log: List[int], *numbers: int) -> List[Migration]:
     return [recording(n, log, [f"CREATE TABLE step_{n} (a)"]) for n in numbers]
 
 
+def ledger_row_count(conn: sqlite3.Connection) -> int:
+    """Every row of the ledger table, pending ones included."""
+    return int(conn.execute(f"SELECT count(*) FROM {LEDGER_TABLE}").fetchone()[0])
+
+
 def ledger_rows(conn: sqlite3.Connection) -> List[tuple]:
     rows = conn.execute(
         f"SELECT namespace, version, applied_at FROM {LEDGER_TABLE} ORDER BY namespace, version"
@@ -508,9 +513,11 @@ class CommitTests(MigrationTestCase):
             conn.commit()
             conn.execute("INSERT INTO made (a) VALUES (1)")
 
-        with self.assertRaises(MigrationTransactionError):
+        with self.assertRaises(MigrationTransactionError) as caught:
             apply_migrations(self.conn, "alpha", [Migration(1, commits)])
+        self.assertIn("may still be in the database", str(caught.exception))
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(ledger_row_count(self.conn), 0)
         self.assertFalse(self.conn.in_transaction)
 
     def test_a_migration_that_calls_executescript_is_refused_and_not_recorded(self) -> None:
@@ -546,7 +553,69 @@ class CommitTests(MigrationTestCase):
         self.assertIn("may still be in the database", str(caught.exception))
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertEqual(ledger_row_count(self.conn), 0)
+        # What the migration committed is not undone: the error says it may remain.
+        self.assertIn("made", table_names(self.conn))
         self.assertFalse(self.conn.in_transaction)
+
+    def test_a_committed_pending_row_is_never_counted_or_listed(self) -> None:
+        seen: List[tuple] = []
+
+        def commits_then_looks(conn: sqlite3.Connection) -> None:
+            conn.commit()
+            outside = sqlite3.connect(str(self.path))
+            try:
+                seen.append(
+                    (schema_version(outside, "alpha"), migration_history(outside, "alpha"))
+                )
+            finally:
+                outside.close()
+            raise RuntimeError("after looking")
+
+        with self.assertRaises(MigrationTransactionError):
+            apply_migrations(self.conn, "alpha", [Migration(1, commits_then_looks)])
+        self.assertEqual(seen, [(0, [])])
+
+    def test_a_migration_that_commits_then_is_interrupted_is_interrupted(self) -> None:
+        interrupt = KeyboardInterrupt()
+
+        def commits_then_interrupted(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            conn.commit()
+            raise interrupt
+
+        with self.assertRaises(KeyboardInterrupt) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, commits_then_interrupted)])
+        self.assertIs(caught.exception, interrupt)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(ledger_row_count(self.conn), 0)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_cleanup_that_fails_keeps_the_migrations_error_as_the_cause(self) -> None:
+        conn = sqlite3.connect(str(self.path), timeout=0.05)
+        self.addCleanup(conn.close)
+        blocker = sqlite3.connect(str(self.path), timeout=0.05, isolation_level=None)
+        self.addCleanup(blocker.close)
+        cause = RuntimeError("after commit, with the file locked")
+
+        def commits_then_raises_while_locked(c: sqlite3.Connection) -> None:
+            c.commit()
+            blocker.execute("BEGIN IMMEDIATE")
+            raise cause
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(conn, "alpha", [Migration(1, commits_then_raises_while_locked)])
+        self.assertIs(caught.exception.__cause__, cause)
+        self.assertIsInstance(caught.exception.__context__, sqlite3.OperationalError)
+        blocker.execute("ROLLBACK")
+        self.assertFalse(conn.in_transaction)
+        # The row the cleanup could not delete is pending: not counted, and
+        # replaced when the migration is applied again.
+        self.assertEqual(schema_version(conn, "alpha"), 0)
+        self.assertEqual(migration_history(conn, "alpha"), [])
+        self.assertEqual(apply_migrations(conn, "alpha", creating(self.log, 1)), [1])
+        self.assertEqual([n for n, _ in migration_history(conn, "alpha")], [1])
+        self.assertEqual(ledger_row_count(conn), 1)
 
     def test_a_migration_that_commits_writes_then_raises_is_refused(self) -> None:
         cause = RuntimeError("after commit and a write")
@@ -562,9 +631,10 @@ class CommitTests(MigrationTestCase):
         self.assertIs(caught.exception.__cause__, cause)
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertEqual(ledger_row_count(self.conn), 0)
         self.assertFalse(self.conn.in_transaction)
 
-    def test_a_migration_that_rolls_back_then_raises_is_refused_from_its_error(self) -> None:
+    def test_a_migration_that_rolls_back_then_raises_keeps_its_own_error(self) -> None:
         cause = RuntimeError("after rollback")
 
         def rolls_back_then_raises(conn: sqlite3.Connection) -> None:
@@ -572,11 +642,54 @@ class CommitTests(MigrationTestCase):
             conn.rollback()
             raise cause
 
-        with self.assertRaises(MigrationTransactionError) as caught:
+        with self.assertRaises(RuntimeError) as caught:
             apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_then_raises)])
-        self.assertIs(caught.exception.__cause__, cause)
+        self.assertIs(caught.exception, cause)
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertEqual(table_names(self.conn), [])
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_an_on_conflict_rollback_reaches_the_caller_as_itself(self) -> None:
+        migration = Migration(
+            1,
+            lambda conn: [
+                conn.execute(statement)
+                for statement in (
+                    "CREATE TABLE t (a UNIQUE ON CONFLICT ROLLBACK)",
+                    "INSERT INTO t VALUES (1)",
+                    "INSERT INTO t VALUES (1)",
+                )
+            ],
+        )
+        with self.assertRaises(sqlite3.IntegrityError) as caught:
+            apply_migrations(self.conn, "alpha", [migration])
+        self.assertNotIsInstance(caught.exception, MigrationTransactionError)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertEqual(table_names(self.conn), [])
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_triggers_raise_rollback_reaches_the_caller_as_itself(self) -> None:
+        apply_migrations(self.conn, "alpha", creating(self.log, 1))
+
+        def trips_the_trigger(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE guarded (a)")
+            conn.execute(
+                "CREATE TRIGGER no_rows BEFORE INSERT ON guarded "
+                "BEGIN SELECT RAISE(ROLLBACK, 'no'); END"
+            )
+            conn.execute("INSERT INTO guarded VALUES (1)")
+
+        with self.assertRaises(sqlite3.IntegrityError) as caught:
+            apply_migrations(
+                self.conn, "alpha", creating(self.log, 1) + [Migration(2, trips_the_trigger)]
+            )
+        self.assertIn("no", str(caught.exception))
+        self.assertEqual(schema_version(self.conn, "alpha"), 1)
+        self.assertEqual([n for n, _ in migration_history(self.conn, "alpha")], [1])
+        self.assertEqual(ledger_row_count(self.conn), 1)
+        self.assertNotIn("guarded", table_names(self.conn))
         self.assertFalse(self.conn.in_transaction)
 
     def test_a_migration_that_raises_inside_its_transaction_keeps_its_own_error(self) -> None:

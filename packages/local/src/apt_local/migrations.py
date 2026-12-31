@@ -10,10 +10,17 @@ A migration is a function that takes the connection. It runs inside a
 transaction this module begins and commits, so it must not commit, roll back
 or call ``executescript`` (which commits before it runs). Nothing else in the
 package commits.
+
+A migration's ledger row is written in that transaction before the migration
+runs, with a random BLOB for ``applied_at`` until the migration has succeeded.
+The row is how a commit is told apart from a rollback: SQLite's own rollback
+of the whole transaction takes it away, and a migration's commit leaves it in
+the file. Only rows whose ``applied_at`` is text are counted or listed.
 """
 from __future__ import annotations
 
 import sqlite3
+import uuid
 from dataclasses import dataclass
 from typing import Callable, Iterable, List, Optional, Tuple
 
@@ -31,6 +38,9 @@ CREATE TABLE IF NOT EXISTS {LEDGER_TABLE} (
 """
 
 _SAVEPOINT = "apt_local_migration"
+
+# A row whose applied_at is not text is a migration still being applied.
+_APPLIED = "typeof(applied_at) = 'text'"
 
 Clock = Callable[[], str]
 
@@ -82,7 +92,8 @@ def schema_version(conn: sqlite3.Connection, namespace: str) -> int:
     if not _ledger_exists(conn):
         return 0
     row = conn.execute(
-        f"SELECT MAX(version) FROM {LEDGER_TABLE} WHERE namespace = ?", (namespace,)
+        f"SELECT MAX(version) FROM {LEDGER_TABLE} WHERE namespace = ? AND {_APPLIED}",
+        (namespace,),
     ).fetchone()
     return int(row[0]) if row[0] is not None else 0
 
@@ -93,7 +104,8 @@ def migration_history(conn: sqlite3.Connection, namespace: str) -> List[Tuple[in
     if not _ledger_exists(conn):
         return []
     rows = conn.execute(
-        f"SELECT version, applied_at FROM {LEDGER_TABLE} WHERE namespace = ? ORDER BY version",
+        f"SELECT version, applied_at FROM {LEDGER_TABLE} "
+        f"WHERE namespace = ? AND {_APPLIED} ORDER BY version",
         (namespace,),
     ).fetchall()
     return [(int(row[0]), str(row[1])) for row in rows]
@@ -109,11 +121,13 @@ def apply_migrations(
     """Apply the namespace's migrations not yet applied; return their numbers.
 
     Each migration runs in its own transaction with its ledger row, and that
-    transaction is committed here. When one raises it is rolled back whole,
-    later ones do not run, earlier ones stay, and the exception reaches the
-    caller; when it had ended its transaction first, what reaches the caller
-    is ``MigrationTransactionError``, raised from it. ``clock`` gives the time recorded for each migration (``utc_now``
-    when none is given).
+    transaction is committed here. When one raises, what of it is uncommitted
+    is rolled back, later ones do not run, earlier ones stay, and its own
+    exception reaches the caller when nothing of it was committed. When it had
+    committed first, what reaches the caller is ``MigrationTransactionError``,
+    raised from its exception (an exception that is not an ``Exception``, such
+    as ``KeyboardInterrupt``, reaches the caller as itself). ``clock`` gives
+    the time recorded for each migration (``utc_now`` when none is given).
 
     Raises ``MigrationListError`` for a list with a gap, a repeat or a first
     number other than 1, ``SchemaTooNewError`` when the database is ahead of
@@ -152,6 +166,8 @@ def _apply_one(
     read_time: Clock,
 ) -> bool:
     """Apply one migration in one transaction; False when it was already applied."""
+    number = migration.number
+    marker = uuid.uuid4().bytes
     # An explicit BEGIN, because the sqlite3 module opens a transaction by
     # itself only before INSERT, UPDATE, DELETE and REPLACE: without this a
     # migration's CREATE or ALTER would commit at once and survive a failure.
@@ -162,70 +178,130 @@ def _apply_one(
         recorded = schema_version(conn, namespace)
         if recorded > highest:
             raise SchemaTooNewError(namespace, recorded, highest)
-        if recorded >= migration.number:
+        if recorded >= number:
             # Another connection applied it between the first read and the lock.
             conn.execute("ROLLBACK")
             return False
         conn.execute(_CREATE_LEDGER)
+        # A row left by a cleanup that failed would collide with this one.
+        conn.execute(
+            f"DELETE FROM {LEDGER_TABLE} WHERE namespace = ? AND version = ? AND NOT {_APPLIED}",
+            (namespace, number),
+        )
+        conn.execute(
+            f"INSERT INTO {LEDGER_TABLE} (namespace, version, applied_at) VALUES (?, ?, ?)",
+            (namespace, number, marker),
+        )
         conn.execute(f"SAVEPOINT {_SAVEPOINT}")
+    except BaseException:
+        _roll_back(conn)
+        raise
+
+    try:
+        migration.apply(conn)
+    except BaseException as err:
+        _after_raise(conn, namespace, number, marker, err)
+        raise
+
+    try:
+        conn.execute(f"RELEASE {_SAVEPOINT}")
+    except sqlite3.OperationalError as err:
+        # The savepoint is gone when the migration committed or rolled back,
+        # whatever it did afterwards.
         try:
-            migration.apply(conn)
-        except Exception as err:
-            if not _rolled_back_to_savepoint(conn):
-                raise _transaction_ended(namespace, migration.number) from err
-            raise
-        _release_savepoint(conn, namespace, migration.number)
+            committed = _clean_up(conn, namespace, number, marker)
+        except Exception as cleanup_err:
+            raise _transaction_ended(namespace, number, None, cleanup_err) from err
+        raise _transaction_ended(namespace, number, committed) from err
+
+    try:
         applied_at = read_time()
         if not isinstance(applied_at, str) or not applied_at:
             raise TypeError(
                 f"the clock must return a non-empty string, not {applied_at!r}"
             )
         conn.execute(
-            f"INSERT INTO {LEDGER_TABLE} (namespace, version, applied_at) VALUES (?, ?, ?)",
-            (namespace, migration.number, applied_at),
+            f"UPDATE {LEDGER_TABLE} SET applied_at = ? WHERE namespace = ? AND version = ?",
+            (applied_at, namespace, number),
         )
         conn.execute("COMMIT")
     except BaseException:
-        if conn.in_transaction:
-            conn.execute("ROLLBACK")
+        _roll_back(conn)
         raise
     return True
 
 
-def _release_savepoint(conn: sqlite3.Connection, namespace: str, number: int) -> None:
-    """Release the savepoint opened before the migration ran.
+def _after_raise(
+    conn: sqlite3.Connection,
+    namespace: str,
+    number: int,
+    marker: bytes,
+    err: BaseException,
+) -> None:
+    """Clean up after a migration that raised; raise what replaces its error.
 
-    The savepoint is gone when the migration committed or rolled back,
-    whatever it did afterwards, so a failed release is how that is seen.
+    Returns, so the caller re-raises the migration's own error, when nothing
+    of the migration was committed, and for an error that is not an
+    ``Exception`` (``KeyboardInterrupt``, ``SystemExit``) whatever happened.
     """
     try:
-        conn.execute(f"RELEASE {_SAVEPOINT}")
-    except sqlite3.OperationalError as err:
-        raise _transaction_ended(namespace, number) from err
+        committed = _clean_up(conn, namespace, number, marker)
+    except Exception as cleanup_err:
+        if isinstance(err, Exception):
+            raise _transaction_ended(namespace, number, None, cleanup_err) from err
+        return
+    if committed and isinstance(err, Exception):
+        raise _transaction_ended(namespace, number, True) from err
 
 
-def _rolled_back_to_savepoint(conn: sqlite3.Connection) -> bool:
-    """Undo a failed migration's work; False when its savepoint is gone.
-
-    The savepoint is gone when the migration committed or rolled back before
-    it raised, even if a later statement opened a new transaction.
-    """
-    if not conn.in_transaction:
+def _clean_up(conn: sqlite3.Connection, namespace: str, number: int, marker: bytes) -> bool:
+    """Roll back what is open and delete the migration's ledger row if it is
+    in the file; True when it was, which means the migration committed."""
+    _roll_back(conn)
+    if not _ledger_exists(conn):
         return False
+    key = (namespace, number, marker)
+    where = "namespace = ? AND version = ? AND applied_at = ?"
+    if conn.execute(f"SELECT 1 FROM {LEDGER_TABLE} WHERE {where}", key).fetchone() is None:
+        return False
+    conn.execute("BEGIN IMMEDIATE")
     try:
-        conn.execute(f"ROLLBACK TO {_SAVEPOINT}")
-    except sqlite3.OperationalError:
-        return False
+        conn.execute(f"DELETE FROM {LEDGER_TABLE} WHERE {where}", key)
+        conn.execute("COMMIT")
+    except BaseException:
+        _roll_back(conn)
+        raise
     return True
 
 
-def _transaction_ended(namespace: str, number: int) -> MigrationTransactionError:
-    """The error for a migration that ended the transaction it ran in."""
-    return MigrationTransactionError(
+def _roll_back(conn: sqlite3.Connection) -> None:
+    if conn.in_transaction:
+        conn.execute("ROLLBACK")
+
+
+def _transaction_ended(
+    namespace: str,
+    number: int,
+    committed: Optional[bool],
+    cleanup_err: Optional[BaseException] = None,
+) -> MigrationTransactionError:
+    """The error for a migration that ended the transaction it ran in.
+
+    ``committed`` is None when the cleanup after it failed (``cleanup_err``).
+    """
+    text = (
         f"migration {number} of namespace {namespace!r} ended the transaction it ran in "
-        "(a commit, a rollback or executescript); it is not recorded as applied, "
-        "and what it committed may still be in the database"
+        "(a commit, a rollback or executescript); it is not recorded as applied"
     )
+    if committed is None:
+        text = (
+            f"migration {number} of namespace {namespace!r} failed, and cleaning up after it "
+            f"failed too ({cleanup_err!r}); what it committed may still be in the database, "
+            "with a ledger row that is not counted as applied"
+        )
+    elif committed:
+        text += ", and what it committed may still be in the database"
+    return MigrationTransactionError(text)
 
 
 def _ordered(migrations: Iterable[Migration]) -> List[Migration]:
