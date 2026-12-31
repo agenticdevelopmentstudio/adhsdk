@@ -14,11 +14,14 @@ later, has no dependency, and is imported from a checkout with nothing installed
   per namespace and keeps each namespace's version in a ledger table in the same
   file, so several tools can share one file; it never reads or writes
   `PRAGMA user_version`. `apt_local.clock` is the UTC clock.
-- **A record store**, built on the helper: the tables `records`,
-  `record_versions` and `record_links`. It is not in the package yet.
+- **A record store**, built on the helper: `apt_local.records` keeps dated,
+  versioned, never-removed records in the tables `records`, `record_versions`
+  and `record_links`. See [The record store](#the-record-store).
 
 The helper's spec is the recipe
-[`cookbook/ingredients/apt-local/sqlite-database`](../../cookbook/ingredients/apt-local/sqlite-database.md).
+[`cookbook/ingredients/apt-local/sqlite-database`](../../cookbook/ingredients/apt-local/sqlite-database.md),
+and the store's is
+[`cookbook/ingredients/apt-local/record-store`](../../cookbook/ingredients/apt-local/record-store.md).
 
 ## Use it from a checkout
 
@@ -46,6 +49,89 @@ A migration is a function that takes the connection. `apply_migrations` runs eac
 one not yet applied in a transaction of its own and commits it, so a migration
 never commits, rolls back or calls `executescript`. Nothing else in the package
 commits: after a write, the transaction is the caller's.
+
+## The record store
+
+A record is one piece of text with a title and JSON frontmatter, found by the
+project it belongs to, its kind and its ref. Every change to its content adds a
+version. A record whose source has gone is tombstoned, never removed, and a
+tombstone can be revived. A link ties a record derived from another to the
+content it was derived from.
+
+```python
+from apt_local import records
+from apt_local.database import open_database
+
+conn = open_database("/path/the/caller/chose/store.db")
+records.open_store(conn)  # creates the tables the first time
+
+result = records.upsert(
+    conn,
+    project_id="p1",
+    kind="doc",
+    ref="README.md",
+    content="# Title\n",
+    title="Title",
+    frontmatter={"tags": ["docs"]},
+)  # "inserted", then "unchanged", "updated" or "revived" on later calls
+conn.commit()  # the store never ends the caller's transaction
+```
+
+### Tables
+
+`records` and `record_versions` are aligned with the backend's
+`content.markdown` and `content.markdown_versions`: a column the backend has
+carries the backend's name. The other columns are local-only, and the store has
+no column for what the backend fills itself (its sync stamps, the ecosystem,
+the owner and the author, the latest version's id, the public route).
+
+| Table | Columns the backend also has | Local-only columns |
+|---|---|---|
+| `records` | `id`, `title`, `content`, `content_hash`, `size_bytes`, `frontmatter`, `visibility`, `stage`, `current_version`, `created_at`, `updated_at`, `deleted_at` | `project_id`, `layer`, `kind`, `ref`, `source_key`, `occurred_at`, `changed_at`, `origin_uri`, `origin_rev`, `collector`, `seen_at` |
+| `record_versions` | `id`, `document_id`, `version`, `content`, `content_hash`, `size_bytes`, `frontmatter`, `title`, `created_at` | none |
+| `record_links` | none | `derived_id`, `raw_id`, `raw_hash` |
+
+- `records` holds one row for a `project_id`, `kind` and `ref`, with an index on
+  (`project_id`, `kind`) and one on `source_key`. `record_versions` holds one row
+  for a `document_id` (the record's `id`) and `version`; `record_links` one for a
+  `derived_id` and `raw_id`.
+- `id` is a 36-character UUID, on a record and on each version row.
+- `content` is kept byte-exact. `content_hash` is the SHA-256 hex of its UTF-8
+  bytes and `size_bytes` their count.
+- `frontmatter` is JSON text, `{}` when empty; the functions take and return a
+  dict.
+- `deleted_at` is null while a record is live, and the time it was tombstoned
+  otherwise. Nothing else says whether a record is live.
+- `visibility` is `private` and `stage` is `draft` on every record; the store
+  has no function that sets them.
+- `source_key` is `<scope>:<kind>:<ref>`: the `scope` the caller passes to
+  `upsert`, else the `project_id`, else `global`. It is set when the record is
+  inserted and never changed.
+- A time is an ISO-8601 UTC string with a `+00:00` offset.
+
+The store keeps its schema version under the namespace `apt_local.records` in
+the helper's ledger, and never touches `PRAGMA user_version`.
+
+### Functions
+
+| Function | What it does |
+|---|---|
+| `open_store(conn, *, clock=None)` | Applies the store's migrations; returns the numbers it applied, `[]` when the database is up to date. The connection must have no transaction open. |
+| `upsert(conn, *, project_id, kind, ref, content, title="", frontmatter=None, occurred_at="", changed_at="", origin_uri="", origin_rev="", collector="", layer="raw", scope="", now=None)` | Inserts or refreshes one record. Returns `inserted`; `unchanged` when the content is the same (the record is marked seen and takes the new title, frontmatter, times and origin); `updated` when it differs (a version is added); `revived` when the record was tombstoned. |
+| `live_refs(conn, project_id, kind)` | The set of the refs of the project and kind's live records. |
+| `tombstone(conn, record_id, now=None)` | Marks a live record removed, keeping its content and versions. Returns 1 when it did, 0 when the record was already tombstoned or is unknown. |
+| `revive(conn, record_id, now=None)` | Clears a tombstone. Returns 1 when it did, else 0. |
+| `tombstone_missing(conn, project_id, kind, seen_refs, now=None)` | Tombstones the project and kind's live records whose ref is not in `seen_refs`; returns how many. |
+| `get(conn, project_id=None, kind=None, include_deleted=False)` | Records as dicts, ordered by kind then ref; live ones only unless `include_deleted`. |
+| `versions(conn, record_id)` | A record's version rows as dicts, lowest version first. |
+| `link(conn, derived_id, raw_id)` | Ties a derived record to a raw record at the raw record's current `content_hash`; a second call for the pair replaces the first. |
+| `link_reason(conn, derived_id)` | `a record it rests on was removed` when a linked record is tombstoned or missing, `a record it rests on changed` when one's content changed, else an empty string. |
+| `counts(conn)` | One dict for each project and kind: `project_id`, `kind`, `live`, `deleted` and `bytes` (the bytes of live and tombstoned records together). |
+
+A function that writes takes the time it records as `now`, and reads
+`apt_local.clock.utc_now()` when none is passed. No function but `open_store`
+ends a transaction: after a write the connection is in one, and the caller
+commits it or rolls it back.
 
 ## Tests
 

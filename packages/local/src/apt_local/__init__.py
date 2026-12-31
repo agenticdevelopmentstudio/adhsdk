@@ -6,4 +6,5 @@ nothing needs installing. Its modules:
 - ``apt_local.database``: open a SQLite database at a path the caller gives.
 - ``apt_local.migrations``: apply numbered migrations per namespace.
 - ``apt_local.clock``: the UTC clock those use when the caller gives none.
+- ``apt_local.records``: the record store, three tables aligned with the backend.
 """
