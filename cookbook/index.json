@@ -1898,9 +1898,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:c4744e00bd7ba9e1ecf7a303c3fa2dfa197b3a6281b071e358460e33b511c9fe",
+            "hash": "sha256:0aa5fe2ced06ef956db97dc0a5ff75b2cef03a2b917950b1c0136d26d4e9b266",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.0.1"
           },
           "location": "packages/local/src/apt_local",
           "platform": "python"
@@ -2820,7 +2820,7 @@
         },
         {
           "conformance": {
-            "hash": "sha256:aca1ad52a92ef8a2a1efbaa3b4479b51a78411badeaceb98788908b766285450",
+            "hash": "sha256:38f25a85d11db635dac88a0261e5f68c30ebb21248ea09cef2b0f3ee8be57756",
             "state": "confirmed",
             "version": "2.0.0"
           },
