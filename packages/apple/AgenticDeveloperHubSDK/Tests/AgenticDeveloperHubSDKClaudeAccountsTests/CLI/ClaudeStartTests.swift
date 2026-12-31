@@ -75,7 +75,7 @@ final class ClaudeStartTests: XCTestCase {
 
     // MARK: - The exec
 
-    func testAStartReplacesTheTokenAndRemovesWhatWouldOutrankIt() {
+    func testAStartReplacesTheTokenAndRemovesWhatWouldOutrankItOrLoadCode() {
         let changes = ProcessTerminal.startEnvironment(token: "the-token", account: "me@work.example")
         XCTAssertEqual(changes["CLAUDE_CODE_OAUTH_TOKEN"], "the-token")
         XCTAssertEqual(
@@ -85,9 +85,10 @@ final class ClaudeStartTests: XCTestCase {
         XCTAssertEqual(Set(changes.filter { $0.value == nil }.keys), [
             "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
             "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
-            "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD"
+            "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD",
+            "BUN_OPTIONS", "NODE_OPTIONS"
         ])
-        XCTAssertEqual(changes.count, 10)
+        XCTAssertEqual(changes.count, 12)
     }
 
     /// The file went away after it was checked. `true` is on every `PATH`, so

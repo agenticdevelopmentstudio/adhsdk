@@ -178,6 +178,10 @@ public struct ProcessTerminal: ClaudeTerminal {
         "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD"
     ]
 
+    /// Options for a JavaScript runtime, which can name a file to load: the
+    /// caller's code inside a `claude` whose signature was just checked.
+    private static let runtimeOptions = ["BUN_OPTIONS", "NODE_OPTIONS"]
+
     /// What a start changes in the environment `claude` inherits; nil removes.
     /// Everything else is passed on as it came.
     static func startEnvironment(token: String, account: String) -> [String: String?] {
@@ -185,7 +189,7 @@ public struct ProcessTerminal: ClaudeTerminal {
             "CLAUDE_CODE_OAUTH_TOKEN": token,
             ClaudeStartedAs.variable: ClaudeStartedAs(token: token, account: account).environmentValue
         ]
-        for name in outranking { changes.updateValue(nil, forKey: name) }
+        for name in outranking + runtimeOptions { changes.updateValue(nil, forKey: name) }
         return changes
     }
 
