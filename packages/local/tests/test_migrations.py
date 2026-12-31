@@ -552,6 +552,43 @@ class CommitTests(MigrationTestCase):
         self.conn.rollback()
         self.assertEqual(self.conn.execute("SELECT count(*) FROM theirs").fetchone()[0], 0)
 
+    def test_a_refused_call_leaves_the_callers_transaction_and_its_pending_row(self) -> None:
+        self.conn.execute("CREATE TABLE theirs (a)")
+        self.conn.commit()
+        self.conn.execute("INSERT INTO theirs (a) VALUES (1)")
+        self.assertTrue(self.conn.in_transaction)
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(self.conn, "alpha", creating(self.log, 1))
+        self.assertIn("no transaction open", str(caught.exception))
+        self.assertNotIn(MAY_STILL_BE_OPEN, str(caught.exception))
+        self.assertTrue(self.conn.in_transaction)
+        self.assertEqual(self.conn.execute("SELECT a FROM theirs").fetchall()[0][0], 1)
+        self.assertNotIn(LEDGER_TABLE, table_names(self.conn))
+        self.assertEqual(self.log, [])
+
+    def test_an_autocommit_migration_that_commits_and_reopens_the_savepoint_is_undefined(
+        self,
+    ) -> None:
+        """Documents a case the helper does not define: on a connection in
+        autocommit mode, a migration that commits and opens the helper's
+        savepoint again is recorded as applied, and the call then fails with
+        SQLite's own error from the helper's ``COMMIT``."""
+        autocommit = sqlite3.connect(str(self.tmp / "autocommit.db"), isolation_level=None)
+        self.addCleanup(autocommit.close)
+
+        def commits_reopens_then_returns(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            conn.execute("COMMIT")
+            conn.execute("SAVEPOINT apt_local_migration")
+
+        with self.assertRaises(sqlite3.OperationalError) as caught:
+            apply_migrations(autocommit, "alpha", [Migration(1, commits_reopens_then_returns)])
+        self.assertIn("no transaction is active", str(caught.exception))
+        self.assertEqual([row[:2] for row in ledger_rows(autocommit)], [("alpha", 1)])
+        self.assertEqual(schema_version(autocommit, "alpha"), 1)
+        self.assertIn("made", table_names(autocommit))
+        self.assertFalse(autocommit.in_transaction)
+
     def test_a_migration_that_commits_is_refused_and_not_recorded(self) -> None:
         def commits(conn: sqlite3.Connection) -> None:
             conn.execute("CREATE TABLE made (a)")
