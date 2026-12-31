@@ -7832,9 +7832,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:262eae3dc182e3cca830fbd3957547c651df5c5daee1cdadd7861f384269c640",
+            "hash": "sha256:c9a4771d04c382aa986cf83cf0be899c20aacaa166a793452954c362fb6a988b",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "3.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/",
           "platform": "apple"
@@ -17531,21 +17531,27 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:7723e09376850735adedf889ec301cc8a82120d2ba1cee50992cf73287d79501",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeQuotaProbe.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:63a68680d6d5e0414a3a959704e2356177873af0fe5acec6e3e3034df2c2ab4c",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeQuotaBurnRate.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:11753f6ad54228624c72f57ee94a3ba52991dc08b3d06f1ceb44ef58da88567a",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/ClaudeQuotaMeasurer.swift",
           "platform": "apple"
