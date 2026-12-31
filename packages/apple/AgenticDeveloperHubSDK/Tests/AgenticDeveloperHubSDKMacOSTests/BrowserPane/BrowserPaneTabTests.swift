@@ -26,7 +26,8 @@ private final class ScriptedBrowserEngine: BrowserEngine {
 
     init(consoleLog: BrowserConsoleLog) { self.consoleLog = consoleLog }
 
-    func load(_ url: URL) {}
+    private(set) var loads: [URL] = []
+    func load(_ url: URL) { loads.append(url) }
     func goBack() {}
     func goForward() {}
     func reload() {}
@@ -98,6 +99,7 @@ final class BrowserPaneTabTests: XCTestCase {
 
     private let pageA = URL(string: "https://a.example/")!
     private let pageB = URL(string: "https://b.example/")!
+    private let pageC = URL(string: "https://c.example/")!
 
     private var twoStoredTabs: StoredBrowserTabs {
         StoredBrowserTabs(
@@ -289,6 +291,158 @@ final class BrowserPaneTabTests: XCTestCase {
         engines[0].show(pageB, titled: "Bee")
         after.browserEngineDidRequestClose(engines[0])
         XCTAssertTrue(engines[0].isTornDown, "its one page may close it")
+    }
+
+    // MARK: - A page the engine's history never held
+
+    /// A pane restored with one tab that holds `pageA` and has held nothing else.
+    private func paneRestoredOnPageA() throws -> WebBrowserPaneViewController {
+        try makePane(storedTabs: StoredBrowserTabs(
+            tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false)], selectedIndex: 0))
+    }
+
+    private func assertRefused(
+        _ engine: ScriptedBrowserEngine, in pane: WebBrowserPaneViewController, line: UInt = #line
+    ) {
+        let count = pane.tabCount
+        pane.browserEngineDidRequestClose(engine)
+        XCTAssertFalse(engine.isTornDown, "its page closed the tab", line: line)
+        XCTAssertEqual(pane.tabCount, count, line: line)
+    }
+
+    /// Relaunched offline, page A never loads and the person goes to page B:
+    /// B is alone in the engine's history, but not in the tab's.
+    func testANewAddressInARestoredTabWhosePageNeverLoadedIsRefused() throws {
+        let pane = try paneRestoredOnPageA()
+        pane.browserEngine(engines[0], didFailNavigationWith: URLError(.notConnectedToInternet))
+        pane.load(pageB)
+        engines[0].show(pageB, titled: "Bee")
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [true])
+        assertRefused(engines[0], in: pane)
+    }
+
+    /// The same, with the app quit before page B loads either.
+    func testANewAddressThatNeverLoadedIsStillRefusedAfterAnotherRelaunch() throws {
+        let before = try makePane(storedTabs: twoStoredTabs)
+        before.load(pageC)
+        before.activateTab(engine: engines[1])
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [pageC.absoluteString, pageB.absoluteString])
+
+        engines = []
+        let after = try makePane()
+        engines[0].show(pageC, titled: "Sea")
+        assertRefused(engines[0], in: after)
+    }
+
+    func testAScriptLoadingAnotherPageIntoAWaitingTabIsRefused() throws {
+        let pane = try makePane(storedTabs: twoStoredTabs)
+        XCTAssertTrue(pane.load(pageC, inTab: pane.tabIDs[1]))
+        engines[1].show(pageC, titled: "Sea")
+        assertRefused(engines[1], in: pane)
+    }
+
+    /// An extension's `tabs.update` names the tab by its engine; the page it
+    /// waited for does not come back over the new one.
+    func testAnExtensionLoadingAnotherPageIntoAWaitingTabIsRefused() throws {
+        let pane = try makePane(storedTabs: twoStoredTabs)
+        pane.load(pageC, inTab: engines[1])
+        engines[1].show(pageC, titled: "Sea")
+        pane.activateTab(engine: engines[1])
+        XCTAssertEqual(engines[1].loads, [pageC])
+        assertRefused(engines[1], in: pane)
+    }
+
+    /// A rebuild moves the page on screen to an engine with no history.
+    func testANewAddressBeforeARebuiltTabsPageLoadsIsRefused() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        pane.rebuildEngine()
+        pane.load(pageB)
+        let front = try frontEngine(of: pane)
+        front.show(pageB, titled: "Bee")
+        assertRefused(front, in: pane)
+    }
+
+    /// The agent's navigation is one the tab was told to make, too.
+    func testAnAgentsNewAddressInARestoredTabIsRefused() async throws {
+        let pane = try paneRestoredOnPageA()
+        _ = try? await pane.automation.open(pageB)
+        XCTAssertEqual(engines[0].loads.last, pageB)
+        engines[0].show(pageB, titled: "Bee")
+        assertRefused(engines[0], in: pane)
+    }
+
+    private func assertItsPageMayCloseIt(
+        _ pane: WebBrowserPaneViewController, line: UInt = #line
+    ) throws {
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false], line: line)
+        let front = try frontEngine(of: pane)
+        pane.browserEngineDidRequestClose(front)
+        XCTAssertTrue(front.isTornDown, "its one page may close it", line: line)
+    }
+
+    /// Asking again for the page the tab holds, however its address is spelled.
+    func testRetryingARestoredTabsOwnAddressIsNotANewPage() throws {
+        let pane = try paneRestoredOnPageA()
+        pane.browserEngine(engines[0], didFailNavigationWith: URLError(.notConnectedToInternet))
+        pane.load(try XCTUnwrap(URL(string: "https://A.example")))
+        engines[0].show(pageA, titled: "Ay")
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    func testARedirectOfARestoredTabsPageIsNotANewPage() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageB, titled: "Bee")
+        // And the page it led to is the one the tab holds from here on.
+        pane.rebuildEngine()
+        try frontEngine(of: pane).show(pageB, titled: "Bee")
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    /// A page that replaced its own address (`history.replaceState`) is the
+    /// same page after a rebuild.
+    func testAnAddressThePageReplacedIsNotANewPage() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        engines[0].url = pageC
+        pane.browserEngineAddressDidChange(engines[0])
+        pane.rebuildEngine()
+        try frontEngine(of: pane).show(pageC, titled: "Ay")
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    /// A mistyped first address never loaded, so the tab never held it.
+    func testAFirstAddressThatNeverLoadedIsNotAPageTheTabHeld() throws {
+        let pane = try makePane()
+        pane.load(pageB)
+        pane.browserEngine(engines[0], didFailNavigationWith: URLError(.cannotFindHost))
+        pane.load(pageA)
+        engines[0].show(pageA, titled: "Ay")
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    /// The tab's own page loading again after another address failed, or the
+    /// other address leading back to it, is still the one page.
+    func testTheTabsPageLoadingAgainAfterAnotherAddressFailedIsNotANewPage() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        pane.load(pageB)
+        pane.browserEngine(engines[0], didFailNavigationWith: URLError(.cannotFindHost))
+        engines[0].show(pageA, titled: "Ay")
+        try assertItsPageMayCloseIt(pane)
+    }
+
+    /// Nor is an address that failed, or became a download, while the tab
+    /// went on holding its page.
+    func testAnAddressThatNeverReplacedTheTabsPageIsNotANewPage() throws {
+        let pane = try paneRestoredOnPageA()
+        engines[0].show(pageA, titled: "Ay")
+        pane.load(pageB)
+        pane.browserEngine(engines[0], didFailNavigationWith: URLError(.cannotFindHost))
+        pane.load(pageC)
+        pane.browserEngine(engines[0], download: "start", host: "c.example")
+        pane.browserEngineDidFinishNavigation(engines[0])
+        try assertItsPageMayCloseIt(pane)
     }
 
     /// A pane with a popup tab in front that has been through two pages.

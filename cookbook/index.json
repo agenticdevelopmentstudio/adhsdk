@@ -14069,9 +14069,9 @@
         },
         {
           "conformance": {
-            "hash": "sha256:819f42a154e42de5252d35135966f4130c9328c3eabe145e87619fc670d781f2",
+            "hash": "sha256:e45584391f837a8d04ff90ae2908aa055323126e2efe4789268c018d222fac6c",
             "state": "confirmed",
-            "version": "0.1.6"
+            "version": "0.1.8"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Automation/BrowserAutomation.swift",
           "platform": "macos"
@@ -18827,6 +18827,22 @@
       "kind": "ingredient",
       "path": "adh/hub/identifiers/rdid-picker",
       "rdid": "adhsdk.ingredient.adh.hub.identifiers.rdid-picker"
+    },
+    "bd1000f3-ade6-4da9-a197-542d293d1b13": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:2a937b7e960343a3674a7a6ae5d4e8d1ac4b9fe76e40fa41ea9e1cb38a9590be",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/SafariExtensions/SafariExtensionAdapters.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "workspace/browser/extension-tabs",
+      "rdid": "adhsdk.ingredient.workspace.browser.extension-tabs"
     },
     "bd101720-9fd3-4978-a0aa-7671e301e64b": {
       "implementations": [

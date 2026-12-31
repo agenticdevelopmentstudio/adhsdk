@@ -4,7 +4,7 @@
     "id": "f9b908a4-e0b6-4465-b663-fc7a9190f3ca",
     "title": "Browser Page Close",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-31",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "5e00514039013cb5",
+  "synced": "05050b6fe147a8b3",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

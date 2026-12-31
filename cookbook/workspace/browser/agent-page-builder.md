@@ -6,7 +6,7 @@ version: 0.1.8
 status: draft
 language: en
 created: 2026-11-15
-modified: 2027-01-01
+modified: 2026-12-31
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -521,6 +521,9 @@ model can read would be a route around the gatekeeper.
   with. A walker answer of `{"error":"agent-list"}` (an agent-list
   selector `querySelectorAll` throws on) builds the unavailable page with
   `AgentPageBuilder.agentListReason`.
+  `BrowserAutomation` loads an address for `navigate` and `open` through
+  `loadsPage`, which a pane sets so its tab knows of the load, and through the
+  driver when nothing sets it.
   `BrowserToolSet` reads every page through one seam, an `AgentPageReader`
   (`AgentPageSource` in the app, a spy in tests) built per call with the
   privacy that call runs under by `BrowserToolSet.agentPageSource(for:privacy:hiddenItems:)`,
@@ -588,7 +591,7 @@ model can read would be a route around the gatekeeper.
 | macos | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/BrowserPane/AgentPageWalkerWebViewTests.swift` | confirmed (0.1.6) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/BrowserPane/AgentGatekeeperRoutingTests.swift` | confirmed (0.1.6) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Automation/BrowserAgentPrivacy.swift` | confirmed (0.1.6) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Automation/BrowserAutomation.swift` | confirmed (0.1.6) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Automation/BrowserAutomation.swift` | confirmed (0.1.8) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Automation/BrowserSnapshot.js` | confirmed (0.1.6) |
 | macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Automation/BrowserSnapshot.swift` | confirmed (0.1.6) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Core/Privacy/PrivacyWordStore.swift` | confirmed (0.1.6) |
@@ -728,7 +731,7 @@ plan's tests are `AgentPageBuilderTests` (builder, pure),
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 0.1.8 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
+| 0.1.8 | 2026-12-31 | Mike Fullerton | Platform Notes: an agent's navigation loads through the pane |
 | 0.1.7 | 2026-11-23 | Mike Fullerton | The hidden-items store moved to the database tier (Database/Daemon/Browser). |
 | 0.1.6 | 2026-11-18 | Mike Fullerton | Words now carry terminals too; the browser still reads only sites (no behavior change). |
 | 0.1.5 | 2026-11-18 | Mike Fullerton | The Agent view draws no blank lines: runs of empty lines collapse to one. |

@@ -141,6 +141,9 @@ public final class BrowserAutomation: NSObject {
     /// The page being driven. Replaced, never mutated, when the pane rebuilds
     /// its engine onto another storage jar — see `retarget(to:console:)`.
     public private(set) var driver: BrowserPageDriver
+    /// Loads an address for `navigate` and `open`. A pane sets it, so its tab
+    /// knows of the load; the driver loads it otherwise.
+    var loadsPage: ((URL) -> Void)?
     /// The console of the page being driven; moves with `driver`.
     public private(set) var console: BrowserConsoleLog
     /// Whether the page's console is being captured at all. Set by the pane
@@ -594,7 +597,7 @@ public final class BrowserAutomation: NSObject {
     }
 
     public func navigate(to url: URL) async throws -> BrowserActionDelta {
-        try await act("navigate") { self.driver.load(url) }
+        try await act("navigate") { self.load(url) }
     }
 
     /// `browser_open`'s navigation. A new pane loads its own first page, the
@@ -603,7 +606,11 @@ public final class BrowserAutomation: NSObject {
     /// and the runtime's mutation count are skipped while it shows. The check
     /// after the action still refuses a pane that ends on a local file.
     public func open(_ url: URL) async throws -> BrowserActionDelta {
-        try await act("navigate", leavingAnyPage: true) { self.driver.load(url) }
+        try await act("navigate", leavingAnyPage: true) { self.load(url) }
+    }
+
+    private func load(_ url: URL) {
+        if let loadsPage { loadsPage(url) } else { driver.load(url) }
     }
 
     public func goBack() async throws -> BrowserActionDelta { try await act("goBack") { self.driver.goBack() } }

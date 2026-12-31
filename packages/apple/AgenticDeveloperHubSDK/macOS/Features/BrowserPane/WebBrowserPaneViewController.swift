@@ -349,6 +349,12 @@ open class WebBrowserPaneViewController: NSViewController {
     public var automation: BrowserAutomation {
         if let builtAutomation { return builtAutomation }
         let automation = BrowserAutomation(driver: engine, console: consoleLog)
+        // Through the pane, so an agent's navigation is one the tab was told
+        // to make (`startLoad`), as a typed address is.
+        automation.loadsPage = { [weak self] url in
+            guard let self else { return }
+            self.startLoad(url, in: self.activeTab)
+        }
         automation.isConsoleCaptureOn = capturesConsole
         automation.onDriveStateChange = { [weak self] driving in
             guard let self else { return }
@@ -516,7 +522,7 @@ open class WebBrowserPaneViewController: NSViewController {
             restored.append(BrowserTab(
                 id: entry.id ?? UUID(), accessibilityKey: Self.tabKey(ordinal: index + 1, in: store), engine: tabEngine,
                 pendingURL: url ?? (index == selected ? nil : Self.blankPage), storedTitle: entry.title,
-                hadHistory: entry.mayHaveHadHistory))
+                hadHistory: entry.mayHaveHadHistory, heldURL: url))
         }
         if restored.isEmpty {
             // An address with no tab list is a pane stored before tabs, whose
@@ -2005,7 +2011,9 @@ open class WebBrowserPaneViewController: NSViewController {
     }
 
     /// Loads `url` in `tab`, remembering it as the tab's page until the
-    /// engine commits one of its own.
+    /// engine commits one of its own. Every load the tab is told to make comes
+    /// through here: when that page commits, it is compared with the one the
+    /// tab held (`BrowserTab.heldURL`), which its engine may never have shown.
     ///
     /// The one place a tab's engine is swapped for an extension's page and
     /// back: WebKit shows an extension's page only on an engine made from its
@@ -2209,6 +2217,7 @@ open class WebBrowserPaneViewController: NSViewController {
             // remembered of its history is dropped; a reused engine that can
             // still go back to the old pages goes on counting as navigated.
             tab.becomePanesOwn()
+            tab.heldURL = nil
             tab.storedTitle = nil
             tab.pendingURL = nil
             startLoad(Self.blankPage, in: tab)
@@ -2285,7 +2294,9 @@ open class WebBrowserPaneViewController: NSViewController {
                 let url = [tab.engine.url, tab.requestedURL, tab.pendingURL].lazy
                     .compactMap { $0 }.first { $0 != Self.blankPage }?.absoluteString
                 let title = storedTitle(of: tab.engine).flatMap { $0.isEmpty ? nil : $0 } ?? tab.storedTitle
-                return StoredBrowserTab(url: url, title: title, id: tab.id, hadHistory: tab.hasHistory)
+                return StoredBrowserTab(
+                    url: url, title: title, id: tab.id,
+                    hadHistory: tab.hasHistory || tab.isLeavingHeldPage(for: url.flatMap(URL.init(string:))))
             },
             selectedIndex: tabs.firstIndex { $0 === activeTab } ?? 0
         )
@@ -2348,6 +2359,8 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
         // same-document change (`pushState`), which keeps its document and
         // the words it was drawn through. The commit sets them.
         if isFront(engine) { updateHideItemsAvailability() }
+        // With nothing loading, the page on screen changed its own address.
+        if let tab = tab(for: engine), tab.requestedURL == nil, !engine.isLoading { tab.hold(engine.url) }
         guard isFront(engine), let url = engine.url else { return }
         // Text the user typed is theirs; overwriting it mid-keystroke because
         // a redirect landed would throw away what they typed.
@@ -2382,6 +2395,8 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
         if tab(for: engine) != nil, isAgentPrivacyOn { engine.setPageWordFilter(pageWordFilter(for: engine)) }
         if let tab = tab(for: engine) {
             tab.storedTitle = nil
+            if tab.hasLeftHeldPage(for: engine.url) { recordHistory(of: tab) }
+            tab.hold(engine.url)
             // The engine names its own page from here on.
             tab.requestedURL = nil
             retitle(tab)
@@ -2410,6 +2425,8 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     public func browserEngineDidFinishNavigation(_ engine: BrowserEngine) {
         if let tab = tab(for: engine) {
             recordVisit(in: tab)
+            // It may have changed its own address as it loaded.
+            if tab.requestedURL == nil { tab.hold(engine.url) }
             tabObserver?.pane(self, tabDidChange: engine)
         }
         recordNavigation("finish", of: engine)
@@ -2484,7 +2501,8 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// script-closable window: one a script opened (a page's popup, an
     /// extension's `tabs.create`), or a top-level tab whose session history
     /// holds, and has always held, the one page (`hadHistory`: an engine
-    /// swap or a relaunch empties the history), which is what a page an
+    /// swap or a relaunch empties the history, and a page the tab held may
+    /// never load in the new engine), which is what a page an
     /// extension or another app opened in a tab of its own (Dashlane's
     /// "Close this tab") looks like. A tab the person navigated through more
     /// than one page stays.
@@ -3058,8 +3076,9 @@ private final class BrowserTab {
     }
     /// Whether the tab has been seen to go through more than one page: an
     /// engine of its held more than one, it swapped engines to go to or from
-    /// an extension page while showing a page (`startLoad`), or it was stored
-    /// so by an earlier launch (`StoredBrowserTab.hadHistory`). The person
+    /// an extension page while showing a page (`startLoad`), it was told to
+    /// load another page than the one it held and did (`heldURL`), or it was
+    /// stored so by an earlier launch (`StoredBrowserTab.hadHistory`). The person
     /// navigated this tab, so its page may not close it for having one page
     /// in its new engine's history.
     var hadHistory: Bool
@@ -3073,6 +3092,60 @@ private final class BrowserTab {
     /// page: an engine reports no URL before then, and the pane's address
     /// and stored tabs must not read that gap as "no page".
     var requestedURL: URL?
+    /// The page the tab holds: the last one an engine of its committed, or
+    /// the one it was restored with. Kept across engine swaps, because a new
+    /// engine's history does not have it: another page loaded before it comes
+    /// back would be alone there, but not in the tab.
+    ///
+    /// An address that never committed (a mistyped one, a download) is not a
+    /// page the tab held, so a new tab may go from one to the right address
+    /// and still have always held the one page. A restored address counts as
+    /// held whether or not it loaded before, since the store cannot say.
+    var heldURL: URL?
+
+    /// Notes the page an engine shows; a blank one is no page.
+    func hold(_ url: URL?) {
+        guard let url, url != WebBrowserPaneViewController.blankPage else { return }
+        heldURL = url
+    }
+
+    /// Whether the load the tab was last told to make is for another page
+    /// than the one it holds. False for that page's own load, so a retry or a
+    /// redirect of it is not another page.
+    var wasToldToLeaveHeldPage: Bool {
+        guard let heldURL, let requestedURL else { return false }
+        return !Self.isSamePage(requestedURL, heldURL)
+    }
+
+    /// Whether `url`, which just committed, is another page than the one the
+    /// tab holds, loaded because the tab was told to. The request alone does
+    /// not say: one that failed stays on record while the held page reloads.
+    func hasLeftHeldPage(for url: URL?) -> Bool {
+        guard let heldURL, let url else { return false }
+        return wasToldToLeaveHeldPage && !Self.isSamePage(url, heldURL)
+    }
+
+    /// Whether the tab, stored now as being on `url`, is on its way there from
+    /// the page it holds: a relaunch would bring it back on `url` alone.
+    func isLeavingHeldPage(for url: URL?) -> Bool {
+        guard let heldURL, let url, !Self.isSamePage(url, heldURL) else { return false }
+        return requestedURL == nil || wasToldToLeaveHeldPage
+    }
+
+    /// The same address, however it is spelled: `https://A.example` as typed
+    /// is `https://a.example/` as an engine reports it.
+    private static func isSamePage(_ lhs: URL, _ rhs: URL) -> Bool {
+        func spelled(_ url: URL) -> String {
+            guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: true), let host = parts.host,
+                  !host.isEmpty else { return url.absoluteString }
+            parts.scheme = parts.scheme?.lowercased()
+            parts.host = host.lowercased()
+            if parts.path.isEmpty { parts.path = "/" }
+            return parts.string ?? url.absoluteString
+        }
+        return spelled(lhs) == spelled(rhs)
+    }
+
     /// The title it was stored under, shown until its page loads.
     var storedTitle: String?
     /// The tab whose page opened this one, which comes forward again when
@@ -3106,9 +3179,10 @@ private final class BrowserTab {
     var visitGeneration = 0
 
     init(id: UUID = UUID(), accessibilityKey: String?, engine: BrowserEngine, pendingURL: URL?,
-         storedTitle: String?, hadHistory: Bool = false) {
+         storedTitle: String?, hadHistory: Bool = false, heldURL: URL? = nil) {
         self.id = id
         self.hadHistory = hadHistory
+        self.heldURL = heldURL
         self.accessibilityKey = accessibilityKey
         self.engine = engine
         self.pendingURL = pendingURL
@@ -3279,6 +3353,15 @@ extension WebBrowserPaneViewController {
         guard let tab = tabs.first(where: { $0.id == id }) else { return false }
         closeTab(tab)
         return true
+    }
+
+    /// Loads `url` in the tab `engine` renders, for a caller that knows the
+    /// tab by its engine (an extension's `tabs.update`). A tab still waiting
+    /// to come forward loads now, in place of the page it waited for.
+    public func load(_ url: URL, inTab tabEngine: BrowserEngine) {
+        guard let tab = tab(for: tabEngine) else { return }
+        tab.pendingURL = nil
+        startLoad(url, in: tab)
     }
 
     /// Loads `url` in the tab `id`, in front or not, without moving the

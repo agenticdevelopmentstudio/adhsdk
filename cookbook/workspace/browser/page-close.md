@@ -2,7 +2,7 @@
 id: f9b908a4-e0b6-4465-b663-fc7a9190f3ca
 title: "Browser Page Close"
 type: ingredient
-version: 1.0.0
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-31
@@ -60,6 +60,22 @@ Tab is the person's act and is never refused by this rule.
 - **extension-page-swap-counts**: A tab showing a page other than the blank one
   MUST count as navigated once it swaps engines to go to or from a web
   extension's page.
+- **replaced-page-counts**: A tab that holds a page and is told to load another
+  one MUST count as navigated once that other page commits, even when its
+  engine never showed the page it held.
+- **held-page**: The page a tab holds MUST be the last one it committed or
+  changed its own address to, else the one it was restored with, and MUST carry
+  over to a new engine. A blank page is none, and the tab kept blank holds none.
+- **own-page-is-not-another**: Loading the page a tab holds, a retry of it
+  after a failure, a redirect of that load, and that page loading again after
+  another address failed MUST NOT make the tab count as navigated.
+- **uncommitted-address-is-not-held**: An address that never commits, because it
+  failed, was replaced or became a download, MUST NOT count as a page the tab
+  held.
+- **every-load-counts**: The address bar, the host, a script, a web extension
+  and the agent MUST all load through the one place this rule is applied.
+- **leaving-stored**: A tab whose stored address is another page it is on its way
+  to from the page it holds MUST be stored as navigated.
 - **history-stored**: Each tab in the stored tab list MUST carry whether it
   counts as navigated.
 - **history-survives-relaunch**: A tab stored as navigated MUST count as
@@ -131,7 +147,15 @@ Not applicable: it adds no control. The tab strip announces the tabs it shows.
 | page-close-014 | opener-forgotten-on-rebuild | A popup tab with back history is rebuilt (`rebuildEngine`, as a storage jar change does) and its page asks to close (`testARebuiltPopupTabIsThePanesOwn`) | Refused |
 | page-close-015 | opener-not-stored | A popup tab with back history is stored, restored, and its page asks to close (`testARestoredPopupTabIsThePanesOwn`) | Refused |
 | page-close-016 | outcome-logged | One request is refused and one allowed (`testEachCloseRequestIsLoggedWithItsHost`) | The event log's navigation channel holds `close` and `close-refused`, each with the host |
-
+| page-close-017 | replaced-page-counts, held-page | A tab restored on page A, which fails offline, is sent to page B; B commits and asks to close (`testANewAddressInARestoredTabWhosePageNeverLoadedIsRefused`) | Stored as navigated; refused |
+| page-close-018 | leaving-stored | A restored tab is sent to page C before its page A loads; switching tabs stores the list, and the pane is made again before C commits (`testANewAddressThatNeverLoadedIsStillRefusedAfterAnotherRelaunch`) | The tab is stored on C; C's request is refused |
+| page-close-019 | replaced-page-counts, every-load-counts | A script, and in a second run an extension, loads page C into a restored tab still waiting to come forward (`testAScriptLoadingAnotherPageIntoAWaitingTabIsRefused`, `testAnExtensionLoadingAnotherPageIntoAWaitingTabIsRefused`) | C's request is refused; in the extension's run the waiting page does not load over C |
+| page-close-020 | replaced-page-counts, held-page | A tab showing A is rebuilt and sent to B before A loads again (`testANewAddressBeforeARebuiltTabsPageLoadsIsRefused`) | B's request is refused |
+| page-close-021 | every-load-counts | The agent sends a restored tab to B before its page loads (`testAnAgentsNewAddressInARestoredTabIsRefused`) | B's request is refused |
+| page-close-022 | own-page-is-not-another | A restored tab's own address is loaded again after a failure, spelled another way; in a second run it redirects and the tab is rebuilt (`testRetryingARestoredTabsOwnAddressIsNotANewPage`, `testARedirectOfARestoredTabsPageIsNotANewPage`) | The page closes the tab |
+| page-close-023 | uncommitted-address-is-not-held | A new tab's first address fails and a second one commits; in a second run a tab holding A is sent to one address that fails and one that becomes a download (`testAFirstAddressThatNeverLoadedIsNotAPageTheTabHeld`, `testAnAddressThatNeverReplacedTheTabsPageIsNotANewPage`) | The page closes the tab |
+| page-close-024 | own-page-is-not-another | A page replaces its own address and the tab is rebuilt on it (`testAnAddressThePageReplacedIsNotANewPage`) | The page closes the tab |
+| page-close-025 | own-page-is-not-another, uncommitted-address-is-not-held | A tab holding A is sent to an address that fails, then A loads again (`testTheTabsPageLoadingAgainAfterAnotherAddressFailedIsNotANewPage`) | The page closes the tab |
 ## Edge Cases
 
 - **Request from an engine in no tab**: It MUST be ignored; nothing closes and
@@ -152,11 +176,20 @@ Not applicable: it adds no control. The tab strip announces the tabs it shows.
 - **A last tab closed by the person on an engine that keeps its history**: The
   engine is reused, so if it still reports back history the blank tab counts as
   navigated again.
+- **Two spellings of one address**: Addresses that differ only in the case of
+  the scheme or host, or in a missing `/` path, MUST count as the same page.
+- **A restored address that never loaded**: The store does not say whether a
+  tab's address ever committed, so a restored one counts as held.
+- **An address typed in an engine's own toolbar**: Before the tab's page has
+  committed, the pane cannot tell it from a redirect of that page, so it counts
+  only by the engine's own history.
 - **A pane whose store keeps nothing**: A web browser window's tabs are not
   restored, so only the rule within one launch applies.
 - **Concurrent access**: Not applicable: tabs and engines are used on the main
   actor alone.
-- **Offline**: Not applicable: the rule reads no network state.
+- **Offline**: The page a restored tab holds fails to load and stays the page it
+  holds, so going to another one through the pane makes the tab navigated once it
+  commits.
 
 ## Configuration
 
@@ -211,7 +244,9 @@ The pane's own event log, not the system log.
   request (`browserEngineDidRequestClose`) and the stored entry
   (`StoredBrowserTab`). `recordHistory` stores a tab as soon as it first counts as
   navigated; the engines report history changes through
-  `browserEngineHistoryDidChange`. WebKit's `webViewDidClose` only stops a
+  `browserEngineHistoryDidChange`. Every load the pane tells a tab to make goes through
+  `startLoad`, and the commit compares what was asked for, and what came, with
+  `BrowserTab.heldURL`. WebKit's `webViewDidClose` only stops a
   page, which stays usable; Chromium has already destroyed its browser
   (`isClosedByPage`).
 - **Compose**: Android's `WebView` reports the request through
@@ -242,6 +277,13 @@ tab was not browsed through. Refusing wrongly costs the person one click;
 closing wrongly loses a tab.
 **Approved**: pending
 
+**Decision**: A page counts as one the tab held when it commits, not when it is
+asked for.
+**Rationale**: The rule is about a tab that holds, and has always held, the one
+page. A mistyped first address was never held, so correcting it leaves a
+one-page tab.
+**Approved**: pending
+
 **Decision**: Who opened a tab is not stored.
 **Rationale**: The restored pane loads the page itself, as after a rebuild. A
 popup that held one page can still be closed by it.
@@ -263,4 +305,5 @@ cover the rule, the relaunch and the log; the swap to an extension's page (007) 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-31 | Mike Fullerton | A page the tab held but its engine never showed counts: another page loaded in a restored or rebuilt tab makes it navigated |
 | 1.0.0 | 2026-12-31 | Mike Fullerton | First version: the page-close rule as the code has it, with a tab's history stored so the rule outlives a relaunch |

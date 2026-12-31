@@ -13,6 +13,13 @@ tab was not browsed through. Refusing wrongly costs the person one click;
 closing wrongly loses a tab.
 **Approved**: pending
 
+**Decision**: A page counts as one the tab held when it commits, not when it is
+asked for.
+**Rationale**: The rule is about a tab that holds, and has always held, the one
+page. A mistyped first address was never held, so correcting it leaves a
+one-page tab.
+**Approved**: pending
+
 **Decision**: Who opened a tab is not stored.
 **Rationale**: The restored pane loads the page itself, as after a rebuild. A
 popup that held one page can still be closed by it.

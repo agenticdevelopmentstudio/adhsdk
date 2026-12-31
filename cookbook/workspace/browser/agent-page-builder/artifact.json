@@ -8,7 +8,7 @@
     "status": "draft",
     "language": "en",
     "created": "2026-11-15",
-    "modified": "2027-01-01",
+    "modified": "2026-12-31",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -46,7 +46,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "de8b2ff97c70decc",
+  "synced": "4b6851a9df1b8cb2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

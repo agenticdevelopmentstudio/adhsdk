@@ -15,6 +15,22 @@
 - **extension-page-swap-counts**: A tab showing a page other than the blank one
   MUST count as navigated once it swaps engines to go to or from a web
   extension's page.
+- **replaced-page-counts**: A tab that holds a page and is told to load another
+  one MUST count as navigated once that other page commits, even when its
+  engine never showed the page it held.
+- **held-page**: The page a tab holds MUST be the last one it committed or
+  changed its own address to, else the one it was restored with, and MUST carry
+  over to a new engine. A blank page is none, and the tab kept blank holds none.
+- **own-page-is-not-another**: Loading the page a tab holds, a retry of it
+  after a failure, a redirect of that load, and that page loading again after
+  another address failed MUST NOT make the tab count as navigated.
+- **uncommitted-address-is-not-held**: An address that never commits, because it
+  failed, was replaced or became a download, MUST NOT count as a page the tab
+  held.
+- **every-load-counts**: The address bar, the host, a script, a web extension
+  and the agent MUST all load through the one place this rule is applied.
+- **leaving-stored**: A tab whose stored address is another page it is on its way
+  to from the page it holds MUST be stored as navigated.
 - **history-stored**: Each tab in the stored tab list MUST carry whether it
   counts as navigated.
 - **history-survives-relaunch**: A tab stored as navigated MUST count as

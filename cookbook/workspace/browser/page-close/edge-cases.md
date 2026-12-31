@@ -17,9 +17,18 @@
 - **A last tab closed by the person on an engine that keeps its history**: The
   engine is reused, so if it still reports back history the blank tab counts as
   navigated again.
+- **Two spellings of one address**: Addresses that differ only in the case of
+  the scheme or host, or in a missing `/` path, MUST count as the same page.
+- **A restored address that never loaded**: The store does not say whether a
+  tab's address ever committed, so a restored one counts as held.
+- **An address typed in an engine's own toolbar**: Before the tab's page has
+  committed, the pane cannot tell it from a redirect of that page, so it counts
+  only by the engine's own history.
 - **A pane whose store keeps nothing**: A web browser window's tabs are not
   restored, so only the rule within one launch applies.
 - **Concurrent access**: Not applicable: tabs and engines are used on the main
   actor alone.
-- **Offline**: Not applicable: the rule reads no network state.
+- **Offline**: The page a restored tab holds fails to load and stays the page it
+  holds, so going to another one through the pane makes the tab navigated once it
+  commits.
 

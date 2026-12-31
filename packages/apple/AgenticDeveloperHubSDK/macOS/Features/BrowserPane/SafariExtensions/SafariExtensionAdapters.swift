@@ -334,8 +334,8 @@ final class SafariExtensionTab: NSObject, WKWebExtensionTab {
     }
 
     func loadURL(_ url: URL, for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
-        guard let engine else { return completionHandler(Self.gone) }
-        engine.load(url)
+        guard let engine, let pane else { return completionHandler(Self.gone) }
+        pane.load(url, inTab: engine)
         completionHandler(nil)
     }
 

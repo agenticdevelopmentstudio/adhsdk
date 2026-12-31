@@ -31,6 +31,9 @@
   with. A walker answer of `{"error":"agent-list"}` (an agent-list
   selector `querySelectorAll` throws on) builds the unavailable page with
   `AgentPageBuilder.agentListReason`.
+  `BrowserAutomation` loads an address for `navigate` and `open` through
+  `loadsPage`, which a pane sets so its tab knows of the load, and through the
+  driver when nothing sets it.
   `BrowserToolSet` reads every page through one seam, an `AgentPageReader`
   (`AgentPageSource` in the app, a spy in tests) built per call with the
   privacy that call runs under by `BrowserToolSet.agentPageSource(for:privacy:hiddenItems:)`,

@@ -6,7 +6,9 @@
   request (`browserEngineDidRequestClose`) and the stored entry
   (`StoredBrowserTab`). `recordHistory` stores a tab as soon as it first counts as
   navigated; the engines report history changes through
-  `browserEngineHistoryDidChange`. WebKit's `webViewDidClose` only stops a
+  `browserEngineHistoryDidChange`. Every load the pane tells a tab to make goes through
+  `startLoad`, and the commit compares what was asked for, and what came, with
+  `BrowserTab.heldURL`. WebKit's `webViewDidClose` only stops a
   page, which stays usable; Chromium has already destroyed its browser
   (`isClosedByPage`).
 - **Compose**: Android's `WebView` reports the request through
