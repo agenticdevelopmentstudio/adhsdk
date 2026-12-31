@@ -1900,16 +1900,16 @@
           "conformance": {
             "hash": "sha256:78210f107307dee8979e94be83feaf66b1f2ba38b566952135404c593d7e8cfd",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "2.0.0"
           },
           "location": "packages/local/src/apt_local/database.py",
           "platform": "python"
         },
         {
           "conformance": {
-            "hash": "sha256:4b41e4324064eeb2ce842ddc9c13dd78038c4008530c959faeb554809a023fea",
+            "hash": "sha256:ca8ee367fb323ea3dde393abfabc1bf979e5cfdbdf2287dc2cdb24cd031c976a",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "2.0.0"
           },
           "location": "packages/local/src/apt_local/migrations.py",
           "platform": "python"
@@ -1918,7 +1918,7 @@
           "conformance": {
             "hash": "sha256:aa66e44ba58165361e5c9bb0c56bedea39d0498213ebf40e0a035bb4e40231dd",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "2.0.0"
           },
           "location": "packages/local/src/apt_local/clock.py",
           "platform": "python"
