@@ -78,6 +78,9 @@ final class ClaudeStartTests: XCTestCase {
     func testAStartReplacesTheTokenAndRemovesWhatWouldOutrankIt() {
         let changes = ProcessTerminal.startEnvironment(token: "the-token", account: "me@work.example")
         XCTAssertEqual(changes["CLAUDE_CODE_OAUTH_TOKEN"], "the-token")
+        XCTAssertEqual(
+            changes["CLAUDE_ACCOUNTS_STARTED_AS"],
+            AccountFingerprints.fingerprint(of: "the-token") + ":me@work.example")
         XCTAssertEqual(changes["ANTHROPIC_API_KEY"], .some(nil))
         XCTAssertEqual(changes["ANTHROPIC_AUTH_TOKEN"], .some(nil))
     }

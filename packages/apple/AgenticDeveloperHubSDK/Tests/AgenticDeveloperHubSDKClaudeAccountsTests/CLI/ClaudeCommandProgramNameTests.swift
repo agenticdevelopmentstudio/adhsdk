@@ -98,6 +98,7 @@ final class ClaudeCommandProgramNameTests: XCTestCase {
         XCTAssertTrue(help.contains("claude-accounts"), help)
         XCTAssertFalse(help.lowercased().contains("steno"), help)
         XCTAssertFalse(help.contains("Stenographer"), help)
+        XCTAssertTrue(help.contains("\n  which [--json]          the account this terminal bills\n"), help)
     }
 
     // MARK: - Messages carry the program's name

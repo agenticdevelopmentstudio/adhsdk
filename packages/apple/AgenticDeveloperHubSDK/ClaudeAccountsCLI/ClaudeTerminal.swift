@@ -20,10 +20,14 @@ public protocol ClaudeTerminal: Sendable {
     /// spawns, so the command run from a Claude session finds it on `claude`),
     /// but never from the shell that ran `clear` or above it.
     var pinnedToken: String? { get }
+    /// What the start this process runs inside left in its environment, if any.
+    var startedAs: ClaudeStartedAs? { get }
     /// Whether the program's shell function is loaded in this shell.
     var hasShellWrapper: Bool { get }
     /// The machine-wide Claude Code login's email, or "".
     var machineLogin: String { get }
+    /// Whether there is a machine-wide login at all. One can name no email.
+    var hasMachineLogin: Bool { get }
     /// The account name a token's fingerprint maps to, or "".
     func accountName(forToken token: String) -> String
     /// A line typed at the terminal itself (`/dev/tty`), so a picker works while
@@ -39,6 +43,45 @@ public protocol ClaudeTerminal: Sendable {
     /// was already checked, with `account`'s `token` in its environment.
     /// Returns only if the exec failed, with why.
     func execClaude(path: String, token: String, account: String, arguments: [String]) -> String
+}
+
+extension ClaudeTerminal {
+    public var startedAs: ClaudeStartedAs? { nil }
+    public var hasMachineLogin: Bool { !machineLogin.isEmpty }
+}
+
+/// Which account a start handed its token to, left in the started process's
+/// environment beside the token.
+///
+/// The store keeps only a login's current access token, so once the saved
+/// login is refreshed nothing there recognizes the one a running process was
+/// given. This still does. It holds the token's fingerprint and not the token,
+/// it speaks for that one token only, and it decides nothing but a name to show.
+public struct ClaudeStartedAs: Sendable, Equatable {
+    static let variable = "CLAUDE_ACCOUNTS_STARTED_AS"
+
+    private let fingerprint: String
+    private let account: String
+
+    public init(token: String, account: String) {
+        fingerprint = AccountFingerprints.fingerprint(of: token)
+        self.account = account
+    }
+
+    /// Reads `<fingerprint>:<account>` back; nil when it is not that.
+    init?(environmentValue: String) {
+        let parts = environmentValue.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
+        fingerprint = String(parts[0])
+        account = String(parts[1])
+    }
+
+    var environmentValue: String { "\(fingerprint):\(account)" }
+
+    /// The account, when `token` is the one the start handed over.
+    func accountName(forToken token: String) -> String? {
+        AccountFingerprints.fingerprint(of: token) == fingerprint ? account : nil
+    }
 }
 
 /// This process's own terminal and environment. The program says which
@@ -69,9 +112,14 @@ public struct ProcessTerminal: ClaudeTerminal {
         return ProcessEnv.oauthTokenWalkingUp(from: getppid())
     }
 
+    public var startedAs: ClaudeStartedAs? {
+        ProcessInfo.processInfo.environment[ClaudeStartedAs.variable].flatMap(ClaudeStartedAs.init(environmentValue:))
+    }
+
     public var hasShellWrapper: Bool { ProcessInfo.processInfo.environment[program.shellInitVariable] == "1" }
 
     public var machineLogin: String { ClaudeLoginIdentity.current().email }
+    public var hasMachineLogin: Bool { !ClaudeLoginIdentity.current().isEmpty }
 
     public func accountName(forToken token: String) -> String {
         guard let path = program.accountFingerprintsPath else { return "" }
@@ -120,6 +168,7 @@ public struct ProcessTerminal: ClaudeTerminal {
     static func startEnvironment(token: String, account: String) -> [String: String?] {
         [
             "CLAUDE_CODE_OAUTH_TOKEN": token,
+            ClaudeStartedAs.variable: ClaudeStartedAs(token: token, account: account).environmentValue,
             // Claude Code prefers either of these to the OAuth token; left set,
             // they would run claude as whoever they belong to.
             "ANTHROPIC_API_KEY": nil,

@@ -34,6 +34,7 @@ public enum ClaudeCommand {
         let switchLine = program.appName == nil
             ? "make <name> the machine-wide login"
             : "make <name> the machine-wide login, as the Auth menu does"
+        let which = program.appName == nil ? "which [--json]          " : "which                   "
         let doctor = program.appName == nil
             ? "check the saved accounts and this shell"
             : "check the daemon, the app and this shell"
@@ -43,7 +44,7 @@ public enum ClaudeCommand {
               usage [name] [--json] [--loop] [--remeasure]
                                       quota and token state of every saved account (the default)
               list [--json]           \(list)
-              which                   the account this terminal bills
+              \(which)the account this terminal bills
               use [name] [--login|--token]
                                       pin THIS terminal to an account (needs shell-init)
               clear                   unpin this terminal (needs shell-init)
@@ -99,7 +100,7 @@ public struct ClaudeCommandRun: Sendable {
         switch sub {
         case "usage": return await usage(rest)
         case "list": return await list(rest)
-        case "which": return await which()
+        case "which": return wantsJSON(rest) ? await whichJSON() : await which()
         case "use": return await use(rest)
         case "clear": return clear()
         case "token": return await token(rest)
@@ -196,6 +197,28 @@ public struct ClaudeCommandRun: Sendable {
         stdout.write(login.isEmpty
             ? "Not logged in — no terminal token and no machine-wide login.\n"
             : "🔑 the machine-wide login: \(login)\n")
+        return 0
+    }
+
+    /// `which` for a program to read. A name nobody could find is left out: the
+    /// machine-wide login's is somebody else's.
+    private func whichJSON() async -> Int32 {
+        if let owner = await pinnedOwner() {
+            var name: String?
+            if case .account(let account) = owner { name = account }
+            printJSONData(WhichAnswer(source: .terminal, name: name), to: stdout)
+            return 0
+        }
+        guard terminal.hasMachineLogin else {
+            printJSONData(WhichAnswer(source: .none), to: stdout)
+            return 0
+        }
+        guard let saved = await fetchSaved() else { return 1 }
+        let record = saved.first { $0.isCurrentLogin }
+        let email = terminal.machineLogin
+        printJSONData(
+            WhichAnswer(source: .machineLogin, name: email.isEmpty ? record?.name : email, saved: record != nil),
+            to: stdout)
         return 0
     }
 
@@ -498,14 +521,17 @@ public struct ClaudeCommandRun: Sendable {
 
     /// Whose account this terminal's pinned token is; nil when it is not
     /// pinned. The terminal's fingerprints file answers first, then the store
-    /// the transport reaches. A miss is `.unrecognized` only when one of them
-    /// actually looked: with no file and a transport that cannot see the
-    /// saved tokens, nobody checked, and the account is `.unknown`.
+    /// the transport reaches, then what a start left in the environment. A
+    /// miss is `.unrecognized` only when the file or the store actually
+    /// looked: with no file and a transport that cannot see the saved tokens,
+    /// nobody checked, and the account is `.unknown`.
     private func pinnedOwner() async -> ClaudeTokenOwner? {
         guard let token = terminal.pinnedToken else { return nil }
         let named = terminal.accountName(forToken: token)
         if !named.isEmpty { return .account(named) }
         let fromStore = await transport.owner(ofToken: token)
+        if case .account = fromStore { return fromStore }
+        if let started = terminal.startedAs?.accountName(forToken: token) { return .account(started) }
         if fromStore == .unknown, program.accountFingerprintsPath != nil { return .unrecognized }
         return fromStore
     }
@@ -545,4 +571,18 @@ public struct ClaudeCommandRun: Sendable {
         stderr.write(text + "\n\n" + ClaudeCommand.helpText(for: program))
         return 2
     }
+}
+
+/// What `which --json` prints. A key with no value is left out.
+private struct WhichAnswer: Encodable {
+    enum Source: String, Encodable {
+        case terminal
+        case machineLogin = "machine-login"
+        case none
+    }
+
+    let source: Source
+    var name: String?
+    /// Only for the machine-wide login: whether it has a saved record.
+    var saved: Bool?
 }
