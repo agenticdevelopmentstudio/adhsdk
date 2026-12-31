@@ -111,7 +111,8 @@ def apply_migrations(
     Each migration runs in its own transaction with its ledger row, and that
     transaction is committed here. When one raises it is rolled back whole,
     later ones do not run, earlier ones stay, and the exception reaches the
-    caller. ``clock`` gives the time recorded for each migration (``utc_now``
+    caller; when it had ended its transaction first, what reaches the caller
+    is ``MigrationTransactionError``, raised from it. ``clock`` gives the time recorded for each migration (``utc_now``
     when none is given).
 
     Raises ``MigrationListError`` for a list with a gap, a repeat or a first
@@ -167,7 +168,12 @@ def _apply_one(
             return False
         conn.execute(_CREATE_LEDGER)
         conn.execute(f"SAVEPOINT {_SAVEPOINT}")
-        migration.apply(conn)
+        try:
+            migration.apply(conn)
+        except Exception as err:
+            if not _rolled_back_to_savepoint(conn):
+                raise _transaction_ended(namespace, migration.number) from err
+            raise
         _release_savepoint(conn, namespace, migration.number)
         applied_at = read_time()
         if not isinstance(applied_at, str) or not applied_at:
@@ -195,11 +201,31 @@ def _release_savepoint(conn: sqlite3.Connection, namespace: str, number: int) ->
     try:
         conn.execute(f"RELEASE {_SAVEPOINT}")
     except sqlite3.OperationalError as err:
-        raise MigrationTransactionError(
-            f"migration {number} of namespace {namespace!r} ended the transaction it ran in "
-            "(a commit, a rollback or executescript); it is not recorded as applied, "
-            "and what it committed is still in the database"
-        ) from err
+        raise _transaction_ended(namespace, number) from err
+
+
+def _rolled_back_to_savepoint(conn: sqlite3.Connection) -> bool:
+    """Undo a failed migration's work; False when its savepoint is gone.
+
+    The savepoint is gone when the migration committed or rolled back before
+    it raised, even if a later statement opened a new transaction.
+    """
+    if not conn.in_transaction:
+        return False
+    try:
+        conn.execute(f"ROLLBACK TO {_SAVEPOINT}")
+    except sqlite3.OperationalError:
+        return False
+    return True
+
+
+def _transaction_ended(namespace: str, number: int) -> MigrationTransactionError:
+    """The error for a migration that ended the transaction it ran in."""
+    return MigrationTransactionError(
+        f"migration {number} of namespace {namespace!r} ended the transaction it ran in "
+        "(a commit, a rollback or executescript); it is not recorded as applied, "
+        "and what it committed may still be in the database"
+    )
 
 
 def _ordered(migrations: Iterable[Migration]) -> List[Migration]:

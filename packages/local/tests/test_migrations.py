@@ -532,6 +532,66 @@ class CommitTests(MigrationTestCase):
         self.assertEqual(schema_version(self.conn, "alpha"), 0)
         self.assertEqual(table_names(self.conn), [])
 
+    def test_a_migration_that_commits_then_raises_is_refused_from_its_error(self) -> None:
+        cause = RuntimeError("after commit")
+
+        def commits_then_raises(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            conn.commit()
+            raise cause
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, commits_then_raises)])
+        self.assertIs(caught.exception.__cause__, cause)
+        self.assertIn("may still be in the database", str(caught.exception))
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_migration_that_commits_writes_then_raises_is_refused(self) -> None:
+        cause = RuntimeError("after commit and a write")
+
+        def commits_writes_then_raises(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            conn.commit()
+            conn.execute("INSERT INTO made (a) VALUES (1)")
+            raise cause
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, commits_writes_then_raises)])
+        self.assertIs(caught.exception.__cause__, cause)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_migration_that_rolls_back_then_raises_is_refused_from_its_error(self) -> None:
+        cause = RuntimeError("after rollback")
+
+        def rolls_back_then_raises(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE made (a)")
+            conn.rollback()
+            raise cause
+
+        with self.assertRaises(MigrationTransactionError) as caught:
+            apply_migrations(self.conn, "alpha", [Migration(1, rolls_back_then_raises)])
+        self.assertIs(caught.exception.__cause__, cause)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_a_migration_that_raises_inside_its_transaction_keeps_its_own_error(self) -> None:
+        cause = RuntimeError("inside")
+        with self.assertRaises(RuntimeError) as caught:
+            apply_migrations(
+                self.conn, "alpha", [failing(1, cause, ["CREATE TABLE half_made (a)"])]
+            )
+        self.assertIs(caught.exception, cause)
+        self.assertNotIsInstance(caught.exception, MigrationTransactionError)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+        self.assertEqual(migration_history(self.conn, "alpha"), [])
+        self.assertNotIn("half_made", table_names(self.conn))
+        self.assertFalse(self.conn.in_transaction)
+
     def test_a_migration_cannot_be_applied_on_a_read_only_connection(self) -> None:
         apply_migrations(self.conn, "alpha", creating(self.log, 1))
         reader = self.open_readonly(self.path)
