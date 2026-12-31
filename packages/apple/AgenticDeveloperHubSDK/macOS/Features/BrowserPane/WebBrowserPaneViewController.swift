@@ -515,11 +515,16 @@ open class WebBrowserPaneViewController: NSViewController {
             let url = entry.url.flatMap { URL(string: $0, encodingInvalidCharacters: false) }
             restored.append(BrowserTab(
                 id: entry.id ?? UUID(), accessibilityKey: Self.tabKey(ordinal: index + 1, in: store), engine: tabEngine,
-                pendingURL: url ?? (index == selected ? nil : Self.blankPage), storedTitle: entry.title))
+                pendingURL: url ?? (index == selected ? nil : Self.blankPage), storedTitle: entry.title,
+                hadHistory: entry.mayHaveHadHistory))
         }
         if restored.isEmpty {
+            // An address with no tab list is a pane stored before tabs, whose
+            // page's history is as unknown as an old tab's
+            // (`StoredBrowserTab.mayHaveHadHistory`).
             restored = [BrowserTab(accessibilityKey: Self.tabKey(ordinal: 1, in: store),
-                                   engine: first, pendingURL: nil, storedTitle: nil)]
+                                   engine: first, pendingURL: nil, storedTitle: nil,
+                                   hadHistory: store.paneStateValue(forKey: Self.addressKey) != nil)]
         }
         self.tabsOpened = restored.count
         self.tabs = restored
@@ -2010,11 +2015,20 @@ open class WebBrowserPaneViewController: NSViewController {
         if scope != tab.engine.extensionPageScope {
             // This swap is itself a navigation: a page the old engine showed
             // is one the tab has been through, whatever its own history held.
-            if let shown = tab.engine.url, shown != Self.blankPage { tab.hadHistory = true }
+            if let shown = tab.engine.url, shown != Self.blankPage { recordHistory(of: tab) }
             replaceEngine(of: tab, extensionPageURL: scope == nil ? nil : url)
         }
         tab.requestedURL = url
         tab.engine.load(url)
+    }
+
+    /// Records, and stores at once, that `tab` has been through more than one
+    /// page: waiting for the next save would let a quit in between bring the
+    /// tab back as one its page may close.
+    private func recordHistory(of tab: BrowserTab) {
+        guard !tab.hadHistory else { return }
+        tab.hadHistory = true
+        persistTabs()
     }
 
     /// Adds a tab for `engine`, wired, after `opener`'s tab (else at the end),
@@ -2190,8 +2204,10 @@ open class WebBrowserPaneViewController: NSViewController {
         endSelectingItems(.close, on: tab.engine)
         guard tabs.count > 1 else {
             if pageClosedItself { replaceEngine(of: tab) }
-            // A blank tab of the pane's own now, which no page may close,
-            // starting over.
+            // A blank tab of the pane's own now: a page loaded in it may
+            // close it only by the one-page rule (`pageMayClose`). What was
+            // remembered of its history is dropped; a reused engine that can
+            // still go back to the old pages goes on counting as navigated.
             tab.becomePanesOwn()
             tab.storedTitle = nil
             tab.pendingURL = nil
@@ -2269,7 +2285,7 @@ open class WebBrowserPaneViewController: NSViewController {
                 let url = [tab.engine.url, tab.requestedURL, tab.pendingURL].lazy
                     .compactMap { $0 }.first { $0 != Self.blankPage }?.absoluteString
                 let title = storedTitle(of: tab.engine).flatMap { $0.isEmpty ? nil : $0 } ?? tab.storedTitle
-                return StoredBrowserTab(url: url, title: title, id: tab.id)
+                return StoredBrowserTab(url: url, title: title, id: tab.id, hadHistory: tab.hasHistory)
             },
             selectedIndex: tabs.firstIndex { $0 === activeTab } ?? 0
         )
@@ -2340,6 +2356,7 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     }
 
     public func browserEngineHistoryDidChange(_ engine: BrowserEngine) {
+        if let tab = tab(for: engine), tab.hasHistory { recordHistory(of: tab) }
         guard isFront(engine) else { return }
         backButton.isEnabled = engine.canGoBack
         forwardButton.isEnabled = engine.canGoForward
@@ -2454,7 +2471,7 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     public func browserEngineDidRequestClose(_ engine: BrowserEngine) {
         guard let tab = tab(for: engine) else { return }
         let host = engine.url?.host ?? ""
-        guard Self.pageMayClose(tab, engine: engine) else {
+        guard Self.pageMayClose(tab) else {
             eventLog.record(channel: "navigation", event: "close-refused", decision: .withheld, detail: host)
             if engine.isClosedByPage { revive(tab) }
             return
@@ -2467,12 +2484,12 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// script-closable window: one a script opened (a page's popup, an
     /// extension's `tabs.create`), or a top-level tab whose session history
     /// holds, and has always held, the one page (`hadHistory`: an engine
-    /// swap empties the history), which is what a page an extension or another app
-    /// opened in a tab of its own (Dashlane's "Close this tab") looks like.
-    /// A tab the person navigated through more than one page stays.
-    private static func pageMayClose(_ tab: BrowserTab, engine: BrowserEngine) -> Bool {
-        tab.openedByPage || tab.openedByScript
-            || (!tab.hadHistory && !engine.canGoBack && !engine.canGoForward)
+    /// swap or a relaunch empties the history), which is what a page an
+    /// extension or another app opened in a tab of its own (Dashlane's
+    /// "Close this tab") looks like. A tab the person navigated through more
+    /// than one page stays.
+    private static func pageMayClose(_ tab: BrowserTab) -> Bool {
+        tab.openedByPage || tab.openedByScript || !tab.hasHistory
     }
 
     /// Puts a working engine back in `tab` after its page closed itself out
@@ -3037,14 +3054,17 @@ private final class BrowserTab {
     var engine: BrowserEngine {
         // A new engine starts with an empty history; what the old one held
         // still counts for `pageMayClose`.
-        willSet { if engine.canGoBack || engine.canGoForward { hadHistory = true } }
+        willSet { if hasHistory { hadHistory = true } }
     }
-    /// Whether the tab has been through more than one page before its
-    /// current engine: an engine it had before held more than one page, or
-    /// it swapped engines to go to or from an extension page while showing
-    /// a page (`startLoad`). The person navigated this tab, so its page may
-    /// not close it for having one page in its new engine's history.
-    var hadHistory = false
+    /// Whether the tab has been seen to go through more than one page: an
+    /// engine of its held more than one, it swapped engines to go to or from
+    /// an extension page while showing a page (`startLoad`), or it was stored
+    /// so by an earlier launch (`StoredBrowserTab.hadHistory`). The person
+    /// navigated this tab, so its page may not close it for having one page
+    /// in its new engine's history.
+    var hadHistory: Bool
+    /// `hadHistory`, or what the current engine's history says now.
+    var hasHistory: Bool { hadHistory || engine.canGoBack || engine.canGoForward }
     /// What the tab shows under the bar; holds whichever engine is current.
     let content = BrowserTabContentViewController()
     /// The page to load when the tab is first brought forward.
@@ -3086,8 +3106,9 @@ private final class BrowserTab {
     var visitGeneration = 0
 
     init(id: UUID = UUID(), accessibilityKey: String?, engine: BrowserEngine, pendingURL: URL?,
-         storedTitle: String?) {
+         storedTitle: String?, hadHistory: Bool = false) {
         self.id = id
+        self.hadHistory = hadHistory
         self.accessibilityKey = accessibilityKey
         self.engine = engine
         self.pendingURL = pendingURL
@@ -3178,6 +3199,16 @@ struct StoredBrowserTab: Codable, Equatable {
     /// The tab's id, which its accessibility identifiers carry; `nil` in a
     /// list stored before tabs kept theirs, and such a tab gets a new one.
     var id: UUID?
+    /// Whether the tab had been through more than one page, which keeps its
+    /// page from closing it after a relaunch too, when its engine's history
+    /// starts empty; `nil` in a list stored before tabs kept it.
+    var hadHistory: Bool?
+
+    /// `hadHistory`, taking a tab stored without it as navigated: nothing
+    /// says it was not, and a page must not close a tab the person may have
+    /// browsed through. A tab that had only its one page then has to be
+    /// closed by hand, which loses nothing.
+    var mayHaveHadHistory: Bool { hadHistory ?? true }
 }
 
 /// What `WebBrowserPaneViewController.tabObserver` is told: each change to

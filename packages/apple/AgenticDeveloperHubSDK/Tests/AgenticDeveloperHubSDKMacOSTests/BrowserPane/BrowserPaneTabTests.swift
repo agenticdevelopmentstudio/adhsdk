@@ -101,8 +101,8 @@ final class BrowserPaneTabTests: XCTestCase {
 
     private var twoStoredTabs: StoredBrowserTabs {
         StoredBrowserTabs(
-            tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A"),
-                   StoredBrowserTab(url: pageB.absoluteString, title: "B")],
+            tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false),
+                   StoredBrowserTab(url: pageB.absoluteString, title: "B", hadHistory: false)],
             selectedIndex: 0)
     }
 
@@ -172,7 +172,7 @@ final class BrowserPaneTabTests: XCTestCase {
 
     func testAPageInATabTheUserNavigatedCannotCloseIt() throws {
         let pane = try makePane(storedTabs: StoredBrowserTabs(
-            tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A")], selectedIndex: 0))
+            tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false)], selectedIndex: 0))
         let front = try frontEngine(of: pane)
         front.show(pageA, titled: "Ay")
         front.canGoBack = true
@@ -193,6 +193,149 @@ final class BrowserPaneTabTests: XCTestCase {
         pane.browserEngineDidRequestClose(engines[1])
         XCTAssertFalse(engines[1].isTornDown)
         XCTAssertEqual(storedTabs.tabs.count, 2)
+    }
+
+    // MARK: - The close rule across a relaunch
+
+    /// The history is stored when it changes, with no save of any other kind
+    /// after it, for a tab in front and one behind.
+    func testANavigatedTabIsStillRefusedAfterARelaunch() throws {
+        let before = try makePane(storedTabs: twoStoredTabs)
+        engines[0].show(pageA, titled: "Ay")
+        engines[1].show(pageB, titled: "Bee")
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false, false])
+        for engine in engines {
+            engine.canGoBack = true
+            before.browserEngineHistoryDidChange(engine)
+        }
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [true, true])
+
+        engines = []
+        let after = try makePane()
+        XCTAssertEqual(engines.count, 2)
+        engines[0].show(pageA, titled: "Ay")
+        engines[1].show(pageB, titled: "Bee")
+        after.browserEngineDidRequestClose(engines[1])
+        after.browserEngineDidRequestClose(engines[0])
+        XCTAssertFalse(engines[0].isTornDown)
+        XCTAssertFalse(engines[1].isTornDown)
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString, pageB.absoluteString])
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [true, true], "and after the launch after that")
+    }
+
+    func testASinglePageTabMayStillCloseAfterARelaunch() throws {
+        _ = try makePane(storedTabs: twoStoredTabs)
+        engines[0].show(pageA, titled: "Ay")
+        engines[1].show(pageB, titled: "Bee")
+
+        engines = []
+        let after = try makePane()
+        engines[1].show(pageB, titled: "Bee")
+        after.browserEngineDidRequestClose(engines[1])
+        XCTAssertTrue(engines[1].isTornDown)
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString])
+    }
+
+    /// A list stored before tabs kept their history still restores every tab,
+    /// and its pages may not close them.
+    func testAnOldTabListDecodesAndItsTabsAreRefused() throws {
+        let id = UUID()
+        store.setPaneStateValue(
+            #"{"tabs":[{"url":"https://a.example/","title":"A","id":"\#(id.uuidString)"},"#
+                + #"{"url":"https://b.example/"}],"selectedIndex":1}"#,
+            forKey: WebBrowserPaneViewController.tabsKey)
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [nil, nil])
+        let pane = try makePane()
+        XCTAssertEqual(pane.tabIDs.first, id)
+        XCTAssertTrue(pane.engine === engines[1])
+        engines[1].show(pageB, titled: "Bee")
+        pane.browserEngineDidRequestClose(engines[1])
+        XCTAssertFalse(engines[1].isTornDown)
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString, pageB.absoluteString])
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [true, true])
+    }
+
+    /// A pane stored before tabs kept only its address.
+    func testAPaneStoredBeforeTabsIsRefusedToo() throws {
+        store.setPaneStateValue(pageA.absoluteString, forKey: WebBrowserPaneViewController.addressKey)
+        let pane = try makePane()
+        engines[0].show(pageA, titled: "Ay")
+        pane.browserEngineDidRequestClose(engines[0])
+        XCTAssertFalse(engines[0].isTornDown)
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString])
+    }
+
+    /// The new key does not stop the tab list's earlier shape from reading it.
+    func testAnOlderBuildStillReadsTheNewTabList() throws {
+        struct OldTab: Codable { var url: String?; var title: String?; var id: UUID? }
+        struct OldTabs: Codable { var tabs: [OldTab]; var selectedIndex: Int }
+        let data = try JSONEncoder().encode(twoStoredTabs)
+        XCTAssertEqual(try JSONDecoder().decode(OldTabs.self, from: data).tabs.map(\.url),
+                       [pageA.absoluteString, pageB.absoluteString])
+    }
+
+    /// The last tab, closed, is a blank one of the pane's own that starts over,
+    /// in what is stored too.
+    func testATabThatBecomesThePanesOwnStartsOver() throws {
+        let before = try makePane(storedTabs: StoredBrowserTabs(
+            tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: true)], selectedIndex: 0))
+        engines[0].show(pageA, titled: "Ay")
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [true])
+        before.closeActiveTab()
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false])
+
+        engines = []
+        let after = try makePane()
+        engines[0].show(pageB, titled: "Bee")
+        after.browserEngineDidRequestClose(engines[0])
+        XCTAssertTrue(engines[0].isTornDown, "its one page may close it")
+    }
+
+    /// A pane with a popup tab in front that has been through two pages.
+    private func paneWithANavigatedPopup() throws -> WebBrowserPaneViewController {
+        let pane = try makePane(storedTabs: StoredBrowserTabs(
+            tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false)], selectedIndex: 0))
+        engines[0].show(pageA, titled: "Ay")
+        let popup = ScriptedBrowserEngine(consoleLog: BrowserConsoleLog())
+        XCTAssertTrue(pane.browserEngine(engines[0], didOpenPopup: popup))
+        popup.show(pageB, titled: "Sign in")
+        popup.canGoBack = true
+        pane.browserEngineHistoryDidChange(popup)
+        return pane
+    }
+
+    func testARestoredPopupTabIsThePanesOwn() throws {
+        _ = try paneWithANavigatedPopup()
+        engines = []
+        let after = try makePane()
+        let front = try frontEngine(of: after)
+        front.show(pageB, titled: "Sign in")
+        after.browserEngineDidRequestClose(front)
+        XCTAssertFalse(front.isTornDown)
+        XCTAssertEqual(storedTabs.tabs.count, 2)
+    }
+
+    func testARebuiltPopupTabIsThePanesOwn() throws {
+        let pane = try paneWithANavigatedPopup()
+        pane.rebuildEngine()
+        let front = try frontEngine(of: pane)
+        front.show(pageB, titled: "Sign in")
+        pane.browserEngineDidRequestClose(front)
+        XCTAssertFalse(front.isTornDown)
+        XCTAssertEqual(storedTabs.tabs.count, 2)
+    }
+
+    func testEachCloseRequestIsLoggedWithItsHost() throws {
+        let pane = try makePane(storedTabs: twoStoredTabs)
+        engines[0].show(pageA, titled: "Ay")
+        engines[0].canGoBack = true
+        engines[1].show(pageB, titled: "Bee")
+        pane.browserEngineDidRequestClose(engines[0])
+        pane.browserEngineDidRequestClose(engines[1])
+        let closes = pane.eventLog.entries.filter { $0.event.hasPrefix("close") }
+        XCTAssertEqual(closes.map(\.event), ["close-refused", "close"])
+        XCTAssertEqual(closes.map(\.channel), ["navigation", "navigation"])
+        XCTAssertEqual(closes.map(\.detail), ["a.example", "b.example"])
     }
 
     func testAPopupClosesItselfAndItsOpenerComesForward() throws {
