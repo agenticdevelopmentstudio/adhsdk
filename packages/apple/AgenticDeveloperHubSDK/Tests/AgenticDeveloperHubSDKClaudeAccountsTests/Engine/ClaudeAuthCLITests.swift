@@ -31,6 +31,23 @@ final class ClaudeAuthCLITests: XCTestCase {
         XCTAssertEqual(env["LANG"], "en_US.UTF-8")
     }
 
+    // MARK: - What an error says
+
+    /// A login too long for `security -i` is passed as an argument, so an error
+    /// that quoted the command would hold every token in it.
+    func testAStoppedCommandsErrorHoldsNoArgument() async {
+        do {
+            _ = try await ClaudeAuthCLI.run(
+                executable: "/bin/sh", arguments: ["-c", "sleep 5", "stand-in-secret"], timeout: 0.2)
+            XCTFail("a command that outran its time limit returned")
+        } catch {
+            for text in [error.localizedDescription, "\(error)", String(reflecting: error)] {
+                XCTAssertFalse(text.contains("stand-in-secret"), "the error quotes an argument")
+            }
+            XCTAssertTrue(error.localizedDescription.contains("/bin/sh"))
+        }
+    }
+
     // MARK: - Coming back
 
     /// `Process.waitUntilExit()` can miss the wake-up for a child that exits

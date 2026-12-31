@@ -94,6 +94,10 @@ public enum ClaudeAuthCLI {
     /// fires either. One such run held a credential round open for good and
     /// froze every later "Switching to …" behind it.
     ///
+    /// A run that is stopped names `executable` and never its arguments: one of
+    /// them may be a secret (a long login reaches `security` that way), and the
+    /// error is shown, logged and relayed.
+    ///
     /// `input` is the whole of the child's stdin, and stdin is closed behind
     /// it — how a secret reaches `security -i` without ever appearing in an
     /// argv that `ps` can show, and how a `claude` that decides to prompt
@@ -122,7 +126,7 @@ public enum ClaudeAuthCLI {
         }
 
         if outcome.timedOut {
-            throw CLIError.timedOut(([executable] + arguments).joined(separator: " "))
+            throw CLIError.timedOut(executable)
         }
         return Output(
             stdout: String(data: outcome.standardOutput, encoding: .utf8) ?? "",
