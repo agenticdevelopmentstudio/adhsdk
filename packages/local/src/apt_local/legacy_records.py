@@ -2,9 +2,10 @@
 
 The earlier tables are narratives' ``records``, ``record_versions`` and
 ``record_links`` at its schema version 9, recognised by their definitions
-(``NARRATIVES_SCHEMA``). ``records`` and ``record_versions`` are rebuilt with every row kept; ``record_links`` already has the store's
-shape and is left as it is. The recipe's "Adopting the earlier tables" says
-what becomes of each column.
+(``NARRATIVES_SCHEMA``). ``records`` and ``record_versions`` are rebuilt with
+every row kept, each at the rowid it had; ``record_links`` already has the
+store's shape and is left as it is. The recipe's "Adopting the earlier
+tables" says what becomes of each column.
 
 ``adopt`` runs inside the transaction the migrations helper gives a migration
 and never ends it, so a failure anywhere leaves the database as it was. A
@@ -96,6 +97,12 @@ _COPIES = {
     "record_versions": "apt_local_legacy_record_versions",
 }
 
+# The copy's column that holds each row's rowid in the earlier table, so the
+# rebuilt row gets the same one (a copy made by `CREATE TABLE ... AS SELECT`
+# numbers its own rows afresh). The earlier tables' columns are narratives'
+# (`find_earlier_tables`), and none of them has this name.
+_SAVED_ROWID = "apt_local_rowid"
+
 # What a reference to a rebuilt table does to its own rows when the table is
 # dropped with foreign-key enforcement on.
 _ROW_CHANGING_ACTIONS = ("CASCADE", "SET NULL", "SET DEFAULT")
@@ -107,15 +114,16 @@ _TEXT_BATCH_ROWS = 500
 _ROWS_NAMED = 5
 
 # `visibility` and `stage` are not named, so each row takes the column's default.
-# A record with no version row gets 0: no version 1 exists for it.
+# A record with no version row gets 0: no version 1 exists for it. Each row
+# keeps its rowid, gaps included, so anything keyed by it still finds it.
 _COPY_RECORDS = f"""
 INSERT INTO records
-    (id, project_id, layer, kind, ref, source_key, title, content, content_hash, size_bytes,
-     frontmatter, current_version, occurred_at, changed_at, origin_uri, origin_rev, collector,
+    (rowid, id, project_id, layer, kind, ref, source_key, title, content, content_hash,
+     size_bytes, frontmatter, current_version, occurred_at, changed_at, origin_uri, origin_rev, collector,
      seen_at, created_at, updated_at, deleted_at)
 SELECT
-    r.id, r.project_id, r.layer, r.kind, r.ref, r.source_key, r.title, r.content, r.content_hash,
-    r.size_bytes, r.meta,
+    r.{_SAVED_ROWID}, r.id, r.project_id, r.layer, r.kind, r.ref, r.source_key, r.title,
+    r.content, r.content_hash, r.size_bytes, r.meta,
     COALESCE((SELECT MAX(v.version) FROM record_versions v WHERE v.record_id = r.id), 0),
     r.occurred_at, r.changed_at, r.origin_uri, r.origin_rev, r.collector, r.seen_at,
     r.gathered_at, r.updated_at, NULLIF(r.deleted_at, '')
@@ -123,16 +131,18 @@ FROM {_COPIES["records"]} r
 ORDER BY r.rowid
 """
 
-# One row at a time, found by its rowid in the copy, with the new id the
-# caller gives it. The content goes from table to table inside SQLite and its
-# byte count is taken there too, so the content never passes through Python
-# and its bytes are never decoded or re-encoded. In a UTF-8 database (the only
-# kind adopted) a text value cast to a blob is its UTF-8 bytes.
+# One row at a time, found by the copy's own rowid, with the new id the caller
+# gives it, at the rowid the row had in the earlier table. The content goes
+# from table to table inside SQLite and its byte count is taken there too, so
+# the content never passes through Python and its bytes are never decoded or
+# re-encoded. In a UTF-8 database (the only kind adopted) a text value cast to
+# a blob is its UTF-8 bytes.
 _COPY_VERSION = f"""
 INSERT INTO record_versions
-    (id, document_id, version, content, content_hash, size_bytes, frontmatter, title, created_at)
-SELECT ?, record_id, version, content, content_hash, length(CAST(content AS BLOB)), meta, title,
-    created_at
+    (rowid, id, document_id, version, content, content_hash, size_bytes, frontmatter, title,
+     created_at)
+SELECT {_SAVED_ROWID}, ?, record_id, version, content, content_hash,
+    length(CAST(content AS BLOB)), meta, title, created_at
 FROM {_COPIES["record_versions"]}
 WHERE rowid = ?
 """
@@ -223,9 +233,9 @@ def _rebuild_record_versions(conn: sqlite3.Connection) -> None:
 
 
 def _copy_aside(conn: sqlite3.Connection, table: str) -> str:
-    """Copy the table's rows to its copy table and drop it; return the copy's name."""
+    """Copy the table's rows, each with its rowid, aside and drop the table; return the copy's name."""
     copy = _COPIES[table]
-    conn.execute(f"CREATE TABLE {copy} AS SELECT * FROM {table}")
+    conn.execute(f"CREATE TABLE {copy} AS SELECT rowid AS {_SAVED_ROWID}, * FROM {table}")
     conn.execute(f"DROP TABLE {table}")
     return copy
 

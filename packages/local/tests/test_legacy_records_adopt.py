@@ -11,8 +11,9 @@ import sqlite3
 import unittest
 import uuid
 from typing import Any, Dict, List
+from unittest import mock
 
-from apt_local import records
+from apt_local import legacy_records, records
 from apt_local.migrations import LEDGER_TABLE, Migration, apply_migrations, schema_version
 
 import legacy_fixture as fixture
@@ -650,6 +651,93 @@ class HighestVersionIsNotTheCountTests(AdoptedTestCase):
 
     def test_current_version_is_the_highest_number_when_the_numbers_have_a_gap(self) -> None:
         self.assertEqual(self.after_records[(fixture.LIVE_ID,)]["current_version"], 7)
+
+
+def deleting_rows_as_narratives_trims(conn: sqlite3.Connection) -> None:
+    """Delete rows so both tables have gaps in their rowids, and commit.
+
+    Narratives' trim deletes records by id (``DELETE FROM records WHERE id IN
+    (...)``); here the second record goes (the tombstoned one, which no row
+    of the referencing table names), and a version row of another record from
+    the middle of ``record_versions``.
+    """
+    conn.execute("DELETE FROM records WHERE id IN (?)", (fixture.TOMBSTONED_ID,))
+    conn.execute(
+        "DELETE FROM record_versions WHERE record_id = ? AND version = 1", (fixture.META_ID,)
+    )
+    conn.commit()
+
+
+def record_rowids(conn: sqlite3.Connection) -> List[Any]:
+    return [tuple(row) for row in conn.execute("SELECT rowid, id FROM records ORDER BY rowid")]
+
+
+def version_rowids(conn: sqlite3.Connection, record_column: str) -> List[Any]:
+    rows = conn.execute(
+        f"SELECT rowid, {record_column}, version FROM record_versions ORDER BY rowid"
+    )
+    return [tuple(row) for row in rows]
+
+
+class RowidsAreKeptTests(AdoptedTestCase):
+    """Every adopted row keeps the rowid it had, gaps included."""
+
+    def prepare(self) -> None:
+        deleting_rows_as_narratives_trims(self.conn)
+        self.before_record_rowids = record_rowids(self.conn)
+        self.before_version_rowids = version_rowids(self.conn, "record_id")
+
+    def test_the_rows_deleted_left_gaps_in_both_tables(self) -> None:
+        self.assertNotIn(2, [rowid for rowid, _id in self.before_record_rowids])
+        self.assertNotIn(4, [row[0] for row in self.before_version_rowids])
+
+    def test_each_record_keeps_its_rowid(self) -> None:
+        self.assertEqual(self.applied, [1])
+        self.assertEqual(record_rowids(self.conn), self.before_record_rowids)
+
+    def test_each_version_row_keeps_its_rowid(self) -> None:
+        self.assertEqual(version_rowids(self.conn, "document_id"), self.before_version_rowids)
+
+    def test_a_record_inserted_after_adopting_takes_a_rowid_no_adopted_row_has(self) -> None:
+        records.upsert(
+            self.conn, project_id="p1", kind="doc", ref="new.md", content="new", now=T1
+        )
+        self.conn.commit()
+        rowids = [rowid for rowid, _id in record_rowids(self.conn)]
+        self.assertEqual(len(set(rowids)), len(self.before_record_rowids) + 1)
+
+
+class RowidsAreKeptWithForeignKeysOnTests(RowidsAreKeptTests):
+    FOREIGN_KEYS = True
+
+
+class IndexKeyedByRowidTests(LegacyTestCase):
+    """An index keyed by the rowids of ``records`` still matches it after adopting.
+
+    The reviewer's reproduction: an FTS5 table whose content is ``records``
+    and whose columns are ones adopting does not rename, built before the
+    store is opened, with rows deleted first. Adopting refuses a virtual
+    table that names ``records`` (``VirtualTableTests``), so that refusal is
+    lifted here to show what the rebuild alone does to such an index.
+    """
+
+    def test_fts5_integrity_check_passes_after_adopting(self) -> None:
+        deleting_rows_as_narratives_trims(self.conn)
+        self.conn.execute(
+            "CREATE VIRTUAL TABLE records_fts USING fts5("
+            "title, content, content='records', content_rowid='rowid')"
+        )
+        self.conn.execute("INSERT INTO records_fts(records_fts) VALUES('rebuild')")
+        self.conn.commit()
+        with mock.patch.object(legacy_records, "_objects_naming", return_value=[]):
+            self.assertEqual(records.open_store(self.conn), [1])
+        # With a rank of 1, the check compares the index with the content table too.
+        self.conn.execute("INSERT INTO records_fts(records_fts, rank) VALUES('integrity-check', 1)")
+        found = self.conn.execute(
+            "SELECT id FROM records WHERE rowid IN"
+            " (SELECT rowid FROM records_fts WHERE records_fts MATCH 'summary')"
+        ).fetchall()
+        self.assertEqual([row[0] for row in found], [fixture.DERIVED_ID])
 
 
 if __name__ == "__main__":

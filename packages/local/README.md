@@ -129,6 +129,8 @@ shape above, in one transaction, and every row is kept:
 - Each version row gets a UUID `id` of its own, and `size_bytes`, the UTF-8 byte
   count of its content.
 - `record_links` already has this shape and is left as it is.
+- Every row of `records` and `record_versions` keeps its rowid, gaps left by
+  deleted rows included, so an index keyed by those rowids still finds its rows.
 
 The rest of the file is left alone: other tables keep their rows and their
 definitions (a column declared `REFERENCES records(id)` still names `records`),
