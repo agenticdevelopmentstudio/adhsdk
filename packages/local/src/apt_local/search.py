@@ -24,6 +24,7 @@ Runner = Callable[[Sequence[str], Iterable[str], OnStderr], Tuple[int, str, str]
 # The command's exit status when its embedding model cannot be loaded or used.
 EXIT_MODEL = 3
 SUMMARY_KEYS = ("added", "removed", "unchanged", "embedded", "pending", "seconds")
+HIT_KEYS = ("document_id", "chunk", "similarity", "content", "entries")
 STATUS_KEYS = ("documents", "passages", "pending", "stamp", "model")
 
 
@@ -176,6 +177,34 @@ def _embedded_counts(line: str) -> Optional[Tuple[int, int]]:
     return done, pending
 
 
+def search(
+    binary: PathLike, db: PathLike, queries: Iterable[Mapping[str, Any]], *, model: Optional[PathLike] = None,
+    run: Runner = run_command,
+) -> List[Dict[str, Any]]:
+    """Answer each of ``queries``: its ``id`` and its ``hits``, in the order given.
+
+    Each query is one query line of the command. Any but a ``keyword`` query
+    needs ``model``. With no query nothing is run.
+    """
+    ids = []
+    lines = []
+    for query in queries:  # here, as index reads its documents
+        lines.append(json.dumps(query))
+        ids.append(query.get("id"))
+    if not lines:
+        return []
+    arguments = ["search", "--db", str(db)]
+    if model is not None:
+        arguments += ["--model", str(model)]
+    results = _call(binary, arguments, lines, run)
+    for result in results:
+        if not _is_result(result):
+            raise SearchFailed(f"semantic-search search printed a malformed result line: {json.dumps(result)[:80]}")
+    if [result["id"] for result in results] != ids:
+        raise SearchFailed("semantic-search search did not answer each query once, in order")
+    return results
+
+
 def status(
     binary: PathLike, db: PathLike, *, model: Optional[PathLike] = None, ids: bool = False,
     run: Runner = run_command,
@@ -207,6 +236,15 @@ def status(
 
 def _has_keys(answer: Any, keys: Iterable[str]) -> bool:
     return isinstance(answer, dict) and all(key in answer for key in keys)
+
+
+def _is_result(answer: Any) -> bool:
+    return (
+        isinstance(answer, dict)
+        and isinstance(answer.get("id"), str)
+        and isinstance(answer.get("hits"), list)
+        and all(_has_keys(hit, HIT_KEYS) for hit in answer["hits"])
+    )
 
 
 def _is_held_document(answer: Any) -> bool:

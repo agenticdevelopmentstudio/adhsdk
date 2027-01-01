@@ -10,7 +10,7 @@ import os
 import unittest
 from typing import Any, Dict, List, Tuple
 
-from apt_local.search import SearchFailed, index, status
+from apt_local.search import SearchFailed, index, search, status
 
 from support import TemporaryDirectoryTestCase
 
@@ -80,6 +80,59 @@ class LiveIndexTests(TemporaryDirectoryTestCase):
         document["entries"] = [{name: value} for name, value in both.items()]
         index(BINARY, db, MODEL, [document])
         self.assertEqual(status(BINARY, db, ids=True)["ids"][0]["entries"], document["entries"])
+
+
+@unittest.skipUnless(
+    BINARY and MODEL, "APT_LOCAL_TEST_SEARCH_BINARY and APT_LOCAL_TEST_SEARCH_MODEL are not both set"
+)
+class LiveQueryTests(TemporaryDirectoryTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.db = self.tmp / "search.db"
+        index(BINARY, self.db, MODEL, DOCUMENTS)
+
+    def test_a_semantic_query_finds_the_document_whose_text_it_is_first(self) -> None:
+        for document in DOCUMENTS:
+            with self.subTest(document=document["id"]):
+                query = {"id": "q", "text": document["content"], "mode": "semantic"}
+                (answer,) = search(BINARY, self.db, [query], model=MODEL)
+                first = answer["hits"][0]
+                self.assertEqual(first["document_id"], document["id"])
+                self.assertIsInstance(first["similarity"], float)
+                self.assertEqual(first["entries"], document["entries"])
+
+    def test_a_keyword_query_with_a_where_gives_the_passing_entry_alone(self) -> None:
+        both = {"id": "both", "text": "the", "mode": "keyword"}
+        kitchen = {**both, "id": "kitchen", "where": {"shelf": ["kitchen"]}}
+        everything, filtered = search(BINARY, self.db, [both, kitchen])
+        self.assertEqual({hit["document_id"] for hit in everything["hits"]}, {"bread", "sails"})
+        self.assertEqual(
+            [(hit["document_id"], hit["entries"]) for hit in filtered["hits"]],
+            [("bread", [{"shelf": "kitchen", "written": "2026-03-01"}])])
+        self.assertIsNone(filtered["hits"][0]["similarity"])
+
+    def test_a_combined_query_with_terms_and_a_range(self) -> None:
+        query = {
+            "id": "q", "text": "baking", "terms": ["dough", "sails"], "range": {"written": {"from": "2026-04"}}}
+        (answer,) = search(BINARY, self.db, [query], model=MODEL)
+        # Neither of these entries has a `written`; the document with none has no entry to pass.
+        self.assertEqual(
+            {hit["document_id"]: hit["entries"] for hit in answer["hits"]},
+            {"bread": [{"shelf": "archive"}], "sails": [{"shelf": "harbour"}]})
+
+    def test_the_status_after_indexing(self) -> None:
+        answer = status(BINARY, self.db, model=MODEL)
+        self.assertEqual(answer["pending"], 0)
+        self.assertIsNotNone(answer["stamp"])
+
+    def test_a_query_the_command_refuses(self) -> None:
+        good = {"id": "a", "text": "x", "mode": "keyword"}
+        with self.assertRaises(SearchFailed) as caught:
+            search(BINARY, self.db, [good, {**good, "id": "b", "limit": 0}])
+        self.assertIn("line 2", caught.exception.reason)
+        with self.assertRaises(SearchFailed) as caught:
+            search(BINARY, self.db, [{"id": "a", "text": "x"}])
+        self.assertIn("--model", caught.exception.reason)
 
 
 if __name__ == "__main__":
