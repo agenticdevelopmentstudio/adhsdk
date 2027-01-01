@@ -64,9 +64,10 @@ def open_store(conn: sqlite3.Connection, *, clock: Optional[Clock] = None) -> Li
 
     A database already there gets nothing and returns an empty list. One
     whose record tables are neither absent nor the earlier ones raises
-    ``RecordTablesError`` and is left as it was. The
-    helper ends a transaction of its own for each migration it applies, so the
-    connection must have none open (``MigrationTransactionError`` otherwise).
+    ``RecordTablesError`` before the store writes anything, and what the
+    helper then does is as the SQLite helper recipe's failure-rolls-back
+    says. The helper ends a transaction of its own for each migration it
+    applies, so the connection must have none open (``MigrationTransactionError`` otherwise).
     ``clock`` gives the time recorded for each migration, ``utc_now`` when
     none is given.
     """

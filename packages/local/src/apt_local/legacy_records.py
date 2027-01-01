@@ -7,10 +7,11 @@ every row kept, each at the rowid it had; ``record_links`` already has the
 store's shape and is left as it is. The recipe's "Adopting the earlier
 tables" says what becomes of each column.
 
-``adopt`` runs inside the transaction the migrations helper gives a migration
-and never ends it, so a failure anywhere leaves the database as it was. A
-table is rebuilt under its own name (copied aside, dropped, created again,
-filled from the copy) and never renamed: SQLite rewrites other tables'
+``adopt`` runs whole inside the transaction the migrations helper gives a
+migration, never ends it and catches nothing: what a failure leaves in the
+file and what reaches the caller are as the SQLite helper recipe's
+failure-rolls-back says. A table is rebuilt under its own name (copied
+aside, dropped, created again, filled from the copy) and never renamed: SQLite rewrites other tables'
 ``REFERENCES`` clauses when their target is renamed, and the clauses that name
 ``records`` must go on naming it.
 """
@@ -201,7 +202,7 @@ def adopt(conn: sqlite3.Connection) -> None:
 
     Call it only when ``find_earlier_tables`` returned True, inside a
     transaction; it never ends the transaction. Every row is kept. Raises
-    ``RecordTablesError``, before anything changes, when the rebuild would
+    ``RecordTablesError``, before it writes anything, when the rebuild would
     lose something it does not own (see ``_refuse_what_a_rebuild_would_lose``).
     """
     _refuse_what_a_rebuild_would_lose(conn)

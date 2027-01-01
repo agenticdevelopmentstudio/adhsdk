@@ -203,12 +203,16 @@ The rest of the file is left alone: other tables keep their rows and their
 definitions (a column declared `REFERENCES records(id)` still names `records`),
 `PRAGMA user_version` is not read or written, and it works with foreign-key
 enforcement on or off. The change is recorded as version 1 of
-`apt_local.records`, the version a new database gets, so it happens once. When
-it fails partway nothing has changed, and the next `open_store` makes it whole.
+`apt_local.records`, the version a new database gets, so it happens once.
+Adopting runs whole inside the helper's transaction for the migration, never
+ends it and catches nothing: when a step fails, what the file holds, what is
+recorded and what reaches the caller are as the helper's failure rules above
+say (the SQLite helper recipe's failure-rolls-back), and while no version is
+recorded the next `open_store` runs the whole change again.
 
-`open_store` raises `RecordTablesError` (a `MigrationError`) and changes nothing
-when the record tables are neither absent nor exactly narratives', and when it
-cannot adopt them safely: when the rebuild would lose, break or change something
+`open_store` raises `RecordTablesError` (a `MigrationError`), before adopting
+writes anything, when the record tables are neither absent nor exactly
+narratives', and when it cannot adopt them safely: when the rebuild would lose, break or change something
 it does not own (a trigger, an index, a view, a virtual table or a foreign key
 that names the tables, for example), or the file holds what the store could not read back. The
 full list is the record-store recipe's `adopt-refusals` requirement, and the column-by-column
