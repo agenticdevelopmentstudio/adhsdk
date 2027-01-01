@@ -488,15 +488,15 @@ public final class ClaudeAuthStore {
         busyCount += 1
         lastError = nil
         changes.send()
-        var succeeded = true
+        // Its own, not what `lastError` says by then: an autosave retry already
+        // under way can fail meanwhile and say so there.
+        var failure: String?
         do {
             try await body()
         } catch {
-            lastError = error.localizedDescription
-            succeeded = false
+            failure = error.localizedDescription
         }
         busyCount -= 1
-        let failure = lastError
         await reload()
         // The reload is a fresh read, and it reports its own health — including
         // clearing `lastError` when it goes well. Left alone, a successful read
@@ -506,7 +506,7 @@ public final class ClaudeAuthStore {
             lastError = failure
             changes.send()
         }
-        return succeeded
+        return failure == nil
     }
 }
 

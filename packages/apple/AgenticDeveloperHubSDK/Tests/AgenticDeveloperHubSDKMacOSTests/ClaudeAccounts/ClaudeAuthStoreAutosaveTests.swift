@@ -24,6 +24,7 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
     private final class Session: @unchecked Sendable {
         private let lock = NSLock()
         private var loggedIn: Bool? = true, failure: (any Error)?
+        private var meanwhile: (@Sendable () async -> Void)?
         /// Nil when the check itself fails.
         var isLoggedIn: Bool? {
             get { lock.withLock { loggedIn } }
@@ -33,7 +34,13 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
             get { lock.withLock { failure } }
             set { lock.withLock { failure = newValue } }
         }
-        func logOut() throws {
+        /// What goes on while `claude auth logout` runs.
+        var duringLogout: (@Sendable () async -> Void)? {
+            get { lock.withLock { meanwhile } }
+            set { lock.withLock { meanwhile = newValue } }
+        }
+        func logOut() async throws {
+            await duringLogout?()
             if let logoutFailure { throw logoutFailure }
             isLoggedIn = false
         }
@@ -75,7 +82,7 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
             engine: mac.engine,
             machine: ClaudeAuthMachine(
                 identity: { FakeMachine.identity(mac.file) }, configModified: { nil },
-                isLoggedIn: { session.isLoggedIn }, logOut: { try session.logOut() }))
+                isLoggedIn: { session.isLoggedIn }, logOut: { try await session.logOut() }))
         store.prepare(delegate: host)
         return store
     }
@@ -284,6 +291,27 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
         let attempts = await tick(store, from: 0, to: 600)
         XCTAssertEqual(attempts, 0)
         XCTAssertNil(store.lastError)
+    }
+
+    /// The retry fails for the reason the logout just took off the screen.
+    func testARetryThatFailsDuringALogoutLeavesNoErrorBehind() async {
+        let mac = refusing(), host = Host()
+        let store = store(on: mac, host: host)
+        _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+        let refusal = store.lastError
+        XCTAssertNotNil(refusal)
+
+        store.tick(at: start.addingTimeInterval(30))
+        let retry = store.autosaveAttempt
+        XCTAssertNotNil(retry)
+        session.duringLogout = { @MainActor in
+            await retry?.value
+            XCTAssertEqual(store.lastError, refusal, "the retry failed while the logout ran")
+        }
+        let isOut = await store.logout()
+        XCTAssertTrue(isOut)
+        XCTAssertNil(store.lastError)
+        XCTAssertNil(store.autosaveRetry)
     }
 
     func testALogoutThatFailsLeavesTheRetryWaiting() async {
