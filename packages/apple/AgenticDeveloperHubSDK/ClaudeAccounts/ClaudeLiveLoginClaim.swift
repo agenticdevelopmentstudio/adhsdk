@@ -133,6 +133,15 @@ struct ClaudeLiveLoginClaim: Sendable {
         return nil
     }
 
+    /// Refuses a login that was shown to be `holder`'s and that no record holds any
+    /// more. It may be `holder`'s, refreshed, and the wait can't tell that from the
+    /// named account's. Only the caller that saw it knows: nothing is kept, because
+    /// a new login of the named account's looks the same.
+    func requireNotMoved(from holder: String?) throws {
+        guard let holder, case .unrecorded = owner else { return }
+        throw ClaudeLiveLoginError.anothersLoginMoved(holder: holder, named: profile.identity.displayName)
+    }
+
     /// The refusal of a login `holder`'s record holds.
     func anotherAccounts(_ holder: ClaudeSavedAccount) -> ClaudeLiveLoginError {
         .anotherAccounts(

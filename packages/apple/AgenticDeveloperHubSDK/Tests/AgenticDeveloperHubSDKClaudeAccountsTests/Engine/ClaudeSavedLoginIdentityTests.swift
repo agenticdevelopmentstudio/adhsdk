@@ -114,6 +114,39 @@ final class ClaudeSavedLoginIdentityTests: XCTestCase {
         XCTAssertEqual(left.map(\.location), [.shared])
     }
 
+    /// An item under a bare name that couldn't be split holds a login and a setup
+    /// token, both addressed by that name.
+    func testOnlyTheLoginOfAnUnsplitItemIsBroughtUpToDate() {
+        func record(_ account: ClaudeSavedAccount, _ key: String) -> ClaudeAccountKeychainStore.Located {
+            .init(account: account, location: .login, itemKey: key)
+        }
+        let token = ClaudeSavedAccount(name: ann, kind: .longLived, longLivedToken: "setup")
+        let read = [record(login(ann, pair("a")), ann), record(token, ann)]
+        for key in [ann, "oauth:\(ann)"] {
+            let sync = ClaudeLiveLoginSync(saved: record(login(ann, pair("a-new")), key))
+            let left = sync.applied(to: read)
+            XCTAssertEqual(left.map(\.account.kind), [.oauth, .longLived], key)
+            XCTAssertEqual(left.first?.account.oauth, pair("a-new"), key)
+        }
+    }
+
+    /// A save that is tried again says whose the login was shown to be. Only a
+    /// record of the named account's own clears that.
+    func testASaveTriedAgainRefusesALoginThatMovedOnFromItsHolder() async throws {
+        let mac = FakeMachine(names: ann, holds: pair("b-new"), saved: [login(bob, pair("b"))])
+        let error = await thrown { _ = try await mac.engine.saveLogin(heldBy: self.bob) }
+        XCTAssertEqual(error as? ClaudeLiveLoginError, .anothersLoginMoved(holder: bob, named: ann))
+        XCTAssertEqual(mac.writes, [])
+
+        mac.hold(pair("b"))
+        let still = await thrown { _ = try await mac.engine.saveLogin(heldBy: self.bob) }
+        XCTAssertEqual(still as? ClaudeLiveLoginError, .anotherAccounts(holder: bob, named: ann))
+
+        let known = FakeMachine(names: ann, holds: pair("a"), saved: [login(ann, pair("a")), login(bob, pair("b"))])
+        let saved = try await known.engine.saveLogin(heldBy: bob)
+        XCTAssertEqual(saved.oauth, pair("a"))
+    }
+
     /// Ann was never saved: the record naming nobody holds the only copy.
     func testASwitchAwayFromAnUnsavedAccountKeepsTheRecordThatNamesNobody() async throws {
         let mac = FakeMachine(names: ann, holds: pair("a"), saved: [login(bob, pair("b")), anonymous(pair("a"))])
@@ -180,7 +213,11 @@ final class ClaudeSavedLoginIdentityTests: XCTestCase {
                     mac.whileSettling = [{ _ in }, { $0.hold(rotated) }]
                 }
                 let error = await thrown { _ = try await mac.engine.switchTo(account: target) }
-                XCTAssertEqual(error as? ClaudeLiveLoginError, .changing, "\(target) \(refreshes)")
+                XCTAssertEqual(
+                    error as? ClaudeLiveLoginError, .anothersLoginMoved(holder: bob, named: ann),
+                    "\(target) \(refreshes)")
+                XCTAssertEqual(error?.localizedDescription.contains("Log in with `claude`"), true)
+                XCTAssertEqual(error?.localizedDescription.contains("ry again"), false)
                 XCTAssertEqual(mac.login, rotated)
                 XCTAssertEqual(mac.file, ann)
                 let renewed = mac.saved(target)?.refreshToken

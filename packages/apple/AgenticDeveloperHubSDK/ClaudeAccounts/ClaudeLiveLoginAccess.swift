@@ -19,6 +19,11 @@ public enum ClaudeLiveLoginError: Error, LocalizedError, Equatable {
     /// A login is saved under this name for another account, one with another
     /// uuid. Saving would replace that account's only refresh token.
     case savedForAnotherAccount(String)
+    /// The item held the login saved as `holder` while the file named `named`, or
+    /// nobody, and has since moved to one no saved record holds. That may be
+    /// `holder`'s, refreshed. Trying again knows nothing of `holder`, so only a
+    /// new login with `claude` makes it safe.
+    case anothersLoginMoved(holder: String, named: String)
 
     public var errorDescription: String? {
         switch self {
@@ -40,6 +45,11 @@ public enum ClaudeLiveLoginError: Error, LocalizedError, Equatable {
         case .savedForAnotherAccount(let name):
             return "The login already saved as “\(name)” belongs to another account of that name, so it was not "
                 + "replaced. If you no longer need it, forget the saved login “\(name)”, then try again."
+        case .anothersLoginMoved(let holder, let named):
+            return "Claude Code held the login saved as “\(holder)” while ~/.claude.json named "
+                + (named.isEmpty ? "no account" : named == holder ? "another account of that name" : "“\(named)”")
+                + ", and that login has changed since, so it was left as it was. Log in with `claude` before you "
+                + "save it or switch accounts, or it could be saved under the wrong one."
         }
     }
 }

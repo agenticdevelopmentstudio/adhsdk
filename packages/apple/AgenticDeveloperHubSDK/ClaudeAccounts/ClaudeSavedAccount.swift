@@ -705,11 +705,11 @@ public enum ClaudeAccountKeychainStore {
             from: outgoing, in: located, to: oauth, accountBlock: accountBlock, through: .live)
     }
 
-    /// `anothers` is the login last read from the item when it was shown to be
-    /// another account's than `outgoing`. Once Claude Code refreshes that, no
-    /// record holds it, and a claim made only now would take it for `outgoing`'s.
+    /// `holder` is the saved account the item's login was shown to be, when that is
+    /// another than `outgoing`. Once Claude Code refreshes that login, no record
+    /// holds it, and a claim made only now would take it for `outgoing`'s.
     static func switchLiveLogin(
-        from outgoing: ClaudeLoginIdentity, holding anothers: ClaudeOAuthCredential? = nil,
+        from outgoing: ClaudeLoginIdentity, heldBy holder: String? = nil,
         in located: [Located], to oauth: ClaudeOAuthCredential, accountBlock: String,
         through access: ClaudeLiveLoginAccess
     ) async throws {
@@ -730,7 +730,7 @@ public enum ClaudeAccountKeychainStore {
             let claim = try await ClaudeLiveLoginClaim(
                 on: .init(login: live, bytes: original), naming: outgoing, among: located, from: access.source)
             // Asked of the claim's own read, the last before the write.
-            if let anothers, !claim.login.sharesToken(with: anothers) { throw ClaudeLiveLoginError.changing }
+            try claim.requireNotMoved(from: holder)
             if let account = try claim.recordToFile(among: located) {
                 let location = try await access.vault.save(account)
                 _ = await access.vault.droppingUnnamedCopies(among: located.replacing(

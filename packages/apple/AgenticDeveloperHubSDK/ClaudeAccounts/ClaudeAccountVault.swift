@@ -110,7 +110,8 @@ public struct ClaudeLiveLoginSync: Sendable {
     }
 
     /// `located`, the records the sync was given, without the deleted ones and
-    /// with ``saved`` in its place.
+    /// with ``saved`` in its place: the record of its name and kind, since an item
+    /// under a bare name can hold a login and a setup token at one address.
     public func applied(
         to located: [ClaudeAccountKeychainStore.Located]
     ) -> [ClaudeAccountKeychainStore.Located] {
@@ -119,7 +120,7 @@ public struct ClaudeLiveLoginSync: Sendable {
                 !removed.contains { $0.itemKey == record.itemKey && $0.location == record.location }
             }
             .map { record in
-                guard let saved, saved.itemKey == record.itemKey else { return record }
+                guard let saved, saved.account.itemKey == record.account.itemKey else { return record }
                 return saved
             }
     }
@@ -145,24 +146,25 @@ public protocol ClaudeLiveLogin: Sendable {
         from outgoing: ClaudeLoginIdentity, in located: [ClaudeAccountKeychainStore.Located],
         to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws
-    /// ``switchLogin(from:in:to:accountBlock:)`` when `anothers`, the login last
-    /// read from Claude Code's item, was shown to be another account's than the
-    /// one the file names. An item that has moved on from it since is not to be
-    /// filed as the named account's: ``ClaudeLiveLoginError/changing``. The
+    /// ``switchLogin(from:in:to:accountBlock:)`` when Claude Code's item was shown
+    /// to hold the login saved as `holder`, another account than the file names. If
+    /// it has moved on to one no record holds, it is not to be filed as the named
+    /// account's: ``ClaudeLiveLoginError/anothersLoginMoved(holder:named:)``. The
     /// default looks once and then calls the other.
     func switchLogin(
-        from outgoing: ClaudeLoginIdentity, holding anothers: ClaudeOAuthCredential?,
+        from outgoing: ClaudeLoginIdentity, heldBy holder: String?,
         in located: [ClaudeAccountKeychainStore.Located], to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws
 }
 
 extension ClaudeLiveLogin {
     public func switchLogin(
-        from outgoing: ClaudeLoginIdentity, holding anothers: ClaudeOAuthCredential?,
+        from outgoing: ClaudeLoginIdentity, heldBy holder: String?,
         in located: [ClaudeAccountKeychainStore.Located], to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws {
-        if let anothers, let live = try await credential(), !live.sharesToken(with: anothers) {
-            throw ClaudeLiveLoginError.changing
+        if let holder, let live = try await credential(),
+           !located.contains(where: { $0.account.oauth?.sharesToken(with: live) == true }) {
+            throw ClaudeLiveLoginError.anothersLoginMoved(holder: holder, named: outgoing.displayName)
         }
         try await switchLogin(from: outgoing, in: located, to: oauth, accountBlock: accountBlock)
     }
@@ -195,15 +197,15 @@ public struct ClaudeMachineLogin: ClaudeLiveLogin {
         to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws {
         try await switchLogin(
-            from: outgoing, holding: nil, in: located, to: oauth, accountBlock: accountBlock)
+            from: outgoing, heldBy: nil, in: located, to: oauth, accountBlock: accountBlock)
     }
 
     public func switchLogin(
-        from outgoing: ClaudeLoginIdentity, holding anothers: ClaudeOAuthCredential?,
+        from outgoing: ClaudeLoginIdentity, heldBy holder: String?,
         in located: [ClaudeAccountKeychainStore.Located], to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws {
         try await ClaudeAccountKeychainStore.switchLiveLogin(
-            from: outgoing, holding: anothers, in: located, to: oauth, accountBlock: accountBlock,
+            from: outgoing, heldBy: holder, in: located, to: oauth, accountBlock: accountBlock,
             through: access)
     }
 }
