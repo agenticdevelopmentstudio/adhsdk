@@ -9,4 +9,5 @@ nothing needs installing. Its modules:
 - ``apt_local.records``: the record store, three tables aligned with the backend.
 - ``apt_local.records_schema``: the statements that create the store's tables.
 - ``apt_local.legacy_records``: the adopting of the tables the store replaces.
+- ``apt_local.search``: run the ``semantic-search`` command and read its answers.
 """

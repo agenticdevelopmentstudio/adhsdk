@@ -24,6 +24,8 @@ STANDARD_LIBRARY: FrozenSet[str] = frozenset(
         "json",
         "pathlib",
         "sqlite3",
+        "subprocess",
+        "threading",
         "typing",
         "uuid",
     }
@@ -120,8 +122,8 @@ class ForeignImportsTests(unittest.TestCase):
         self.assertEqual(foreign_imports(self.source), ["bad.py: imports typer"])
 
     def test_a_standard_library_module_off_the_list_is_reported(self) -> None:
-        self.plant("bad.py", "import subprocess\n")
-        self.assertEqual(foreign_imports(self.source), ["bad.py: imports subprocess"])
+        self.plant("bad.py", "import socket\n")
+        self.assertEqual(foreign_imports(self.source), ["bad.py: imports socket"])
 
     def test_a_relative_import_is_the_package_itself(self) -> None:
         self.plant("good.py", "from . import clock\nfrom .clock import utc_now\nfrom .. import x\n")

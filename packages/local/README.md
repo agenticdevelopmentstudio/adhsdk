@@ -17,11 +17,17 @@ later, has no dependency, and is imported from a checkout with nothing installed
 - **A record store**, built on the helper: `apt_local.records` keeps dated,
   versioned, never-removed records in the tables `records`, `record_versions`
   and `record_links`. See [The record store](#the-record-store).
+- **A search client.** `apt_local.search` runs the `semantic-search` command
+  that [`packages/apple/SemanticSearchCommand`](../apple/SemanticSearchCommand/build.py)
+  builds. `status(binary, db)` returns what the database holds; the caller
+  passes each path.
 
 The helper's spec is the recipe
 [`cookbook/ingredients/apt-local/sqlite-database`](../../cookbook/ingredients/apt-local/sqlite-database.md),
-and the store's is
-[`cookbook/ingredients/apt-local/record-store`](../../cookbook/ingredients/apt-local/record-store.md).
+the store's is
+[`cookbook/ingredients/apt-local/record-store`](../../cookbook/ingredients/apt-local/record-store.md),
+and the search client's is
+[`cookbook/ingredients/apt-local/search-client`](../../cookbook/ingredients/apt-local/search-client.md).
 
 ## Use it from a checkout
 
@@ -256,3 +262,10 @@ cd packages/local && PYTHONPATH=src /usr/bin/python3 -m unittest discover -s tes
 ```
 
 `deployment/run-local-ci` runs both as its `apt-local` step.
+
+`tests/test_search_live.py` runs the real `semantic-search` command, and is
+skipped unless `APT_LOCAL_TEST_SEARCH_BINARY` is the path of a built one:
+
+```bash
+cd packages/local && APT_LOCAL_TEST_SEARCH_BINARY=/path/to/semantic-search PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_search_live.py'
+```
