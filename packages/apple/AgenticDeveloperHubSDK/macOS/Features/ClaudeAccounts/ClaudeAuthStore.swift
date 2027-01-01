@@ -47,7 +47,10 @@ public final class ClaudeAuthStore {
     /// Whether `claude` reports a live login at all — the one question
     /// `~/.claude.json` cannot answer, since it keeps naming the last account
     /// after a logout. Gates the Logout controls.
+    /// False too when `claude` couldn't be asked.
     public private(set) var isLoggedIn = false
+    /// Whether `claude` said that there is no login.
+    private var isLoggedOut = false
     /// The identity `~/.claude.json` names, refreshed by the watcher.
     public private(set) var identity = ClaudeLoginIdentity()
     /// What went wrong in the last operation, for a panel to show.
@@ -81,7 +84,7 @@ public final class ClaudeAuthStore {
     private var lastSeenIdentity = ClaudeLoginIdentity()
     private var delegate: (any ClaudeAuthStoreDelegate)?
     /// When a failed autosave is tried again, nil when none is waiting.
-    private var autosaveRetry: ClaudeAutosaveRetry?
+    private(set) var autosaveRetry: ClaudeAutosaveRetry?
     /// The retry of a failed autosave running now, nil when none is.
     private(set) var autosaveAttempt: Task<Void, Never>?
     /// Every saved-account read and write. Live keychain, live login, the
@@ -146,16 +149,21 @@ public final class ClaudeAuthStore {
     /// Only a retry of one that failed since launch. A current login that isn't
     /// saved at launch may be one the user forgot on purpose, which nothing
     /// records, so it waits for the next login like any other.
+    ///
+    /// The retries end when the login is saved, when it changes, when autosave is
+    /// off, and when Claude Code is logged out: by `logout()`, or because `claude`
+    /// says so. A check that fails says nothing. Nor, for two minutes after the
+    /// login changed, does "logged out": `/login` can write the name first.
     private func retryAutosave(at now: Date) {
         guard let retry = autosaveRetry, retry.isDue(at: now), autosaveAttempt == nil, !isBusy else { return }
-        guard host.autoSavesLogins, isLoggedIn, !listing.currentLoginIsSaved else {
+        guard host.autoSavesLogins else {
             autosaveRetry = nil
             return
         }
         autosaveAttempt = Task {
             defer { autosaveAttempt = nil }
             do {
-                try await engine.saveLogin()
+                try await engine.saveLogin(heldBy: retry.holder)
                 if autosaveRetry == retry { autosaveRetry = nil }
                 await reload()
             } catch {
@@ -171,14 +179,18 @@ public final class ClaudeAuthStore {
     private func postpone(_ retry: ClaudeAutosaveRetry, after error: any Error, at now: Date) async {
         // A logout in a terminal leaves `~/.claude.json` as it was, so nothing
         // announced it. A refusal about whose the login is means there is one.
-        if !(error is ClaudeLiveLoginError), !(await machine.isLoggedIn()) {
+        let isLoggedIn = error is ClaudeLiveLoginError ? true : await machine.isLoggedIn()
+        // A logout or another login may have ended this retry meanwhile.
+        guard autosaveRetry == retry else { return }
+        if isLoggedIn == false, !retry.isLanding(at: now) {
+            autosaveRetry = nil
             await reload()
             return
         }
-        // A logout or another login may have ended this retry meanwhile.
-        guard autosaveRetry == retry else { return }
-        let reason = error.localizedDescription
-        autosaveRetry = retry.postponed(from: now, showing: reason)
+        // No login yet is nothing to report.
+        let reason = isLoggedIn == false ? retry.shown : error.localizedDescription
+        autosaveRetry = retry.postponed(
+            from: now, after: error, showing: reason, landsBy: isLoggedIn == true ? nil : retry.landsBy)
         guard reason != retry.shown else { return }
         lastError = reason
         changes.send()
@@ -213,7 +225,7 @@ public final class ClaudeAuthStore {
         let wasAwaited = isAwaitingLogin
         isAwaitingLogin = false
         if host.autoSavesLogins {
-            await saveCurrentLogin(silentIfAlreadySaved: true)
+            await save(isAutosave: true, landsBy: Date().addingTimeInterval(ClaudeAutosaveRetry.landing))
             return
         }
         guard wasAwaited || previous.isEmpty else { return }
@@ -247,10 +259,13 @@ public final class ClaudeAuthStore {
             lastError = error.localizedDescription
         }
         hasListed = true
-        isLoggedIn = await machine.isLoggedIn()
+        let loginState = await machine.isLoggedIn()
+        isLoggedIn = loginState == true
+        isLoggedOut = loginState == false
         // Here and not only when it is due, so that a login saved some other way
-        // and then forgotten isn't saved again.
-        if !isLoggedIn || listing.currentLoginIsSaved { autosaveRetry = nil }
+        // and then forgotten isn't saved again. One still being written is for
+        // `postpone` to give up on.
+        if listing.currentLoginIsSaved || (isLoggedOut && autosaveRetry?.landsBy == nil) { autosaveRetry = nil }
         lastConfigWrite = machine.configModified()
         noticeIdentity(machine.identity())
         // The saved account matching the login, not the login's email: the two
@@ -309,16 +324,38 @@ public final class ClaudeAuthStore {
     /// tried again by the watcher (`retryAutosave`).
     @discardableResult
     public func saveCurrentLogin(silentIfAlreadySaved: Bool) async -> Bool {
-        if silentIfAlreadySaved && listing.currentLoginIsSaved { return true }
+        await save(isAutosave: silentIfAlreadySaved, landsBy: nil)
+    }
+
+    /// `landsBy` is for an autosave set off by a change of login: until then,
+    /// `claude` saying that it is logged out may mean the login isn't written yet.
+    ///
+    /// An autosave keeps what an earlier try found out about whose the login is. A
+    /// save the user asks for doesn't: it is how they say that it is theirs.
+    @discardableResult
+    private func save(isAutosave: Bool, landsBy: Date?) async -> Bool {
+        if isAutosave && listing.currentLoginIsSaved { return true }
+        let holder = isAutosave ? autosaveRetry?.holder : nil
+        var failure: (any Error)?
         let isSaved = await perform {
-            try await engine.saveLogin()
+            do {
+                try await engine.saveLogin(heldBy: holder)
+            } catch {
+                failure = error
+                throw error
+            }
         }
-        if isSaved {
-            autosaveRetry = nil
-        } else if silentIfAlreadySaved, isLoggedIn {
-            autosaveRetry = ClaudeAutosaveRetry(from: Date(), showing: lastError)
+        if isSaved { autosaveRetry = nil }
+        guard let failure, isAutosave, !listing.currentLoginIsSaved, landsBy != nil || !isLoggedOut else {
+            return isSaved
         }
-        return isSaved
+        if isLoggedOut {
+            lastError = nil
+            changes.send()
+        }
+        autosaveRetry = ClaudeAutosaveRetry(
+            from: Date(), after: failure, heldBy: holder, showing: lastError, landsBy: landsBy)
+        return false
     }
 
     /// Drops one saved credential, from whichever keychain it is in. The other
@@ -466,25 +503,47 @@ public final class ClaudeAuthStore {
 struct ClaudeAutosaveRetry: Equatable {
     static let first: TimeInterval = 10
     static let longest: TimeInterval = 600
+    /// How long after a change of login its credential may still be on the way.
+    static let landing: TimeInterval = 120
 
     /// The reason last shown for the failure.
     let shown: String?
+    /// The saved account a try showed the login to be. Once Claude Code refreshes
+    /// that login, nothing else shows it, so every later try is told.
+    let holder: String?
+    /// Until when the login may still be being written, nil once it was seen or
+    /// when no change of login set this off.
+    let landsBy: Date?
     private let id = UUID()
     private let wait: TimeInterval
     private let due: Date
 
-    init(from now: Date, showing reason: String?) { self.init(from: now, wait: Self.first, showing: reason) }
-
-    private init(from now: Date, wait: TimeInterval, showing reason: String?) {
+    init(
+        from now: Date, wait: TimeInterval = Self.first, after error: any Error, heldBy holder: String?,
+        showing reason: String?, landsBy: Date?
+    ) {
         self.wait = wait
+        self.holder = Self.holder(in: error) ?? holder
+        self.landsBy = landsBy
         shown = reason
         due = now.addingTimeInterval(wait)
     }
 
     func isDue(at now: Date) -> Bool { now >= due }
 
-    func postponed(from now: Date, showing reason: String) -> Self {
-        Self(from: now, wait: min(wait * 2, Self.longest), showing: reason)
+    func isLanding(at now: Date) -> Bool { landsBy.map { now < $0 } ?? false }
+
+    func postponed(from now: Date, after error: any Error, showing reason: String?, landsBy: Date?) -> Self {
+        Self(
+            from: now, wait: min(wait * 2, Self.longest), after: error, heldBy: holder, showing: reason,
+            landsBy: landsBy)
+    }
+
+    private static func holder(in error: any Error) -> String? {
+        switch error as? ClaudeLiveLoginError {
+        case .anotherAccounts(let holder, _, _), .anothersLoginMoved(let holder, _): holder
+        default: nil
+        }
     }
 }
 
@@ -494,26 +553,31 @@ struct ClaudeAuthMachine: Sendable {
     var identity: @Sendable () -> ClaudeLoginIdentity
     /// When that file was last written.
     var configModified: @Sendable () -> Date?
-    /// Whether `claude` has a login at all.
-    var isLoggedIn: @Sendable () async -> Bool
+    /// Whether `claude` has a login at all. Nil when that couldn't be told.
+    var isLoggedIn: @Sendable () async -> Bool?
     /// Logs `claude` out.
     var logOut: @Sendable () async throws -> Void
 
     static let live = ClaudeAuthMachine(
         identity: { ClaudeLoginIdentity.current() },
         configModified: { ClaudeLoginIdentity.configModified() },
-        isLoggedIn: { await readLoginState() },
+        isLoggedIn: { await loginState(askedOf: ClaudeAuthCLI.claudeBinary()) },
         logOut: { _ = try await ClaudeAuthCLI.claude(["auth", "logout"]) })
 
     /// `claude auth status --json` — the only cheap, read-only answer to "is
     /// there a login at all". `~/.claude.json` goes on naming the last account
     /// after a logout, so it cannot be asked this.
-    private static func readLoginState() async -> Bool {
-        guard let output = try? await ClaudeAuthCLI.claude(["auth", "status", "--json"], timeout: 30),
-              let json = try? JSONSerialization.jsonObject(with: Data(output.stdout.utf8))
-                as? [String: Any]
-        else { return false }
-        return json["loggedIn"] as? Bool ?? false
+    ///
+    /// The answer is what it prints, whatever its exit status: it exits 1 when it
+    /// is logged out, and so does a `claude` that broke. Nil when there is no
+    /// `claude`, it didn't finish, or it printed no answer.
+    static func loginState(askedOf claude: String?, timeout: TimeInterval = 30) async -> Bool? {
+        guard let claude,
+              let output = try? await ClaudeAuthCLI.run(
+                executable: claude, arguments: ["auth", "status", "--json"], timeout: timeout),
+              let json = try? JSONSerialization.jsonObject(with: Data(output.stdout.utf8)) as? [String: Any]
+        else { return nil }
+        return json["loggedIn"] as? Bool
     }
 }
 
