@@ -44,7 +44,7 @@
 **Approved**: pending
 
 **Decision**: A newer saved login goes into Claude Code's item only over a pair with the same refresh token.
-**Rationale**: That write was made for logins several Macs shared through iCloud Keychain: another Mac's refresh voided this one's pair. Logins are kept on one Mac now. An earlier pair with other tokens may be an account saved nowhere, and the cost of leaving it is one login with `claude`.
+**Rationale**: That write was made for logins several Macs shared through iCloud Keychain: another Mac's refresh voided this one's pair. Logins are kept on one Mac now. An earlier pair with other tokens may be an account saved nowhere, and the cost of leaving it is one login with `claude`: until then a save of the account and a switch away from it are refused (`savedCopyNewer`).
 **Approved**: pending
 
 **Decision**: The listing stays partial and says so; everything that acts or concludes needs a complete read.

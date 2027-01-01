@@ -59,7 +59,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-054 | mark-scope, mark-new-record | `saveToken` under a name whose login is marked; `saveLogin` under a name whose setup token is marked | The new record is unmarked and the old one keeps its mark |
 | engine-055 | mark-scope, switch-requires-mark, token-requires-mark | An account with both records, only the setup token marked, then only the login | The switch is refused and the setup token handed out; then the switch goes ahead and the setup token is refused |
 | engine-056 | mark-credential-change | `saveToken` over a marked setup token, with the same token and with another | The mark is kept, then cleared |
-| engine-057 | mark-credential-change | `saveLogin` over a marked login whose uuid is `u-1`, with the live login's uuid `u-1`, `u-2` and empty; over a marked login with no uuid | Kept; cleared for the rest |
+| engine-057 | mark-credential-change | `saveLogin` over a marked login whose uuid is `u-1`, with the live login's uuid `u-1`, `u-2` and empty; over a marked login with no uuid | Kept; refused with the record unchanged for `u-2`; cleared for the rest |
 | engine-058 | mark-older-build | A marked record encoded by a type without the field, then decoded | `unattended` false |
 | engine-059 | mark-set | `setUnattended` for an account with both records where the second write fails; the same call again | The vault's error with the first record written; then both hold the value |
 | engine-060 | machine-login-match | An empty identity, or a file that cannot be read, with a live item holding the record's refresh token; its access token alone; another login's; none; and one that cannot be read | `.sameToken`, `.sameToken`, `.unknown`, `.notCurrent`, `.unknown` |
@@ -86,6 +86,12 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-081 | switch-doubt, save-login-claim | A live login older than the saved one with other tokens; nobody named, with another login under the user name | `savedCopyNewer` from a switch and a save; `nobodyNamed` |
 | engine-082 | login-claim-settle | A login that changes at every look | `changing` after two waits, no write |
 | engine-083 | machine-login-unknown | A switch while the live item cannot be read | `currentLoginUnknown`, no refresher call |
+| engine-084 | login-claim-owner, unnamed-copy-dropped | A login saved and marked while nobody was named, then saved again once the file names A | One record, A's, unmarked |
+| engine-085 | unnamed-copy-dropped | The same with a failed save, with another login in the record, by a sync, by a switch, and with A never saved | Kept; kept; dropped; dropped; kept |
+| engine-086 | switch-noop-current | The file names A while the item holds B's saved login: a switch to A, marked or not, with and without a profile | A installed after one renewal, B's record intact; `notMarked`; `noSavedProfile` |
+| engine-087 | switch-noop-current | A switch to the named account whose token is the saved one, was refreshed since, is changing, and cannot be read | `.alreadyCurrent` with no wait; after one wait; `changing`; `currentLoginUnknown` |
+| engine-088 | save-login-claim, mark-credential-change | A save over a login of the same name with another known uuid, then again after `forget` | `savedForAnotherAccount`, nothing written; saved unmarked |
+| engine-089 | auth-store-autosave-retry | Autosaves refused for an hour, then allowed; refused for another reason; switched off; a save the person asked for (`ClaudeAuthStoreAutosaveTests`) | Fewer than 20 tries with no change sent, then saved; not retried for the rest |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 

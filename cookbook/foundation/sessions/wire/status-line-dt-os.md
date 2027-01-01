@@ -275,8 +275,8 @@ Not applicable: this code makes no log calls.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/StatusLineDTOs.swift` | confirmed (1.0.2) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/AccountQuotaReadingDTO.swift` | confirmed (1.0.2) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/StatusLineDTOs.swift` | confirmed (2.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/AccountQuotaReadingDTO.swift` | confirmed (2.1.0) |
 
 ## Design Decisions
 

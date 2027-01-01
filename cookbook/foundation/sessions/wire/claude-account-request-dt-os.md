@@ -352,11 +352,11 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountsWire.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (4.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (4.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountsWire.swift` | confirmed (4.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (4.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (4.0.0) |
 
 ## Design Decisions
 

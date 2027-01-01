@@ -122,7 +122,9 @@ item holds another's login. `ClaudeLiveLoginClaim` is the one check of that, and
 the sync (`syncSavedCopyOfLiveLogin`), a switch and `saveLogin` each ask it
 before they file the login or write over it.
 
-- A saved record that holds the login's token says whose it is. Otherwise the
+- A saved record that names an account and holds the login's token says whose it
+  is. One saved while the file named nobody, under this Mac's user name, says
+  nothing. Otherwise the
   name is believed only when a second look, two seconds later
   (`ClaudeAccountEngine.settle`, injected in tests), finds the same account and
   the same login. That is a wait of two seconds each time Claude Code has
@@ -130,17 +132,33 @@ before they file the login or write over it.
 - In doubt the sync logs and leaves both sides alone. A switch or a save throws
   a `ClaudeLiveLoginError`; a switch does so before the target is renewed.
 - A login another account's record holds is never saved under the name. A switch
-  still goes ahead, because that login is saved already.
+  still goes ahead, because that login is saved already. That includes a switch to
+  the account the file names: it is `.alreadyCurrent` only when the item isn't
+  another account's.
+- A record that names nobody is deleted once the account's own record holds the
+  same login, so that two records never share one single-use token. It stays when
+  it is the only copy.
+- A save never replaces the login of another account of the same name, one whose
+  known uuid differs (`savedForAnotherAccount`).
+- `ClaudeAuthStore` tries an autosave refused with a `ClaudeLiveLoginError` again
+  from its two-second watcher: after 10 seconds, then twice as long each time up
+  to 10 minutes, until the login is saved or another one takes its place.
 - A saved login that is newer is written into Claude Code's item only when both
   hold the same refresh token. That write dates from logins shared between Macs
-  through iCloud Keychain, which are kept on one Mac now.
+  through iCloud Keychain, which are kept on one Mac now. With other tokens, a
+  save and a switch away are refused until the person logs in with `claude`.
 - The check needs every saved record, so a partial read stops all three.
 
-**The limit.** A file that names the wrong account for good, while the item
-holds a token no record knows, looks like an ordinary refresh, and the login is
-filed under the wrong name. Only Anthropic could say whose the token is; no call
-is made to ask. Claude Code does not take the credentials lock either, so what it
-writes in the moment between the last look and the engine's write is not seen.
+**The limits.**
+
+- A wrong name in the file that outlasts the two-second wait, while the item
+  holds a token no record knows, looks like an ordinary refresh, and the login is
+  filed under the wrong name. Only Anthropic could say whose the token is; no call
+  is made to ask.
+- A switch writes over a live login whose account was never saved. It files the
+  outgoing login only into a record that exists.
+- Claude Code does not take the credentials lock, so what it writes in the moment
+  between the last look and the engine's write is not seen.
 
 ### The unattended mark
 
@@ -155,7 +173,8 @@ the listing, a switch and a token all ask it.
   added later is unmarked.
 - A refresh, a switch, a filing and a sync keep the mark. `saveToken` clears it
   when the token differs. `saveLogin` clears it unless the saved and live account
-  uuids are both known and equal.
+  uuids are both known and equal; when both are known and differ it refuses, and
+  the mark stays with the login it was given to.
 - A missing or non-boolean value reads as unmarked. So does any record from the
   file-based keychain, which any program can write to, from an item under a bare
   account name, or from an item holding both credentials. The move to the

@@ -412,10 +412,10 @@ The account and reason are interpolated with `privacy: .public`, so the account 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeAuthEvaluator.swift` | confirmed (1.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAuth/AccountFingerprints.swift` | confirmed (1.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAuth/ClaudeTokenRefresher.swift` | confirmed (1.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/AccountFingerprints+Stenographer.swift` | confirmed (1.2.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeAuthEvaluator.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAuth/AccountFingerprints.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAuth/ClaudeTokenRefresher.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/AccountFingerprints+Stenographer.swift` | confirmed (1.3.0) |
 
 ## Design Decisions
 
