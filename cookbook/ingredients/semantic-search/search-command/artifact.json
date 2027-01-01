@@ -22,14 +22,14 @@
     "approved-by": "",
     "approved-date": "",
     "id": "3810e147-5dd5-41c2-befa-8d9079525cf2",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "draft",
     "created": "2027-01-01",
     "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2027 Mike Fullerton"
   },
-  "synced": "5080e6c7cc378a97",
+  "synced": "9b0cd30ac39adf99",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

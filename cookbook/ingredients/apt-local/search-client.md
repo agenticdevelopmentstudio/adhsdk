@@ -17,7 +17,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 191a70ba-9be4-4367-8dd4-216bba6b6eea
-version: 1.0.0
+version: 1.0.1
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -63,7 +63,7 @@ Like the rest of `apt_local` it uses only the standard library and runs on Pytho
 | `SearchFailed` | The command exits with any other status but 0, or its stdout is not what the call expects. |
 
 - **reason-from-event**: For a non-zero exit, `reason` MUST be the reason of the last error event on stderr. When there is none, or that reason is empty, `reason` MUST name the exit status, and MUST include the last stderr line that is not JSON when there is one.
-- **lines-by-newline**: Output is split at newlines only. A JSON string may hold other characters that Python's `splitlines` breaks at.
+- **lines-by-newline**: Output is split at line endings (a newline, a carriage return or the two together), and at no other character that Python's `splitlines` breaks at: a JSON string may hold those, but never a bare line ending.
 
 **Status**
 
@@ -175,4 +175,5 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2027-01-01 | Mike Fullerton | Says which line endings the runner's text pipes read |
 | 1.0.0 | 2027-01-01 | Mike Fullerton | Initial creation |

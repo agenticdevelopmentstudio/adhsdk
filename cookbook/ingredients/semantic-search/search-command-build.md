@@ -19,7 +19,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: d8070c18-dcba-42e9-a724-3723b1952499
-version: 1.0.0
+version: 1.0.1
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -103,7 +103,7 @@ Not applicable: nothing here has a rendered surface.
 
 ## States
 
-Not applicable: a directory at `--out` is either one that passed the checks or whatever was there before.
+A directory at `--out` is either one that passed the checks or whatever was there before, but for the moment the two change places (Edge Cases).
 
 ## Accessibility
 
@@ -128,6 +128,7 @@ Not applicable: nothing here has a rendered surface.
 
 - **Two builds into one `--out`**: each gathers in a folder of its own beside `--out`, and the last to put its directory in place is what stays. Two that do so at the same moment can make one of them fail.
 - **A build stopped while it puts the directory in place**: the earlier directory is moved aside first, so for that moment `--out` is not there; a process killed then leaves it in a hidden folder beside `--out`.
+- **A SwiftLint error in the SDK's code**: the SDK project runs SwiftLint in a build phase of its own, which does not read `DISABLE_SWIFTLINT`, so on a machine that has `swiftlint` such an error fails the build.
 - **A `VERSION` changed after the build**: check 4 fails until the command is built again.
 - **A bundle whose name is 15 bytes or shorter**: the compiler may keep so short a name inside the instructions, where gathers-bundles does not find it. No bundle the command reads has one.
 
@@ -168,7 +169,7 @@ Not applicable: nothing here emits an analytics event.
 
 ## Logging
 
-The build's log is build-log's file. The script prints nothing else but its JSON object.
+The build's log is build-log's file. The script keeps no other.
 
 ## Platform Notes
 
@@ -201,4 +202,5 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2027-01-01 | Mike Fullerton | Names the lint phase the build cannot turn off, and the moment --out is not there |
 | 1.0.0 | 2027-01-01 | Mike Fullerton | Initial creation |

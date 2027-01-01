@@ -18,7 +18,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 3810e147-5dd5-41c2-befa-8d9079525cf2
-version: 1.0.0
+version: 1.0.1
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -168,7 +168,7 @@ The command keeps no log. What it reports goes to stdout and stderr as Output sa
 
 ## Platform Notes
 
-- **Swift**: the framework depends on `AgenticDeveloperHubSDKSemanticSearchStore` and GRDB. Stdin's lines are a sequence read as it is asked for, which is what keeps `status` from waiting on a terminal. The counts are read from the engine's tables `semantic_documents` and `semantic_passages`.
+- **Swift**: the framework depends on `AgenticDeveloperHubSDKSemanticSearchStore`, `AgenticDeveloperHubSDKSemanticSearch`, `AgenticDeveloperHubSDKDatabase` and GRDB. Stdin's lines are a sequence read as it is asked for, which is what keeps `status` from waiting on a terminal. The counts are read from the engine's tables `semantic_documents` and `semantic_passages`.
 
 <!-- No `## Reference Implementations` section is authored. Record the code that implements this
 ingredient with `cookbook-project ingredients implements <uuid|rdid> <location> --platform <p>` and
@@ -196,4 +196,5 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2027-01-01 | Mike Fullerton | Platform Notes name every framework the library depends on |
 | 1.0.0 | 2027-01-01 | Mike Fullerton | Initial creation |

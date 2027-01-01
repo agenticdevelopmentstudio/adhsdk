@@ -23,7 +23,7 @@
 | `SearchFailed` | The command exits with any other status but 0, or its stdout is not what the call expects. |
 
 - **reason-from-event**: For a non-zero exit, `reason` MUST be the reason of the last error event on stderr. When there is none, or that reason is empty, `reason` MUST name the exit status, and MUST include the last stderr line that is not JSON when there is one.
-- **lines-by-newline**: Output is split at newlines only. A JSON string may hold other characters that Python's `splitlines` breaks at.
+- **lines-by-newline**: Output is split at line endings (a newline, a carriage return or the two together), and at no other character that Python's `splitlines` breaks at: a JSON string may hold those, but never a bare line ending.
 
 **Status**
 
