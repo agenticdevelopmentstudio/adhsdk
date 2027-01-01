@@ -13,7 +13,8 @@ if command -v xcodegen >/dev/null; then
       packages/apple/SampleApp \
       packages/apple/AgenticDeveloperHubSDK \
       packages/apple/AIPlugins \
-      packages/apple/AgenticDeveloperHubSDKApp; do
+      packages/apple/AgenticDeveloperHubSDKApp \
+      packages/apple/SemanticSearchCommand; do
     echo "    $proj"
     ( cd "$proj" && xcodegen generate )
   done

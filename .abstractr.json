@@ -65,6 +65,19 @@
       "holds": "SampleSuite and SampleHelper: the toolkit's sample application suite (a host embedding one helper), built from macOS/Features/ApplicationSuite, and the tests that launch it. Wiring only."
     },
     {
+      "name": "apple-semanticsearchcommand",
+      "paths": [
+        "packages/apple/SemanticSearchCommand/"
+      ],
+      "depends_on": [
+        "apple-semanticsearchcli",
+        "apple-semanticsearchstore",
+        "repo-tools"
+      ],
+      "shared": false,
+      "holds": "The semantic-search executable, which connects a process to apple-semanticsearchcli, and build.py, which builds it and gathers it with the frameworks it loads. Wiring only."
+    },
+    {
       "name": "apple-core",
       "paths": [
         "packages/apple/AgenticDeveloperHubSDK/Core/"
@@ -232,6 +245,19 @@
       ],
       "shared": true,
       "holds": "AgenticDeveloperHubSDKSemanticSearchStore. The ONNX Runtime embedder, the GRDB vector table, the FTS5 keyword index and SemanticSearchStore."
+    },
+    {
+      "name": "apple-semanticsearchcli",
+      "paths": [
+        "packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/"
+      ],
+      "depends_on": [
+        "apple-semanticsearch",
+        "apple-semanticsearchstore",
+        "apple-database"
+      ],
+      "shared": true,
+      "holds": "AgenticDeveloperHubSDKSemanticSearchCLI. The whole semantic-search command behind one entry function: arguments, JSON-lines protocol, exit codes and operations. What touches the process (stdin, stdout, stderr, exiting, loading the real model) comes from the caller."
     },
     {
       "name": "apple-markdown",
@@ -503,6 +529,7 @@
         "apple-syncgrdb",
         "apple-semanticsearch",
         "apple-semanticsearchstore",
+        "apple-semanticsearchcli",
         "apple-language",
         "apple-markdown",
         "apple-activity",
@@ -1218,7 +1245,7 @@
       ],
       "depends_on": [],
       "shared": true,
-      "holds": "apt_local, the standard-library Python package for local tools (pyproject.toml, Python 3.9 and later, no install): a SQLite helper (open a database at a caller-given path, numbered migrations per namespace) and the record store. Named local-toolkit, beside terminal-toolkit, to keep the tier name off any import specifier.",
+      "holds": "apt_local, the standard-library Python package for local tools (pyproject.toml, Python 3.9 and later, no install): a SQLite helper (open a database at a caller-given path, numbered migrations per namespace), the record store, and a client that runs the semantic-search command. Named local-toolkit, beside terminal-toolkit, to keep the tier name off any import specifier.",
       "imported_as": [
         "apt_local"
       ]
@@ -1293,7 +1320,7 @@
       ],
       "depends_on": [],
       "shared": false,
-      "holds": "Repo-level guards and maintenance scripts, run by hand and in CI; nothing imports them. check_boundaries.py enforces this repo's OTHER layering rule, orthogonal to the tiers here: packages named @adh-sdk/adh* are the adh VOCABULARY tier and portable MECHANISM packages may never import them, with the banned set discovered from package.json names, never listed. Alongside it: the doc-link, doc-subpath, private-scope, recipe-scope and site-deps checks, the recipe classifier, and apple/ (release and framework-embedding helpers)."
+      "holds": "Repo-level guards and maintenance scripts, run by hand and in CI; nothing imports them but packages/apple/SemanticSearchCommand/build.py, which reads what a binary loads with apple/embed_transitive_frameworks.py. check_boundaries.py enforces this repo's OTHER layering rule, orthogonal to the tiers here: packages named @adh-sdk/adh* are the adh VOCABULARY tier and portable MECHANISM packages may never import them, with the banned set discovered from package.json names, never listed. Alongside it: the doc-link, doc-subpath, private-scope, recipe-scope and site-deps checks, the recipe classifier, and apple/ (release and framework-embedding helpers)."
     }
   ],
   "rules": {

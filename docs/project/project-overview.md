@@ -1,6 +1,6 @@
 ## Project Summary
 
-`adhsdk` is a set of reusable per-platform packages for agentic apps: the shared web libraries (`ui`, `chat`, `themes`, `markdown`, `search`, `editing`, …) beside the adh app platform and its feature packages; a workspace of Xcode projects for Apple (`AgenticDeveloperHubSDK`, one project holding the multi-platform `AgenticDeveloperHubSDK` and `AgenticDeveloperHubSDKUI` frameworks and the macOS-first product frameworks; the `AgenticDeveloperHubClient` hub client; the `AgenticDeveloperHubSDKApp` host; the `AIPlugins` bundles; and the `SampleSuite` sample application suite); a Python package (the `apt` CLI) for Terminal; and `apt-local` (`packages/local/`, import name `apt_local`), a standard-library Python package for local tools that holds a SQLite helper and a record store aligned with the backend, which also adopts narratives' earlier record tables. It absorbed a second, private SDK repo, history included (`docs/planning/merge-adhsdk.md`).
+`adhsdk` is a set of reusable per-platform packages for agentic apps: the shared web libraries (`ui`, `chat`, `themes`, `markdown`, `search`, `editing`, …) beside the adh app platform and its feature packages; a workspace of Xcode projects for Apple (`AgenticDeveloperHubSDK`, one project holding the multi-platform `AgenticDeveloperHubSDK` and `AgenticDeveloperHubSDKUI` frameworks and the macOS-first product frameworks; the `AgenticDeveloperHubClient` hub client; the `AgenticDeveloperHubSDKApp` host; the `AIPlugins` bundles; the `SampleSuite` sample application suite; and the `semantic-search` command-line tool, `SemanticSearchCommand`); a Python package (the `apt` CLI) for Terminal; and `apt-local` (`packages/local/`, import name `apt_local`), a standard-library Python package for local tools that holds a SQLite helper, a record store aligned with the backend, which also adopts narratives' earlier record tables, and `apt_local.search`, a wrapper that runs the `semantic-search` command. It absorbed a second, private SDK repo, history included (`docs/planning/merge-adhsdk.md`).
 
 ## Type & Tech Stack
 
@@ -41,6 +41,8 @@ adhsdk/
 - `packages/web/packages/persona/` — the consumer crossing for the persona vocabulary
 - `packages/apple/AgenticDeveloperHubSDK/` — multi-platform core, UI and theme model (`SDK/`) beside the macOS-first product frameworks
 - `packages/apple/AgenticDeveloperHubSDK/project.yml` — all of those targets and their aggregate targets (`AgenticDeveloperHubSDKMacOSAll`, `AgenticDeveloperHubSDKMacOSTestsAll`, `AgenticDeveloperHubSDKiOSAll`)
+- `packages/apple/SemanticSearchCommand/` — the `semantic-search` command, a thin executable around `SemanticSearchCLI/` in the SDK project, and `build.py`, which builds it and gathers it with the frameworks it loads. Which of its operations are built: [the recipe](../../cookbook/ingredients/semantic-search/search-command.md)
+- `packages/local/src/apt_local/search.py` — the Python wrapper over the built command
 - `packages/apple/AIPlugins/` — `.aiplugin` bundles that link `AIPluginKit` without embedding it
 - `tools/` — `check_doc_links.py`, `check_boundaries.py` and the other guards CI runs
 

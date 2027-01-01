@@ -53,6 +53,10 @@ XcodeGen-backed Xcode projects wired together by
   `AIPluginKit` without embedding it.
 - `packages/apple/SampleSuite/` — a sample application suite: a host app, two
   helper apps and a daemon, built twice (plain and sandboxed).
+- `packages/apple/SemanticSearchCommand/` — the `semantic-search` command-line
+  tool, a thin executable around the SDK project's
+  `AgenticDeveloperHubSDKSemanticSearchCLI` framework, and `build.py`, which
+  builds it and gathers it with the frameworks it loads.
 
 `AvatarAnimationEngine/` and `SampleApp/` are standalone projects outside the
 workspace.
@@ -118,6 +122,7 @@ use.
 - Local (`apt_local`, standard library only, nothing to install): `cd packages/local && PYTHONPATH=src python3 -m unittest discover -s tests`
 - Apple: `open packages/apple/AgenticDeveloperHubSDK.xcworkspace`
   (`xcodebuild` commands in `.claude/CLAUDE.md`)
+- `semantic-search` command: `python3 packages/apple/SemanticSearchCommand/build.py --out DIR --derived-data DIR`
 - Demo site: `cd websites/demo && python3 scripts/build.py` (or
   `websites/run.sh` for local dev, on http://localhost:6006/chat)
 - Reference site: `cd websites/site && npm run dev`

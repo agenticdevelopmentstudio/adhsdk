@@ -61,8 +61,9 @@ TypeScript and Swift; Windows and Android are planned in
 - **Terminal**: Python, the `apt` CLI for the Agentic Developer backend's `/v1`
   API (`packages/terminal/`).
 - **Local**: Python 3.9 and later, standard library only: `apt_local`, a SQLite
-  helper and a backend-aligned record store, which also adopts narratives'
-  earlier record tables, for local tools (`packages/local/`), imported from the
+  helper, a backend-aligned record store, which also adopts narratives'
+  earlier record tables, and a wrapper that runs the `semantic-search` command,
+  for local tools (`packages/local/`), imported from the
   checkout with `packages/local/src` on `sys.path`. Tests:
   `cd packages/local && PYTHONPATH=src python3 -m unittest discover -s tests`.
 - Windows / Android: port plans only.
@@ -202,6 +203,11 @@ together, each with its own `project.yml`:
   feature (`macOS/Features/ApplicationSuite/`): a host app, two helper apps and
   a daemon, built a second time sandboxed. macOS 26+. See
   `docs/architecture/application-suite.md`.
+- `SemanticSearchCommand/` — the `semantic-search` command-line tool, a thin
+  executable around `AgenticDeveloperHubSDKSemanticSearchCLI`. Build it with
+  `python3 packages/apple/SemanticSearchCommand/build.py --out DIR --derived-data DIR`,
+  which gathers it into DIR with the frameworks it loads. macOS 26+. Spec:
+  `cookbook/ingredients/semantic-search/search-command-build.md`.
 
 `AvatarAnimationEngine/` and `SampleApp/` are standalone projects outside the
 workspace.
@@ -278,6 +284,7 @@ open packages/apple/AgenticDeveloperHubSDK.xcworkspace
 | `AgenticDeveloperHubSDKSystemMonitor` | `SystemMonitor/` | `AgenticDeveloperHubSDKCore` |
 | `AgenticDeveloperHubSDKSystemMonitorUI` | `SystemMonitorUI/` | `AgenticDeveloperHubSDKSystemMonitor`, `AgenticDeveloperHubSDKCore`, `AgenticDeveloperHubSDKMacOS`, `AgenticDeveloperHubSDKUI` |
 | `AgenticDeveloperHubSDKMenuBar` | `MenuBar/` | `AgenticDeveloperHubSDKCore` (AppKit; a daemon's status-bar app — formerly agenticdaemon's MenuBarKit) |
+| `AgenticDeveloperHubSDKSemanticSearchCLI` | `SemanticSearchCLI/` | `AgenticDeveloperHubSDKSemanticSearchStore`, `AgenticDeveloperHubSDKSemanticSearch`, `AgenticDeveloperHubSDKDatabase`, GRDB (the whole `semantic-search` command behind one entry function) |
 | `AgenticDeveloperHubSDKNotifications` | `Notifications/` | none (Foundation only; macOS + iOS) |
 | `AgenticDeveloperHubSDKNotificationsUI` | `NotificationsUI/` | `AgenticDeveloperHubSDKNotifications`, `AgenticDeveloperHubSDKCore`, `AgenticDeveloperHubSDKMacOS`, `AgenticDeveloperHubSDKUI` |
 

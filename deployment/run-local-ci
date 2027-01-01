@@ -109,6 +109,12 @@ def apt_local() -> None:
         print(f"apt-local: SKIPPING the run under {SYSTEM_PYTHON}: no such interpreter", flush=True)
 
 
+# build.py builds and gathers the semantic-search command. Its tests stand in for
+# xcodebuild, so they need no toolchain and build nothing.
+def semantic_search_build() -> None:
+    sh([PY, "packages/apple/SemanticSearchCommand/build_test.py"])
+
+
 def install() -> None:
     sh(["pnpm", "install", "--frozen-lockfile"], "packages/web")
 
@@ -154,6 +160,7 @@ STEPS = [
     ("product-site-handles", product_site_handles),
     ("no-retired-names", no_retired_names),
     ("apt-local", apt_local),
+    ("semantic-search-build", semantic_search_build),
     ("install", install),
     ("build", build),
     ("lint", lint),

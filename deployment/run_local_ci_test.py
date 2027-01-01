@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for run-local-ci's step selection and its apt-local step. Needs neither git nor pnpm."""
+"""Self-test for run-local-ci's step selection and its apt-local and semantic-search-build steps. Needs neither git nor pnpm."""
 import contextlib
 import importlib.machinery
 import importlib.util
@@ -70,5 +70,13 @@ with contextlib.redirect_stdout(said):
     dict(ci.STEPS)["apt-local"]()
 check("apt-local without a system interpreter runs under PY alone", calls, [([ci.PY, *discover], *local)])
 check("apt-local prints the run it skipped", said.getvalue().startswith("apt-local: SKIPPING"), True)
+
+# The semantic-search-build step: build.py's own tests, before the install step.
+check("semantic-search-build runs before install",
+      ci_names.index("semantic-search-build") < ci_names.index("install"), True)
+calls.clear()
+dict(ci.STEPS)["semantic-search-build"]()
+check("semantic-search-build runs build.py's tests", calls,
+      [([ci.PY, "packages/apple/SemanticSearchCommand/build_test.py"], ".", None)])
 
 print("ok")

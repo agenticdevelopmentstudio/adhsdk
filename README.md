@@ -45,7 +45,8 @@ The Apple platform is a workspace of XcodeGen-backed Xcode projects:
 `AgenticDeveloperHubSDK` and `AgenticDeveloperHubSDKUI` frameworks and the
 macOS-first product frameworks), `AgenticDeveloperHubClient` (the generated hub
 client), `AgenticDeveloperHubSDKApp` (host app), `AIPlugins` (the `.aiplugin`
-bundles) and `SampleSuite` (a sample application suite).
+bundles), `SampleSuite` (a sample application suite) and `SemanticSearchCommand`
+(the `semantic-search` command-line tool).
 `AvatarAnimationEngine` and `SampleApp` stand outside the workspace.
 
 The web platform is a pnpm monorepo with libraries under
@@ -138,6 +139,9 @@ cd packages/local && PYTHONPATH=src python3 -m unittest discover -s tests
 # Apple
 open packages/apple/AgenticDeveloperHubSDK.xcworkspace
 # Full xcodebuild commands in .claude/CLAUDE.md
+
+# The semantic-search command: build it, and gather it with the frameworks it loads
+python3 packages/apple/SemanticSearchCommand/build.py --out DIR --derived-data DIR
 
 # Demo site (local dev, http://localhost:6006/chat)
 cd websites && ./run.sh

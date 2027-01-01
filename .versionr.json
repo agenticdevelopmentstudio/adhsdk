@@ -49,6 +49,14 @@
       }
     },
     {
+      "name": "semantic-search",
+      "path": "packages/apple/SemanticSearchCommand",
+      "version": {
+        "format": "version_file",
+        "file": "packages/apple/SemanticSearchCommand/VERSION"
+      }
+    },
+    {
       "name": "apt-terminal",
       "path": "packages/terminal",
       "version": {
