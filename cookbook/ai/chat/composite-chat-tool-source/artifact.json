@@ -4,11 +4,11 @@
     "id": "3c0de3a7-a4ed-4eba-b7af-8f6a9cd899f1",
     "title": "Composite Chat Tool Source",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -27,7 +27,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "11c44c111edef80c",
+  "synced": "edeb1c7f2cebbb43",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

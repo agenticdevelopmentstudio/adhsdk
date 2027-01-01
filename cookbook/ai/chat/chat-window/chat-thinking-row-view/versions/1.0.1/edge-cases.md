@@ -1,0 +1,7 @@
+- **Negative or non-finite duration**: A negative, NaN or infinite duration MUST be treated as 0, which reads `Thought for 1 s`.
+- **Very long reasoning text**: The body wraps within the width cap and is not line-limited; the transcript scrolls.
+- **Duration arrives with no text ever received**: The row shows `Thought for N s` with no body; the toggle still toggles but reveals nothing.
+- **Row replaced while the reader has it open**: The host restores the reader's state through the initial-state input, so a rebuild does not collapse it.
+- **Row created already finished** (a reloaded transcript): The body starts collapsed; there is no streaming phase.
+- **Concurrent access**: Not applicable; the view is touched only from the main thread.
+- **Error and offline states**: Not applicable; the view does no I/O.

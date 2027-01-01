@@ -1,0 +1,6 @@
+- **Role and labels**: The table is exposed as a table with the columns named Time, By and Change; the segmented control as a radio group labeled `Show`; the search field labeled `Search`.
+- **Undo button**: its accessibility label MUST be `Undo <tool> <summary>`, so a list of buttons is distinguishable.
+- **Undone and refusal text**: exposed as the cell's value, so a refusal that shows for 4 s is announced when it appears (a polite announcement).
+- **Keyboard path**: Tab reaches the segmented control, the search field, then each Undo button; arrow keys move within the segmented control; Space presses a focused Undo.
+- **Color dependence**: the state is carried by text (`Undo`, `Undone`, `—`, the refusal wording), not by color.
+- **Identifiers**: `agent-activity.filter`, `agent-activity.search`, `agent-activity.table`, and `agent-activity.undo` on each Undo button.

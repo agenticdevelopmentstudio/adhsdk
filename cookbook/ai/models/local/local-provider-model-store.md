@@ -2,11 +2,11 @@
 id: 8bdba644-d7ad-45e4-a2f5-0156bfd40e15
 title: "Local Provider Model Store"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -494,30 +494,30 @@ narrow a function that is otherwise reusable.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | failed | Reliability |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | partial | Reliability |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | failed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | failed | Reliability |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | partial | Reliability |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | failed | Best Practices |
 
-Notes: graceful-degradation passes because every failure path resolves to
+Notes: must-degrade-gracefully passes because every failure path resolves to
 `nil` (or, for `fetchModelInfo`, a `nil` field) rather than a thrown error or
 a crash, and callers are documented to keep showing cached data.
-fault-tolerance fails because, unlike the sibling `LocalModelCatalog`'s
+should-fail-gracefully-in-production-loudly-in-debug fails because, unlike the sibling `LocalModelCatalog`'s
 TTL-based backoff, this file applies no cadence at all — per its own doc
 comment, "every rebuild re-fetches," so a persistently down or slow server
 is hit on every single caller-triggered call with no throttling; this is a
 deliberate freshness-over-load-shedding tradeoff, not an oversight, but it
-does not meet the reliability bar as written. idempotent-operations is
+does not meet the reliability bar as written. should-make-operations-safe-to-repeat is
 partial for the same reason as `LocalModelCatalog`: repeated successful
 calls converge on the same result, but concurrent calls for the same key are
 not deduplicated (`no-request-coalescing`; see
-concurrent-fetch-deduplication and its Design Decision). explicit-error-handling fails because every fetch,
+concurrent-fetch-deduplication and its Design Decision). should-return-typed-errors fails because every fetch,
 HTTP-status, and parse failure is discarded with zero diagnostic signal
 (`fetch-error-is-fully-swallowed`).
 
-`separation-of-concerns` passes because `LocalProviderModelStore` only fetches and caches model lists, sizes and metadata for a local provider through the shared settings store, leaving URL and size parsing to `LocalModelServer` and gating decisions to the inference guard. `unit-test-coverage` fails because no test file or test mentions `LocalProviderModelStore` under the Apple test targets, so the fetch, cache and failure paths are untested.
+`should-separate-ui-logic-and-data` passes because `LocalProviderModelStore` only fetches and caches model lists, sizes and metadata for a local provider through the shared settings store, leaving URL and size parsing to `LocalModelServer` and gating decisions to the inference guard. `must-unit-test-business-logic` fails because no test file or test mentions `LocalProviderModelStore` under the Apple test targets, so the fetch, cache and failure paths are untested.
 
 ## Change History
 
@@ -531,3 +531,4 @@ HTTP-status, and parse failure is discarded with zero diagnostic signal
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the concurrent-fetch-deduplication NEEDS REVIEW marker as current behavior plus a pending Design Decision; added separation-of-concerns and unit-test-coverage compliance. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

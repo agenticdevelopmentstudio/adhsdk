@@ -1,22 +1,22 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.best-practices.test-pyramid](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/203de556-83a8-5211-acaf-155c49da0eb3) | passed | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-choose-the-distribution-per-system ([adc.guideline.planning.testing.test-pyramid](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a8f9c003-e970-4f28-bb7d-30a23b891b3f)) | passed | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-Notes: separation-of-concerns passes because the source itself distinguishes
+Notes: should-separate-ui-logic-and-data passes because the source itself distinguishes
 "the pure core" (`facets(text:capabilities:)`) from the `AIModelCatalog`-aware
 convenience wrapper (`facets(for:extraText:)`), and keeps filtering
-(`matches`) as a third, independent function. graceful-degradation passes
+(`matches`) as a third, independent function. must-degrade-gracefully passes
 because an evidence-free model always passes `matches(...)` rather than being
-hidden (see `filter-unknown-model-passes`). test-pyramid passes because
+hidden (see `filter-unknown-model-passes`). should-choose-the-distribution-per-system passes because
 `ModelUseFacetTests.swift` exercises the pure derivation and filter logic
 directly, with no UI, network, or file-system dependency in the test suite.
-no-hardcoded-strings fails because `title` and `detail` return English-only
+must-make-user-facing-strings-localizable fails because `title` and `detail` return English-only
 `String` literals with no localization mechanism (see Localization).
 
-`unit-test-coverage` passes because `ModelUseFacetTests.swift` covers facet derivation from description prose, word-prefix anchoring, phrase evidence, capabilities implying facets, the any-of filter semantics, an empty selection filtering nothing, an evidence-free model always passing, and every facet having a title and tooltip.
+`must-unit-test-business-logic` passes because `ModelUseFacetTests.swift` covers facet derivation from description prose, word-prefix anchoring, phrase evidence, capabilities implying facets, the any-of filter semantics, an empty selection filtering nothing, an evidence-free model always passing, and every facet having a title and tooltip.
 

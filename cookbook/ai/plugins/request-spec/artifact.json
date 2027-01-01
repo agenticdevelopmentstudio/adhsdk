@@ -4,11 +4,11 @@
     "id": "72829b3b-ce4a-4730-877f-da7b48e7b3dd",
     "title": "Request Specification",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "479988f64616408c",
+  "synced": "7cc726d19ea557b9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

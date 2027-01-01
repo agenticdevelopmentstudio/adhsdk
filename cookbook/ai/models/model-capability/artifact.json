@@ -4,11 +4,11 @@
     "id": "4ebd01d4-1326-42fa-83ba-58b0aebb31c7",
     "title": "Model Capability",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "63dac0e5c95cba0b",
+  "synced": "beb144852ae58d3e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

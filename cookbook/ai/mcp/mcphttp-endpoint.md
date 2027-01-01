@@ -2,11 +2,11 @@
 id: 03ac452d-50c9-4438-9cfb-9cb2c2b65249
 title: "MCP HTTP Endpoint"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -279,19 +279,20 @@ Not applicable: the source emits no analytics event; its only reporting is the d
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.security.secure-authentication](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1d5c23d5-9a26-57fb-a23d-358271e4204a) | passed | Security |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
-| [adc.check.access-patterns.timeout-configuration](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dc15eb62-a72c-5b09-b9e7-c1bed983f499) | passed | Access Patterns |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | passed | Reliability |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | passed | Reliability |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | partial | Security |
+| should-use-oauth-oidc-with-pkce-for-public-clients ([adc.guideline.implementing.security.authentication](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/aec38334-67fa-4c7e-bca2-607932af3f22)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
+| must-set-connection-and-read-timeouts ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Access Patterns |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Reliability |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | partial | Security |
 
-`secure-authentication` passes on the constant-time bearer check made before the body is read. `secure-log-output` passes because the log lines carry only path, status and port. `timeout-configuration` and `timeout-handling` pass on the injectable 120 second timeout that is forwarded into the SDK as a real cancellation. `error-recovery` passes on the failed-start cleanup and the fallback to an ephemeral port. `separation-of-concerns` passes: the SDK keeps the protocol, FlyingFox the socket, `MCPStatelessHTTPHandler` the socket-free host policy (ids, cancellation, collected body) and this actor the token, route and lifecycle. `unit-test-coverage` is partial: the suite covers routing, auth, id round-trips, cancellation and the port fallback, but no test drives `stop()` during `start()`, a second `start()` during a stop, or the array and unparseable bodies (the null, boolean and fractional ids have tests). `secure-transport` is partial by design: traffic is plain HTTP, confined to the loopback address and guarded by the bearer token.
+`should-use-oauth-oidc-with-pkce-for-public-clients` passes on the constant-time bearer check made before the body is read. `must-not-log-pii` passes because the log lines carry only path, status and port. `must-set-connection-and-read-timeouts` and `must-leave-consistent-state-on-timeout` pass on the injectable 120 second timeout that is forwarded into the SDK as a real cancellation. `should-retry-transient-failures` passes on the failed-start cleanup and the fallback to an ephemeral port. `should-separate-ui-logic-and-data` passes: the SDK keeps the protocol, FlyingFox the socket, `MCPStatelessHTTPHandler` the socket-free host policy (ids, cancellation, collected body) and this actor the token, route and lifecycle. `must-unit-test-business-logic` is partial: the suite covers routing, auth, id round-trips, cancellation and the port fallback, but no test drives `stop()` during `start()`, a second `start()` during a stop, or the array and unparseable bodies (the null, boolean and fractional ids have tests). `must-require-tls-1-2-minimum` is partial by design: traffic is plain HTTP, confined to the loopback address and guarded by the bearer token.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-11-23 | Mike Fullerton | Apps suite Phase 4: id rewriting, cancellation and body collection move into MCPStatelessHTTPHandler, shared with adhd; the caller header is X-ADHD-Pane with X-ADKitchen-Pane still read. |

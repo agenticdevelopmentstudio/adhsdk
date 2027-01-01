@@ -1,0 +1,6 @@
+- **AppKit**: the source. An `NSViewController` with an `NSTableView` (view-based), an `NSSegmentedControl` and an `NSSearchField`; the row logic is in the AppKit-free `AgentActivityRowModel`. The files are in `macOS/Features/AgentActivity/`.
+- **SwiftUI**: a `Table` or `List` over the same row models, a `Picker` with `.segmented` style and `.searchable`.
+- **UIKit**: a `UITableView` with the same row models; the segmented control and a search controller replace the toolbar.
+- **Compose**: a `LazyColumn` of rows built from the same model, `SingleChoiceSegmentedButtonRow` for the filter and a `TextField` for the search.
+- **React/Web**: a table component over the row model, a button group and a search input; the feed is an `EventSource`.
+- **WinUI 3**: a `ListView` with an item template, a `SelectorBar` for the filter and an `AutoSuggestBox` for the search.

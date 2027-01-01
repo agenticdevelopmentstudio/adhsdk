@@ -2,11 +2,11 @@
 id: ed460f60-2a13-4a3c-b7eb-53c531bf0741
 title: "MCP Registration"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -193,14 +193,15 @@ Not applicable: the source makes no logging call.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
 
-`separation-of-concerns` passes because command construction and config inspection live in one small stateless type that leaves the token, the endpoint and the UI to other types. `unit-test-coverage` is partial: `MCPRegistrationTests` covers both channels, the command text, path quoting and four `isRegistered` cases, but no test covers an entry with no `url`. `explicit-error-handling` is partial because `isRegistered` collapses every failure into false with no signal, a deliberate lossy projection recorded under Design Decisions. `input-sanitization` passes: the only free input, the adhd path, is shell-quoted inside the helper, and the entry is shell-quoted again in the command, and no token is interpolated at all.
+`should-separate-ui-logic-and-data` passes because command construction and config inspection live in one small stateless type that leaves the token, the endpoint and the UI to other types. `must-unit-test-business-logic` is partial: `MCPRegistrationTests` covers both channels, the command text, path quoting and four `isRegistered` cases, but no test covers an entry with no `url`. `should-return-typed-errors` is partial because `isRegistered` collapses every failure into false with no signal, a deliberate lossy projection recorded under Design Decisions. `should-validate-sanitize-escape-in-order` passes: the only free input, the adhd path, is shell-quoted inside the helper, and the entry is shell-quoted again in the command, and no token is interpolated at all.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-11-23 | Mike Fullerton | Apps suite Phase 4: per-channel adhd entries (adhd-dev on 22871, adhd on 22850) in the headersHelper form; no token in the command; isRegistered(claudeConfig:channel:) checks URL equality. |

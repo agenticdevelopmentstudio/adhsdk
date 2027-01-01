@@ -2,11 +2,11 @@
 id: 24199c9b-53ce-41a7-9cce-3b914f0a424a
 title: "Chat Bubble View"
 type: ingredient
-version: 1.2.3
+version: 1.2.4
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-15
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -270,21 +270,21 @@ Not applicable: the source contains no logging calls (no `Logger`, `os_log`, or 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | failed | Accessibility |
-| [adc.check.internationalization.locale-aware-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c87ff1f1-9d77-5167-b0c4-f13f2aae5acb) | failed | Internationalization |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | failed | Accessibility |
+| must-format-with-locale-apis ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-tolerate-text-expansion ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
 
-Statuses rest on: the expand toggle's explicit accessibility label versus the bubble container having no label or grouping of its own (screen-reader-support); the bubble itself having no `keyDown`/`acceptsFirstResponder`, with the equivalent path supplied only by its host `ChatView`'s row-selection keyboard handling, which this recipe traces but which this component alone does not provide (keyboard-navigable — see Accessibility); the palette's dimmed text roles (`secondaryText`, `timestampText`) enforcing a minimum contrast floor against the window background while nothing verifies contrast between a role's own paired fill and text color, e.g. `userText` against `userBubble` (contrast-ratio); the message text being pinned to the separate Terminal font-size setting rather than the app's general typography scale (`SemanticPalette.size(_:)`/`scaled(by:)`) that the "Text Size" reader control and other UI use — increasing that control changes nothing in this bubble's message text (dynamic-type-support); the fixed `h:mm a` pattern ignoring the user's locale hour-cycle preference, unlike `AgenticDeveloperHubSDK`'s `MessageBubbleView` (locale-aware-formatting); the component rendering arbitrary caller-provided Unicode text via `NSAttributedString`/`NSTextView` without special-casing (unicode-support); the "Show the whole message" / "Show less" / "…" strings being Swift string literals in `AIChatBubbleView.swift` rather than sourced from a resource table (string-externalization, no-hardcoded-strings); and the bubble measuring and sizing to whatever text it is given, up to `maxWidth`, rather than assuming a fixed width for a fixed string length (text-expansion-tolerance).
+Statuses rest on: the expand toggle's explicit accessibility label versus the bubble container having no label or grouping of its own (must-fully-support-screen-readers); the bubble itself having no `keyDown`/`acceptsFirstResponder`, with the equivalent path supplied only by its host `ChatView`'s row-selection keyboard handling, which this recipe traces but which this component alone does not provide (must-support-keyboard-and-switch-control — see Accessibility); the palette's dimmed text roles (`secondaryText`, `timestampText`) enforcing a minimum contrast floor against the window background while nothing verifies contrast between a role's own paired fill and text color, e.g. `userText` against `userBubble` (must-meet-wcag-aa-contrast); the message text being pinned to the separate Terminal font-size setting rather than the app's general typography scale (`SemanticPalette.size(_:)`/`scaled(by:)`) that the "Text Size" reader control and other UI use — increasing that control changes nothing in this bubble's message text (should-use-dynamic-type-throughout); the fixed `h:mm a` pattern ignoring the user's locale hour-cycle preference, unlike `AgenticDeveloperHubSDK`'s `MessageBubbleView` (must-format-with-locale-apis); the component rendering arbitrary caller-provided Unicode text via `NSAttributedString`/`NSTextView` without special-casing (must-support-full-unicode); the "Show the whole message" / "Show less" / "…" strings being Swift string literals in `AIChatBubbleView.swift` rather than sourced from a resource table (should-store-in-platform-resource-files, must-make-user-facing-strings-localizable); and the bubble measuring and sizing to whatever text it is given, up to `maxWidth`, rather than assuming a fixed width for a fixed string length (must-tolerate-text-expansion).
 
-`separation-of-concerns` passes because `AIChatBubbleView` only draws one message bubble (text, timestamp, truncation and its expand toggle) from a message and the active `SemanticPalette`; row layout, selection and transcript ordering live in `ChatTranscriptRowView` and `ChatView`. `unit-test-coverage` is partial: `AIChatBubbleViewConformanceTests.swift` and `AIChatBubbleLayoutConformanceTests.swift` have a test for each of the 47 conformance vectors except chat-bubble-044 and chat-bubble-045, which a unit test cannot exercise because `NSTextView.mouseDown` runs a tracking loop until the window server delivers a mouse-up. `BubbleTruncationTests.swift`, `BubbleStyleTests.swift` and `TranscriptDateTests.swift` cover the same behavior from the transcript's side.
+`should-separate-ui-logic-and-data` passes because `AIChatBubbleView` only draws one message bubble (text, timestamp, truncation and its expand toggle) from a message and the active `SemanticPalette`; row layout, selection and transcript ordering live in `ChatTranscriptRowView` and `ChatView`. `must-unit-test-business-logic` is partial: `AIChatBubbleViewConformanceTests.swift` and `AIChatBubbleLayoutConformanceTests.swift` have a test for each of the 47 conformance vectors except chat-bubble-044 and chat-bubble-045, which a unit test cannot exercise because `NSTextView.mouseDown` runs a tracking loop until the window server delivers a mouse-up. `BubbleTruncationTests.swift`, `BubbleStyleTests.swift` and `TranscriptDateTests.swift` cover the same behavior from the transcript's side.
 
 ## Change History
 
@@ -298,3 +298,4 @@ Statuses rest on: the expand toggle's explicit accessibility label versus the bu
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added separation-of-concerns and unit-test-coverage compliance rows. |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | Legacy recipe citations restored to the legacy recipes' own adhsdk://recipes/ domains; the adhsdk://recipes/ form named nothing. |
 | 1.2.3 | 2026-11-15 | Mike Fullerton | Conformance tests added (AIChatBubbleViewConformanceTests.swift, AIChatBubbleLayoutConformanceTests.swift, AIChatBubbleConformanceSupport.swift; 45 of 47 vectors); unit-test-coverage now partial. Vectors 017, 018 and 035 were corrected to match the source. |
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

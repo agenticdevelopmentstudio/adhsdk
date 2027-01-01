@@ -1,0 +1,8 @@
+- **Empty summary**: The title line shows only the bold tool name.
+- **Empty tool name**: The title line shows only the summary; no stray space.
+- **Very long summary or reason**: Both wrap inside the text column; the card grows in height.
+- **Very long failure text**: Wraps inside the action column, which shares the row's width with the text column; the text column keeps at least 50% of the row.
+- **Reason containing quotes**: Shown as given inside the added quotes.
+- **State change while Undo is mid-click**: The host's replacement row wins; the view holds no state of its own beyond the disabled flag, which is reset by a new row.
+- **Running row that never finishes**: The spinner runs until the host replaces the row; the component has no timeout.
+- **Concurrent access**: Not applicable; main-thread only.

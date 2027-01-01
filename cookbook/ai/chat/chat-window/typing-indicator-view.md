@@ -2,11 +2,11 @@
 id: 653874b6-86c4-41cb-9350-5f61bb5fca85
 title: "Typing Indicator View"
 type: ingredient
-version: 1.3.3
+version: 1.3.4
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-12-09
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -186,18 +186,18 @@ Not applicable: the source contains no logging calls (no `os_log`, `Logger`, or 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | failed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | failed | Accessibility |
-| [adc.check.platform-compliance.platform-design-language](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cbd07fee-ca18-58a8-bb2f-0f8a6b83ac1c) | partial | Platform Compliance |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | partial | Platform Compliance |
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | Platform Compliance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | failed | Accessibility |
+| [adc.guideline.implementing.ui.platform-design-languages](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3741ed5e-0b67-48f2-b227-36ae152c0f4b) | partial | Platform Compliance |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | partial | Platform Compliance |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | passed | Platform Compliance |
 
-`failed` rows rest on a total absence in source: no accessibility role, label, or state-change notification exists anywhere (screen-reader-support), and no Reduce Motion check of any kind gates the looping pulse (reduced-motion). `partial` rows reflect what the source only partly addresses: the dot and container colors resolve from the active `SemanticPalette`, which this file neither defines nor can verify for contrast, but the two alpha multipliers (0.08, 0.3) are this component's own deliberately low-contrast choices with no Increase Contrast accommodation (contrast-ratio); the view follows AppKit layer/Auto Layout conventions and theme-driven color throughout, but the fixed 12pt corner radius on a 28pt pill does not fully round its ends the way a stadium shape would, with no rationale given in source (platform-design-language); and a custom three-dot widget was built rather than reusing a stock control such as `NSProgressIndicator`, which has no built-in equivalent of this specific chase pattern (native-controls-preference). The `passed` row rests on the `observeTheme` registration applying the palette immediately at construction and again on every subsequent theme change, recoloring both the container fill and the dots (platform-theming).
+`failed` rows rest on a total absence in source: no accessibility role, label, or state-change notification exists anywhere (must-fully-support-screen-readers), and no Reduce Motion check of any kind gates the looping pulse (must-respect-reduced-motion). `partial` rows reflect what the source only partly addresses: the dot and container colors resolve from the active `SemanticPalette`, which this file neither defines nor can verify for contrast, but the two alpha multipliers (0.08, 0.3) are this component's own deliberately low-contrast choices with no Increase Contrast accommodation (must-meet-wcag-aa-contrast); the view follows AppKit layer/Auto Layout conventions and theme-driven color throughout, but the fixed 12pt corner radius on a 28pt pill does not fully round its ends the way a stadium shape would, with no rationale given in source (platform-design-languages); and a custom three-dot widget was built rather than reusing a stock control such as `NSProgressIndicator`, which has no built-in equivalent of this specific chase pattern (should-search-sdk-before-custom-control). The `passed` row rests on the `observeTheme` registration applying the palette immediately at construction and again on every subsequent theme change, recoloring both the container fill and the dots (must-support-platform-theming).
 
-`separation-of-concerns` passes because `TypingIndicatorView` only draws a row of dots in a rounded container and pulses their opacity; whether it is shown is decided by `ChatTranscriptRowView`, and its colors come from the theme palette. `unit-test-coverage` is partial: `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/Chat/TypingIndicatorViewConformanceTests.swift` runs 10 of the 13 conformance vectors (layout, theme tracking, first-tick and single-highlight animation, stop on removal). Skipped: V10 (needs over a second of real time and a private step counter), V12 (a timing-dependent double-timer race) and V13 (compile-time main-actor isolation).
+`should-separate-ui-logic-and-data` passes because `TypingIndicatorView` only draws a row of dots in a rounded container and pulses their opacity; whether it is shown is decided by `ChatTranscriptRowView`, and its colors come from the theme palette. `must-unit-test-business-logic` is partial: `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/Chat/TypingIndicatorViewConformanceTests.swift` runs 10 of the 13 conformance vectors (layout, theme tracking, first-tick and single-highlight animation, stop on removal). Skipped: V10 (needs over a second of real time and a private step counter), V12 (a timing-dependent double-timer race) and V13 (compile-time main-actor isolation).
 ## Change History
 
 | Version | Date | Author | Summary |
@@ -211,3 +211,4 @@ Not applicable: the source contains no logging calls (no `os_log`, `Logger`, or 
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.3.2 | 2026-11-15 | Mike Fullerton | Conformance tests added (TypingIndicatorViewConformanceTests.swift, 10 of 13 vectors); unit-test-coverage now partial. |
 | 1.3.3 | 2026-12-09 | Mike Fullerton | Reduce Motion: the typing dots hold still while the system asks for reduced motion (Phase 10). |
+| 1.3.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

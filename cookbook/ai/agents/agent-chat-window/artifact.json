@@ -4,11 +4,11 @@
     "id": "05d645fd-9767-4689-ad96-f27ae8cdafe4",
     "title": "Agent Chat Window",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-07",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c0690a3198025640",
+  "synced": "5162f208758f658f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

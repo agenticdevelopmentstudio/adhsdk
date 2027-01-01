@@ -2,11 +2,11 @@
 id: 1731c8c3-2c8c-4e59-90af-b1a92010b126
 title: "Chat Session Backend"
 type: ingredient
-version: 1.0.6
+version: 1.0.7
 status: review
 language: en
 created: 2026-11-29
-modified: 2026-11-29
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -293,17 +293,18 @@ Not applicable: the component contains no logging call; failures are surfaced as
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-Notes: separation-of-concerns passes because the component only translates between two chat contracts; it performs no I/O, owns no transcript, and leaves rendering to the chat view and reduction to the view model. unit-test-coverage is partial because `ChatSessionBackendTests` covers accumulation, echo resolution, transcript replay, tool phases, turn and session failure, queueing and draining, a `.ready` folded before the sent turn starts, subscription before `init` returns, interrupt and the failure of the sends it drops, an interrupt or terminal state abandoning a turn that never started, a `.ready` after a terminal state, queued sends failed and later sends refused at a terminal state, a failed turn marking the in-flight send, clear, close, the widget refusal and the typing no-op, but not the empty-draft finish, the dropped attachments, the `connecting` state, or repeated tool names (vectors 014 and 015 are derived from the source, not from a test). explicit-error-handling is partial because failures reach the caller through `messageFailed`, `transportError` and `UnsupportedOperation`, yet dropped attachments and always-successful tool completions give no signal. no-hardcoded-strings fails because the `UnsupportedOperation.widgets` description and the `interruptedReason`, `closedReason`, `closedSendReason` and `failedSendReason` failure texts are English literals with no localization lookup.
+Notes: should-separate-ui-logic-and-data passes because the component only translates between two chat contracts; it performs no I/O, owns no transcript, and leaves rendering to the chat view and reduction to the view model. must-unit-test-business-logic is partial because `ChatSessionBackendTests` covers accumulation, echo resolution, transcript replay, tool phases, turn and session failure, queueing and draining, a `.ready` folded before the sent turn starts, subscription before `init` returns, interrupt and the failure of the sends it drops, an interrupt or terminal state abandoning a turn that never started, a `.ready` after a terminal state, queued sends failed and later sends refused at a terminal state, a failed turn marking the in-flight send, clear, close, the widget refusal and the typing no-op, but not the empty-draft finish, the dropped attachments, the `connecting` state, or repeated tool names (vectors 014 and 015 are derived from the source, not from a test). should-return-typed-errors is partial because failures reach the caller through `messageFailed`, `transportError` and `UnsupportedOperation`, yet dropped attachments and always-successful tool completions give no signal. must-make-user-facing-strings-localizable fails because the `UnsupportedOperation.widgets` description and the `interruptedReason`, `closedReason`, `closedSendReason` and `failedSendReason` failure texts are English literals with no localization lookup.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.7 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.6 | 2026-11-29 | Mike Fullerton | A closed or failed session fails every queued send and refuses later sends with messageFailed until a ready reopens it |
 | 1.0.5 | 2026-11-29 | Mike Fullerton | Interrupt and a terminal state abandon a turn that never started: the in-flight send is failed and the wait for its turn cleared; a ready after a terminal state is honoured |
 | 1.0.4 | 2026-11-29 | Mike Fullerton | verified against the code: state-ready and send fields, vector requirement columns, privacy, platform notes, compliance coverage |

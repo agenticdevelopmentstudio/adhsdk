@@ -1,0 +1,66 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "d274abfa-3696-4fd0-b3e8-cff6fdffb825",
+    "title": "Secret Storing",
+    "type": "ingredient",
+    "version": "1.2.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-09-23",
+    "modified": "2026-10-04",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "An interface that indirects an AI-plugin host's credential storage away from its concrete backing store, with a secure-storage-backed production implementation and a one-time pre-pin legacy-service cleanup path.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "ai-plugin",
+      "secrets",
+      "credential-storage",
+      "protocol"
+    ],
+    "depends-on": [],
+    "related": [
+      "4d7ed9a3-c6d8-491b-911a-cf257fde1c38",
+      "0f65ea61-3b0f-4a9b-842e-912555b7af62"
+    ],
+    "references": [
+      "packages/apple/AgenticDeveloperHubSDK/AIPluginKit/SecretStoring.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Core/KeychainHelper.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKCoreTests/KeychainHelperTests.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Tests/AIPluginKitTests/AIPluginKitTestSupport.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/AIPluginKit/DaemonAIChat.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Tests/AIPluginKitTests/DaemonAIChatTests.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/AIPluginKit/AIProviderConfigKeys.swift (adhsdk)"
+    ],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "44e83dca25144d24",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

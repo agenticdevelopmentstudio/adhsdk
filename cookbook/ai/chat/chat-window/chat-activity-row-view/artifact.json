@@ -4,11 +4,11 @@
     "id": "64f55cfa-9a46-47a2-8228-5aca3de87509",
     "title": "Chat Activity Row View",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-09",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d669059ad8a11756",
+  "synced": "ad38b0ec375dad8a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

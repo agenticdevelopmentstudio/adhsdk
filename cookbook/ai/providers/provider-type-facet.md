@@ -2,11 +2,11 @@
 id: 80df89b9-a1d3-4fb5-b9e3-08bafd2720fb
 title: "Provider Type Facet"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -162,15 +162,15 @@ Not applicable: this concept contains no logging call of any kind.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.best-practices.test-pyramid](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/203de556-83a8-5211-acaf-155c49da0eb3) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| should-choose-the-distribution-per-system ([adc.guideline.planning.testing.test-pyramid](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a8f9c003-e970-4f28-bb7d-30a23b891b3f)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`separation-of-concerns` passes because `ProviderTypeFacet.swift` performs no file I/O, network access, or persistence of its own — it is a pure enum plus two pure functions over already-resolved data. `no-hardcoded-strings` fails: `title` and `detail` return literal, non-localized English strings (see Localization) that the picker's Type filter displays directly. `idempotent-operations` passes: `init(configType:)` and `matches(type:selected:)` are pure and deterministic — calling either repeatedly with the same input always returns the same result with no side effect. `test-pyramid` passes: every behavior in this file (bucketing, precedence, matching, labels) is covered by `ProviderTypeFacetTests.swift`'s unit-level `@Test` cases, and no integration or end-to-end layer is applicable since the file has no I/O to integrate.
+`should-separate-ui-logic-and-data` passes because `ProviderTypeFacet.swift` performs no file I/O, network access, or persistence of its own — it is a pure enum plus two pure functions over already-resolved data. `must-make-user-facing-strings-localizable` fails: `title` and `detail` return literal, non-localized English strings (see Localization) that the picker's Type filter displays directly. `should-make-operations-safe-to-repeat` passes: `init(configType:)` and `matches(type:selected:)` are pure and deterministic — calling either repeatedly with the same input always returns the same result with no side effect. `should-choose-the-distribution-per-system` passes: every behavior in this file (bucketing, precedence, matching, labels) is covered by `ProviderTypeFacetTests.swift`'s unit-level `@Test` cases, and no integration or end-to-end layer is applicable since the file has no I/O to integrate.
 
-`unit-test-coverage` passes because `ProviderTypeFacetTests.swift` exercises bucketing of shipped config-type strings, loose case-insensitive matching, account-versus-key precedence, the empty-selection and exact-match filter, and that every facet has a title and tooltip.
+`must-unit-test-business-logic` passes because `ProviderTypeFacetTests.swift` exercises bucketing of shipped config-type strings, loose case-insensitive matching, account-versus-key precedence, the empty-selection and exact-match filter, and that every facet has a title and tooltip.
 
 ## Change History
 
@@ -181,3 +181,4 @@ Not applicable: this concept contains no logging call of any kind.
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/providers/. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Cite unit-test-coverage in Compliance. |
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

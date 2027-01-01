@@ -4,11 +4,11 @@
     "id": "4d7ed9a3-c6d8-491b-911a-cf257fde1c38",
     "title": "Daemon AI Chat",
     "type": "ingredient",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -43,7 +43,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component shells out to the `claude` CLI and passes the literal model alias `haiku`; both are values it sends.",
-  "synced": "8e3e8b4ca84298f4",
+  "synced": "408e323d4df8a9cd",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

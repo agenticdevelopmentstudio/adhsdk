@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "4ebd01d4-1326-42fa-83ba-58b0aebb31c7",
+    "title": "Model Capability",
+    "type": "ingredient",
+    "version": "1.1.1",
+    "status": "review",
+    "language": "en",
+    "created": "2026-09-23",
+    "modified": "2026-10-04",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "A yes/no capability axis (tools, reasoning, vision, conversation) for a model, matched against gateway-reported names with per-case fallbacks.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "ai-plugin",
+      "capability"
+    ],
+    "depends-on": [
+      "c8438764-89c9-4286-9b58-10c9cd175a97"
+    ],
+    "related": [],
+    "references": [
+      "packages/apple/AgenticDeveloperHubSDK/AIPluginKit/ModelCapability.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/AIPluginKit/ModelUseFacet.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/AIPluginKit/AIModelCatalog.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Tests/AIPluginKitTests/ModelCapabilityTests.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Tests/AIPluginKitTests/ModelUseFacetTests.swift (adhsdk)"
+    ],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "63dac0e5c95cba0b",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

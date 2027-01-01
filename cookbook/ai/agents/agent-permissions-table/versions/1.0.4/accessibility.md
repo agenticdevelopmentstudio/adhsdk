@@ -1,0 +1,5 @@
+- **Role and labels**: The view is a table; each popup's accessibility label is `<group title>, <set title>`, and its value is its title (`Allow`, `Ask`, `Never`, `Mixed`).
+- **Keyboard path**: Tab moves between popups in reading order; Space or the arrow keys open a popup; Return chooses the highlighted item.
+- **Mixed**: the value `Mixed` is read as is; no color is used to mark it.
+- **Tool names**: the tool-names line is part of the row's accessibility description, so the group is understood without sight.
+- **Identifier**: each popup carries `agent-permissions.<set id>.<group title>`.

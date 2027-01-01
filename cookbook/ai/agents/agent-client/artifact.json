@@ -4,11 +4,11 @@
     "id": "2d091eee-b20e-458f-b889-ed958406a9cc",
     "title": "Agent Client",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "98fddf40a4b0dbcd",
+  "synced": "53b6640a91bda4c5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

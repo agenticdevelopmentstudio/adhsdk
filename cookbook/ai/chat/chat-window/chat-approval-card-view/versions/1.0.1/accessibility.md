@@ -1,0 +1,5 @@
+- **Role**: The card is a group; each button is a button.
+- **Label**: The group's label is `Approval needed, <tool>. <summary>. <reason>.` with the resolved line appended when resolved. The buttons' labels are `Approve <tool>` and `Deny <tool>`.
+- **State announcement**: When a card resolves, the component posts a polite accessibility announcement of the resolved line, because the buttons the reader was on disappear.
+- **Keyboard path**: Both buttons are in the key-view loop and activate on Space. Return is deliberately not bound (see **approve-no-key-equivalent**).
+- **Color dependence**: The card is marked by the `⚠` glyph and the header words as well as the warning tint, and the outcome is stated in words.

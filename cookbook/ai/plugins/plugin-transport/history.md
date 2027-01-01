@@ -7,3 +7,4 @@
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/plugins/. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Added unit-test-coverage compliance row. |
 | 1.2.0 | 2026-11-25 | Mike Fullerton | event-passthrough: thinking, native tool-use and usage events reach the consumer unchanged and in order. |
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

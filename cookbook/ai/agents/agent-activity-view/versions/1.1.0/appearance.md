@@ -1,0 +1,7 @@
+- **Layout**: a toolbar row above a table filling the window; the toolbar has `Show`, the segmented control, a flexible space, then the search field.
+- **Table**: three data columns and a trailing action column, no header separators beyond the standard; row height fits two lines; alternating row backgrounds are off; no grid lines.
+- **Time and By**: the Time column is about 56pt wide and By about 80pt; both in the standard table text size, secondary text color for Time.
+- **Change cell**: line one in the table text size, tool name semibold then the summary; line two in the secondary text color, one size smaller.
+- **Trailing cell**: the `Undo` button is a small bordered button; `Undone` and the refusal texts are secondary text; the refusal text is the error color while it shows.
+- **Empty and unavailable text**: centered in the table area, secondary text color.
+- **Motion**: rows appear and update with no animation.

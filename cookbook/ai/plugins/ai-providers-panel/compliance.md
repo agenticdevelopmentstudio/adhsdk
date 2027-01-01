@@ -1,28 +1,28 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-screen-reader-support passes because the panel's icon-only controls carry
+must-fully-support-screen-readers passes because the panel's icon-only controls carry
 labels: the secure text row's copy button reads "Copy" and its eye button
 "Show" or "Hide", the model picker's caret is described as "Choose a model",
 and its name button takes the row's label as its title element.
-keyboard-navigable passes because every control in the editor and the Test
+must-support-keyboard-and-switch-control passes because every control in the editor and the Test
 Chat is a standard field or button, the secure text row chains its field to
 the copy and eye buttons in the key-view loop, and the popover model chooser
 is driven from its filter field by up, down, Return and Escape.
-separation-of-concerns passes because the panel reaches configuration
+should-separate-ui-logic-and-data passes because the panel reaches configuration
 storage only through the plugin runtime's configuration store and the
-provider-configurations setting. unit-test-coverage is partial: vectors
+provider-configurations setting. must-unit-test-business-logic is partial: vectors
 001–005 and 007–009 trace to `ProviderEditorTests`,
 `LLMProvidersListViewModelTests` and `PluginLoadFailuresPanelTests`, while
 the Test Chat (006), the delete confirmation and rename have no tests.
-secure-storage passes because secret fields are written through the
+must-use-platform-secure-storage passes because secret fields are written through the
 configuration store's secure settings and cleared on delete.
-no-hardcoded-strings fails because the strings under Localization are
+must-make-user-facing-strings-localizable fails because the strings under Localization are
 English literals.

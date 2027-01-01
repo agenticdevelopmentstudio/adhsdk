@@ -4,11 +4,11 @@
     "id": "59e0c0ad-239b-4c55-a0ef-5b97eb8b7f2c",
     "title": "Chat Thinking Row View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b0c353126d49df33",
+  "synced": "a5a1ed025478171d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

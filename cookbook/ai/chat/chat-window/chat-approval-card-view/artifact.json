@@ -4,11 +4,11 @@
     "id": "a69ff03b-1786-427a-9572-ef4c2f6a7af4",
     "title": "Chat Approval Card View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f304bb8895fdc874",
+  "synced": "326ba2dcfde5f0d8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

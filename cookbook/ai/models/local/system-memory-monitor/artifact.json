@@ -4,11 +4,11 @@
     "id": "d766c910-c7ec-4163-94a6-599cf103e85a",
     "title": "System Memory Monitor",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "62b8a44ece388415",
+  "synced": "77ebe5986e0d8191",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

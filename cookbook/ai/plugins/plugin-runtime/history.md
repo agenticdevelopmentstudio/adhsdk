@@ -13,3 +13,4 @@
 | 1.5.0 | 2026-12-02 | Mike Fullerton | config-store-backing and config-store-backing-changes: configurations are read and written through a replaceable backing |
 | 1.6.0 | 2026-12-06 | Mike Fullerton | Chat backend and local session drop thinking and usage events; withTools keeps the thinking budget; native tool specs reach the plugin as-is. AIPluginChatBackend, LocalChatSession and the provider config stack (incl. AIProviderConfigBacking) live in AgenticDeveloperHubSDKAgents (Agents/Providers/). |
 | 1.7.0 | 2026-12-08 | Mike Fullerton | Default seeding takes a caller-supplied seeded guard (defaults-guard-injectable), so a scratch home's provider file keeps its own. |
+| 1.7.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

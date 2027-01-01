@@ -4,11 +4,11 @@
     "id": "c8438764-89c9-4286-9b58-10c9cd175a97",
     "title": "Model Catalog",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "75cf2df92ed32823",
+  "synced": "5fa229e2e99fbeb5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

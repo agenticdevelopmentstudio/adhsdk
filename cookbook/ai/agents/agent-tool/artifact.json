@@ -4,11 +4,11 @@
     "id": "86788f50-7b85-4659-b7df-8c560e082f76",
     "title": "Agent Tool",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "94fa80cea34bb213",
+  "synced": "580ef690f3e79f1b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

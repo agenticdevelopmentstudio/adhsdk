@@ -1,0 +1,21 @@
+
+- **Empty tool list**: A reply of `[]` yields an empty array from `load()` (MUST); no error is thrown.
+- **Missing schema**: A tool with no `input_schema` yields `{}` (MUST).
+- **Unknown permission string**: Yields `auto`, the most permissive value, with no error (MUST, as written in `remote-permission-default`; a known hazard, see Design Decisions).
+- **Invalid argument JSON**: `run` throws `invalidArguments` and posts nothing; empty arguments are posted as `{}` (`remote-arguments-fallback`).
+- **Arguments that are valid JSON but not an object** (an array, string or number): `run` throws `invalidArguments(tool:)` and posts nothing (`remote-arguments-fallback`).
+- **List reply array mixing objects and other values**: `load()` throws `malformedReply("Expected a JSON array of tools")`; it does not skip the other elements (MUST, `remote-array-required`).
+- **Non-JSON 200 body from the list**: `JSONSerialization` throws its own error, not a `RemoteAgentToolError`; that error propagates (MUST).
+- **Non-2xx with an undecodable body**: The message falls back to the body's UTF-8 text, then to an empty string (MUST).
+- **Unknown tool name at call time**: The host answers 404 and the client throws `failed(status: 404, ...)`; the client does not refresh its tool list (MUST).
+- **Transport unreachable or cancelled**: The transport's error propagates out, and `run` makes no cancellation check of its own (`remote-cancellation`); there is no timeout, retry, backoff or reconnection in this code, and the owner of those is the transport the caller supplies (MUST propagate, SHOULD be handled by the caller).
+- **Tool list changes after load**: A loaded tool is a snapshot; changes on the host are seen only by calling `load()` again (MUST NOT be assumed live).
+- **Duplicate tool names in a reply**: Both entries are returned in order; this code does not deduplicate.
+- **Concurrent calls**: Not serialised; the code is stateless, and any ordering rule belongs to the host.
+- **Offline**: Not applicable beyond the transport error above; the client keeps no cache and has no offline mode.
+- **Outcome with no `changed` key**: Decodes as `changed == true`, so a tool or host written before the field existed is treated as having changed state (MUST, `outcome-changed-decode`).
+- **Permission string outside the three on decode**: `ToolPermission` decoding fails; only `RemoteAgentTools.load()` coerces an unknown `permission` to `auto` (`remote-permission-default`), and it does so through `ToolPermission(rawValue:)`, not through decode (MUST, `tool-permission-decode-strict`).
+- **Mutating tool that changed nothing**: Returns `changed: false`, with no `inverse` needed; the host writes no activity entry for it (MUST, `tool-no-change-report`).
+- **Inverse names a tool the caller cannot see**: An inverse MAY name a hidden undo tool absent from `load()`; the remote client never runs an inverse, so it neither resolves nor validates the name (`inverse-persistence`). As an illustration only, a host might use one undo tool that takes guards on the state the forward change left (for example expected state and expected urgency) and throws a `ClassifiedToolError` of kind `conflict` when the target moved on or `notFound` when it is gone; none of that is required of this SDK.
+- **Tool error that does not conform to `ClassifiedToolError`**: It is unclassified; this ingredient says nothing about how a host reports it (a target-gone or moved-on failure SHOULD conform, `tool-inverse-errors-classified`).
+- **Gate errors reaching a remote caller**: `refused`, `denied` and `approvalTimedOut` come from the host's gate; `RemoteAgentTools` has no case for them and sees only the host's non-2xx reply as `failed(status:message:)` (`remote-status-failure`).

@@ -4,11 +4,11 @@
     "id": "ae9812d2-a470-4d68-ae54-752277dbc05f",
     "title": "Agent Chat Session",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-07",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0797844044ffd0d2",
+  "synced": "1697fd1c679343df",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

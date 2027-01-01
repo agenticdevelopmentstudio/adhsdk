@@ -1,0 +1,6 @@
+- **Layout**: a header row (`What it may do`, then one title per set) above one row per group; the first column fills the width and each set column is about 120pt.
+- **Group row**: the title in the table text size, medium weight; below it the tool names in the secondary text color, one size smaller, wrapping.
+- **Cell**: a standard pop-up button, borderless style, showing its current title; a mixed cell shows `Mixed` in the secondary text color.
+- **Disabled**: popups disabled and rows at reduced alpha.
+- **Separators**: a thin separator under the header and between rows; no cell borders.
+- **Motion**: none.

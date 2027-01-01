@@ -1,0 +1,8 @@
+- **Deadline exactly now**: A deadline equal to the current time counts as past.
+- **Clock changes**: The self-expiry compares the wall clock when it fires; a clock set back while a card is pending can leave it pending until the host replaces it.
+- **Host resolves while the reader hovers a button**: The buttons are replaced by the resolved line; the click that was about to land is dropped.
+- **Very long summary or reason**: Both wrap; the buttons stay below the last line.
+- **Empty tool name**: The header reads `⚠ Approval needed`, with no separator.
+- **Approver value empty**: Shown as `Approved by ` followed by nothing; the host should not send it, and the component does not guard it.
+- **Resolved before first display** (a reloaded transcript): Shows the resolved line directly; no buttons are ever created.
+- **Concurrent access**: Not applicable; main-thread only, and the expiry fires on the main thread.

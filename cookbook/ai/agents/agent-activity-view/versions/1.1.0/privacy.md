@@ -1,0 +1,1 @@
+The view shows the user's own changes, including summaries and reasons that may describe their notices. It reads them from the client, keeps them in memory only, and writes none to disk or to a log. The Undo request carries the entry id and the caller label.

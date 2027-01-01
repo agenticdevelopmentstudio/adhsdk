@@ -1,0 +1,1 @@
+Not applicable: the card displays caller-supplied summaries and reasons, which may describe the user's data; it stores, collects and transmits none of it. The approver name it shows is supplied by the host.

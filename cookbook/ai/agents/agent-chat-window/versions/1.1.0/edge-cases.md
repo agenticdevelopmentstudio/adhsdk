@@ -1,0 +1,7 @@
+- **Agent missing** (404 for `agentId`): the bar reads `Model: —` and `Choose Model…` stays disabled; the transcript still works, and a send reports the host's error. Level: MUST.
+- **No agent host** (every agent route answers 404): as above; the transcript's history read fails into its own error row. Level: MUST.
+- **Role outside the catalog**: shown by its raw id through `ModelRole.displayName(for:)`. Level: MUST.
+- **New Session during a turn**: the old session is closed, not interrupted; its turn finishes on the host. Level: MUST.
+- **Undo of a row with no entry id** (a row still running): no request. Level: MUST.
+- **Approval resolved elsewhere first**: Approve answers 409 and the card is refreshed to show who answered. Level: MUST.
+- **Window closed**: the controller closes its session when it is released, ending the streams. Level: MUST.

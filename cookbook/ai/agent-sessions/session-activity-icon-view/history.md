@@ -9,3 +9,4 @@
 | 1.3.1 | 2026-11-15 | Mike Fullerton | Conformance tests added (SessionWatcherActivityIconViewTests.swift, 20 of 23 vectors); unit-test-coverage now partial. |
 | 1.3.2 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.3.3 | 2026-12-09 | Mike Fullerton | Reduce Motion: the activity icon holds still while the system asks for reduced motion (Phase 10). |
+| 1.3.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

@@ -2,11 +2,11 @@
 id: 52650804-a096-4b71-b4eb-da3afa95ac56
 title: "MCP Plumbing"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-16
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -287,16 +287,16 @@ All four decisions below are specific to the Apple/Swift reference implementatio
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
-| [adc.check.security.token-lifecycle](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/61edfc73-f26a-5cfa-8c09-d1011eb8b7cd) | failed | Security |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | passed | Reliability |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
+| should-keep-access-tokens-short-lived ([adc.guideline.implementing.security.token-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2598f495-1820-47e7-b7e7-ce548d390148)) | failed | Security |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Reliability |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Reliability |
 
-`separation-of-concerns` passes because connection lifecycle and settings-reconciliation logic live entirely in these five files, with `MCPServerRegistry` exposing only `client(for:)` and `tools(forIds:)` to UI-layer consumers such as the sibling `MCPChipsBarView` recipe. `unit-test-coverage` passes because every conformance vector has a test: `MCPClientRaceTests`, `MCPServerRegistryTests`, `MCPServerConfigurationTests`, and `MCPSettingsTests` cover `MCPClient`, `MCPServerRegistry`, `MCPServerConfiguration`, and the `UserSetting` routing, `SubprocessTransportTests` covers the blank-line filter and the not-connected send. `explicit-error-handling` is partial because most failure paths throw a specific, named error or log explicitly, but two paths deliberately swallow an error with `try?` and no signal at all: `registerToolListChangedHandler`'s notification handler (a failed `refreshTools()` leaves `cachedTools` silently stale, see the Edge Cases "Tool list refresh failure" item) and `teardown()`'s step-4 wait (`teardown-error-suppression`) — the latter is a documented, argued trade-off, the former is a genuine gap recorded in a Design Decision. `secure-storage` passes because `mcp.serverSecrets` is the only field carrying credential-shaped data and it is routed to the secure (Keychain) provider via `isSecure: true`, per `secrets-setting-routing`. `secure-log-output` passes because the only log call in these five sources (`registry-connect-failure-is-logged-not-thrown`) interpolates only a server's `name` and `error.localizedDescription`, never an environment value or secret. `token-lifecycle` fails because the source defines no expiry, rotation, or revocation for a stored server secret, as detailed in the Privacy section's Token lifecycle bullet. `timeout-handling` passes because `teardown-sequence`'s wall-clock budget leaves `MCPClient` in a consistent state — `connectTask` cleared, `transport` disconnected exactly twice, `client` disconnected exactly twice — whether the awaited task finishes first or the budget expires first. `fault-tolerance` is partial because `connect()` itself has no wall-clock bound of its own (only an already-torn-down client's `teardown()` is bounded), so a `.stdio` server whose child never answers `initialize`, or a `.http` server behind an unresponsive endpoint, can leave a single `connect()` call hanging indefinitely until some other code path calls `disconnect()`.
+`should-separate-ui-logic-and-data` passes because connection lifecycle and settings-reconciliation logic live entirely in these five files, with `MCPServerRegistry` exposing only `client(for:)` and `tools(forIds:)` to UI-layer consumers such as the sibling `MCPChipsBarView` recipe. `must-unit-test-business-logic` passes because every conformance vector has a test: `MCPClientRaceTests`, `MCPServerRegistryTests`, `MCPServerConfigurationTests`, and `MCPSettingsTests` cover `MCPClient`, `MCPServerRegistry`, `MCPServerConfiguration`, and the `UserSetting` routing, `SubprocessTransportTests` covers the blank-line filter and the not-connected send. `should-return-typed-errors` is partial because most failure paths throw a specific, named error or log explicitly, but two paths deliberately swallow an error with `try?` and no signal at all: `registerToolListChangedHandler`'s notification handler (a failed `refreshTools()` leaves `cachedTools` silently stale, see the Edge Cases "Tool list refresh failure" item) and `teardown()`'s step-4 wait (`teardown-error-suppression`) — the latter is a documented, argued trade-off, the former is a genuine gap recorded in a Design Decision. `must-use-platform-secure-storage` passes because `mcp.serverSecrets` is the only field carrying credential-shaped data and it is routed to the secure (Keychain) provider via `isSecure: true`, per `secrets-setting-routing`. `must-not-log-pii` passes because the only log call in these five sources (`registry-connect-failure-is-logged-not-thrown`) interpolates only a server's `name` and `error.localizedDescription`, never an environment value or secret. `should-keep-access-tokens-short-lived` fails because the source defines no expiry, rotation, or revocation for a stored server secret, as detailed in the Privacy section's Token lifecycle bullet. `must-leave-consistent-state-on-timeout` passes because `teardown-sequence`'s wall-clock budget leaves `MCPClient` in a consistent state — `connectTask` cleared, `transport` disconnected exactly twice, `client` disconnected exactly twice — whether the awaited task finishes first or the budget expires first. `should-fail-gracefully-in-production-loudly-in-debug` is partial because `connect()` itself has no wall-clock bound of its own (only an already-torn-down client's `teardown()` is bounded), so a `.stdio` server whose child never answers `initialize`, or a `.http` server behind an unresponsive endpoint, can leave a single `connect()` call hanging indefinitely until some other code path calls `disconnect()`.
 
 Two further gaps that qualify these findings are recorded beside the requirements they concern rather than here: the tool-list-refresh-failure behavior and its Design Decision (Edge Cases), and the abandoned-connect teardown over the `.http` transport, whose repeated-disconnect fix is measured only for `.stdio` (Edge Cases, "HTTP transport abandoned connect").
 
@@ -304,6 +304,7 @@ Two further gaps that qualify these findings are recorded beside the requirement
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.1 | 2026-11-16 | Mike Fullerton | Drop the old host MCP server text; point at host-mcp-server |
 | 1.3.0 | 2026-11-14 | Mike Fullerton | The HTTP endpoint's stop grace (http-endpoint-stop-grace-default); a stop waits only for in-flight requests, up to the grace, with a write margin of at most 0.1 s, and finishes at once when idle (http-endpoint-stop-waits-only-for-in-flight-work). |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |

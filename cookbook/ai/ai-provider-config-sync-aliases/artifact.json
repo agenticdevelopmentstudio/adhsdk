@@ -4,11 +4,11 @@
     "id": "1aa874c5-bdeb-4068-8e52-15791ac04647",
     "title": "AI Provider Config Sync Aliases",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7b4939ffb9f2a6a3",
+  "synced": "bfae4418a6a8474f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 05d645fd-9767-4689-ad96-f27ae8cdafe4
 title: "Agent Chat Window"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: draft
 language: en
 created: 2026-12-06
-modified: 2026-12-07
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -241,15 +241,16 @@ Not applicable: the controller performs no logging.
 ## Compliance
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
 
 The texts, the session choice and the lazy session are tested; the controller's wiring of the rows to the client has no test of its own, so coverage is partial. Screen-reader support is partial: the controls carry labels and identifiers, but VoiceOver has not been checked on screen. Every string the controller draws goes through `NSLocalizedString`.
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-12-07 | Claude Opus 5.5 | host-reload: reload() for a host whose transport reconnected (Rooster wires it to the XPC/HTTP reconnect) |
 | 1.0.2 | 2026-12-06 | Mike Fullerton | Host calls showNewSession() and send(_:) (requirements host-new-session, host-send), for a host's deep links |
 | 1.0.1 | 2026-12-06 | Claude Opus 5.5 | Implemented: `macOS/Features/AgentChat/` and `Agents/Client/LazyAgentChatSession.swift`; vectors 001–010 in AgentChatStatusTextTests, 011–017 in LazyAgentChatSessionTests |

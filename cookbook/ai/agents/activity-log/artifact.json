@@ -4,11 +4,11 @@
     "id": "32d23acb-d6c7-4fd6-80bd-e826c6c31f19",
     "title": "Activity Log",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8b895593ee512a04",
+  "synced": "1d67a7a052a40c02",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

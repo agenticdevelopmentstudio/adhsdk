@@ -4,11 +4,11 @@
     "id": "1731c8c3-2c8c-4e59-90af-b1a92010b126",
     "title": "Chat Session Backend",
     "type": "ingredient",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "status": "review",
     "language": "en",
     "created": "2026-11-29",
-    "modified": "2026-11-29",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "342bf2c6105aee63",
+  "synced": "63da70b5a6caddd8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.7.0 | 2026-12-06 | Mike Fullerton | Add thinkingBudgetTokens, the role catalog and assignRole, migration models-v2 (model_status, model_usage), the consumer init argument with an hourly usage throttle, ModelTestResult tools and thinking, status(for:), statuses(), consumers(of:) and reachability(_:) |
 | 1.6.0 | 2026-12-06 | Mike Fullerton | Registry secrets get their own Keychain accounts (model-registry. prefix); import copies them; legacy entries migrated at open |
 | 1.5.0 | 2026-12-06 | Mike Fullerton | Import compares template, model and secret values too |

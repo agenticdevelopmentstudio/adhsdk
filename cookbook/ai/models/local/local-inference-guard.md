@@ -2,11 +2,11 @@
 id: 8d827e9d-3638-4eaf-b04b-223b29b53389
 title: "Local Inference Guard"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -460,14 +460,14 @@ currently configures a sub-second deadline.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | passed | Reliability |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.health-observability](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d4ece88d-eeff-5e3f-8823-d8c2929a35e0) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Reliability |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-emit-health-metrics ([adc.guideline.implementing.observability.logging](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0f0c1da3-1c53-417b-890d-0259d7513c65)) | partial | Reliability |
 
-Notes: separation-of-concerns passes because verdict computation is delegated entirely to `ModelFitPolicy.verdict`, RAM and pressure are delegated to the injected `SystemMemoryMonitoring`, and the exclusive-run mutex is kept independent of the verdict path (`verdict-independent-of-exclusive-lock`). unit-test-coverage passes because `LocalInferenceGuardTests.swift` exercises thresholds, FIFO ordering, deadlines, and cancellation directly across 24 vectors. explicit-error-handling passes because a guard refusal is raised as a distinct `AIGuardError` type kept deliberately separate from `DaemonAIChat.ChatError`, so it is never silently reinterpreted as a transport failure (`guard-refusal-non-transport`). timeout-handling passes because a deadline expiry cancels the operation and still runs `release()` afterward, handing the lock to the next waiter and leaving the mutex in a consistent state (`deadline-enforced-per-operation`, `deadline-cancellation-preserves-handoff`). graceful-degradation passes because an unknown model size — the `LocalModelCatalog` size lookup returning `nil` — fails open to `.allow` under normal pressure rather than blocking or crashing (`unknown-size-fail-open`). health-observability is partial because `verdict` emits one `notice`-level log only when the computed tier is `.warn`, with no equivalent signal for the mutex's own long-lived state, such as waiter-queue depth or contention.
+Notes: should-separate-ui-logic-and-data passes because verdict computation is delegated entirely to `ModelFitPolicy.verdict`, RAM and pressure are delegated to the injected `SystemMemoryMonitoring`, and the exclusive-run mutex is kept independent of the verdict path (`verdict-independent-of-exclusive-lock`). must-unit-test-business-logic passes because `LocalInferenceGuardTests.swift` exercises thresholds, FIFO ordering, deadlines, and cancellation directly across 24 vectors. should-return-typed-errors passes because a guard refusal is raised as a distinct `AIGuardError` type kept deliberately separate from `DaemonAIChat.ChatError`, so it is never silently reinterpreted as a transport failure (`guard-refusal-non-transport`). must-leave-consistent-state-on-timeout passes because a deadline expiry cancels the operation and still runs `release()` afterward, handing the lock to the next waiter and leaving the mutex in a consistent state (`deadline-enforced-per-operation`, `deadline-cancellation-preserves-handoff`). must-degrade-gracefully passes because an unknown model size — the `LocalModelCatalog` size lookup returning `nil` — fails open to `.allow` under normal pressure rather than blocking or crashing (`unknown-size-fail-open`). should-emit-health-metrics is partial because `verdict` emits one `notice`-level log only when the computed tier is `.warn`, with no equivalent signal for the mutex's own long-lived state, such as waiter-queue depth or contention.
 
 ## Change History
 
@@ -478,3 +478,4 @@ Notes: separation-of-concerns passes because verdict computation is delegated en
 | 1.0.3 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/models/local/. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Logging subsystem and example identifiers renamed off agentic-cookbook. |
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

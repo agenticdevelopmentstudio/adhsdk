@@ -2,11 +2,11 @@
 id: 4d7ed9a3-c6d8-491b-911a-cf257fde1c38
 title: "Daemon AI Chat"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-25
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -286,22 +286,23 @@ Not applicable: this component contains no logging call; it is orchestration log
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | partial | Reliability |
 
-Secure-storage passes because `DaemonAIChat.swift` never persists a credential itself — it only reads through the injected `SecretStoring` abstraction (Keychain-backed by default) and forwards the resolved value in memory for the duration of one call, per the Privacy section. Explicit-error-handling is `partial`: every plugin-path failure (load, `buildRequest`, streaming, empty reply) and every guard refusal is a typed, thrown error, but the CLI path passes an error other than `ClaudeCLI.CLIError` through unwrapped (see `cli-foreign-error-passthrough`). No-hardcoded-strings fails because every `ChatError.errorDescription` and every constructed `providerError` message this file authors is an unlocalized English literal (see Localization). Graceful-degradation is `partial`: the CLI path IS a designed fallback for the "no provider configured yet" case, but a CONFIGURED provider's own failure (a guard refusal, a network error, an empty stream) never falls back to the CLI path — it hard-fails with a thrown `ChatError`/`AIGuardError` instead.
+must-use-platform-secure-storage passes because `DaemonAIChat.swift` never persists a credential itself — it only reads through the injected `SecretStoring` abstraction (Keychain-backed by default) and forwards the resolved value in memory for the duration of one call, per the Privacy section. should-return-typed-errors is `partial`: every plugin-path failure (load, `buildRequest`, streaming, empty reply) and every guard refusal is a typed, thrown error, but the CLI path passes an error other than `ClaudeCLI.CLIError` through unwrapped (see `cli-foreign-error-passthrough`). must-make-user-facing-strings-localizable fails because every `ChatError.errorDescription` and every constructed `providerError` message this file authors is an unlocalized English literal (see Localization). must-degrade-gracefully is `partial`: the CLI path IS a designed fallback for the "no provider configured yet" case, but a CONFIGURED provider's own failure (a guard refusal, a network error, an empty stream) never falls back to the CLI path — it hard-fails with a thrown `ChatError`/`AIGuardError` instead.
 
-`separation-of-concerns` passes because `DaemonAIChat` is a one-shot completion path that delegates configuration lookup to `DaemonProviderResolver`, request description to the plugin, streaming to `PluginTransport` and local-model gating to the inference guard, with the plugin runtime behind an injectable `PluginRuntime` seam. `unit-test-coverage` passes because `DaemonAIChatTests.swift` covers the plugin path (config resolution, ledger values and secrets, stream accumulation, empty reply, transport errors) and the CLI fallback error mapping through that seam, `DaemonAIChatGuardTests.swift` covers the inference guard, and `DaemonLivePluginRuntimeTests.swift` covers the production `.live` runtime's discovery, not-installed, schema-version and unloadable-bundle paths (the successful load of a real plugin binary is deliberately not unit-tested).
+`should-separate-ui-logic-and-data` passes because `DaemonAIChat` is a one-shot completion path that delegates configuration lookup to `DaemonProviderResolver`, request description to the plugin, streaming to `PluginTransport` and local-model gating to the inference guard, with the plugin runtime behind an injectable `PluginRuntime` seam. `must-unit-test-business-logic` passes because `DaemonAIChatTests.swift` covers the plugin path (config resolution, ledger values and secrets, stream accumulation, empty reply, transport errors) and the CLI fallback error mapping through that seam, `DaemonAIChatGuardTests.swift` covers the inference guard, and `DaemonLivePluginRuntimeTests.swift` covers the production `.live` runtime's discovery, not-installed, schema-version and unloadable-bundle paths (the successful load of a real plugin binary is deliberately not unit-tested).
 
 ## Change History
 
 | Version | Date | Author | Summary |
-| 1.3.0 | 2026-11-25 | Mike Fullerton | The plugin runtime gains a refused seam listing plugins discovery refused for an AIPluginKit ABI mismatch; the live cache's load fails with the refusal message. |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
+| 1.3.0 | 2026-11-25 | Mike Fullerton | The plugin runtime gains a refused seam listing plugins discovery refused for an AIPluginKit ABI mismatch; the live cache's load fails with the refusal message. |
 | 1.2.0 | 2026-11-25 | Mike Fullerton | A one-shot reply ignores thinkingDelta and usage events (stream-thinking-usage-ignored). |
 | 1.1.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Added separation-of-concerns and unit-test-coverage compliance rows. |

@@ -4,11 +4,11 @@
     "id": "3c6285a6-4e5d-4299-9c37-7253eed7584d",
     "title": "HostAppToolSource",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "adea1d1038866ce9",
+  "synced": "e613a5b3081e5372",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

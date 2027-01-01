@@ -4,11 +4,11 @@
     "id": "e886e448-6aa5-4359-979d-49fba713ab2a",
     "title": "Plugin Runtime",
     "type": "ingredient",
-    "version": "1.7.0",
+    "version": "1.7.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-12-08",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-date": ""
   },
   "names_hosts": "`claude-local` is the literal id of the default plugin template the runtime seeds.",
-  "synced": "89b822a4a706f0c1",
+  "synced": "0c4154a4230f255b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

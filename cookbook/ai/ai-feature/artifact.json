@@ -4,11 +4,11 @@
     "id": "2eda149b-21d4-44cb-a1b4-67e2938659a4",
     "title": "AI Feature",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-18",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "6b0d13331471fde5",
+  "synced": "be131596dff73d40",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "52eb068b-e4d0-428d-89c9-57bc5bb7f3af",
     "title": "Agent Triggers",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "87652e411bcfb1bc",
+  "synced": "8b71b5176e15935f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

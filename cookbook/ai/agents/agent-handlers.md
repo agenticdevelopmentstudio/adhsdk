@@ -2,11 +2,11 @@
 id: f9f7ae23-0da9-41fb-a065-968a028d059e
 title: "Agent Handlers"
 type: ingredient
-version: 1.4.0
+version: 1.4.1
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-12-06
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -484,19 +484,20 @@ Not applicable: the source contains no log call. Errors are returned in the repl
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | best-practices |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | passed | access-patterns |
-| [adc.check.access-patterns.api-design-conventions](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b6745c95-4ef2-5ab4-8791-00ffc1d7b82d) | passed | access-patterns |
-| [adc.check.privacy-and-data.secure-data-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9d865cfa-ff98-5b90-b5da-58a611d3535b) | passed | privacy-and-data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | best-practices |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | passed | access-patterns |
+| should-use-consistent-rest ([adc.guideline.implementing.networking.api-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49399746-a81f-4163-8b07-0cfa11d87c2e)) | passed | access-patterns |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | privacy-and-data |
 
-The handlers keep routing, status mapping and serialisation apart from the host, registry and tools they call, which is the separation-of-concerns pass. Unit-test coverage is partial: the suites in `AgentHandlersTests.swift` exercise every route family, but several behaviors here have no test (extra path segments, array or empty bodies for tool calls, an unparseable tool schema, the `agent` filter for a missing agent, the `events` tail route and the model `models` route), so vectors 026 to 028 and every 029 to 043 vector marked "no test" are derived from source only. Error handling is explicit: every failure becomes a JSON reply with a code and message and `handle` never throws, the only silent projection being the tool-schema fallback documented above. The model routes keep secrets write-only and the tests assert that a posted secret does not appear in the reply.
+The handlers keep routing, status mapping and serialisation apart from the host, registry and tools they call, which is the should-separate-ui-logic-and-data pass. Unit-test coverage is partial: the suites in `AgentHandlersTests.swift` exercise every route family, but several behaviors here have no test (extra path segments, array or empty bodies for tool calls, an unparseable tool schema, the `agent` filter for a missing agent, the `events` tail route and the model `models` route), so vectors 026 to 028 and every 029 to 043 vector marked "no test" are derived from source only. Error handling is explicit: every failure becomes a JSON reply with a code and message and `handle` never throws, the only silent projection being the tool-schema fallback documented above. The model routes keep secrets write-only and the tests assert that a posted secret does not appear in the reply.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.4.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: GET agents/<id>/default (404 no_default), GET activity/stream (SSE recorded/undone, 400 use_activity_channel over XPC), arrival_model on the wire (agent-handlers-067 to 076); GET models/<id>/status (models-status) |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | Phase 2: permissions, approvals, activity and undo routes; POST tools gated with the external set (403/408); RemoteAgentTools waits 180 s |
 | 1.2.0 | 2026-12-06 | Mike Fullerton | emptyMessage maps to 400 bad_request |

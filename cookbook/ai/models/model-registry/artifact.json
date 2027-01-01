@@ -4,11 +4,11 @@
     "id": "12d36a57-8d7d-454e-a2ee-44effbd9e93b",
     "title": "Model Registry",
     "type": "ingredient",
-    "version": "1.7.0",
+    "version": "1.7.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b6a3e81dd205d294",
+  "synced": "23232420e9fa98a4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

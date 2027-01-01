@@ -1,0 +1,6 @@
+- **Layout**: top to bottom, the config bar, a hairline, then the chat view filling the rest (its transcript, status row and composer).
+- **Config bar**: 8pt top and bottom, 16pt leading and trailing; `Model:` in the theme's secondary text color, the model text in the primary color, both in the caption font; a flexible space; then `New Session` and `Choose Model…` as small bordered buttons 8pt apart.
+- **Title bar**: the window title as the system draws it; the ⚙ button trailing, borderless, in the secondary color.
+- **Popover**: 12pt padding around the `AgentModelChoiceControl`, at least 240pt wide; transient (closes on a click outside).
+- **Status row**: the chat view's own; a small spinner precedes it while working.
+- **Motion**: none of its own; the popover uses the system's animation.

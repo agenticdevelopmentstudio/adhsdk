@@ -4,11 +4,11 @@
     "id": "91bd3986-da9d-418e-a969-c878efa88d50",
     "title": "Mock Chat Session",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ce5244efd6d9e538",
+  "synced": "0e8a1e7e39833be3",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

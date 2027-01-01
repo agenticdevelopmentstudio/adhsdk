@@ -2,11 +2,11 @@
 id: 32d23acb-d6c7-4fd6-80bd-e826c6c31f19
 title: "Activity Log"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-06
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -315,10 +315,10 @@ Not applicable: neither the design nor the stub makes a logging call; the log is
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | reliability |
-| [adc.check.privacy-and-data.data-retention-policy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0c9cc813-244a-5dc1-8914-fd4710bb4943) | partial | privacy-and-data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | reliability |
+| must-define-retention-period ([adc.guideline.implementing.data.data-retention-and-deletion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6d8ae093-8610-468b-932a-be2fb19eb260)) | partial | privacy-and-data |
 
 The log keeps persistence, entry shape and undo bookkeeping in one class and leaves gating, tool execution and routes to the host, tool and handler recipes, so separation of concerns passes. Unit-test coverage is partial because the source is a stub with no tests; the vectors above are the tests a port and the first implementation are expected to write. Data integrity is partial: the atomic `markUndone` is specified, but the ordering after a failed record is the open question on `undo-failure-ordering`. Data retention is partial: `prune` exists in the design, but its policy is the open question on `log-prune-schedule`.
 
@@ -326,5 +326,6 @@ The log keeps persistence, entry shape and undo bookkeeping in one class and lea
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: entry approval and trigger, denied and expired asks recorded, feed(), migration agents-v3, activity event call_id/actor/undoable (activity-log-026 to 036) |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | an undo whose inverse changed nothing is still recorded |
