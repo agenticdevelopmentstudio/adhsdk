@@ -25,8 +25,9 @@ statement instead of its own exception or the helper's error.
 
 Whatever fails once a migration's transaction is begun, with any exception,
 the helper runs ``ROLLBACK`` while a transaction is still open before the
-exception goes on, so that no transaction is left open and the file's write
-lock is not held, with two exceptions. A ``KeyboardInterrupt`` (or what
+exception goes on, so that no transaction is left open (what lock SQLite then
+holds on the file follows the connection's ``locking_mode``), with two
+exceptions. A ``KeyboardInterrupt`` (or what
 another signal handler raises) that Python delivers in the helper's own code
 outside its attempt, for example as ``BEGIN IMMEDIATE`` returns or in its
 handler before ``ROLLBACK`` runs, goes on with no rollback run. And the

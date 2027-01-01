@@ -293,6 +293,15 @@ class FailureTests(MigrationTestCase):
         self.conn.close()
         self.assertEqual(table_names(self.plain(self.path)), [LEDGER_TABLE, "step_1"])
 
+    def test_a_raise_under_exclusive_locking_leaves_no_transaction_open(self) -> None:
+        self.conn.execute("PRAGMA locking_mode=EXCLUSIVE")
+        error = RuntimeError("stop")
+        with self.assertRaises(RuntimeError) as raised:
+            apply_migrations(self.conn, "alpha", [failing(1, error, ["CREATE TABLE u (a)"])])
+        self.assertIs(raised.exception, error)
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(schema_version(self.conn, "alpha"), 0)
+
     def test_a_failing_migration_that_mixes_schema_and_data_rolls_back_whole(self) -> None:
         setup = recording(
             1,
