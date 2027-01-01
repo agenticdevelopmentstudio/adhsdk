@@ -5,7 +5,7 @@
     "type": "ingredient",
     "language": "en",
     "license": "MIT",
-    "summary": "The semantic-search command: index and status over a local semantic search database, with caller-named metadata on each document, as JSON lines with fixed exit codes, held in a library behind one entry function that an executable or a native tool calls.",
+    "summary": "The semantic-search command: index, search and status over a local semantic search database, with caller-named metadata on each document that a query can filter on, as JSON lines with fixed exit codes, held in a library behind one entry function that an executable or a native tool calls.",
     "platforms": [
       "swift",
       "macos"
@@ -22,14 +22,14 @@
     "approved-by": "",
     "approved-date": "",
     "id": "3810e147-5dd5-41c2-befa-8d9079525cf2",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "status": "draft",
     "created": "2027-01-01",
     "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2027 Mike Fullerton"
   },
-  "synced": "9f674a87bcf87714",
+  "synced": "05b1d658afc2ff3b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

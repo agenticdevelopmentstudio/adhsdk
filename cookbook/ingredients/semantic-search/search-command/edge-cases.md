@@ -1,10 +1,14 @@
 
 - **The database's directory does not exist**: exit 4; the command makes no directory.
 - **The file is not a SQLite database**: exit 4.
-- **A model path that does not exist**: status-model-failure for `status`, index-model-failure for `index`.
+- **A model path that does not exist**: status-model-failure for `status`, index-model-failure for `index`, and search-model-failure for a `search` that needs the model.
 - **A run at a terminal**: `status` does not wait for input (status-ignores-stdin).
 - **A `content` that is an empty string**: it is text, not an omitted one. A document whose text is blank is held with no passage, and is unchanged when the next run gives the same text.
 - **Two field names in one entry that differ only in Unicode normalization** (one precomposed, one decomposed): refused (keys-once). Two such `id`s are two documents (unique-ids).
 - **Two runs of `index` on one database at once**: they are not kept apart. Each commits what it has, and one may exit 4. The next run that has the database to itself brings it in line with its own input.
+- **`search` while `index` runs**: a query sees what has been committed when it reads. It reads the hits and then their entries, so entries replaced between the two can give a hit another list of entries, or an empty one.
+- **A database file that cannot be written, with the engine's tables in it**: exit 4, for `search` and `status` too, because the engine opens its tables for writing.
+- **A `from` that is after the `to`**: no value passes, so only an entry with an empty value there, or without the field, does.
+- **An item of `terms` that is blank, or the same as `text`**: it is a list like any other. A blank one is empty and changes nothing; a repeated one counts again in the fusion.
 - **A table named `semantic_search_entries` that something else made, with other columns**: exit 4.
 

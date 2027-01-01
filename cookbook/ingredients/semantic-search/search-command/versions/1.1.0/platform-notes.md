@@ -1,0 +1,8 @@
+
+- **Swift**: the framework depends on `AgenticDeveloperHubSDKSemanticSearchStore`, `AgenticDeveloperHubSDKSemanticSearch`, `AgenticDeveloperHubSDKDatabase` and GRDB. Stdin's lines are a sequence read as it is asked for, which is what keeps `status` from waiting on a terminal. `status` and `index` also read the engine's tables `semantic_documents` and `semantic_passages` directly. The cascade from `semantic_documents` needs foreign keys enforced on the connection, which is GRDB's default.
+
+<!-- No `## Reference Implementations` section is authored. Record the code that implements this
+ingredient with `cookbook-project ingredients implements <uuid|rdid> <location> --platform <p>` and
+`cookbook-project ingredients confirm <uuid|rdid>`;
+a compiled doc or skill shows those rows as a derived section here. -->
+

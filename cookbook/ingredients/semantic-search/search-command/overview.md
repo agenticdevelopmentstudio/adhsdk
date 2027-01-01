@@ -3,5 +3,5 @@
 
 The executable that connects a process to the library, and the script that builds it, are the recipe `cookbook/ingredients/semantic-search/search-command-build`. The Python wrapper over the built command is `cookbook/ingredients/apt-local/search-client`.
 
-Three operations are named. `status` and `index` are built. `search` is not: not-built-yet says what the command answers until it is.
+It has three operations: `status` says what a database holds, `index` fills it, and `search` answers queries over it.
 

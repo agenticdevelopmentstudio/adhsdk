@@ -13,7 +13,6 @@ semantic-search --version
 - **model-path**: `--model PATH` is the directory of an embedding model bundle. The command MUST NOT download a model or look for one anywhere else.
 - **flag-value**: The value of `--db` and of `--model` is the argument after it. A flag whose next argument is missing, is empty or starts with `--` MUST be refused as a flag with no value. (A path that starts so is written `./--name`.)
 - **bad-command-line**: No operation, an unknown operation, a flag the operation does not have (only `status` has `--ids`), a flag with no value, a missing `--db` and an `index` with no `--model` MUST each exit 2 with one error event and nothing on stdout, before stdin is read, the database is opened or the model is loaded.
-- **not-built-yet**: `search` MUST be refused like a bad command line, with a reason that says this version does not have it. No flag after the name is read first. What it reads and prints is specified here when it is built.
 - **version**: With `--version` as the first argument the command MUST print `<program> <version>`, the two values its caller passed in, and exit 0. Arguments after it are not read.
 
 **Exit codes**
@@ -90,6 +89,64 @@ semantic-search --version
   | `seconds` | How long the writing and the embedding took, in seconds, not counting the reading of stdin and the loading of the model. |
 
 - **index-model-failure**: A model that does not load MUST exit 3 with a reason that holds the path given with `--model`. A model that fails while embedding, or returns a vector that is not of its own length, MUST exit 3; the vectors stored before that stay.
+
+**Search**
+
+`search` answers the queries on stdin, each in the mode and under the conditions its own line gives.
+
+- **query-line**: Each line of stdin MUST be one JSON object in UTF-8, one per query, with no key but these:
+
+  | Key | Value |
+  |---|---|
+  | `id` | A string that is not empty. |
+  | `text` | What to look for: a string that holds more than whitespace. |
+  | `terms` | More texts to look for, a list of strings. Only mode-combined uses it. Omitted: an empty list. |
+  | `mode` | `keyword`, `semantic` or `combined`. Omitted: `combined`. |
+  | `limit` | The most hits to return, a whole number from 1 to 200. Omitted: 10. |
+  | `where` | An object that maps a field name to a list of strings (where-rule). Omitted: an empty object. |
+  | `range` | An object that maps a field name to an object with `from`, `to` or both, each a string, and no other key (range-rule). Omitted: an empty object. |
+
+  A null is not an omitted key. A field name MUST NOT be empty.
+- **refused-query**: A line that breaks query-line, or keys-once or unique-ids read for query lines, MUST exit 2 with the reason refused-input gives a line of `index`.
+- **queries-checked-first**: Every line MUST be checked before the model is loaded, and the model MUST be loaded before the database is opened, so a refused run makes no database file. With no line at all the answer is no line.
+- **model-when-needed**: A `semantic` or a `combined` query needs the model; a `keyword` query does not. When any query needs it, `--model` MUST be given, or the run exits 2, and the model MUST be loaded once for the whole run. When none does, it MUST NOT be loaded, whether or not `--model` is given.
+- **mode-keyword**: A document matches when one of its passages, taken with the document's title, holds every word of `text`. The best match by bm25 comes first. How a text is cut into words is the engine's rule (`docs/specs/ingredients/semantic-search.md`). No character of `text` is an operator, and a text with no letter or digit matches nothing.
+- **mode-semantic**: The documents MUST be ranked by the cosine between the vector of `text` and that of their nearest passage, the highest first. A passage with no vector from the loaded model is not found.
+- **mode-combined**: The hits MUST be the engine's reciprocal rank fusion of these lists, in this order: the semantic list for `text`, the keyword list for `text`, and one keyword list for each item of `terms`. Each list is read to `limit` documents or to 20, whichever is more, and the fused list is cut to `limit`. A document in several lists is the hit of the first of them that has it.
+- **nul-is-a-space**: U+0000 in `text` or in an item of `terms` MUST be read as a space.
+
+Conditions:
+
+- **where-rule**: An entry passes `where` for a field when it has the field and its value is in the list. An entry that does not have the field does not pass, even when the list holds an empty string.
+- **range-rule**: An entry passes `range` for a field when it does not have the field, or its value there is empty. Otherwise its value, cut to the length of the bound, MUST be at or after `from` and at or before `to`. A value shorter than the bound is compared as it is: `2026` is before `2026-04`.
+- **compared-as-bytes**: Field names, values and bounds are compared by their UTF-8 bytes, as `id`s are, and a value is cut to the bound's number of bytes. Nothing folds case or Unicode normalization: a name or a value with `é` as one code point is another than the one with `e` and a combining accent.
+- **no-condition**: An empty list in `where`, an empty string as a bound, and an object in `range` with no bound do not narrow. A query with nothing else has no condition, and every document passes it.
+- **one-entry-passes-all**: A document passes a query's conditions when at least one of its entries passes every one of them. Conditions met by two different entries do not count together, and a document with no entries passes no condition.
+- **filter-before-limit**: The conditions MUST be applied inside each list that a mode reads, before it is cut, so a document that does not pass takes no place in it.
+
+What is printed:
+
+- **result-line**: `search` MUST print one line for each query, in the order of the lines on stdin:
+
+  | Key | Value |
+  |---|---|
+  | `id` | The query's `id`. |
+  | `hits` | A list of the hits, the best first, at most `limit`, empty when nothing matches. |
+
+- **hit-shape**: Each hit MUST hold:
+
+  | Key | Value |
+  |---|---|
+  | `document_id` | The document's `id`. |
+  | `chunk` | The place of the matching passage in the document, from 0. |
+  | `similarity` | The cosine of mode-semantic, a number; null for a hit that came from a keyword list. |
+  | `content` | The passage's text. |
+  | `entries` | The document's entries that passed every condition, or all of them when the query has none, in the order they were indexed. |
+
+- **one-hit-per-document**: A document MUST appear at most once in the hits of a query, with its best passage in the list it came from.
+- **search-model-failure**: A model that does not load MUST exit 3 with a reason that holds the path given with `--model`. A model that fails on a query, or returns a vector that is not of its own length, MUST exit 3 too.
+- **search-opens**: `search` opens the database for writing, as `status` does, and a file that does not exist is created. In a database without the engine's documents table every query has no hits, and `search` MUST NOT create a table. In any other the engine creates whichever of its own tables are missing. `search` MUST NOT create the entries table, and MUST NOT change a document, a passage, a vector or an entry.
+- **search-without-entries**: Where the entries table is missing, `entries` is an empty list, and a query with a condition has no hits.
 
 **Entries table**
 
