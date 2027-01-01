@@ -198,8 +198,10 @@ fixture up to date.
 ## Open
 
 - Narratives does not use `apt_local` yet; a later contract switches it over.
-- Sync with the backend (sixth contract, `apt-terminal`) and the generic search
-  command (second contract) are not built.
+- Sync with the backend (sixth contract, `apt-terminal`) is not built. The
+  generic search command (second contract) is partly built; its recipe
+  `cookbook/ingredients/semantic-search/search-command` says which operations
+  it has.
 - Both recipes are still `draft`.
 
 ## Provenance
