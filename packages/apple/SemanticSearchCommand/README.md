@@ -102,7 +102,7 @@ The rules are under **Index** in the
 ```
 
 ```json
-{"hits": [{"chunk": 0, "content": "We drove to the coast.", "document_id": "d1", "entries": [{"day": "2026-03-05", "team": "a"}], "similarity": 0.52}], "id": "q1"}
+{"hits": [{"chunk": 0, "content": "We drove to the coast.", "document_id": "d1", "entries": [{"day": "2026-03-05", "team": "a"}], "similarity": 0.81}], "id": "q1"}
 ```
 
 The query's other keys are `terms`, `mode` and `limit`. What each key means,
