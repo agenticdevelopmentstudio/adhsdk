@@ -1,0 +1,42 @@
+
+- **action-values**: `Action` MUST be a String-backed `Codable` enum with five cases: `list`, `run`, `wait`, `interrupt` and `screen`.
+- **action-list**: `list` MUST return the chats the app hosts.
+- **action-run**: `run` MUST type `command` into the chat and return the reply.
+- **action-wait**: `wait` MUST return more output from a command that outlasted `run`.
+- **action-interrupt**: `interrupt` MUST send Control-C and return what the terminal printed in response.
+- **action-screen**: `screen` MUST return the last `lines` lines on the terminal's screen.
+- **request-fields**: A `Request` MUST carry `action` and the optional `chat`, `command`, `settle`, `timeout` and `lines`; it MUST be `Codable`, `Sendable` and `Equatable`.
+- **request-init-defaults**: `Request.init` MUST require `action` and default every other field to nil.
+- **request-chat-field**: `chat` MUST be a chat id or a prefix of one, and MAY be omitted when the app hosts exactly one chat.
+- **request-timeout-meaning**: `timeout` MUST be the most seconds to wait; a command still printing then MUST be reported as still running, not failed: `Response` has no field for this, so the signal is a marker appended to `output`, a newline followed by `[still running — wait for more output, or interrupt it]`.
+- **request-settle-meaning**: `settle` MUST be the seconds output has to stop for before a reply is complete.
+- **chat-fields**: A `Chat` MUST carry `id`, `project`, `directory`, `paneNumber` (Int) and `connected` (Bool).
+- **chat-pane-number**: `paneNumber` MUST be the pane's number in its project window, as the window shows it.
+- **chat-connected**: `connected` MUST say whether the chat has a terminal to type into.
+- **response-fields**: A `Response` MUST carry the optional `error`, `app`, `chats`, `chat` and `output`.
+- **response-init-defaults**: `Response.init` MUST default every parameter to nil, so `Response(output: "ok")` sets `output` alone.
+- **response-success**: `isSuccess` MUST be true exactly when `error` is nil.
+- **response-failure**: `Response.failure(_:)` MUST build a response whose only field set is `error`.
+- **response-app**: `app` MAY name the app answering, for a client talking to several; the tools (`TerminalChatDirectoryToolSource`) answer plain text and leave it unset.
+- **response-chat**: `chat` MUST name the chat that answered a run, wait, interrupt or screen.
+- **default-settle**: `Defaults.settle` MUST be 1.5 seconds.
+- **default-timeout**: `Defaults.timeout` MUST be 60 seconds.
+- **default-interrupt-timeout**: `Defaults.interruptTimeout` MUST be 10 seconds, because Control-C either works quickly or not at all.
+- **default-lines**: `Defaults.lines` MUST be 40.
+- **default-maximums**: `Defaults.maximumSettle` MUST be 60 seconds and `Defaults.maximumTimeout` MUST be 600 seconds.
+- **default-timeout-for-action**: `Defaults.timeout(for:)` MUST return `interruptTimeout` for `interrupt` and `timeout` for every other action.
+- **defaults-single-statement**: `Defaults` MUST be the one statement of these numbers, read by the chat session's own defaults, the app's tools and the tools' descriptions.
+- **resolve-prefix**: `resolve(_:in:)` MUST pick the chat whose id starts with the query, compared ignoring case.
+- **resolve-only-chat**: `resolve` MUST pick the only chat when the query is nil and exactly one chat exists.
+- **resolve-none**: `resolve` MUST fail with `No Terminal Chat with id <query>.` when a query matches no chat, using the query lowercased, and with `There is no Terminal Chat open.` when the query is nil and there are no chats.
+- **resolve-many**: `resolve` MUST fail with `More than one Terminal Chat matches — choose one of: <ids>` when more than one chat matches, with the ids joined by a comma and a space, and this applies to a nil query when several chats exist.
+- **resolve-error-type**: The failure MUST be a `ResolveError` that carries a `message` and is `Equatable`.
+- **host-answer-shape**: The host MUST answer `list` with the chats and every other success with the chat's output; the tools answer the chats as JSON and the output as plain text, and a failure as an error result carrying the message.
+- **host-clamp**: The host MUST clamp `settle` and `timeout` to at least 0.1 seconds and at most `maximumSettle` and `maximumTimeout`.
+- **host-run-needs-command**: The host MUST fail a `run` with a missing or empty `command` with `run needs a command.`.
+- **host-not-connected**: The host MUST fail a request for a chat that has no terminal with the message `Terminal Chat <id> is not connected to a terminal — use Connect to Terminal in its pane's Settings.`, where `<id>` is the resolved chat's full id.
+- **host-privacy**: The host MUST present a chat's project and directory through the connected terminal's concealment, and read output back only as that terminal shows it, so a private terminal's privacy words replace the real ones.
+- **host-settle-cap**: The chat session MUST hold `settle` to at most half of `timeout` for a wait, so output that stops early is not judged unfinished against the deadline.
+- **host-list-order**: The host MUST list chats sorted by project and then `paneNumber`.
+- **host-screen-trim**: `screen` MUST drop trailing blank lines before taking the last `lines` lines.
+- **transport-independent**: `TerminalChatControl` MUST define no transport: no socket, no client call and no host discovery; a host serves the protocol through its own transport, the app's MCP tools.

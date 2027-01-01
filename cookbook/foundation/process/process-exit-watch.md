@@ -2,11 +2,11 @@
 id: cfe3d3d4-1149-4fb6-8d77-47554026f389
 title: "Process Exit Watch"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-12-07
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -194,18 +194,19 @@ Not applicable: this component contains no log call; a false result from `stop(_
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | passed | reliability |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | partial | reliability |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | best-practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | reliability |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | reliability |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | best-practices |
 
-`separation-of-concerns` passes: the type only watches an exit and ends a process; collecting output and deciding what a timeout means belong to `CommandRunner` and the callers. `unit-test-coverage` is partial: `ProcessExitWatchConformanceTests.swift` covers vectors 002 to 008, 010 and 011; vectors 001 (a failed precondition ends the test process), 009 (no portable setup makes a process survive SIGKILL) and 012 (an inspection of the public interface) are skipped. `timeout-handling` passes: every wait takes a timeout and the stop sequence is bounded at two graces. `fault-tolerance` is partial: it works around the lost wake-up and reports an unkillable process, but concurrent waiters are not handled (the open question on `concurrent-waiters`). `explicit-error-handling` passes: an unkillable process is returned as false, and a caller error is a precondition.
+`should-separate-ui-logic-and-data` passes: the type only watches an exit and ends a process; collecting output and deciding what a timeout means belong to `CommandRunner` and the callers. `must-unit-test-business-logic` is partial: `ProcessExitWatchConformanceTests.swift` covers vectors 002 to 008, 010 and 011; vectors 001 (a failed precondition ends the test process), 009 (no portable setup makes a process survive SIGKILL) and 012 (an inspection of the public interface) are skipped. `must-leave-consistent-state-on-timeout` passes: every wait takes a timeout and the stop sequence is bounded at two graces. `should-fail-gracefully-in-production-loudly-in-debug` is partial: it works around the lost wake-up and reports an unkillable process, but concurrent waiters are not handled (the open question on `concurrent-waiters`). `should-return-typed-errors` passes: an unkillable process is returned as false, and a caller error is a precondition.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-12-07 | Mike Fullerton | ProcessExitWatch moves to the foundation framework, macOS only |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ProcessExitWatchConformanceTests.swift, 9 of 12 vectors; 001, 009, 012 skipped with reasons); unit-test-coverage stays partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Cited the lost wake-up once in Overview, added Design Decisions for handler replacement and the stop argument, added a stop-same-process requirement, linked the command runner, settled the stop bound, and clarified vectors 001 and 009, the Configuration row and the SwiftUI note. |

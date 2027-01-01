@@ -4,11 +4,11 @@
     "id": "6708bfd4-5b29-4bf9-b180-05904873906e",
     "title": "Syntax Highlighter",
     "type": "ingredient",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-13",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8ca1faad1e772abd",
+  "synced": "ec6181021ba3c1d8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

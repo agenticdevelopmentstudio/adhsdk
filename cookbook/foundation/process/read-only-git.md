@@ -2,11 +2,11 @@
 id: 409f10cf-e42b-44bf-8439-27e113ec8b13
 title: "Read Only Git"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -201,17 +201,18 @@ Not applicable: this component contains no log call; every failure is collapsed 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | passed | reliability |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | best-practices |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | partial | performance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | reliability |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | best-practices |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | partial | performance |
 
-`separation-of-concerns` passes: the type only builds the command, its environment and its limit; running, draining and stopping the process belong to `CommandRunner`. `unit-test-coverage` is partial: `ReadOnlyGitConformanceTests.swift` covers every vector except 005 (the five-second timeout needs real time to pass, so it is skipped); `GitContextFingerprintTests` also covers the trimmed and untrimmed forms through its caller. `timeout-handling` passes with a fixed 5-second limit and a stopped child. `explicit-error-handling` is partial: failures are surfaced as the empty string by contract, which is lossy by design and cannot tell a failure from empty output. `main-thread-freedom` is partial: the call blocks its calling thread for up to 5 seconds and relies on callers to keep it off the main thread.
+`should-separate-ui-logic-and-data` passes: the type only builds the command, its environment and its limit; running, draining and stopping the process belong to `CommandRunner`. `must-unit-test-business-logic` is partial: `ReadOnlyGitConformanceTests.swift` covers every vector except 005 (the five-second timeout needs real time to pass, so it is skipped); `GitContextFingerprintTests` also covers the trimmed and untrimmed forms through its caller. `must-leave-consistent-state-on-timeout` passes with a fixed 5-second limit and a stopped child. `should-return-typed-errors` is partial: failures are surfaced as the empty string by contract, which is lossy by design and cannot tell a failure from empty output. `must-not-block-main-thread` is partial: the call blocks its calling thread for up to 5 seconds and relies on callers to keep it off the main thread.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ReadOnlyGitConformanceTests.swift, 13 of 14 vectors; 005 skipped, needs 5 real seconds); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Cited source members in design decisions, moved the command-runner link to depends-on, fixed RFC 2119 wording, added a Test column, concrete vectors 005/009/010 and empty-PATH-segment vector 014, and corrected the Compose, Web, WinUI and SwiftUI platform notes. |

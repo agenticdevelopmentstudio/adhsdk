@@ -4,11 +4,11 @@
     "id": "c6cd4263-02fa-4284-98d5-7d89001ca4c4",
     "title": "Activity Persistence",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-11-21",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b9d4960d4b5174ac",
+  "synced": "887fa4d8f29e4081",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

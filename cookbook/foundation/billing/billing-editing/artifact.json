@@ -4,11 +4,11 @@
     "id": "359a896f-ecc0-45d7-991a-b4fbc24c9511",
     "title": "Billing Editing",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "290ab3f14f42171e",
+  "synced": "b0c04ee40b70543b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

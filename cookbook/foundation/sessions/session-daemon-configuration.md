@@ -2,11 +2,11 @@
 id: 706313bb-1a26-4477-9250-62ad50aff110
 title: "Session Daemon Configuration"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -226,9 +226,9 @@ Not applicable: the struct makes no log calls; `subsystem` is the name other cod
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.privacy-and-data.secure-data-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9d865cfa-ff98-5b90-b5da-58a611d3535b) | passed | privacy-and-data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | privacy-and-data |
 
 Separation of concerns passes: the struct only holds values and derives defaults, and the runtime, hook installer and services read it. Unit-test coverage passes: `SessionDaemonConfigurationTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Sessions/SessionDaemonConfigurationTests.swift`) tests vectors 001-012 and 014 directly, one test per vector, and `SessionDaemonRuntimeTests` covers vector 013. Secure data storage passes because the struct stores no secrets; it only names paths.
 
@@ -236,5 +236,6 @@ Separation of concerns passes: the struct only holds values and derives defaults
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (SessionDaemonConfigurationTests.swift, 13 of 14 vectors; 013 already covered by SessionDaemonRuntimeTests); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Reworded label-meaning as a caller obligation and host-read-fields as a design fact, replaced edge-case MUSTs with references to no-validation and the default requirements, fixed the WinUI and SwiftUI notes, added retentionCheckInterval and root-not-created checks to vectors 011 and 012, named the test class for the untested vectors, linked ClaudeHookConfiguration and emptied references. |

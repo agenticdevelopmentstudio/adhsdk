@@ -1,0 +1,8 @@
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 2.0.0 | 2026-12-30 | Mike Fullerton | The unattended mark in the saved record: where it is kept, how it is set, what drops it; switchTo and token can require it; saveLoginReporting; a switch with no host renewer always renews, as the code does |
+| 1.2.0 | 2026-12-30 | Mike Fullerton | A failed read of the live login is worded without the output of the keychain tool |
+| 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core; accountName(holdingToken:) names the saved account a token belongs to, under the lock |
+| 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; refresh never spends the machine-wide login's token (throws machineLogin), settling the NEEDS REVIEW marker; token lifecycle passes |
+| 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation, written from the phase 1 design before the code exists |

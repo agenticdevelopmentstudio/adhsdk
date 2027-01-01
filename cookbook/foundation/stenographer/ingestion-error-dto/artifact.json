@@ -4,11 +4,11 @@
     "id": "95ea4062-09e5-4342-a376-413cb7deb7d1",
     "title": "Ingestion Error DTOs",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c4b6e68faffd4686",
+  "synced": "570a4c633874f743",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

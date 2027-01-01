@@ -4,11 +4,11 @@
     "id": "d6ff4cf9-05b9-43f0-96d2-b4c8454dd6d1",
     "title": "Partner Attention",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c2b9d3cbfa27aec8",
+  "synced": "b3ce11f692fae5b7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

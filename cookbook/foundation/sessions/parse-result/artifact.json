@@ -4,11 +4,11 @@
     "id": "67b656ef-78a2-41ae-a910-f87f527360b1",
     "title": "Parse Result",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0864a425562fcbe1",
+  "synced": "0a3d13b4541c99b5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

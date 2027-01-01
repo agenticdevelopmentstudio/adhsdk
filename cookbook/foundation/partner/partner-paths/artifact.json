@@ -4,11 +4,11 @@
     "id": "0a3f46c1-aa22-4af3-91f0-6631c9fdddfd",
     "title": "Partner Paths",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-date": ""
   },
   "names_hosts": "The partner drives the Claude CLI (its stream-json protocol, flags and model names); the host is its subject.",
-  "synced": "bfe2b37761779f56",
+  "synced": "f6026f62bbd03cb0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

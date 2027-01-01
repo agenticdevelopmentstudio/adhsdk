@@ -4,11 +4,11 @@
     "id": "51bf262a-9c94-4533-a34d-1aeadf63037b",
     "title": "Billing Clock",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "87a3e3daabd2cc83",
+  "synced": "97a98afa0090ddc7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

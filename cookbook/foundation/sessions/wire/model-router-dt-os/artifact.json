@@ -4,11 +4,11 @@
     "id": "dfdb871e-bca1-45a7-a64d-9ab6af0c0917",
     "title": "Model Router DTOs",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-11-21",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component is the wire vocabulary of a router for Claude Code requests; the Claude model families (Haiku, Sonnet, Opus) and Claude Code's conversation kinds are its subject.",
-  "synced": "fae894cc49f6c9a3",
+  "synced": "41b42ba80c06d58f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

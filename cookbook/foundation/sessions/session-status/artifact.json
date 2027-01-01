@@ -4,11 +4,11 @@
     "id": "787b5da6-2f20-4f3e-8104-1763959a735f",
     "title": "Session Status",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component parses Claude Code hook events and settings; the host's name, events and paths are its subject.",
-  "synced": "4f0d680e8982ae93",
+  "synced": "419d7ff6de04d0a9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

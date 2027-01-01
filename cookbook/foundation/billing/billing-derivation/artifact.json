@@ -4,11 +4,11 @@
     "id": "bc417768-9933-49b1-b0ba-4bf537167805",
     "title": "Billing Derivation",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "05fe499cfc48b4a9",
+  "synced": "30596538fd4d8018",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

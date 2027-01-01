@@ -4,11 +4,11 @@
     "id": "a8bfcd0b-0759-4801-aaf6-a14d7aa3fe49",
     "title": "Raw Setting",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "35553276ca36ec54",
+  "synced": "58189532f24d2b4b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "998864ec-d852-4e92-aa2c-3177130ff21d",
     "title": "Text Substitution Filter",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "388c19e018cb0ba2",
+  "synced": "b3a6772bb464fbd2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

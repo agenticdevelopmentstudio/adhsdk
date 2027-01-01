@@ -2,11 +2,11 @@
 id: 846ec786-5b96-4ee0-b7db-d6ae4bd6e333
 title: "Layered Settings Store"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -211,16 +211,17 @@ Not applicable: The source calls no logging API.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.privacy-and-data.secure-data-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9d865cfa-ff98-5b90-b5da-58a611d3535b) | passed | Privacy and Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Privacy and Data |
 
-`separation-of-concerns` passes because the class only layers reads, routes writes and filters change notifications; persistence belongs to the injected overrides provider and the fallback store. `unit-test-coverage` passes because `AgenticDeveloperHubSDKCoreTests/LayeredSettingsStoreTests.swift` has a test for each of the sixteen vectors: the reads, the overrides, prefix removal, secure-key routing for `contains` and `remove`, `keys(withPrefix:)`, and every path of the change filter, including the released-store path. `secure-data-storage` passes because a secure key is never written to the overrides provider and is held only by the fallback's secure provider.
+`should-separate-ui-logic-and-data` passes because the class only layers reads, routes writes and filters change notifications; persistence belongs to the injected overrides provider and the fallback store. `must-unit-test-business-logic` passes because `AgenticDeveloperHubSDKCoreTests/LayeredSettingsStoreTests.swift` has a test for each of the sixteen vectors: the reads, the overrides, prefix removal, secure-key routing for `contains` and `remove`, `keys(withPrefix:)`, and every path of the change filter, including the released-store path. `must-use-platform-secure-storage` passes because a secure key is never written to the overrides provider and is held only by the fallback's secure provider.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (LayeredSettingsStoreTests.swift, 16 of 16 vectors); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Restated the wiring, main-actor, by-name and probe requirements as observable behavior, added the released-store and secure-name-filter requirements with vectors, marked vectors 009-016 as untested, recorded removeOverride on a secure key as a known defect with real rationales, made the text consumer-neutral, and added the settings-storage dependency with links. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

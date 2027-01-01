@@ -4,11 +4,11 @@
     "id": "ed610aa4-2717-4242-a8b9-c4616377dbd9",
     "title": "Billing DTOs",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1fef20bed2efb587",
+  "synced": "72357829370ddad3",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

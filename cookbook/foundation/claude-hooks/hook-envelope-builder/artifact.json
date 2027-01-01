@@ -4,11 +4,11 @@
     "id": "9e4aba28-ae2b-4733-b6a5-62e9ad5c7a19",
     "title": "Hook Envelope Builder",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component integrates with Claude Code's hooks and status line; the host's name, events and paths are its subject.",
-  "synced": "a6969b6784a60d09",
+  "synced": "b12e71b13de0e2e6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

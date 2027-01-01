@@ -4,11 +4,11 @@
     "id": "8055f7c9-d336-4b71-9f95-1bf4bdef7b92",
     "title": "Billing XPC Client",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d1a7d453dbab4dcd",
+  "synced": "7c51eeaf36659dc9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

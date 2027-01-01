@@ -4,11 +4,11 @@
     "id": "1996a181-6b83-4000-9671-7e872c625b4c",
     "title": "Legacy Directory Migration",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b14c18bb7a6a53c6",
+  "synced": "f1da4cb69ae1754f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

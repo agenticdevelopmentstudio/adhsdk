@@ -4,11 +4,11 @@
     "id": "f3326f3a-cccd-4ac5-8dc1-84d660ed4581",
     "title": "Hook Drop Writer",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component integrates with Claude Code's hooks and status line; the host's name, events and paths are its subject.",
-  "synced": "b846d3e771d4086f",
+  "synced": "b22a9302b0aee0b0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

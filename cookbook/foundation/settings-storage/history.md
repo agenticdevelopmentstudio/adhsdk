@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.9.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | Application suite phase 4: the daemon's run mode and login item status keys |
 | 1.7.0 | 2026-12-14 | Mike Fullerton | Application suite phase 3: the application-suite key set holds every Shared-card setting |

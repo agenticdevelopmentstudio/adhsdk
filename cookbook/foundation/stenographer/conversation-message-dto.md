@@ -2,11 +2,11 @@
 id: f7338580-0738-46d8-a0c3-528794c045be
 title: "Conversation Message DTOs"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -198,15 +198,16 @@ Not applicable: this code makes no log calls.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.access-patterns.pagination-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e29ce31a-67cb-5690-b2ca-b1065ccdaf1a) | passed | Access Patterns |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-paginate-collection-endpoints ([adc.guideline.implementing.networking.pagination](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49acdf9f-e4cb-4492-a620-809438eefb37)) | passed | Access Patterns |
 
-separation-of-concerns passes: the file holds shapes, one pure fold and one error; reading the transcript is the daemon's `ConversationStore`. unit-test-coverage is partial: `ConversationMessageDTOConformanceTests` (`AgenticDeveloperHubSDKCoreTests/Stenographer/ConversationMessageDTOConformanceTests.swift`) tests vectors 001 to 006, 014 and 015; vectors 007 to 013 are skipped there because they need the daemon's `ConversationStore` and are covered by `ConversationMessagesTests`. pagination-support passes: the page carries `nextAfterId` and `isComplete`, and the cursor is exact across shared timestamps.
+should-separate-ui-logic-and-data passes: the file holds shapes, one pure fold and one error; reading the transcript is the daemon's `ConversationStore`. must-unit-test-business-logic is partial: `ConversationMessageDTOConformanceTests` (`AgenticDeveloperHubSDKCoreTests/Stenographer/ConversationMessageDTOConformanceTests.swift`) tests vectors 001 to 006, 014 and 015; vectors 007 to 013 are skipped there because they need the daemon's `ConversationStore` and are covered by `ConversationMessagesTests`. must-paginate-collection-endpoints passes: the page carries `nextAfterId` and `isComplete`, and the cursor is exact across shared timestamps.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ConversationMessageDTOConformanceTests.swift, 8 of 15 vectors tested, 7 skipped); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Stated the id encoding, loosened kind to known values, gave real rationales plus a no-validation decision, fixed cursor wording, shortened the summary and linked the entry DTO. |

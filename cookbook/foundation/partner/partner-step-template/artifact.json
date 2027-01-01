@@ -4,11 +4,11 @@
     "id": "211ef664-01fc-45d5-996b-1a0a4167a748",
     "title": "Partner Step Template",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-date": ""
   },
   "names_hosts": "The partner drives the Claude CLI (its stream-json protocol, flags and model names); the host is its subject.",
-  "synced": "98ff179c6e317b24",
+  "synced": "6d2c1d69130987b6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

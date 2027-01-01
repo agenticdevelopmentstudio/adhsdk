@@ -4,11 +4,11 @@
     "id": "0de17653-f56d-418f-b212-33e9017972cd",
     "title": "Short Text",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "5fbaa1b192ba231c",
+  "synced": "0d3578f12094c707",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

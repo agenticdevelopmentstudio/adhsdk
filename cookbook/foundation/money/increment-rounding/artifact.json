@@ -4,11 +4,11 @@
     "id": "e846a572-e09a-4123-a6bf-4766a8460154",
     "title": "Increment Rounding",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b4633eb1bb2327ae",
+  "synced": "2939b246f5ffe70c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

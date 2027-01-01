@@ -4,11 +4,11 @@
     "id": "7a776b77-a7b2-4ed5-a26f-94795434d675",
     "title": "AI Interaction DTO",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-date": ""
   },
   "names_hosts": "The code this spec describes names Claude itself (its CLI, hook events, paths or literal labels); the spec states those values.",
-  "synced": "707977a306a3e104",
+  "synced": "0a134e2e86819b00",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

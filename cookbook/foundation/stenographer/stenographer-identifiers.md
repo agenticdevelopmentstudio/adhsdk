@@ -2,11 +2,11 @@
 id: b6d96b0b-3ca0-48ac-8e94-a25a8ee68e43
 title: "Stenographer Identifiers"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-22
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -198,15 +198,16 @@ Not applicable: the types call no logging API; `subsystem(_:)` only builds the s
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`separation-of-concerns` passes because the types only name things and resolve which directory exists; creating directories, registering with launchd and opening the keychain stay with callers. `unit-test-coverage` passes because every vector has a test in `StenographerIdentifiersConformanceTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Stenographer/StenographerIdentifiersConformanceTests.swift`), covering directory resolution, `writeSupportFile` and the legacy paths.
+`should-separate-ui-logic-and-data` passes because the types only name things and resolve which directory exists; creating directories, registering with launchd and opening the keychain stay with callers. `must-unit-test-business-logic` passes because every vector has a test in `StenographerIdentifiersConformanceTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Stenographer/StenographerIdentifiersConformanceTests.swift`), covering directory resolution, `writeSupportFile` and the legacy paths.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-11-22 | Mike Fullerton | Retired the stenographerd port 22847: no default HTTP port, base URL or client address; a named instance may take 22847 (review f1). |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (StenographerIdentifiersConformanceTests.swift, 21 of 21 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Recorded the silent give-up and the logs-directory asymmetry as decisions, cited each decision's source symbol, added eight test vectors and the ADKDIdentifiers link, and named the product version. |

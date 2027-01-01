@@ -1,0 +1,7 @@
+
+- **SwiftUI**: Not a view. A SwiftUI usage view draws a live pace by calling the burn-rate function with its own `now` inside a `TimelineView`; it does not redraw a stored rate.
+- **Compose**: Port the request builder and the burn rate as pure Kotlin functions. Send with `OkHttp` or `HttpURLConnection` behind a suspend function type, and run the probes with `coroutineScope` and `async`, awaited in listing order.
+- **React/Web**: A browser page cannot hold these tokens or call this address across origins. In Node, use `fetch` with `AbortSignal.timeout(15000)`, `Object.fromEntries(response.headers)` for the lower-cased map, and `Promise.all` over probes that each catch their own failure.
+- **AppKit / UIKit**: The source platform. `ClaudeQuotaProbe.swift` and `ClaudeQuotaBurnRate.swift` import only Foundation, so they build for every platform the foundation framework does. The daemon bridges `URLSession.dataTask` to its queue with a semaphore; the standalone tool uses `URLSession.data(for:)` in a task group. The live item is read through the engine's `ClaudeLiveLogin.credential()`.
+- **WinUI 3**: Use one `HttpClient` with `Timeout` 15 seconds and a `HttpRequestMessage` per probe. Set `User-Agent` with `TryAddWithoutValidation`, read `response.Headers` into a dictionary with lower-cased keys, and await `Task.WhenAll` over probes that each catch their own exception. `HttpClient` does not throw for a 429 unless `EnsureSuccessStatusCode` is called, so do not call it.
+

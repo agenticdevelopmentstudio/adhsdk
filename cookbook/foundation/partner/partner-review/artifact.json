@@ -4,11 +4,11 @@
     "id": "2a298bb0-d8af-40aa-8fec-42dd3b1d8f43",
     "title": "Partner Review",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-16",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0bd069d00119091f",
+  "synced": "5601d328902d6ce1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

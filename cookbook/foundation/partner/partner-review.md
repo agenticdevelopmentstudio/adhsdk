@@ -2,11 +2,11 @@
 id: 2a298bb0-d8af-40aa-8fec-42dd3b1d8f43
 title: "Partner Review"
 type: ingredient
-version: 1.0.4
+version: 1.0.5
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-16
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -160,15 +160,16 @@ Not applicable: the source calls no logging API.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`separation-of-concerns` passes because the file holds only data shapes; persistence, transitions and tool handling belong to the macOS partner store and review service. `unit-test-coverage` passes: `PartnerReviewConformanceTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Partner/PartnerReviewConformanceTests.swift`) has one test for each of the fifteen vectors.
+`should-separate-ui-logic-and-data` passes because the file holds only data shapes; persistence, transitions and tool handling belong to the macOS partner store and review service. `must-unit-test-business-logic` passes: `PartnerReviewConformanceTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Partner/PartnerReviewConformanceTests.swift`) has one test for each of the fifteen vectors.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.4 | 2026-11-16 | Mike Fullerton | Storage: which of a sha's reviews the Git window shows. |
 | 1.0.3 | 2026-11-16 | Mike Fullerton | Git window Phase 4: reviews read by the Git window |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (PartnerReviewConformanceTests.swift, 15 of 15 vectors); unit-test-coverage now passed. |

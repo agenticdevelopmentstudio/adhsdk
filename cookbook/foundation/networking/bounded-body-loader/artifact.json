@@ -4,11 +4,11 @@
     "id": "14abf162-be65-4a58-9ffd-31f2145a50d3",
     "title": "Bounded Body Loader",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "292bf8cc5af1ef94",
+  "synced": "a69b6c4c8ecb4a21",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

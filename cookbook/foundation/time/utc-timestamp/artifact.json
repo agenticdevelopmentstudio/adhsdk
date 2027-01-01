@@ -4,11 +4,11 @@
     "id": "59f7893e-58fe-4f11-abd9-f80c1e05c002",
     "title": "UTC Timestamp",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "47269d0c63f16831",
+  "synced": "a6ba6bc8fe45fc3e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

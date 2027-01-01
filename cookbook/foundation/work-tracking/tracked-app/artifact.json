@@ -4,11 +4,11 @@
     "id": "a6b177ee-dc1e-441d-9844-eee2ef48ed8d",
     "title": "TrackedApp",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b435afe3137effc3",
+  "synced": "e25fc02ff32b9173",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

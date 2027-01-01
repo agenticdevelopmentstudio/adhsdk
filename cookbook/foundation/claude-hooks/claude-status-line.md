@@ -2,11 +2,11 @@
 id: 517adfce-44e7-404e-8a7b-b1e304da32e7
 title: "Claude Status Line"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-26
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -247,16 +247,17 @@ Not applicable: this type uses no OSLog; failures are thrown to `ClaudeHookInsta
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
 
-separation-of-concerns passes: the type is only the file side of the contract and leaves `settings.json`, locking and the register-or-tap decision to the installer. unit-test-coverage passes: `ClaudeStatusLineTests` covers installation, versioning, registration, adoption, the failure record, conformance with the Python implementation and a run of the real dispatcher. secure-storage passes: an adopted command may carry a token, so the tree is owner-only (`0700` directories, `0600` entries) and `testAnAdoptedEntryIsOwnerOnly` checks it.
+should-separate-ui-logic-and-data passes: the type is only the file side of the contract and leaves `settings.json`, locking and the register-or-tap decision to the installer. must-unit-test-business-logic passes: `ClaudeStatusLineTests` covers installation, versioning, registration, adoption, the failure record, conformance with the Python implementation and a run of the real dispatcher. must-use-platform-secure-storage passes: an adopted command may carry a token, so the tree is owner-only (`0700` directories, `0600` entries) and `testAnAdoptedEntryIsOwnerOnly` checks it.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-11-26 | Mike Fullerton | Follows adtoolkit's status-line contract v7: dispatch.py run with python3, a shell bundle never installed, the legacy dispatch.sh removed once the slot runs dispatch.py; conformance cases read from adtoolkit |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Added depends-on, related and reference links, named the Python peer with a literal dispatcher command, split sendable-value, moved fixed constants out of Configuration, turned Edge Case rules into named requirements, added seven test vectors and a secure-storage check, and gave the shared conformance fixture path. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

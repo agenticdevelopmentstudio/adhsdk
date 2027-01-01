@@ -4,11 +4,11 @@
     "id": "0175f0bb-f4bd-4f72-94c2-57b087ad9df9",
     "title": "Billing Preferences",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "aeb9a53a0f6975fa",
+  "synced": "a71dccd079925c42",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

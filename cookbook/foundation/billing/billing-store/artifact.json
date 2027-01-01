@@ -4,11 +4,11 @@
     "id": "4df278a3-4897-4a87-a506-bd3f58db3121",
     "title": "Billing Store",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "483c6169f3087ed9",
+  "synced": "44a8b888762538f5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

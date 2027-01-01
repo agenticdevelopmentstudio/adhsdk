@@ -4,11 +4,11 @@
     "id": "a252605d-12ce-4235-9eb4-2582678f6f49",
     "title": "Billing Rollup",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0d1765e69ff09adc",
+  "synced": "ec6f04207fe1d305",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "a1563ad8-d4e4-44f0-9823-3d9229c9321d",
     "title": "Billing Rounding",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b541e723e9f48ecd",
+  "synced": "1fddd74c7c809079",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

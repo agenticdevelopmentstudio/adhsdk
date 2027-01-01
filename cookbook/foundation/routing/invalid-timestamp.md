@@ -2,11 +2,11 @@
 id: 53408483-6ccf-4a69-bc29-3b5b6e16d4a8
 title: "Invalid Timestamp"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -150,17 +150,18 @@ Not applicable: `InvalidTimestamp` calls no logging API.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | partial | Security |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | partial | Security |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
 
-`separation-of-concerns` passes because the type only carries a message; deciding a timestamp is malformed and wording the message belong to `RouteRequest`. `unit-test-coverage` is partial: `InvalidTimestampTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Routing/InvalidTimestampTests.swift`) covers vectors 001 to 006, and vectors 007 and 008 are covered by the `RouteRequest` tests; vectors 009 (a compile-failure check) and 010 (a source search) are skipped because a unit test cannot assert that code fails to compile or search the module source. `explicit-error-handling` passes because the type exists to give a rejected timestamp a typed, equatable error instead of a bare string. `secure-log-output` is partial: the message echoes an untrusted query value and the type leaves escaping to its consumers, so each consumer MUST NOT log or render it unescaped (see Privacy).
+`should-separate-ui-logic-and-data` passes because the type only carries a message; deciding a timestamp is malformed and wording the message belong to `RouteRequest`. `must-unit-test-business-logic` is partial: `InvalidTimestampTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Routing/InvalidTimestampTests.swift`) covers vectors 001 to 006, and vectors 007 and 008 are covered by the `RouteRequest` tests; vectors 009 (a compile-failure check) and 010 (a source search) are skipped because a unit test cannot assert that code fails to compile or search the module source. `should-return-typed-errors` passes because the type exists to give a rejected timestamp a typed, equatable error instead of a bare string. `must-not-log-pii` is partial: the message echoes an untrusted query value and the type leaves escaping to its consumers, so each consumer MUST NOT log or render it unescaped (see Privacy).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (InvalidTimestampTests.swift, 8 of 10 vectors, 009 and 010 skipped as non-unit checks); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Cited InvalidTimestamp.swift and RouteRequest.swift next to the quoted claims, linked RouteRequest and RouteResponse in related and the text, added vectors 009 and 010, clarified the 400 rationale and added an echoed-value privacy note with a secure-log-output row. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

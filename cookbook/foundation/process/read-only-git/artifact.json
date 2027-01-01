@@ -4,11 +4,11 @@
     "id": "409f10cf-e42b-44bf-8439-27e113ec8b13",
     "title": "Read Only Git",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2a03224975b582d4",
+  "synced": "c6ef34fa0164139e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

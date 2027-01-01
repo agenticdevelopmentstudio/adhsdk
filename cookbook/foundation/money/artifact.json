@@ -4,11 +4,11 @@
     "id": "7233995d-9b7e-4760-ac44-ab4b668b5cc1",
     "title": "Money",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3f773200434607a2",
+  "synced": "cdb7e1a0519aaaab",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

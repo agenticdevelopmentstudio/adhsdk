@@ -4,11 +4,11 @@
     "id": "81735174-d7d7-4103-87df-7be5944c78cc",
     "title": "Parsed Event",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component parses Claude Code hook events and settings; the host's name, events and paths are its subject.",
-  "synced": "4cf75f2ef69af4e3",
+  "synced": "a5058e0d7a0ec95e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

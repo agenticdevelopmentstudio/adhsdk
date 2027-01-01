@@ -4,11 +4,11 @@
     "id": "81fb66c5-e31d-4817-ba36-5ccace191e8f",
     "title": "Digest Hex",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "549e892231f827f5",
+  "synced": "54d251ac259cdeeb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

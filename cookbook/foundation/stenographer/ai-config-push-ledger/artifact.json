@@ -4,11 +4,11 @@
     "id": "1a0b943c-35f4-4568-9d92-033acce97afb",
     "title": "AI Config Push Ledger",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4959f52ccc6010dc",
+  "synced": "99857e8ac02495fa",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

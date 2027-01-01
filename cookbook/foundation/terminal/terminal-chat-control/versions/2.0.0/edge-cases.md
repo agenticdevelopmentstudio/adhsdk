@@ -1,0 +1,13 @@
+
+- **Empty or missing input**: a nil `chat` resolves only when exactly one chat exists; an empty-string `chat` matches every id as a prefix, so it behaves like nil and fails when several chats exist.
+- **Ambiguous prefix**: a prefix that matches several chats MUST fail and list the matching ids rather than pick one.
+- **Case**: chat ids compare ignoring case and the query is lowercased in the not-found message.
+- **No chats**: `list` returns an empty `chats` array, and every other action fails with `There is no Terminal Chat open.` when no query is given.
+- **Chat without a terminal**: a chat that exists but is not connected is listed with `connected` false and refuses `run`, `wait`, `interrupt` and `screen`.
+- **Missing command**: `run` with a nil or empty `command` fails with `run needs a command.`.
+- **Out-of-range timing**: a `settle` or `timeout` of zero or a negative number clamps to 0.1 seconds and a value above the maximum clamps down to it; the request is never rejected for this.
+- **Screen line count**: a `lines` below 1 is raised to 1 by the chat session's `screen`.
+- **Command that outlasts the wait**: `run` returns what it has when the timeout passes and reports the command as still running; the client MUST use `wait` for more.
+- **Malformed arguments**: the tools answer an error naming the tool when the arguments do not decode.
+- **Concurrent access**: calls are served one at a time on the main actor; the chat session ends a previous wait with what it had when a new one starts, so two clients driving the same chat can cut each other's wait short.
+- **App not running**: the tools are served by the running app's MCP host, so with the app not running there is nothing to call; the host's own error reaches the client.

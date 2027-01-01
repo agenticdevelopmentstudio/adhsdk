@@ -4,11 +4,11 @@
     "id": "bbe7358f-2001-4e67-83cb-0627de522c42",
     "title": "Billing Rate",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "466ab1711998c215",
+  "synced": "c784ddbc9043931f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

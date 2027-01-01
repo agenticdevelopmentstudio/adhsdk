@@ -2,11 +2,11 @@
 id: 14abf162-be65-4a58-9ffd-31f2145a50d3
 title: "Bounded Body Loader"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -407,28 +407,28 @@ oversized-allocation problem the ceiling exists to prevent.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.performance.resource-efficiency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d5fe7b8e-1051-5581-b2c5-1adae8fdd5fc) | passed | Performance |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | partial | Reliability |
-| [adc.check.access-patterns.retry-with-backoff](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bcb17bfe-d2d6-53f3-b2af-06b7eea3da61) | failed | Access Patterns |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-stay-quiet-when-idle ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | partial | Reliability |
+| should-back-off-with-full-jitter ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | failed | Access Patterns |
 
-`unit-test-coverage` is **partial**: `AgenticDeveloperHubSDKCoreTests/Networking/BoundedBodyLoaderConformanceTests.swift` covers networking-001 through networking-008 against a stubbed session. networking-009 (a stale callback for a removed transfer) is skipped: the shared state and the session delegate are file-private, so a test cannot inject a callback. `OpenVSXClientLimitsTests.swift` also exercises the ceilings indirectly. `separation-of-concerns` **passed**:
+`must-unit-test-business-logic` is **partial**: `AgenticDeveloperHubSDKCoreTests/Networking/BoundedBodyLoaderConformanceTests.swift` covers networking-001 through networking-008 against a stubbed session. networking-009 (a stale callback for a removed transfer) is skipped: the shared state and the session delegate are file-private, so a test cannot inject a callback. `OpenVSXClientLimitsTests.swift` also exercises the ceilings indirectly. `should-separate-ui-logic-and-data` **passed**:
 the loader does exactly one thing — bound and deliver a response body — and
 leaves status validation, URL-scheme checks, and JSON decoding entirely to
-its caller (see `status-agnosticism`). `explicit-error-handling`
+its caller (see `status-agnosticism`). `should-return-typed-errors`
 **passed**: every completion path in `finish` resumes the continuation —
 with `Failure.tooLarge`, the underlying error, the returned data, or
 `URLError(.badServerResponse)` — and none of the four is dropped silently.
-`resource-efficiency` **passed**: this file's entire purpose is bounding
+`must-stay-quiet-when-idle` **passed**: this file's entire purpose is bounding
 memory use of a response body read, via the per-chunk running check, the
-eager header check, and the capped preallocation hint. `timeout-handling`
+eager header check, and the capped preallocation hint. `must-leave-consistent-state-on-timeout`
 is **partial**: the loader adds no stall or idle timeout beyond whatever
 the caller's `URLSessionConfiguration` already specifies (see
 `no-added-timeout`) — a slow trickle that never crosses the byte ceiling is
 bounded only by that configuration, not by anything in this file.
-`retry-with-backoff` is **failed**, honestly: the source implements no
+`should-back-off-with-full-jitter` is **failed**, honestly: the source implements no
 retry or backoff of any kind (see `no-automatic-retry`); every failure — a
 transport error, a `Failure.tooLarge`, or a cancellation — reaches the
 caller once and the caller alone decides whether to retry.
@@ -437,6 +437,7 @@ caller once and the caller alone decides whether to retry.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (BoundedBodyLoaderConformanceTests.swift, 8 of 9 vectors; networking-009 skipped, file-private state); unit-test-coverage now partial. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to foundation/networking/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

@@ -4,11 +4,11 @@
     "id": "f1868607-3458-427a-b784-b05be97c7e8f",
     "title": "Money Formatter",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "95a15c4b2c2ad350",
+  "synced": "3736231e4b30fb8b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

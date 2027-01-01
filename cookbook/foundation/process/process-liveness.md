@@ -2,11 +2,11 @@
 id: 8ec76506-7cb3-4aca-a9a0-07f014500e7e
 title: "Process Liveness"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -245,17 +245,18 @@ Not applicable: this component contains no log call; failures are returned as ni
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | reliability |
-| [adc.check.performance.resource-efficiency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d5fe7b8e-1051-5581-b2c5-1adae8fdd5fc) | passed | performance |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | best-practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | reliability |
+| must-stay-quiet-when-idle ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | performance |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | best-practices |
 
-`separation-of-concerns` passes: the type only reads the process table and a session file and answers questions; deciding what a missing process means is left to the caller. `unit-test-coverage` passes: every vector has a test in `ProcessLivenessTests.swift` (vectors 008 to 017 are the conformance additions, with the identity vector run against real copies of `sleep`); the pid scan, the directory read and the terminal-device test beyond those vectors need a kernel record and are left to integration checks. `graceful-degradation` passes: every kernel failure becomes nil or a skipped process and a bad scan is told apart from an empty one. `resource-efficiency` passes: the scan is user-only, the cheaper kernel path runs first and the real-path lookup is limited to `claude` processes. `explicit-error-handling` is partial: failures are returned as nil or skipped, which callers must read correctly, and nothing is logged.
+`should-separate-ui-logic-and-data` passes: the type only reads the process table and a session file and answers questions; deciding what a missing process means is left to the caller. `must-unit-test-business-logic` passes: every vector has a test in `ProcessLivenessTests.swift` (vectors 008 to 017 are the conformance additions, with the identity vector run against real copies of `sleep`); the pid scan, the directory read and the terminal-device test beyond those vectors need a kernel record and are left to integration checks. `must-degrade-gracefully` passes: every kernel failure becomes nil or a skipped process and a bad scan is told apart from an empty one. `must-stay-quiet-when-idle` passes: the scan is user-only, the cheaper kernel path runs first and the real-path lookup is limited to `claude` processes. `should-return-typed-errors` is partial: failures are returned as nil or skipped, which callers must read correctly, and nothing is logged.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ProcessLivenessTests.swift, 17 of 17 vectors); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Pinned case-sensitive identity and whole-token headless matching with new vectors, added an env-minimal requirement, moved the helper interpretation to a Design Decision, cited doc comments, added the ProcessEnv dependency, and fixed the Configuration and platform notes. |

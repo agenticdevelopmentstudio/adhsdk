@@ -2,11 +2,11 @@
 id: fc622208-1504-421f-8892-c5869820550c
 title: "Claude Hook Installer"
 type: ingredient
-version: 2.1.0
+version: 2.1.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-26
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -404,20 +404,21 @@ Error text, paths and commands are logged with public privacy, so a command that
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | failed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | failed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-separation-of-concerns is partial: one type also owns hook registration, status-line slot arbitration, three marker files, the cross-process settings lock with `modifySettings`, the router pointer and deleting the retired capture script, so the lock layer, the slot logic and the router pointer could each become their own ingredient; the router pointer is at least split into its own extension file and touches the file only through `modifySettings`. File-side status-line handling lives in `ClaudeStatusLine`, quoting in `ShellQuoting`, atomic writes in `AtomicFile`. unit-test-coverage is partial: `HookInstallerTests`, `HookInstallerBundleCommandTests` and `ClaudeHookInstallerCoexistenceTests` cover install, uninstall, legacy forms, the lock, the status-line slot and the capture script, but no test exercises the router-pointer extension. explicit-error-handling is partial: install, uninstall, suspend and resume log and convert errors to a result, and the others throw typed `ClaudeHookInstallerError` or `RouterPointerError` values, but a failed deletion of the suspension marker is discarded with no signal. idempotent-operations passes: a repeated install returns `alreadyInstalled` without writing, a repeated `setRouterPointer` with the same value writes nothing, and a second suspend or resume returns false. secure-storage passes: a new `settings.json` is created at `0600`, an existing mode is kept and the file is written atomically. secure-log-output fails: the status-line command and the capture-script path are logged with `privacy: .public`, and an adopted command can embed a token; the router-pointer lines log no URL. no-hardcoded-strings fails: the error descriptions and the `custom value` display form are English literals with no localization table.
+should-separate-ui-logic-and-data is partial: one type also owns hook registration, status-line slot arbitration, three marker files, the cross-process settings lock with `modifySettings`, the router pointer and deleting the retired capture script, so the lock layer, the slot logic and the router pointer could each become their own ingredient; the router pointer is at least split into its own extension file and touches the file only through `modifySettings`. File-side status-line handling lives in `ClaudeStatusLine`, quoting in `ShellQuoting`, atomic writes in `AtomicFile`. must-unit-test-business-logic is partial: `HookInstallerTests`, `HookInstallerBundleCommandTests` and `ClaudeHookInstallerCoexistenceTests` cover install, uninstall, legacy forms, the lock, the status-line slot and the capture script, but no test exercises the router-pointer extension. should-return-typed-errors is partial: install, uninstall, suspend and resume log and convert errors to a result, and the others throw typed `ClaudeHookInstallerError` or `RouterPointerError` values, but a failed deletion of the suspension marker is discarded with no signal. should-make-operations-safe-to-repeat passes: a repeated install returns `alreadyInstalled` without writing, a repeated `setRouterPointer` with the same value writes nothing, and a second suspend or resume returns false. must-use-platform-secure-storage passes: a new `settings.json` is created at `0600`, an existing mode is kept and the file is written atomically. must-not-log-pii fails: the status-line command and the capture-script path are logged with `privacy: .public`, and an adopted command can embed a token; the router-pointer lines log no URL. must-make-user-facing-strings-localizable fails: the error descriptions and the `custom value` display form are English literals with no localization table.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.1.0 | 2026-11-26 | Mike Fullerton | Install removes the legacy shell dispatch.sh once the saved slot runs dispatch.py; the dispatcher command is python3 dispatch.py; an adopted renderer that runs the dispatcher itself is removed |
 | 2.0.0 | 2026-11-21 | Mike Fullerton | Specified the router-pointer extension (RouterPointer states, display redaction, set/suspend/resume, uninstall removing the pointer, RouterPointerError), added the stenographer-identifiers dependency, twenty-one router vectors, a routerBaseURL option, three design decisions and an idempotent-operations check, marked unit-test-coverage partial, and dropped the Reference Implementations section. Resolved router-set-marker-failure: an undeletable suspension marker makes setRouterPointer throw with settings.json unchanged, and uninstall logs it and still removes the pointer; added vectors 055 to 058 from RouterPointerMarkerFailureTests. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Added depends-on links and a status-line tag, merged the two rationale requirements into excluded-event-types, marked separation-of-concerns partial and secure-log-output failed, defined the dispatcher command, clarified install-result and disabling errors, split test names into their own vector column, added twelve vectors, dropped the test-fixture decision and gave concrete WinUI 3 paths. |

@@ -2,11 +2,11 @@
 id: cda40dcf-db06-4171-a8f0-fbddf584f196
 title: "Session Metrics and Import DTOs"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -216,16 +216,17 @@ Not applicable: this code makes no log calls.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Reliability |
 
-separation-of-concerns passes: the file declares four shapes and one tolerant decoder; scanning, dedup, cursors and the chunked drain live in the daemon importer. unit-test-coverage passes: `SessionMetricsDTOConformanceTests.swift` covers every vector, with 004 (an importer integration check) covered by the chunked-drain tests in `JSONLImporterTests`. data-integrity passes: `cutoffISO` survives a wire round trip (vector 005).
+should-separate-ui-logic-and-data passes: the file declares four shapes and one tolerant decoder; scanning, dedup, cursors and the chunked drain live in the daemon importer. must-unit-test-business-logic passes: `SessionMetricsDTOConformanceTests.swift` covers every vector, with 004 (an importer integration check) covered by the chunked-drain tests in `JSONLImporterTests`. must-detect-corrupt-data passes: `cutoffISO` survives a wire round trip (vector 005).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (SessionMetricsDTOConformanceTests.swift, 15 of 17 vectors tested, 004 and 005 skipped); unit-test-coverage now partial. |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | cutoffISO now round-trips over the wire: its coding key is cutoffIso; vector 005 tested |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Producer and daemon rules rewritten as field-meaning notes, cutoffISO defect restated as a MUST-round-trip marker with vector 005 now expecting the non-nil round trip, parse boundary recorded as a Design Decision, encode and init-default vectors added, edge-case keywords made single-keyword, WinUI 3 note cut to serialization, grouping explained in the Overview, and depends-on and related linked. |

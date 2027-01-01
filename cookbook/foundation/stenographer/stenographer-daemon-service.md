@@ -2,11 +2,11 @@
 id: 96f73261-cf32-42cc-92f3-f8b58542382a
 title: "Stenographer Daemon Service"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-22
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -255,18 +255,19 @@ Not applicable: neither the protocol nor the HTTP implementation makes log calls
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.access-patterns.timeout-configuration](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dc15eb62-a72c-5b09-b9e7-c1bed983f499) | passed | Access Patterns |
-| [adc.check.access-patterns.offline-behavior](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/df7f401a-39be-5c60-bab4-85dd95bd1ab1) | passed | Access Patterns |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | partial | Security |
-| [adc.check.security.secure-authentication](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1d5c23d5-9a26-57fb-a23d-358271e4204a) | failed | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-set-connection-and-read-timeouts ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Access Patterns |
+| must-define-offline-behavior ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Access Patterns |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | partial | Security |
+| should-use-oauth-oidc-with-pkce-for-public-clients ([adc.guideline.implementing.security.authentication](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/aec38334-67fa-4c7e-bca2-607932af3f22)) | failed | Security |
 
-separation-of-concerns passes: the protocol is the seam, the HTTP client is one implementation, and the windows depend only on the protocol. unit-test-coverage passes: `StenographerHTTPClientTests` and `DaemonServiceConformanceTests.swift` between them cover every vector, including the default-argument overloads, `DaemonProviderConfig` decoding, the timeout table and the summarize and unreachable paths. timeout-configuration passes because each request class has a stated limit (10, 15 and 605 seconds). offline-behavior passes because an unreachable daemon yields nil or false and callers keep their current data, though there is no retry. secure-transport is partial because traffic is plain HTTP, acceptable only on the loopback address, and the caller's base URL can name any address. secure-authentication is partial because the client sends no authentication header, so any local process can call the loopback endpoint; no operation carries a provider secret, so that limit of the loopback design (see impl-no-retry) exposes no key.
+should-separate-ui-logic-and-data passes: the protocol is the seam, the HTTP client is one implementation, and the windows depend only on the protocol. must-unit-test-business-logic passes: `StenographerHTTPClientTests` and `DaemonServiceConformanceTests.swift` between them cover every vector, including the default-argument overloads, `DaemonProviderConfig` decoding, the timeout table and the summarize and unreachable paths. must-set-connection-and-read-timeouts passes because each request class has a stated limit (10, 15 and 605 seconds). must-define-offline-behavior passes because an unreachable daemon yields nil or false and callers keep their current data, though there is no retry. must-require-tls-1-2-minimum is partial because traffic is plain HTTP, acceptable only on the loopback address, and the caller's base URL can name any address. should-use-oauth-oidc-with-pkce-for-public-clients is partial because the client sends no authentication header, so any local process can call the loopback endpoint; no operation carries a provider secret, so that limit of the loopback design (see impl-no-retry) exposes no key.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-11-22 | Mike Fullerton | Retired the stenographerd port 22847: no default HTTP port, base URL or client address; a named instance may take 22847 (review f1). |
 | 1.0.3 | 2026-11-18 | Mike Fullerton | `summaryPreferences(feature:)`, with a default that reads Sessions'. |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (DaemonServiceConformanceTests.swift, 9 new vectors; the other 11 already covered by StenographerHTTPClientTests, 20 of 20 vectors); unit-test-coverage now passed. |

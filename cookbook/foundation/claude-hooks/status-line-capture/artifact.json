@@ -4,11 +4,11 @@
     "id": "704d4ae9-e344-44d4-b19c-eadfec082077",
     "title": "Status Line Capture",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component integrates with Claude Code's hooks and status line; the host's name, events and paths are its subject.",
-  "synced": "2c178e4ca5978a80",
+  "synced": "5b4dcfd9efd9e3ea",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

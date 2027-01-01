@@ -2,11 +2,11 @@
 id: 1088e4ae-f6ee-4174-8ba5-a913587af3be
 title: "Oversight Script DTO"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -247,15 +247,16 @@ Not applicable: this code makes no log calls.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Reliability |
 
-separation-of-concerns passes: the file declares shapes and their wire spelling only; evaluation, rendering, validation, storage and the LLM call live in the daemon. unit-test-coverage passes: `OversightScriptDTOConformanceTests` has one test for each of vectors 001 to 016, including the unknown-type errors, the `op` key spelling, the fixed-key independence from the key strategy and `OversightProviderSelection`. data-integrity passes because decoding is strict: an unknown discriminator or enum raw value fails loudly instead of producing a partial script.
+should-separate-ui-logic-and-data passes: the file declares shapes and their wire spelling only; evaluation, rendering, validation, storage and the LLM call live in the daemon. must-unit-test-business-logic passes: `OversightScriptDTOConformanceTests` has one test for each of vectors 001 to 016, including the unknown-type errors, the `op` key spelling, the fixed-key independence from the key strategy and `OversightProviderSelection`. must-detect-corrupt-data passes because decoding is strict: an unknown discriminator or enum raw value fails loudly instead of producing a partial script.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (OversightScriptDTOConformanceTests.swift, 16 of 16 vectors); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Daemon-enforced and doc-comment-only meanings moved from Behavioral Requirements to a Documented semantics block in the Overview, case-name tables added for ConditionField and ConditionOperator, absent-key vector added, vectors 004/008/009 made precise, Compose SerialName guidance added, source path dropped, depends-on and related linked. |

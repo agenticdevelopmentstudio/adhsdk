@@ -2,11 +2,11 @@
 id: 7fd507a8-73a6-48f0-83c8-36789f3c9be4
 title: "Daemon Health Report"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -229,17 +229,18 @@ Not applicable: The source calls no logging API; failures are returned as `nil` 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.access-patterns.timeout-configuration](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dc15eb62-a72c-5b09-b9e7-c1bed983f499) | passed | Access Patterns |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-set-connection-and-read-timeouts ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Access Patterns |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
 
-`separation-of-concerns` passes because the file only models, decodes and fetches the health body; it holds no polling schedule, rendering or alerting, which belong to the menu bar app. `unit-test-coverage` is partial: 25 of 27 vectors have a test. `DaemonHealthReportConformanceTests.swift` (Core tests) covers every vector except 001 and 002, which the `DaemonHealthReportTests` suite in `AgenticDeveloperHubSDKMenuBarTests/MenuSectionTests.swift` covers. It runs the probe against a loopback HTTP responder. Skipped: daemon-health-report-015 (the 2 second idle timeout needs a real wait) and daemon-health-report-021 (a body trickled for several real seconds). `timeout-configuration` passes because the probe takes a `timeout` parameter with a 2 second default and applies it to the request. `graceful-degradation` passes because every probe failure and every decode mismatch returns `nil` rather than throwing, so a client keeps running when the daemon is down or answers in another shape.
+`should-separate-ui-logic-and-data` passes because the file only models, decodes and fetches the health body; it holds no polling schedule, rendering or alerting, which belong to the menu bar app. `must-unit-test-business-logic` is partial: 25 of 27 vectors have a test. `DaemonHealthReportConformanceTests.swift` (Core tests) covers every vector except 001 and 002, which the `DaemonHealthReportTests` suite in `AgenticDeveloperHubSDKMenuBarTests/MenuSectionTests.swift` covers. It runs the probe against a loopback HTTP responder. Skipped: daemon-health-report-015 (the 2 second idle timeout needs a real wait) and daemon-health-report-021 (a body trickled for several real seconds). `must-set-connection-and-read-timeouts` passes because the probe takes a `timeout` parameter with a 2 second default and applies it to the request. `must-degrade-gracefully` passes because every probe failure and every decode mismatch returns `nil` rather than throwing, so a client keeps running when the daemon is down or answers in another shape.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Vectors no longer depend on Foundation accepting or rejecting a trailing comma or fractional-second dates |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (DaemonHealthReportConformanceTests.swift, 25 of 27 vectors); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Restated the probe timeout as an idle timeout with a slow-server vector, added the stenographer-http-client link and related entry, merged the optional-field requirement into workunit-fields, added vectors for the uncovered requirements and trailing-slash base URLs, and corrected the timeout and response handling in the Compose, React and WinUI notes. |

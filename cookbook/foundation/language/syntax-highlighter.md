@@ -2,11 +2,11 @@
 id: 6708bfd4-5b29-4bf9-b180-05904873906e
 title: "Syntax Highlighter"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-11-13
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -178,14 +178,15 @@ The bundle's `console` output and skipped user and extension grammar files go to
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
 
-`separation-of-concerns` passes because grammar lookup, language resolution and highlighting are separate types, and drawing belongs to the views.
+`should-separate-ui-logic-and-data` passes because grammar lookup, language resolution and highlighting are separate types, and drawing belongs to the views.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-11-23 | Mike Fullerton | Apps suite Phase 4: BundledTextMateResources.load(from:) finds a bundle's TextMate folder. |
 | 1.2.1 | 2026-11-16 | Mike Fullerton | Final review: -z worktrees, file-contents containment, --cleanup=whitespace, reset --, top-level apply, no-newline split and CRLF lines, configured git in the todo, literal log pathspec; cancellation |
 | 1.2.0 | 2026-11-14 | Mike Fullerton | Review fixes: a user grammar with no fileTypes no longer shadows a bundled language; tokenizing a line has a time limit |

@@ -4,11 +4,11 @@
     "id": "533c7d81-1380-4fba-a5d0-54271dd51772",
     "title": "UTC Day",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b22f1d6cbbc7d6a0",
+  "synced": "ba2f9ad7b0f612a2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

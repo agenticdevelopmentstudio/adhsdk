@@ -4,11 +4,11 @@
     "id": "402e0ab0-6488-403b-bc43-fbc9145a9a27",
     "title": "Settings Snapshot Push",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "71d59341463d7d0f",
+  "synced": "846e84cdeec7fd8f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

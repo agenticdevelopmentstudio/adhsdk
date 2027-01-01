@@ -7,3 +7,4 @@
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to foundation/. |
 | 1.1.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (BlockingWorkTests.swift, KeyedDebouncerTests.swift, PendingTeardownsTests.swift extended and vector-named, 24 of 25 vectors); unit-test-coverage now partial. |
 | 1.1.2 | 2026-12-07 | Mike Fullerton | BlockingWork moves to the foundation framework |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

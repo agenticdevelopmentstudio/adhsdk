@@ -1,9 +1,9 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | partial | Reliability |
 
-`separation-of-concerns` passes because spawning, framing and pipes are the `SubprocessChannel`'s, line decoding is `ClaudeStreamMessage`'s and launch arguments are `PartnerProcessConfiguration`'s; this type only joins them. `unit-test-coverage` passes: `PartnerProcessConformanceTests` runs real processes (`/bin/cat`, `/bin/echo`, `/bin/sh`) and covers all 12 vectors, including send-before-start, start-once, launch failure, terminate-unstarted, the stderr text, ordering, environment replacement and buffering. `error-recovery` is partial: a read error ends the stream with a debug log only, and nothing restarts the process.
+`should-separate-ui-logic-and-data` passes because spawning, framing and pipes are the `SubprocessChannel`'s, line decoding is `ClaudeStreamMessage`'s and launch arguments are `PartnerProcessConfiguration`'s; this type only joins them. `must-unit-test-business-logic` passes: `PartnerProcessConformanceTests` runs real processes (`/bin/cat`, `/bin/echo`, `/bin/sh`) and covers all 12 vectors, including send-before-start, start-once, launch failure, terminate-unstarted, the stderr text, ordering, environment replacement and buffering. `should-retry-transient-failures` is partial: a read error ends the stream with a debug log only, and nothing restarts the process.
 

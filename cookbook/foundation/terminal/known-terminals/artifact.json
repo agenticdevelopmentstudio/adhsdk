@@ -4,11 +4,11 @@
     "id": "770a6a4c-6527-4e4d-a9d9-14e5b1cf25fd",
     "title": "Known Terminals",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d7572720de49c085",
+  "synced": "60fef6f506f699c1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

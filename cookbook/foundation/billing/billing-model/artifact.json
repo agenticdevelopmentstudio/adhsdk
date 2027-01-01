@@ -4,11 +4,11 @@
     "id": "01942f60-6711-43e7-a7b2-a8e7cb4c2cda",
     "title": "Billing Model",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "657954b0f714876c",
+  "synced": "44868a70bbda73db",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

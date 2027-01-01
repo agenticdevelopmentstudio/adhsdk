@@ -2,11 +2,11 @@
 id: 8a51a893-a170-4cfc-a620-37939ae6b27b
 title: "Privacy Word Store"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-18
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -199,12 +199,11 @@ Not applicable: the store calls no logging API; failures are thrown, and the wor
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | security |
-| [adc.check.privacy-and-data.secure-data-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9d865cfa-ff98-5b90-b5da-58a611d3535b) | passed | privacy-and-data |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | passed | privacy-and-data |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | security |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | privacy-and-data |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | internationalization |
 
 Separation of concerns passes: the store holds persistence and the owner-proof helper, while the vault, the filter and the UI live elsewhere. Unit-test coverage is partial: `PrivacyWordStoreConformanceTests.swift` covers V12 and V13 (error descriptions, default identity) and skips V1-V11, V14 and V15 because they need a real entitled keychain, a userPresence item or a real owner-authentication prompt. Secure storage and secure data storage pass because the words sit in one device-only, unlocked-only, non-synchronizable keychain item with no other copy. No PII in logs passes because the store calls no logging API. No hardcoded strings fails because the error sentences and the item label are English literals.
 
@@ -212,6 +211,7 @@ Separation of concerns passes: the store holds persistence and the owner-proof h
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-18 | Mike Fullerton | Words carry the private terminals they apply in (terminals, gitignore patterns over the terminal's start directory; PrivacyTerminalPattern). |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (PrivacyWordStoreConformanceTests.swift, 2 of 15 vectors tested, 13 skipped: need a real entitled keychain or owner authentication); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Restated blocking-calls and no-retry as checkable, folded save-rewrites-unguarded into vector 009, fixed vectors 007, 009 and 014 and added 015, named the locked-read status mapping, moved the entitlement row and file details into platform notes, added ios, depends-on and related, and shortened the summary. |

@@ -2,11 +2,11 @@
 id: a14bb137-868e-4e8b-827b-4ea0f5e45b81
 title: "Partner Inbound"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -211,16 +211,17 @@ Not applicable: the source makes no log call.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | internationalization |
 
-The type does one thing, formatting and keying events, with no I/O, so separation of concerns passes. `PartnerInboundConformanceTests` (Core/Partner) covers all 17 vectors: the tick, idle, exited, started, guidelines, timeout and quit text, every coalescing key and the attribution accessor, so unit-test coverage passes. `no-hardcoded-strings` passes because the strings are prompt lines for a language model, not text shown to a user.
+The type does one thing, formatting and keying events, with no I/O, so separation of concerns passes. `PartnerInboundConformanceTests` (Core/Partner) covers all 17 vectors: the tick, idle, exited, started, guidelines, timeout and quit text, every coalescing key and the attribution accessor, so unit-test coverage passes. `must-make-user-facing-strings-localizable` passes because the strings are prompt lines for a language model, not text shown to a user.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (PartnerInboundConformanceTests.swift, 17 of 17 vectors); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Handed queue behavior to partner-turn-queue by rewriting the queue requirement and vectors 003, 004 and 014 as key-only, dropped text-names-event, added related links, stated the whole-second UTC date format, set no-hardcoded-strings to passed and removed the hard-coded source path. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

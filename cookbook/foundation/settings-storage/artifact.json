@@ -4,11 +4,11 @@
     "id": "6363b5ff-f511-4e21-9ba7-6850787dba62",
     "title": "Settings Storage",
     "type": "ingredient",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "676f37a1a18c1c87",
+  "synced": "f1763c69b049b02d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

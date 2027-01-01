@@ -4,11 +4,11 @@
     "id": "ba4dcadb-1225-4bcc-afca-bbb617e6e6c9",
     "title": "Work Tracking User Settings",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bbbbc7528707f935",
+  "synced": "fdcfaeb76b2884bd",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

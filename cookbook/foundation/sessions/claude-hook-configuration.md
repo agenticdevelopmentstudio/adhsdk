@@ -2,11 +2,11 @@
 id: 9eb46f78-0ceb-455f-9584-b6b43ddf0871
 title: "Claude Hook Configuration"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-26
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -238,15 +238,16 @@ Not applicable: this code makes no log call; the installer that consumes it does
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-separation-of-concerns passes: this type only carries values and derives paths, while reading and editing `settings.json` is `ClaudeHookInstaller`'s job, status-line files are `ClaudeStatusLine`'s and drop writing is `HookDropWriter`'s. unit-test-coverage is partial: `ClaudeHookConfigurationConformanceTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Sessions/ClaudeHookConfigurationConformanceTests.swift`) tests 20 of 22 vectors, and the installer tests cover the rest of the helper path and marker files. Vectors 017 (the default executable traps, which would crash the runner) and 018 (the home directory cannot be changed inside a test process) are skipped.
+should-separate-ui-logic-and-data passes: this type only carries values and derives paths, while reading and editing `settings.json` is `ClaudeHookInstaller`'s job, status-line files are `ClaudeStatusLine`'s and drop writing is `HookDropWriter`'s. must-unit-test-business-logic is partial: `ClaudeHookConfigurationConformanceTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Sessions/ClaudeHookConfigurationConformanceTests.swift`) tests 20 of 22 vectors, and the installer tests cover the rest of the helper path and marker files. Vectors 017 (the default executable traps, which would crash the runner) and 018 (the home directory cannot be changed inside a test process) are skipped.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-11-26 | Mike Fullerton | The derived bundled dispatcher is Resources/dispatch.py |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ClaudeHookConfigurationConformanceTests.swift, 20 of 22 vectors); unit-test-coverage now partial (017, 018 skipped). |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Corrected ownLockName and statusLineEntryName to non-optional stored Strings, added requirements for stale derived fields and the no-bundle helper path, tightened RFC wording, linked related specs, and added seven vectors with untested marks. |

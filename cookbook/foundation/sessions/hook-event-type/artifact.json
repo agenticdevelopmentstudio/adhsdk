@@ -4,11 +4,11 @@
     "id": "1c2b7ff7-4d12-4580-94b0-17258d3384e1",
     "title": "Hook Event Type",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component parses Claude Code hook events and settings; the host's name, events and paths are its subject.",
-  "synced": "dd3dc0e37d8cf1e4",
+  "synced": "b49334ab38ea7d73",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

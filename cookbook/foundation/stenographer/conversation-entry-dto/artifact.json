@@ -4,11 +4,11 @@
     "id": "08d59319-de4b-438a-a144-dcf3912aa2e5",
     "title": "Conversation Entry DTO",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-date": ""
   },
   "names_hosts": "The code this spec describes names Claude itself (its CLI, hook events, paths or literal labels); the spec states those values.",
-  "synced": "874934808606c166",
+  "synced": "d49fd36456e1482f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

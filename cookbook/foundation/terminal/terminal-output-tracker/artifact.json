@@ -4,11 +4,11 @@
     "id": "6e81fe86-b97d-4af9-a45b-0ace8784fbed",
     "title": "Terminal Output Tracker",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "78e530f9c3db5f73",
+  "synced": "5c3ee780051c943f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "02cfb457-46da-4814-a1de-8962533ad78e",
     "title": "Work Tracking XPC Protocol",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c0380a08ca411c8d",
+  "synced": "412fe9d33aaa5635",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

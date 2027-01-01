@@ -4,11 +4,11 @@
     "id": "ae6b1991-6aed-4d8b-83e1-5d5e02470150",
     "title": "Partner Turn Queue",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e8b8e3468680e3c1",
+  "synced": "ec932fb9ff96bf92",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

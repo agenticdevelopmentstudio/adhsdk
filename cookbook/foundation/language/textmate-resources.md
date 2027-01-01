@@ -2,11 +2,11 @@
 id: add92e9b-94e5-412c-970f-5ea8e2eb9eed
 title: "TextMate Resources"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-11-13
-modified: 2026-11-13
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -158,9 +158,9 @@ Not applicable: The bundle calls no logging API; the build prints its counts and
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
 
-`separation-of-concerns` passes because the tree holds only data and the engine bundle; resolving languages, choosing themes and drawing runs belong to the toolkit's syntax highlighter and viewer.
+`should-separate-ui-logic-and-data` passes because the tree holds only data and the engine bundle; resolving languages, choosing themes and drawing runs belong to the toolkit's syntax highlighter and viewer.
 
 ## Change History
 
@@ -168,3 +168,4 @@ Not applicable: The bundle calls no logging API; the build prints its counts and
 |---------|------|--------|---------|
 | 1.0.0 | 2026-11-13 | Mike Fullerton | Initial creation |
 | 1.1.0 | 2026-11-13 | Mike Fullerton | Name-and-alias language join with one owner per extension, override table and canaries; colours normalised to #RRGGBB/#RRGGBBAA; lone \r splits lines |
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

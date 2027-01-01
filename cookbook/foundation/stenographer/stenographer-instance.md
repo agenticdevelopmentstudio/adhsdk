@@ -2,11 +2,11 @@
 id: fe798f91-076e-41fc-9713-907b744c5539
 title: "Stenographer Instance"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-11-21
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -331,19 +331,20 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | passed | Reliability |
-| [adc.check.user-safety.safe-defaults](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dd43bec7-e292-559a-81e3-c0cf59156abe) | passed | User Safety |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Reliability |
+| must-default-to-the-safest-option ([adc.principle.explicit-over-implicit](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e114c41c-d203-454c-bc7c-cc128f6ebadd)) | passed | User Safety |
 
-`separation-of-concerns` passes because the type only selects, reads and validates an instance; writing definitions belongs to `scripts/stenographer_instance.py`, deriving labels, ports and paths for the rest of the product belongs to `StenographerIdentifiers`, and the passive gates belong to the daemon's `InstancePolicy` and the app's `StenographerInstances`. `unit-test-coverage` is partial because the only test in this repository, `StenographerInstancePortTests`, covers port uniqueness alone; the doc comment on `validate` names a shared fixture, `tests/fixtures/instance_definition_cases.json`, that is not present among these sources. `explicit-error-handling` passes because every refusal is a distinct `ResolutionError` case with its context, and `current` reports the error before a deliberate exit. `input-sanitization` passes: names, data roots, ports, overlaps, a port another named definition holds, and socket length are all checked. `data-integrity` passes because a named data root can never equal, contain or sit inside the installed copy's data or another instance's, compared after symlink, case and firmlink canonicalisation. `safe-defaults` passes because no selection means the installed default, and an unknown name is refused instead of creating an empty store.
+`should-separate-ui-logic-and-data` passes because the type only selects, reads and validates an instance; writing definitions belongs to `scripts/stenographer_instance.py`, deriving labels, ports and paths for the rest of the product belongs to `StenographerIdentifiers`, and the passive gates belong to the daemon's `InstancePolicy` and the app's `StenographerInstances`. `must-unit-test-business-logic` is partial because the only test in this repository, `StenographerInstancePortTests`, covers port uniqueness alone; the doc comment on `validate` names a shared fixture, `tests/fixtures/instance_definition_cases.json`, that is not present among these sources. `should-return-typed-errors` passes because every refusal is a distinct `ResolutionError` case with its context, and `current` reports the error before a deliberate exit. `should-validate-sanitize-escape-in-order` passes: names, data roots, ports, overlaps, a port another named definition holds, and socket length are all checked. `must-detect-corrupt-data` passes because a named data root can never equal, contain or sit inside the installed copy's data or another instance's, compared after symlink, case and firmlink canonicalisation. `must-default-to-the-safest-option` passes because no selection means the installed default, and an unknown name is refused instead of creating an empty store.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-11-23 | Mike Fullerton | Clashes are charged to the newer definition only (definition-precedence): an existing instance keeps resolving when a newcomer takes its port or data root; vectors 045 to 047 (review f3). |
 | 1.2.0 | 2026-11-23 | Mike Fullerton | adhd's ports are reserved: reservedHTTPPorts is {22848, 22849, 22850, 22871} (review f2). |
 | 1.1.1 | 2026-11-22 | Mike Fullerton | Retired the stenographerd port 22847: no default HTTP port, base URL or client address; a named instance may take 22847 (review f1). |

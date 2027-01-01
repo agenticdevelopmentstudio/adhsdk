@@ -2,11 +2,11 @@
 id: 08d59319-de4b-438a-a144-dcf3912aa2e5
 title: "Conversation Entry DTO"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -190,15 +190,16 @@ Not applicable: the type calls no logging API.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
 
-`separation-of-concerns` passes because the type only carries a row and folds `kind` into two derived flags; extraction, filtering, paging and rendering stay in the daemon and the window. `unit-test-coverage` is partial because `ConversationEntryDTOConformanceTests` (`AgenticDeveloperHubSDKCoreTests/Stenographer/ConversationEntryDTOConformanceTests.swift`) tests vectors 001 to 008 and 011; vector 009 is skipped there (the daemon builds the ids; covered by `ConversationFeedTests`) and vector 010 is skipped (`ConversationExtractor` lives in the daemon target, not Core). `graceful-degradation` passes because a missing `termProgram` from an older daemon decodes to the empty string instead of failing the feed.
+`should-separate-ui-logic-and-data` passes because the type only carries a row and folds `kind` into two derived flags; extraction, filtering, paging and rendering stay in the daemon and the window. `must-unit-test-business-logic` is partial because `ConversationEntryDTOConformanceTests` (`AgenticDeveloperHubSDKCoreTests/Stenographer/ConversationEntryDTOConformanceTests.swift`) tests vectors 001 to 008 and 011; vector 009 is skipped there (the daemon builds the ids; covered by `ConversationFeedTests`) and vector 010 is skipped (`ConversationExtractor` lives in the daemon target, not Core). `must-degrade-gracefully` passes because a missing `termProgram` from an older daemon decodes to the empty string instead of failing the feed.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ConversationEntryDTOConformanceTests.swift, 9 of 11 vectors tested, 2 skipped); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Softened unmeasured claims, named the source symbols in rationales, added empty-not-missing, fixed the WinUI null and Compose notes, and set Configuration to not applicable. |

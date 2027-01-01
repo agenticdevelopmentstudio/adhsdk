@@ -2,11 +2,11 @@
 id: 866770e9-cc76-452f-8216-ee98a8fa1390
 title: "Detached Process"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -193,14 +193,15 @@ Not applicable: this code uses no OSLog and reports failure only through its ret
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-separation-of-concerns passes: spawning and the per-session lock are each one small type with no knowledge of what is fed. `unit-test-coverage` passes: every vector is covered by `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKCoreTests/ClaudeHooks/DetachedProcessTests.swift`.
+should-separate-ui-logic-and-data passes: spawning and the per-session lock are each one small type with no knowledge of what is fed. `must-unit-test-business-logic` passes: every vector is covered by `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKCoreTests/ClaudeHooks/DetachedProcessTests.swift`.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (DetachedProcessTests.swift extended with V006-V008; V001-V005 already covered, 8 of 8 vectors); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Linked the status-line recipe as related, framed the dispatcher as the motivating caller, moved fixed constants out of Configuration, tied vector 004 to the test's name, added two test vectors, and recorded that lock files are never removed. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

@@ -2,11 +2,11 @@
 id: dc4d1700-f641-4276-8ecd-ec6790a2c894
 title: "Oversight Action DTOs"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -183,15 +183,16 @@ Not applicable: this code makes no log calls.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
-| [adc.check.user-safety.safe-defaults](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dd43bec7-e292-559a-81e3-c0cf59156abe) | passed | user-safety |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
+| must-default-to-the-safest-option ([adc.principle.explicit-over-implicit](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e114c41c-d203-454c-bc7c-cc128f6ebadd)) | passed | user-safety |
 
-separation-of-concerns passes: the file holds two shapes and a factory; session state is the daemon's and terminal injection is the app's. unit-test-coverage is partial: `OversightActionDTOsConformanceTests` covers vectors 001 to 003 and 006 to 011, vector 012 is `testV012_resultForFailedHasEmptyStatusAndTheMessage` in `OversightActionServiceTests`, and vector 013 is `testV013_actOnFindingNon2xxHasEmptyStatusAndRouteErrorOrHTTPCode` in `StenographerHTTPClientTests`. Vectors 004 and 005 are skipped because the consumer that gates injection on `actionable` and on the injector's terminal support is app code that these DTOs do not contain. safe-defaults passes: the `blocked` target is non-actionable with empty fields, so the absence of data never reads as permission to act.
+should-separate-ui-logic-and-data passes: the file holds two shapes and a factory; session state is the daemon's and terminal injection is the app's. must-unit-test-business-logic is partial: `OversightActionDTOsConformanceTests` covers vectors 001 to 003 and 006 to 011, vector 012 is `testV012_resultForFailedHasEmptyStatusAndTheMessage` in `OversightActionServiceTests`, and vector 013 is `testV013_actOnFindingNon2xxHasEmptyStatusAndRouteErrorOrHTTPCode` in `StenographerHTTPClientTests`. Vectors 004 and 005 are skipped because the consumer that gates injection on `actionable` and on the injector's terminal support is app code that these DTOs do not contain. must-default-to-the-safest-option passes: the `blocked` target is non-actionable with empty fields, so the absence of data never reads as permission to act.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (OversightActionDTOsConformanceTests.swift, plus V012 in OversightActionServiceTests.swift and V013 in StenographerHTTPClientTests.swift, 11 of 13 vectors); unit-test-coverage now partial (004 and 005 skipped: consumer gating is app code). |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Narrowed result-status to the XPC path with the HTTP and failed exceptions and two new vectors, tightened result-succeeded, recorded flat-shape and injectText decisions, set Configuration to not applicable, fixed the platform notes, and added related links. |

@@ -4,11 +4,11 @@
     "id": "e8911288-108d-4050-aec5-663690bd5751",
     "title": "Route Table",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a11ff33024a8345e",
+  "synced": "a08f807c654fca01",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

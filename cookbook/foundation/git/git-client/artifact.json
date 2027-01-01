@@ -4,11 +4,11 @@
     "id": "779ac6ea-9ef5-4fb0-8ed9-dc6b9d617344",
     "title": "Git Client",
     "type": "ingredient",
-    "version": "2.2.2",
+    "version": "2.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-16",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -80,7 +80,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0bd192ea40ddbde9",
+  "synced": "c6975f008b166ef2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

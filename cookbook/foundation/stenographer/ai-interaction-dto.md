@@ -2,11 +2,11 @@
 id: 7a776b77-a7b2-4ed5-a26f-94795434d675
 title: "AI Interaction DTO"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -180,15 +180,16 @@ Not applicable: the type calls no logging API; recording an interaction is the d
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | partial | Privacy and Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | partial | Privacy and Data |
 
-`separation-of-concerns` passes because the type only carries a record and folds the outcome into one flag; storage, truncation and rendering stay in the daemon store and the window. `unit-test-coverage` passes: `AIInteractionDTOConformanceTests` (`AIInteractionDTOConformanceTests.swift`) covers `isFailure` for every outcome and the encode/decode round trip and missing-key failure; `AIInteractionLogTests` (`AIInteractionLogTests.swift`) covers the list truncation, the by-id read and the exact-length boundary through the daemon store. `AILogGuardOutcomeTests` exercises `isFailure` only through the AI Log result column, `AIInteractionLogTests` covers the list truncation and by-id read that fill the DTO through the daemon store, and the encode/decode round trip and missing-key failure have no test. `no-pii-in-logs` is partial because the type itself logs nothing but carries prompts and responses verbatim, with no redaction, for the AI Log window to display.
+`should-separate-ui-logic-and-data` passes because the type only carries a record and folds the outcome into one flag; storage, truncation and rendering stay in the daemon store and the window. `must-unit-test-business-logic` passes: `AIInteractionDTOConformanceTests` (`AIInteractionDTOConformanceTests.swift`) covers `isFailure` for every outcome and the encode/decode round trip and missing-key failure; `AIInteractionLogTests` (`AIInteractionLogTests.swift`) covers the list truncation, the by-id read and the exact-length boundary through the daemon store. `AILogGuardOutcomeTests` exercises `isFailure` only through the AI Log result column, `AIInteractionLogTests` covers the list truncation and by-id read that fill the DTO through the daemon store, and the encode/decode round trip and missing-key failure have no test. `must-not-log-pii` is partial because the type itself logs nothing but carries prompts and responses verbatim, with no redaction, for the AI Log window to display.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (AIInteractionDTOConformanceTests.swift, AIInteractionLogTests.swift, 11 of 11 vectors); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Recast truncation as the producer-reported truncated flag, grouped producer and consumer duties in their own subsections, made the decoder rule and no-default rule explicit, renamed no-secrets-handling to verbatim-no-redaction, added a boundary vector, shared OUTCOME_OK in ports, fixed the platform notes, and linked Conversation Entry DTO. |

@@ -4,11 +4,11 @@
     "id": "fcbf09d9-5555-4278-9940-2be920de49d3",
     "title": "Insights DTOs",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-11-21",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is Claude Code session analytics: the event counts are Claude Code hook events, and the cache-miss pricing vectors use the Claude model names (Opus, Fable) the source tests price.",
-  "synced": "b383b414498f7c7e",
+  "synced": "becfe8e8f9f4707f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

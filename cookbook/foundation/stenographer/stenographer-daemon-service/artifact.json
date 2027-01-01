@@ -4,11 +4,11 @@
     "id": "96f73261-cf32-42cc-92f3-f8b58542382a",
     "title": "Stenographer Daemon Service",
     "type": "ingredient",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-22",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0f8cd6d8edc916fc",
+  "synced": "a74d3e7139edf57c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

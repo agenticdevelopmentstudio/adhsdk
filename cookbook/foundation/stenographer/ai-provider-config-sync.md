@@ -2,11 +2,11 @@
 id: b05ceb21-7c1c-4d62-83ba-01a3132df00a
 title: "AI Provider Config Sync"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-21
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -180,16 +180,17 @@ Not applicable: the types call no logging API. Callers must follow **secrets-not
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | partial | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | partial | Security |
 
-`separation-of-concerns` passes because the types only describe the wire shape; applying it, persisting it and recording what landed are done elsewhere. `unit-test-coverage` is partial because `AIProviderConfigSyncConformanceTests` (`AgenticDeveloperHubSDKCoreTests/Stenographer/AIProviderConfigSyncConformanceTests.swift`) tests vectors 001 to 009; vector 010 (the alias) is skipped there and covered by `AIPluginKitTests`, vector 011 is compile-time and skipped, and vectors 006 and 007 test only the wire shape there while the daemon's full versus partial semantics are covered by `PreferencesServiceTests`. `secure-transport` is partial because the body carries secrets in clear text over loopback HTTP or XPC, with no encryption or redaction in the types; the transport's protections belong to the sender and daemon.
+`should-separate-ui-logic-and-data` passes because the types only describe the wire shape; applying it, persisting it and recording what landed are done elsewhere. `must-unit-test-business-logic` is partial because `AIProviderConfigSyncConformanceTests` (`AgenticDeveloperHubSDKCoreTests/Stenographer/AIProviderConfigSyncConformanceTests.swift`) tests vectors 001 to 009; vector 010 (the alias) is skipped there and covered by `AIPluginKitTests`, vector 011 is compile-time and skipped, and vectors 006 and 007 test only the wire shape there while the daemon's full versus partial semantics are covered by `PreferencesServiceTests`. `must-require-tls-1-2-minimum` is partial because the body carries secrets in clear text over loopback HTTP or XPC, with no encryption or redaction in the types; the transport's protections belong to the sender and daemon.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-21 | Mike Fullerton | Dropped the retired Kitchen daemon's identifiers (ADKDIdentifiers was deleted). |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (AIProviderConfigSyncConformanceTests.swift, 9 of 11 vectors tested, 2 skipped); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Reworded daemon apply rules with MUST keywords, added partial-sync-sends-key and secrets-not-logged requirements, gave real rationales, cited daemon tests for the apply vectors, and linked related specs. |

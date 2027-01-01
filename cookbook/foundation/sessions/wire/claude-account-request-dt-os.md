@@ -2,11 +2,11 @@
 id: 3f1efb26-3dfb-4e6c-bbbc-32609151ce78
 title: "Claude Account Request DTOs"
 type: ingredient
-version: 3.0.0
+version: 3.0.1
 status: review
 language: en
 created: 2026-11-21
-modified: 2026-12-30
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -408,22 +408,23 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.access-patterns.api-design-conventions](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b6745c95-4ef2-5ab4-8791-00ffc1d7b82d) | passed | Access Patterns |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | passed | Access Patterns |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | partial | Security |
-| [adc.check.security.token-lifecycle](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/61edfc73-f26a-5cfa-8c09-d1011eb8b7cd) | passed | Security |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | passed | Reliability |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| should-use-consistent-rest ([adc.guideline.implementing.networking.api-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49399746-a81f-4163-8b07-0cfa11d87c2e)) | passed | Access Patterns |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | passed | Access Patterns |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | partial | Security |
+| should-keep-access-tokens-short-lived ([adc.guideline.implementing.security.token-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2598f495-1820-47e7-b7e7-ce548d390148)) | passed | Security |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Reliability |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because the files hold only wire shapes, two shared constants and pure accessors, with no transport, keychain or routing code. `unit-test-coverage` fails: no test in the SDK's test targets exercises these types, so none of the vectors is asserted. `api-design-conventions` passes: one envelope, explicit enums with stable raw strings, a response that fills only the fields each operation is about, and raw-string states that let an older client decode a newer daemon's reply. `error-response-handling` passes because refusals have one defined channel, the reply's reason string, the no-app refusal is a single shared constant both ends match on, and a renewal's failure carries a state, a one-line `detail` and whether the token was left untouched. `data-minimization` passes because the saved-account summary and the token status deliberately carry no secret, only what a table of accounts or a status line shows. `secure-log-output` is partial: the types never log, but the request, response, rotated-credential and renewal carry tokens with no redacting description, so a caller that logs one logs the token. `token-lifecycle` passes at the contract level: token states distinguish routine expiry from a spent refresh token, rotations and renewals are marked as the only working copy to be stored first, and `tokenUntouched` stops a possibly spent pair from being installed. `data-integrity` passes because the single-use rotation is returned on the one connection that holds the keychain item and the caller is required to store it before anything that can fail. `no-hardcoded-strings` fails because `noCustodianReason` and the seven state titles are user-visible English literals, and the exact-match contract keeps the first from being localized.
+`should-separate-ui-logic-and-data` passes because the files hold only wire shapes, two shared constants and pure accessors, with no transport, keychain or routing code. `must-unit-test-business-logic` fails: no test in the SDK's test targets exercises these types, so none of the vectors is asserted. `should-use-consistent-rest` passes: one envelope, explicit enums with stable raw strings, a response that fills only the fields each operation is about, and raw-string states that let an older client decode a newer daemon's reply. `must-handle-documented-error-codes` passes because refusals have one defined channel, the reply's reason string, the no-app refusal is a single shared constant both ends match on, and a renewal's failure carries a state, a one-line `detail` and whether the token was left untouched. `should-collect-only-what-is-needed` passes because the saved-account summary and the token status deliberately carry no secret, only what a table of accounts or a status line shows. `must-not-log-pii` is partial: the types never log, but the request, response, rotated-credential and renewal carry tokens with no redacting description, so a caller that logs one logs the token. `should-keep-access-tokens-short-lived` passes at the contract level: token states distinguish routine expiry from a spent refresh token, rotations and renewals are marked as the only working copy to be stored first, and `tokenUntouched` stops a possibly spent pair from being installed. `must-detect-corrupt-data` passes because the single-use rotation is returned on the one connection that holds the keychain item and the caller is required to store it before anything that can fail. `must-make-user-facing-strings-localizable` fails because `noCustodianReason` and the seven state titles are user-visible English literals, and the exact-match contract keeps the first from being localized.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 3.0.0 | 2026-12-30 | Mike Fullerton | The saved-account summary carries unattended, false when absent; a request can require a marked account; marking is not an operation |
 | 2.0.0 | 2026-12-30 | Mike Fullerton | usage is answered by the daemon or, for claude-accounts, in process; account narrows a usage request there; measuredAt covers both |
 | 1.3.0 | 2026-12-07 | Mike Fullerton | The account wire types are declared in the foundation framework's ClaudeAccountsWire; Sessions aliases them |

@@ -4,11 +4,11 @@
     "id": "267cdb61-52e4-440c-bfa2-799d8e9e12dc",
     "title": "Edit Deferred Value",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "406555e1198ea18e",
+  "synced": "edaf2a73f05fd173",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "8a51a893-a170-4cfc-a620-37939ae6b27b",
     "title": "Privacy Word Store",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-18",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8ade08a5bb69bd78",
+  "synced": "49a3647f4e0b50e4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "f3f1af27-6cd7-4b3f-9024-135c6f6e89da",
     "title": "Work Tracking XPC Client",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8187f50acd19fea6",
+  "synced": "834122ef7602108e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

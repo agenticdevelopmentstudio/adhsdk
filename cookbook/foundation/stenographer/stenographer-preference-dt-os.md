@@ -2,11 +2,11 @@
 id: eaa5d7f1-c35d-4fe6-91a0-06b6e48b8ba2
 title: "Stenographer Preference DTOs"
 type: ingredient
-version: 1.0.4
+version: 1.0.5
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-18
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -169,15 +169,16 @@ Not applicable: the types call no logging API.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`separation-of-concerns` passes because the types only hold values; routes, coding strategy and clamping belong to the HTTP client, `StenographerWire` and the daemon. `unit-test-coverage` is partial because `StenographerPreferenceDTOsTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Stenographer/StenographerPreferenceDTOsTests.swift`) covers every vector except stenographer-preference-dt-os-012 (public initializers used from another module), which is skipped: the test target imports the module with `@testable`, so a unit test cannot show that the initializers are public.
+`should-separate-ui-logic-and-data` passes because the types only hold values; routes, coding strategy and clamping belong to the HTTP client, `StenographerWire` and the daemon. `must-unit-test-business-logic` is partial because `StenographerPreferenceDTOsTests` (`Tests/AgenticDeveloperHubSDKCoreTests/Stenographer/StenographerPreferenceDTOsTests.swift`) covers every vector except stenographer-preference-dt-os-012 (public initializers used from another module), which is skipped: the test target imports the module with `@testable`, so a unit test cannot show that the initializers are public.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.4 | 2026-11-18 | Mike Fullerton | `SummaryPreferenceRequest.feature`, absent for Sessions. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (StenographerPreferenceDTOsTests.swift, 13 of 14 vectors, 012 skipped: @testable import cannot prove public initializers); unit-test-coverage now partial. |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Moved daemon semantics out of the requirements, linked the wire, HTTP client and summary limits specs, wrote real rationales, added four vectors, and rewrote the platform notes. |

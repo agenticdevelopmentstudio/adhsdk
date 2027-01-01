@@ -4,11 +4,11 @@
     "id": "fc622208-1504-421f-8892-c5869820550c",
     "title": "Claude Hook Installer",
     "type": "ingredient",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-26",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-date": ""
   },
   "names_hosts": "The component integrates with Claude Code's hooks and status line; the host's name, events and paths are its subject.",
-  "synced": "a768f3c5ec968ebb",
+  "synced": "5d8d8bd9645f27ef",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

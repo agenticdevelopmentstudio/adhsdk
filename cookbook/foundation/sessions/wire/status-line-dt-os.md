@@ -2,11 +2,11 @@
 id: 94bac7a5-3fc6-463d-86d1-7c59350cd7cb
 title: "Status Line DTOs"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-11-21
-modified: 2026-12-30
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -324,21 +324,22 @@ Not applicable: this code makes no log calls.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | partial | Security |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
-| [adc.check.security.token-lifecycle](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/61edfc73-f26a-5cfa-8c09-d1011eb8b7cd) | passed | Security |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | partial | Security |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
+| should-keep-access-tokens-short-lived ([adc.guideline.implementing.security.token-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2598f495-1820-47e7-b7e7-ce548d390148)) | passed | Security |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
 
-separation-of-concerns passes: the file declares shapes, the tolerant decoders, one header parser, one de-duplication, the section `identity` and the two credential projections; queries, formatting, thresholds, probing and refresh live in the daemon. unit-test-coverage is partial: `AccountQuotaTests` and `AccountQuotaObserveTests` cover the header parser (vectors 001 to 007), `AccountQuotaReadingNonFiniteTests` covers non-finite utilizations (vectors 029 to 032), `AccountQuotaTests` decodes a `UsageRowsDTO` without `accountSections` and a `RateLimitSnapshotDTO` without `accountEmail`, and asserts `identity` for an oauth and a long-lived section, but no test exercises the `UsageHoursRowDTO` and `UsageHoursMetricDTO` decoders, the spend-pair defaults, `oneSectionPerAccount`, `resolvedWindowSeconds`, `carrying(_:)` or `probeOnly`. graceful-degradation passes because every later-added key decodes to a default for an older peer. secure-storage is partial: the type keeps the refresh token out of what the daemon retains through `probeOnly`, but its synthesized encoder writes the token and refresh token in clear to any encoder it is handed, with no redacted form. input-sanitization passes: reset headers are guarded against non-finite and out-of-range values, and utilization headers and the memberwise percentages against non-finite ones (`reading-pct-non-finite`). token-lifecycle passes for this layer: `carrying(_:)` swaps in a rotated login and clears the one-shot `refreshWithin`, and `probeOnly` drops the refresh token once an evaluation is done; refresh timing and revocation belong to the daemon's probe. data-minimization passes: `probeOnly` is the smallest credential that still probes, and the usage records carry display text rather than raw transcripts. no-hardcoded-strings is partial: display text comes pre-formatted from the daemon, but `"no usage readings in response"` and the row labels are English literals, and the labels double as wire markers.
+should-separate-ui-logic-and-data passes: the file declares shapes, the tolerant decoders, one header parser, one de-duplication, the section `identity` and the two credential projections; queries, formatting, thresholds, probing and refresh live in the daemon. must-unit-test-business-logic is partial: `AccountQuotaTests` and `AccountQuotaObserveTests` cover the header parser (vectors 001 to 007), `AccountQuotaReadingNonFiniteTests` covers non-finite utilizations (vectors 029 to 032), `AccountQuotaTests` decodes a `UsageRowsDTO` without `accountSections` and a `RateLimitSnapshotDTO` without `accountEmail`, and asserts `identity` for an oauth and a long-lived section, but no test exercises the `UsageHoursRowDTO` and `UsageHoursMetricDTO` decoders, the spend-pair defaults, `oneSectionPerAccount`, `resolvedWindowSeconds`, `carrying(_:)` or `probeOnly`. must-degrade-gracefully passes because every later-added key decodes to a default for an older peer. must-use-platform-secure-storage is partial: the type keeps the refresh token out of what the daemon retains through `probeOnly`, but its synthesized encoder writes the token and refresh token in clear to any encoder it is handed, with no redacted form. should-validate-sanitize-escape-in-order passes: reset headers are guarded against non-finite and out-of-range values, and utilization headers and the memberwise percentages against non-finite ones (`reading-pct-non-finite`). should-keep-access-tokens-short-lived passes for this layer: `carrying(_:)` swaps in a rotated login and clears the one-shot `refreshWithin`, and `probeOnly` drops the refresh token once an evaluation is done; refresh timing and revocation belong to the daemon's probe. should-collect-only-what-is-needed passes: `probeOnly` is the smallest credential that still probes, and the usage records carry display text rather than raw transcripts. must-make-user-facing-strings-localizable is partial: display text comes pre-formatted from the daemon, but `"no usage readings in response"` and the row labels are English literals, and the labels double as wire markers.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-12-30 | Mike Fullerton | Account quota readings carry each window's burn rate, from the shared function; probing has two callers, the daemon and claude-accounts, over one shared request |
 | 1.0.2 | 2026-12-07 | Mike Fullerton | AccountQuotaReadingDTO is declared in the foundation framework; Sessions aliases it |
 | 1.0.1 | 2026-11-21 | Mike Fullerton | Resolved reading-pct-non-finite: a NaN, infinite or overflowing utilization is nil and no reading, and the memberwise init drops non-finite percentages; input-sanitization passes; added vectors 029 to 032. |

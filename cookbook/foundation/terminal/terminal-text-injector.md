@@ -2,11 +2,11 @@
 id: 9d6600fa-7b75-40fd-8beb-ab5ad3d1bc3b
 title: "Terminal Text Injector"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -270,20 +270,21 @@ Not applicable: The source calls no logging API; failures are returned as `Injec
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.platform-compliance.platform-permissions](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/90cb6a83-7544-53ea-8d2c-30851b253122) | passed | Platform Compliance |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | partial | Performance |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-request-minimum-permissions ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Platform Compliance |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | partial | Performance |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-separation-of-concerns passes: the type resolves a pane, builds scripts and runs them, while the choice of what to type and when belongs to its callers (the session watcher and the app). unit-test-coverage is partial: `TerminalTextInjectorTests` (`Tests/AgenticDeveloperHubSDKCoreMacOSTests/TerminalTextInjectorTests.swift`) covers every vector except 032, 033 and 035, including `run` and the permission mapping through in-process AppleScript errors. Vectors 032, 033 and 035 are skipped because `inject` needs a live iTerm2 or Terminal.app pane to answer the scripts, and vector 031 covers only the `boom` message, since AppleScript always supplies one. explicit-error-handlingexplicit-error-handling passes: every failure is a typed `InjectionError` returned in a `Result`. input-sanitization passes: the text, uuid and TTY are escaped before interpolation and line breaks and control keys are removed. platform-permissions passes: an Automation denial is detected and returned with the terminal's bundle id for the app's permission UI. main-thread-freedom is partial: the wait is an `await` and the TTY lookup is a syscall, but `NSAppleScript` executes synchronously on the main actor. no-hardcoded-strings fails: the error texts are English literals with no localization lookup.
+should-separate-ui-logic-and-data passes: the type resolves a pane, builds scripts and runs them, while the choice of what to type and when belongs to its callers (the session watcher and the app). must-unit-test-business-logic is partial: `TerminalTextInjectorTests` (`Tests/AgenticDeveloperHubSDKCoreMacOSTests/TerminalTextInjectorTests.swift`) covers every vector except 032, 033 and 035, including `run` and the permission mapping through in-process AppleScript errors. Vectors 032, 033 and 035 are skipped because `inject` needs a live iTerm2 or Terminal.app pane to answer the scripts, and vector 031 covers only the `boom` message, since AppleScript always supplies one. explicit-error-handlingexplicit-error-handling passes: every failure is a typed `InjectionError` returned in a `Result`. should-validate-sanitize-escape-in-order passes: the text, uuid and TTY are escaped before interpolation and line breaks and control keys are removed. must-request-minimum-permissions passes: an Automation denial is detected and returned with the terminal's bundle id for the app's permission UI. must-not-block-main-thread is partial: the wait is an `await` and the TTY lookup is a syscall, but `NSAppleScript` executes synchronously on the main actor. must-make-user-facing-strings-localizable fails: the error texts are English literals with no localization lookup.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (TerminalTextInjectorTests.swift, 32 of 35 vectors); unit-test-coverage now partial (032, 033, 035 skipped: need a live terminal pane). |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Restated several requirements as plain contract statements, replaced a rationale-free decision with a Retry and logging edge case, added a localization decision and a bundle-id decision, clarified empty-text injection, and added seven test vectors. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

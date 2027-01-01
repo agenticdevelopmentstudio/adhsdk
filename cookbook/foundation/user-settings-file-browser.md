@@ -2,11 +2,11 @@
 id: bad10d4b-c190-40e7-8571-62e4357b2616
 title: "User Settings: File Browser"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -181,16 +181,17 @@ Not applicable: the component makes no log calls; the declaration contains no lo
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | privacy-and-data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | privacy-and-data |
 
-The declaration holds only a key, a type and a default, and leaves storage to the settings store, matching to `GitIgnoreMatcher`, and display to the macOS view controllers (separation-of-concerns: passed). `UserSettingsFileBrowserTests` (`Tests/AgenticDeveloperHubSDKCoreTests/SettingStorage/UserSettingsFileBrowserTests.swift`) asserts every vector: the key name, default, secure flag, store round trips and shared declaration, and the matcher semantics through `GitIgnoreMatcher` (unit-test-coverage: passed). The setting stores only what the user types, with an empty default (data-minimization: passed).
+The declaration holds only a key, a type and a default, and leaves storage to the settings store, matching to `GitIgnoreMatcher`, and display to the macOS view controllers (should-separate-ui-logic-and-data: passed). `UserSettingsFileBrowserTests` (`Tests/AgenticDeveloperHubSDKCoreTests/SettingStorage/UserSettingsFileBrowserTests.swift`) asserts every vector: the key name, default, secure flag, store round trips and shared declaration, and the matcher semantics through `GitIgnoreMatcher` (must-unit-test-business-logic: passed). The setting stores only what the user types, with an empty default (should-collect-only-what-is-needed: passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (UserSettingsFileBrowserTests.swift, 12 of 12 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Restore requirements lost in the lint pass: inherits-live-mirror |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Folded the inherited settings behavior into one requirement, trimmed editor and consumer detail from configuration, edge cases and platform notes, replaced the vague tag, and named the test that should cover the setting. |

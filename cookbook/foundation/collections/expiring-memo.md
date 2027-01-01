@@ -2,11 +2,11 @@
 id: 55878d7d-97f1-420a-a732-680ac39c8ff4
 title: "Expiring Memo"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-10-04
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -148,14 +148,15 @@ Not applicable: The memo calls no logging API.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | Performance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| [adc.guideline.implementing.networking.caching](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3416a359-e01c-40b2-8876-4a8634d4395e) | passed | Performance |
 
-`separation-of-concerns` passes because the type only memoizes by key with expiry; what is computed and when to ask are the caller's. `unit-test-coverage` passes because `AgenticDeveloperHubSDKCoreTests/Collections/ExpiringMemoTests.swift` covers freshness at and past the time-to-live, a backwards clock, a throwing compute, capacity eviction and removal.
+`should-separate-ui-logic-and-data` passes because the type only memoizes by key with expiry; what is computed and when to ask are the caller's. `must-unit-test-business-logic` passes because `AgenticDeveloperHubSDKCoreTests/Collections/ExpiringMemoTests.swift` covers freshness at and past the time-to-live, a backwards clock, a throwing compute, capacity eviction and removal.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.0 | 2026-10-04 | Mike Fullerton | Initial creation |

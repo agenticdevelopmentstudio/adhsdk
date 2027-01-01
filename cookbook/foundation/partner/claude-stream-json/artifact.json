@@ -4,11 +4,11 @@
     "id": "f333f036-2c23-4a87-8496-bd3616b44786",
     "title": "Claude Stream JSON",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-date": ""
   },
   "names_hosts": "The partner drives the Claude CLI (its stream-json protocol, flags and model names); the host is its subject.",
-  "synced": "0cbe110ff0a61366",
+  "synced": "f471de6e69a59b36",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "add92e9b-94e5-412c-970f-5ea8e2eb9eed",
     "title": "TextMate Resources",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-13",
-    "modified": "2026-11-13",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8a7780b2f096ce84",
+  "synced": "9cdc90c4ae3981f3",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

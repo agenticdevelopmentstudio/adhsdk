@@ -2,11 +2,11 @@
 id: 9515da86-97fd-40b8-b960-36b4eecc5e8d
 title: "Skill Validator"
 type: ingredient
-version: 1.0.4
+version: 1.0.5
 status: review
 language: en
 created: 2026-11-29
-modified: 2026-12-01
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -263,17 +263,18 @@ Not applicable: The source calls no logging API.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
 
-separation-of-concerns passes: the enum only decides validity; where the values come from, what happens to a rejected write and how a reason is shown belong to the caller, and the hub stays the authority. unit-test-coverage passes: `SkillValidatorTests` runs every golden-set vector for all six functions, and the backend test runs the same file; the whitespace-set and check-order vectors (010, 026 to 029) are derived from the source and are not in the golden set. input-sanitization passes: the path rules reject a leading slash, a backslash and a `..` segment, found by UTF-16 unit so a combining mark after the separator cannot hide it, and the name rule admits only ASCII letters, digits and hyphens. The golden set holds a combining-mark vector for each path separator check (vector 031), which the earlier `Character`-level checks failed. adh-daemon's `MirrorServer` applies the rules to an offline skill write before staging it; the generic sync push does not, so the hub's push hooks remain the guard for any other path. unicode-support passes: lengths, separators and file-set path equality all use UTF-16 units to match the hub, and the golden set checks canonically equivalent paths (vector 030) and combining marks after `-`, `/` and `\` (vectors 031 and 032).
+should-separate-ui-logic-and-data passes: the enum only decides validity; where the values come from, what happens to a rejected write and how a reason is shown belong to the caller, and the hub stays the authority. must-unit-test-business-logic passes: `SkillValidatorTests` runs every golden-set vector for all six functions, and the backend test runs the same file; the whitespace-set and check-order vectors (010, 026 to 029) are derived from the source and are not in the golden set. should-validate-sanitize-escape-in-order passes: the path rules reject a leading slash, a backslash and a `..` segment, found by UTF-16 unit so a combining mark after the separator cannot hide it, and the name rule admits only ASCII letters, digits and hyphens. The golden set holds a combining-mark vector for each path separator check (vector 031), which the earlier `Character`-level checks failed. adh-daemon's `MirrorServer` applies the rules to an offline skill write before staging it; the generic sync push does not, so the hub's push hooks remain the guard for any other path. must-support-full-unicode passes: lengths, separators and file-set path equality all use UTF-16 units to match the hub, and the golden set checks canonically equivalent paths (vector 030) and combining marks after `-`, `/` and `\` (vectors 031 and 032).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.4 | 2026-12-01 | Mike Fullerton | Vector 013's nested path moves from a docs folder to notes/guide.md, so the repo's doc-link guard no longer reads test data as a dangling citation; the rule it exercises is unchanged. |
 | 1.0.3 | 2026-11-29 | Mike Fullerton | File paths refuse an empty segment (a//b, a trailing /) and a . segment, matching adhbackend f9d3df71 (path-no-empty-segment, path-no-dot-segment, vectors 033 to 035); path-order and separator-unit extended. |
 | 1.0.2 | 2026-11-29 | Mike Fullerton | Separators are found by UTF-16 unit (separator-unit requirement, vectors 031 and 032); the overview says the validator is applied in adh-daemon's MirrorServer before staging, not on every push; unicode-support passed. |

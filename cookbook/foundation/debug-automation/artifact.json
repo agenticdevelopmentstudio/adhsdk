@@ -4,11 +4,11 @@
     "id": "a14c4ed2-f380-486b-90da-84a68cbfafc2",
     "title": "Debug Automation",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b9af243820b893c7",
+  "synced": "8697a3b7f9081663",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

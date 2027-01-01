@@ -4,11 +4,11 @@
     "id": "21cbc5bd-350a-4ab6-8c37-3290acb70460",
     "title": "Defaults Domain Migration",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "365817e33d2d7ff3",
+  "synced": "7ad3863f0c0b7fbb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

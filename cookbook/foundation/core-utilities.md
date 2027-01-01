@@ -2,11 +2,11 @@
 id: cf3a3dc9-6fed-47ba-a699-71ff806dcedd
 title: "Core Utilities"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -614,20 +614,20 @@ their logger from.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
 
-`separation-of-concerns` passes because each of the six files owns exactly
+`should-separate-ui-logic-and-data` passes because each of the six files owns exactly
 one concern (Codable-field exclusion, Keychain access, logger
 construction, a math clamp, version parsing, text folding) with one
 coupling: the secret store conforms to the logger factory contract, and no other file in this ingredient imports another.
 
-`unit-test-coverage` is `partial`: 31 of 39 vectors have a test. `KeychainHelperTests.swift` and `LoggableConformanceTests.swift` (SDK tests), `SemanticVersionTests.swift`, `TextFoldingTests.swift`, `CGFloatClampedTests.swift` and `CodableIgnoredConformanceTests.swift` (Core tests) cover them. Skipped with a reason: fc-004 (the test host always has a bundle identifier), fc-014 (needs the keychain-access-groups entitlement), fc-017 (the unified log is not observable), fc-018 and fc-021 (source-review vectors), fc-031 (the process locale cannot be switched), fc-036 (`Logger` has no equality) and fc-042 (the off-macOS half cannot run on macOS).
+`must-unit-test-business-logic` is `partial`: 31 of 39 vectors have a test. `KeychainHelperTests.swift` and `LoggableConformanceTests.swift` (SDK tests), `SemanticVersionTests.swift`, `TextFoldingTests.swift`, `CGFloatClampedTests.swift` and `CodableIgnoredConformanceTests.swift` (Core tests) cover them. Skipped with a reason: fc-004 (the test host always has a bundle identifier), fc-014 (needs the keychain-access-groups entitlement), fc-017 (the unified log is not observable), fc-018 and fc-021 (source-review vectors), fc-031 (the process locale cannot be switched), fc-036 (`Logger` has no equality) and fc-042 (the off-macOS half cannot run on macOS).
 
-`explicit-error-handling` passes because every fallible operation reports
+`should-return-typed-errors` passes because every fallible operation reports
 its outcome through its return value — `KeychainHelper.set`/`.delete`
 return `Bool`, `.get` returns `String?`, `SemanticVersion.init?` returns an
 optional, and `.read` throws a `KeychainReadError` for any failure other
@@ -635,12 +635,12 @@ than not-found, so a caller that needs to tell a failed lookup from a
 missing key has a way to (see `keychain-get-error-ambiguity` above for the
 one place `get` stays coarse).
 
-`secure-storage` passes because `KeychainHelper` is the only file in this
+`must-use-platform-secure-storage` passes because `KeychainHelper` is the only file in this
 ingredient that stores sensitive material, and it stores it exclusively as
 macOS Keychain generic-password items via `SecItemAdd` —
 never in `UserDefaults`, a file, or any other unencrypted location.
 
-`secure-log-output` passes because every log call site in
+`must-not-log-pii` passes because every log call site in
 `KeychainHelper.swift` interpolates only the account key and a status or
 scope, never the secret string itself.
 
@@ -648,6 +648,7 @@ scope, never the secret string itself.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | KeychainHelper and Loggable moved to the foundation SDK; entitledAccessGroup is nil off macOS |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to foundation/. |

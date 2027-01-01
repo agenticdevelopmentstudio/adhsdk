@@ -4,11 +4,11 @@
     "id": "587b3d8d-5f9d-4a32-80ae-ffc053ec49df",
     "title": "Database Stats DTO",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8845a283232802ea",
+  "synced": "8a743bd704c4f926",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

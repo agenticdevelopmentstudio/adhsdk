@@ -4,11 +4,11 @@
     "id": "94bac7a5-3fc6-463d-86d1-7c59350cd7cb",
     "title": "Status Line DTOs",
     "type": "ingredient",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-12-30",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is Claude account quota and credentials: the records carry Claude login tokens, ~/.claude.json account data and the Fable weekly-quota bucket named by the Anthropic rate-limit headers.",
-  "synced": "34c5364e43db4e05",
+  "synced": "41761df11fe93203",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
