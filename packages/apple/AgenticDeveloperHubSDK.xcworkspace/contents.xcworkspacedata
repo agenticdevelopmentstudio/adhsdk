@@ -16,4 +16,7 @@
    <FileRef
       location = "group:SampleSuite/SampleSuite.xcodeproj">
    </FileRef>
+   <FileRef
+      location = "group:SemanticSearchCommand/SemanticSearchCommand.xcodeproj">
+   </FileRef>
 </Workspace>

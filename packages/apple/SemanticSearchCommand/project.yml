@@ -1,0 +1,79 @@
+# The `semantic-search` command: the process around SearchCommand.run in the
+# SDK's SemanticSearchCLI framework. It is a project of its own because the
+# SDK's project, which other repos reference, holds only frameworks and test
+# bundles. Build and gather it with build.py beside this file.
+name: SemanticSearchCommand
+options:
+  bundleIdPrefix: com.agenticdevelopmentstudio
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "26.0"
+  groupSortPosition: top
+  generateEmptyDirectories: false
+  xcodeVersion: "2640"
+  postGenCommand: python3 "${HOME}/Library/Developer/SharedPackages/.tools/externalpackages.py" portable SemanticSearchCommand.xcodeproj
+
+settings:
+  base:
+    SWIFT_VERSION: "6.4"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    SDKROOT: macosx
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    PRODUCT_NAME: $(TARGET_NAME)
+    # As in the SDK's project: one clang module cache per machine, which needs
+    # implicit modules.
+    SWIFT_ENABLE_EXPLICIT_MODULES: NO
+    MODULE_CACHE_DIR: $(HOME)/Library/Developer/Xcode/SharedModuleCache
+
+projectReferences:
+  AgenticDeveloperHubSDK:
+    path: ../AgenticDeveloperHubSDK/AgenticDeveloperHubSDK.xcodeproj
+
+targets:
+  semantic-search:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources
+      # Compiled by the build rule below.
+      - path: VERSION
+        buildPhase: sources
+    buildRules:
+      - name: VERSION to Swift
+        filePattern: "*/VERSION"
+        script: |
+          printf 'let commandVersion = "%s"\n' "$(tr -d '[:space:]' < "$SCRIPT_INPUT_FILE")" > "$SCRIPT_OUTPUT_FILE_0"
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/CommandVersion.swift
+    dependencies:
+      - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKSemanticSearchCLI
+        embed: false
+      - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKSemanticSearchStore
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.agenticdevelopmentstudio.semantic-search
+        # Where build.py puts the frameworks. A run from Xcode finds them in the
+        # products folder, which Xcode names in the environment.
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/Frameworks"
+
+schemes:
+  semantic-search:
+    build:
+      targets:
+        semantic-search: all
+    run:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

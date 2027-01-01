@@ -1,0 +1,414 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		030B5C59A8F52847081B30FD /* AgenticDeveloperHubSDKSemanticSearchCLI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FD110376E2BDB1808E127F66 /* AgenticDeveloperHubSDKSemanticSearchCLI.framework */; };
+		269C9B347D59FF0508F51196 /* VERSION in Sources */ = {isa = PBXBuildFile; fileRef = D68D620A99E1DFDCC0FFD1B9 /* VERSION */; };
+		50BAD5807B336B41C8EDDCAD /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FE3FA906FAEF974D0F52D41 /* main.swift */; };
+		682670426D55C8CA49DF1129 /* AgenticDeveloperHubSDKSemanticSearchStore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E06C64C8DECA6D64BDF80317 /* AgenticDeveloperHubSDKSemanticSearchStore.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXBuildRule section */
+		50B46F9BD084EC593B0EC0F6 /* PBXBuildRule */ = {
+			isa = PBXBuildRule;
+			compilerSpec = com.apple.compilers.proxy.script;
+			filePatterns = "*/VERSION";
+			fileType = pattern.proxy;
+			isEditable = 1;
+			name = "VERSION to Swift";
+			outputFiles = (
+				"$(DERIVED_FILE_DIR)/CommandVersion.swift",
+			);
+			outputFilesCompilerFlags = (
+			);
+			runOncePerArchitecture = 1;
+			script = "printf 'let commandVersion = \"%s\"\\n' \"$(tr -d '[:space:]' < \"$SCRIPT_INPUT_FILE\")\" > \"$SCRIPT_OUTPUT_FILE_0\"\n";
+		};
+/* End PBXBuildRule section */
+
+/* Begin PBXContainerItemProxy section */
+		82B1953FD8D22F61B2D16349 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9210275060F2F38CAC181013 /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = DE26EA872FD10D9D2BC1D4F3;
+			remoteInfo = AgenticDeveloperHubSDKSemanticSearchStore;
+		};
+		88B7A6DF6BD4B476BD3FA542 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9210275060F2F38CAC181013 /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = CBA6CBE03E5231D03915A23E;
+			remoteInfo = AgenticDeveloperHubSDKSemanticSearchCLI;
+		};
+		EE4498606FEC908A61F62C28 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9210275060F2F38CAC181013 /* AgenticDeveloperHubSDK */;
+			proxyType = 2;
+			remoteGlobalIDString = BDF36096FD7DD1E9DE157081;
+			remoteInfo = AgenticDeveloperHubSDKSemanticSearchCLI;
+		};
+		F1DEE74E4F0ABD2B85DF4E7A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9210275060F2F38CAC181013 /* AgenticDeveloperHubSDK */;
+			proxyType = 2;
+			remoteGlobalIDString = FD4F249C860813D15E061677;
+			remoteInfo = AgenticDeveloperHubSDKSemanticSearchStore;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		7FE3FA906FAEF974D0F52D41 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		9210275060F2F38CAC181013 /* AgenticDeveloperHubSDK */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = AgenticDeveloperHubSDK; path = ../AgenticDeveloperHubSDK/AgenticDeveloperHubSDK.xcodeproj; sourceTree = "<group>"; };
+		CD91FC3F3615B03A68B57012 /* semantic-search */ = {isa = PBXFileReference; includeInIndex = 0; path = "semantic-search"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D68D620A99E1DFDCC0FFD1B9 /* VERSION */ = {isa = PBXFileReference; path = VERSION; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A4A24FFA868AF5A24C53D47A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				030B5C59A8F52847081B30FD /* AgenticDeveloperHubSDKSemanticSearchCLI.framework in Frameworks */,
+				682670426D55C8CA49DF1129 /* AgenticDeveloperHubSDKSemanticSearchStore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2B3E57D982E921E2CEF87EAC /* Projects */ = {
+			isa = PBXGroup;
+			children = (
+				9210275060F2F38CAC181013 /* AgenticDeveloperHubSDK */,
+			);
+			name = Projects;
+			sourceTree = "<group>";
+		};
+		608EE0B07817BA89F7761DEB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CD91FC3F3615B03A68B57012 /* semantic-search */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		6145F694D3ADCD396C7779DA /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				7FE3FA906FAEF974D0F52D41 /* main.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		A9486862696C601ADECA53BE /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FD110376E2BDB1808E127F66 /* AgenticDeveloperHubSDKSemanticSearchCLI.framework */,
+				E06C64C8DECA6D64BDF80317 /* AgenticDeveloperHubSDKSemanticSearchStore.framework */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E1B078388F92C40A3F4235E6 = {
+			isa = PBXGroup;
+			children = (
+				6145F694D3ADCD396C7779DA /* Sources */,
+				D68D620A99E1DFDCC0FFD1B9 /* VERSION */,
+				608EE0B07817BA89F7761DEB /* Products */,
+				2B3E57D982E921E2CEF87EAC /* Projects */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9B2AF7B3876A0E381BA2379F /* semantic-search */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1339A5BF82EAE8BA3CA129C7 /* Build configuration list for PBXNativeTarget "semantic-search" */;
+			buildPhases = (
+				ED1AF0C410D117403D1E522B /* Sources */,
+				A4A24FFA868AF5A24C53D47A /* Frameworks */,
+			);
+			buildRules = (
+				50B46F9BD084EC593B0EC0F6 /* PBXBuildRule */,
+			);
+			dependencies = (
+				9093F76A9974E89FB28EA64E /* PBXTargetDependency */,
+				CB48D5348E9541930A9F58E5 /* PBXTargetDependency */,
+			);
+			name = "semantic-search";
+			packageProductDependencies = (
+			);
+			productName = "semantic-search";
+			productReference = CD91FC3F3615B03A68B57012 /* semantic-search */;
+			productType = "com.apple.product-type.tool";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A01F567A0EF02D3C276AF13E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2640;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 9EAC841C468EB135965F3116 /* Build configuration list for PBXProject "SemanticSearchCommand" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E1B078388F92C40A3F4235E6;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 608EE0B07817BA89F7761DEB /* Products */;
+			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = A9486862696C601ADECA53BE /* Products */;
+					ProjectRef = 9210275060F2F38CAC181013 /* AgenticDeveloperHubSDK */;
+				},
+			);
+			projectRoot = "";
+			targets = (
+				9B2AF7B3876A0E381BA2379F /* semantic-search */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXReferenceProxy section */
+		E06C64C8DECA6D64BDF80317 /* AgenticDeveloperHubSDKSemanticSearchStore.framework */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.framework;
+			path = AgenticDeveloperHubSDKSemanticSearchStore.framework;
+			remoteRef = F1DEE74E4F0ABD2B85DF4E7A /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		FD110376E2BDB1808E127F66 /* AgenticDeveloperHubSDKSemanticSearchCLI.framework */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.framework;
+			path = AgenticDeveloperHubSDKSemanticSearchCLI.framework;
+			remoteRef = EE4498606FEC908A61F62C28 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXReferenceProxy section */
+
+/* Begin PBXSourcesBuildPhase section */
+		ED1AF0C410D117403D1E522B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				269C9B347D59FF0508F51196 /* VERSION in Sources */,
+				50BAD5807B336B41C8EDDCAD /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		9093F76A9974E89FB28EA64E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKSemanticSearchCLI;
+			targetProxy = 88B7A6DF6BD4B476BD3FA542 /* PBXContainerItemProxy */;
+		};
+		CB48D5348E9541930A9F58E5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKSemanticSearchStore;
+			targetProxy = 82B1953FD8D22F61B2D16349 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		6179BD5537AFE719443902E3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.agenticdevelopmentstudio.semantic-search";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		6414BC8A98C226A15F3A154C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MODULE_CACHE_DIR = "$(HOME)/Library/Developer/Xcode/SharedModuleCache";
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.4;
+			};
+			name = Debug;
+		};
+		7442017424FB94C24E101495 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.agenticdevelopmentstudio.semantic-search";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		FB88D8075496B29103586958 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MODULE_CACHE_DIR = "$(HOME)/Library/Developer/Xcode/SharedModuleCache";
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.4;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1339A5BF82EAE8BA3CA129C7 /* Build configuration list for PBXNativeTarget "semantic-search" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7442017424FB94C24E101495 /* Debug */,
+				6179BD5537AFE719443902E3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9EAC841C468EB135965F3116 /* Build configuration list for PBXProject "SemanticSearchCommand" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6414BC8A98C226A15F3A154C /* Debug */,
+				FB88D8075496B29103586958 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A01F567A0EF02D3C276AF13E /* Project object */;
+}
