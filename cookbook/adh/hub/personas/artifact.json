@@ -4,7 +4,7 @@
     "id": "4af83bb1-0178-462a-b0fc-ae009b63133f",
     "title": "Personas",
     "type": "ingredient",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -70,7 +70,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ef26bd32fbbfd95f",
+  "synced": "36f35d299b3e23be",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

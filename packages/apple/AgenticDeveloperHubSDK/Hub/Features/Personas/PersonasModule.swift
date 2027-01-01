@@ -238,12 +238,22 @@ public final class PersonasModule: HTDVDataSource {
     }
 
     private func llmSpec(_ persona: Persona, services: [PersonaService]) -> (FormSpec, [String: FormValue]) {
-        let serviceOptions = [FormSelectOption(value: "", title: "No service")]
-            + services.map { FormSelectOption(value: $0.id, title: $0.name) }
         let active = services.first { $0.id == persona.serviceId }
-        let modelOptions = [
+        // The connection it is on when it is not one of the caller's: a colleague's, or one of somebody who has left,
+        // on which it cannot run. It stays, with its model, until the caller picks one of theirs.
+        let foreignID = active == nil ? HubText.nonBlank(persona.serviceId) : nil
+        let foreignOptions: [FormSelectOption] = foreignID.map { id in
+            let whose = persona.serviceState == "unavailable" ? "no longer available" : "somebody else’s"
+            return [FormSelectOption(value: id, title: "\(persona.serviceName ?? "A connection") (\(whose))")]
+        } ?? []
+        let serviceOptions = [FormSelectOption(value: "", title: "No service")]
+            + foreignOptions
+            + services.map { FormSelectOption(value: $0.id, title: $0.name) }
+        let foreignModel = foreignID == nil ? nil : HubText.nonBlank(persona.model)
+        let modelOptions: [FormSelectOption] = [
             FormSelectOption(value: "", title: active == nil ? "Pick a service first" : "No model selected")
         ]
+            + (foreignModel.map { [FormSelectOption(value: $0, title: $0)] } ?? [])
             + (active?.models ?? []).map { FormSelectOption(value: $0.id, title: $0.displayName ?? $0.id) }
         let spec = FormSpec(
             sections: [FormSection(title: "Settings", fields: [
@@ -256,7 +266,8 @@ public final class PersonasModule: HTDVDataSource {
                 let serviceID = HubText.nonBlank(values["serviceId"]?.stringValue)
                 var model = HubText.nonBlank(values["model"]?.stringValue)
                 let chosen = services.first { $0.id == serviceID }
-                let offered = chosen?.models.contains { $0.id == (model ?? "") } ?? false
+                let kept = serviceID != nil && serviceID == foreignID && model == foreignModel
+                let offered = kept || (chosen?.models.contains { $0.id == (model ?? "") } ?? false)
                 if serviceID == nil || !offered { model = nil }
                 body.serviceId = serviceID
                 body.model = model

@@ -200,6 +200,8 @@ export function personaFromWire(p: V1Persona): PersonaRow {
   };
   if (p.owned_ecosystem_id !== undefined) out.ownedEcosystemId = p.owned_ecosystem_id;
   if (p.corpus_ecosystem_id !== undefined) out.corpusEcosystemId = p.corpus_ecosystem_id;
+  if (p.service_state !== undefined) out.serviceState = p.service_state;
+  if (p.service_name !== undefined) out.serviceName = p.service_name;
   if (p.canned_chat !== undefined) out.cannedChat = p.canned_chat;
   if (p.chat_status !== undefined) out.chatStatus = p.chat_status;
   return out;

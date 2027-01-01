@@ -9,6 +9,10 @@ public struct Persona: Codable, Sendable, Equatable, Identifiable {
     public var visibility: String
     public var model: String?
     public var serviceId: String?
+    /// What the connection of `serviceId` is to the caller: `own`, `shared` (somebody else's, and the persona runs
+    /// on it) or `unavailable` (whoever holds it no longer controls the persona). Absent from an older backend.
+    public var serviceState: String?
+    public var serviceName: String?
     public var appId: String?
     public var avatarAttachmentId: String?
     public var modelPrompt: String

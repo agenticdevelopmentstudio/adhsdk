@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.0 | 2026-12-31 | Mike Fullerton | The service select shows somebody else's connection and says when it is no longer used |
 | 1.8.0 | 2026-12-31 | Mike Fullerton | A persona's interests are listed, edited and removed with the workspace named; the documents of an organization's persona open in the hub |
 | 1.7.0 | 2026-12-31 | Mike Fullerton | Whoever runs a persona, and whoever controls it without administering it, sees which abilities it holds and is offered no switch for them (tenant isolation 22.5(a)). |
 | 1.6.0 | 2026-12-30 | Mike Fullerton | A persona's owner chooses in the editor which parts of its profile are shown, and whether a private one has a profile (tenant isolation phase 24) |

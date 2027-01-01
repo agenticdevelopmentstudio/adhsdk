@@ -134,6 +134,30 @@ final class PersonasModuleTests: XCTestCase {
         XCTAssertEqual(source.updates[0].body.cannedChat, .object(["mode": .string("script")]))
     }
 
+    func testLLMFormKeepsSomebodyElsesConnectionAndItsModel() async throws {
+        let source = FakePersonasDataSource(personas: [.fixture()], services: [service])
+        let module = PersonasModule(dataSource: source)
+        var persona = Persona.fixture()
+        persona.serviceId = "svc-theirs"
+        persona.serviceName = "Their OpenAI"
+        persona.model = "gpt-theirs"
+        for (state, title) in [
+            ("shared", "Their OpenAI (somebody else’s)"), ("unavailable", "Their OpenAI (no longer available)")
+        ] {
+            persona.serviceState = state
+            let (spec, values) = module.facetSpec("llm", persona: persona, services: [service])!
+            let options = spec.fields.map { field -> [String] in
+                guard case .select(let select) = field else { return [] }
+                return select.options.map(\.title)
+            }
+            XCTAssertEqual(options, [["No service", title, "OpenAI"], ["Pick a service first", "gpt-theirs"]])
+            XCTAssertEqual(values["serviceId"], .string("svc-theirs"))
+            try await spec.actions.save?.perform(values)
+            XCTAssertEqual(source.updates.last?.body.serviceId, "svc-theirs")
+            XCTAssertEqual(source.updates.last?.body.model, "gpt-theirs", "the model stays with the connection")
+        }
+    }
+
     func testIdentityFormValidatesSlug() async throws {
         let source = FakePersonasDataSource(personas: [.fixture()])
         let module = PersonasModule(dataSource: source)

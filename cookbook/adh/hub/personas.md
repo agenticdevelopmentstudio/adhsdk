@@ -2,7 +2,7 @@
 id: 4af83bb1-0178-462a-b0fc-ae009b63133f
 title: "Personas"
 type: ingredient
-version: 1.8.0
+version: 1.9.0
 status: review
 language: en
 created: 2026-09-24
@@ -197,7 +197,14 @@ re-exporting it until a later cleanup, and filters its model select by availabil
 - **llm-facet-clears-invalid-model**: on save, the `"llm"` facet MUST clear the `model` value to
   nothing whenever the resolved `serviceId` is absent or the chosen service's models do not
   contain a model with that id — it MUST NOT persist a `model` the selected service does not
-  actually offer.
+  actually offer. A persona left on somebody else's connection keeps that connection and its model.
+- **foreign-connection-shown**: when the persona is on a connection that is not in the caller's list,
+  the service select (the web editor's and the `"llm"` facet's) MUST show it as the current option, named
+  by `serviceName` and followed by " (somebody else’s)", or by " (no longer available)" when
+  `serviceState` is `unavailable`, beside the caller's own. The model select MUST show the persona's
+  model. The web editor MUST say under it that the persona cannot answer and that the caller should
+  choose one of their own connections when it is unavailable, and that they can keep it otherwise. Once
+  the caller picks one of theirs, the option and the note MUST go.
 - **facet-save-composes-full-body**: every facet's save action MUST start from the persona's full
   current payload, apply only that facet's edits, and send the entire composed payload as an
   update — fields the facet does not touch MUST ride along unchanged.
@@ -825,6 +832,7 @@ one explicit, documented max-size page (`pageSize=100`).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.0 | 2026-12-31 | Mike Fullerton | The service select shows somebody else's connection and says when it is no longer used |
 | 1.8.0 | 2026-12-31 | Mike Fullerton | A persona's interests are listed, edited and removed with the workspace named; the documents of an organization's persona open in the hub |
 | 1.7.0 | 2026-12-31 | Mike Fullerton | Whoever runs a persona, and whoever controls it without administering it, sees which abilities it holds and is offered no switch for them (tenant isolation 22.5(a)). |
 | 1.6.0 | 2026-12-30 | Mike Fullerton | A persona's owner chooses in the editor which parts of its profile are shown, and whether a private one has a profile (tenant isolation phase 24) |

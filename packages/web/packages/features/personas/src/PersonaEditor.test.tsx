@@ -438,6 +438,54 @@ describe("PersonaEditor model details seam", () => {
   });
 });
 
+// An organization's persona runs on the connection of whoever put it there, while they control it. An administrator sees
+// whose it is not theirs, and can put it on one of their own.
+describe("PersonaEditor on somebody else's connection", () => {
+  const MINE = { id: "svc-mine", name: "Mine", models: [{ id: "m1" }] } as unknown as UserService;
+  const on = (serviceState: string) =>
+    ({
+      ...PERSONA,
+      serviceId: "svc-theirs",
+      serviceName: "Their OpenAI",
+      serviceState,
+      model: "gpt-theirs",
+    }) as unknown as Persona;
+  const show = (persona: Persona) =>
+    render(
+      <PersonaEditor
+        persona={persona}
+        services={[MINE]}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+        activeSubtab="llm"
+        onSubtabChange={vi.fn()}
+        renderKnowledgeBases={renderKnowledgeBases}
+        renderChatPane={renderChatPane}
+      />,
+    );
+
+  it("names a colleague's, with its model, and offers the caller's own", () => {
+    show(on("shared"));
+    const service = screen.getByDisplayValue("Their OpenAI (somebody else’s)") as HTMLSelectElement;
+    expect(screen.getByDisplayValue("gpt-theirs")).not.toBeNull();
+    expect(screen.queryByText(/cannot answer/)).toBeNull();
+    fireEvent.change(service, { target: { value: "svc-mine" } });
+    expect((screen.getByDisplayValue("Mine") as HTMLSelectElement).value).toBe("svc-mine");
+    expect(screen.queryByText("Their OpenAI (somebody else’s)")).toBeNull();
+    expect(screen.getByDisplayValue("No model selected")).not.toBeNull();
+  });
+
+  it("says that one of somebody who has left is not used, and what to do", () => {
+    show(on("unavailable"));
+    expect(screen.getByDisplayValue("Their OpenAI (no longer available)")).not.toBeNull();
+    expect(screen.getByText(/This persona cannot answer/)).not.toBeNull();
+    fireEvent.change(screen.getByDisplayValue("Their OpenAI (no longer available)"), {
+      target: { value: "svc-mine" },
+    });
+    expect(screen.queryByText(/This persona cannot answer/)).toBeNull();
+  });
+});
+
 // AI Settings switches models off for the user's connections, in every workspace. The editor's model select lists only the models
 // still on, but a persona already set to a switched-off model keeps it: the select shows it as the
 // value under "(not available)" with a note, so saving some other field never changes the model.

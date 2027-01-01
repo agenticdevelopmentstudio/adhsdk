@@ -28910,6 +28910,25 @@
                     "type": "null"
                   }
                 ]
+              },
+              "service_state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "own",
+                  "shared",
+                  "unavailable",
+                  null
+                ],
+                "description": "own: yours. shared: somebody else’s, and the persona runs on it. unavailable: the persona cannot run on it, since whoever holds it no longer controls the persona or it is gone; put it on one of yours."
+              },
+              "service_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -135811,6 +135830,25 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "service_state": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "own",
+                              "shared",
+                              "unavailable",
+                              null
+                            ],
+                            "description": "own: yours. shared: somebody else’s, and the persona runs on it. unavailable: the persona cannot run on it, since whoever holds it no longer controls the persona or it is gone; put it on one of yours."
+                          },
+                          "service_name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -136409,6 +136447,25 @@
                         {
                           "type": "null"
                         }
+                      ]
+                    },
+                    "service_state": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "own",
+                        "shared",
+                        "unavailable",
+                        null
+                      ],
+                      "description": "own: yours. shared: somebody else’s, and the persona runs on it. unavailable: the persona cannot run on it, since whoever holds it no longer controls the persona or it is gone; put it on one of yours."
+                    },
+                    "service_name": {
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     }
                   },
@@ -137157,6 +137214,25 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "service_state": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "own",
+                            "shared",
+                            "unavailable",
+                            null
+                          ],
+                          "description": "own: yours. shared: somebody else’s, and the persona runs on it. unavailable: the persona cannot run on it, since whoever holds it no longer controls the persona or it is gone; put it on one of yours."
+                        },
+                        "service_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -137765,6 +137841,25 @@
                         {
                           "type": "null"
                         }
+                      ]
+                    },
+                    "service_state": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "own",
+                        "shared",
+                        "unavailable",
+                        null
+                      ],
+                      "description": "own: yours. shared: somebody else’s, and the persona runs on it. unavailable: the persona cannot run on it, since whoever holds it no longer controls the persona or it is gone; put it on one of yours."
+                    },
+                    "service_name": {
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     }
                   },

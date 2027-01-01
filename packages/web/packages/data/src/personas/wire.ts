@@ -347,6 +347,9 @@ export interface PersonaProfileSwitches {
   showPrivateProfile: boolean;
 }
 
+/** What a persona's provider connection is to somebody who edits the persona. */
+export type PersonaServiceState = "own" | "shared" | "unavailable";
+
 /** Backend row for `GET /persona/personas` (and a single persona). The switches are absent from a
  *  backend that does not have them yet. */
 export interface PersonaRow extends Partial<PersonaProfileSwitches> {
@@ -373,6 +376,12 @@ export interface PersonaRow extends Partial<PersonaProfileSwitches> {
    *  corpus buckets live. NOT the same ecosystem as `ownedEcosystemId` — the Knowledge/Memory
    *  panes scope to that one, the interest-documents pane scopes to this one. */
   corpusEcosystemId?: string | null;
+  /** DERIVED: what the connection of `serviceId` is to the caller. `own`: theirs. `shared`: somebody else's, and the
+   *  persona runs on it. `unavailable`: it cannot, since whoever holds it no longer controls the persona, or it is gone.
+   *  Null when it names none; absent from a backend that does not say. */
+  serviceState?: PersonaServiceState | null;
+  /** DERIVED: that connection's name, which the caller's own list of connections has only for theirs. */
+  serviceName?: string | null;
   cannedChat?: CannedChatConfig | null;
   chatStatus?: ChatStatusConfig | null;
 }
@@ -564,6 +573,8 @@ export interface V1Persona extends Partial<V1PersonaProfileSwitches> {
   updated: number;
   owned_ecosystem_id?: string | null;
   corpus_ecosystem_id?: string | null;
+  service_state?: PersonaServiceState | null;
+  service_name?: string | null;
 }
 
 /** An item of `GET /v1/personas?runnable_by=me`: a persona the caller may run and does not control.

@@ -106,7 +106,14 @@
 - **llm-facet-clears-invalid-model**: on save, the `"llm"` facet MUST clear the `model` value to
   nothing whenever the resolved `serviceId` is absent or the chosen service's models do not
   contain a model with that id — it MUST NOT persist a `model` the selected service does not
-  actually offer.
+  actually offer. A persona left on somebody else's connection keeps that connection and its model.
+- **foreign-connection-shown**: when the persona is on a connection that is not in the caller's list,
+  the service select (the web editor's and the `"llm"` facet's) MUST show it as the current option, named
+  by `serviceName` and followed by " (somebody else’s)", or by " (no longer available)" when
+  `serviceState` is `unavailable`, beside the caller's own. The model select MUST show the persona's
+  model. The web editor MUST say under it that the persona cannot answer and that the caller should
+  choose one of their own connections when it is unavailable, and that they can keep it otherwise. Once
+  the caller picks one of theirs, the option and the note MUST go.
 - **facet-save-composes-full-body**: every facet's save action MUST start from the persona's full
   current payload, apply only that facet's edits, and send the entire composed payload as an
   update — fields the facet does not touch MUST ride along unchanged.

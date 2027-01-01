@@ -323,6 +323,13 @@ export function PersonaEditor({
     () => services.find((s) => s.id === draft.serviceId) ?? null,
     [services, draft.serviceId],
   );
+  // The connection the persona is on when it is not one of the caller's: a colleague's in the organization, or one of
+  // somebody who has left, on which it cannot run. It stays selectable until the caller puts the persona on one of theirs,
+  // which is all they can choose, and the model stays with it.
+  const foreign =
+    draft.serviceId && !activeService && draft.serviceId === persisted?.serviceId
+      ? { id: draft.serviceId, name: persisted.serviceName, gone: persisted.serviceState === "unavailable" }
+      : null;
   // A service switch invalidates the model: keep it only when the new service lists it switched
   // on. The "(not available)" carve-out below is for a persona already saved on a model its own
   // service later switched off, never for a model carried over from another service. Done in the
@@ -760,12 +767,23 @@ export function PersonaEditor({
                 onChange={(e) => changeService(e.target.value || null)}
               >
                 <option value="">No service</option>
+                {foreign && (
+                  <option value={foreign.id}>
+                    {`${foreign.name ?? "A connection"} (${foreign.gone ? "no longer available" : "somebody else’s"})`}
+                  </option>
+                )}
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
               </Select>
+              {foreign &&
+                (foreign.gone ? (
+                  <FieldFootnote error="This persona cannot answer. Its connection belongs to somebody who has left the organization or no longer manages the persona, so their key is not used. Choose one of your own connections." />
+                ) : (
+                  <FieldFootnote hint="Somebody else in the organization put the persona on their own connection. You can keep it, or choose one of yours." />
+                ))}
             </Field>
             <Field label="Model">
               {/* Select grows, the injected details affordance keeps its natural width. The
@@ -784,6 +802,7 @@ export function PersonaEditor({
                     <option value="">
                       {activeService ? "No model selected" : "Pick a service first"}
                     </option>
+                    {foreign && draft.model && <option value={draft.model}>{draft.model}</option>}
                     {switchedOffModel && (
                       <option value={switchedOffModel.id}>
                         {`${switchedOffModel.displayName ?? switchedOffModel.id} (not available)`}
