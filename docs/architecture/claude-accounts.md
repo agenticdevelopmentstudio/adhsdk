@@ -146,7 +146,12 @@ before they file the login or write over it.
   for the retries of one autosave (`saveLogin(heldBy:)`). If Claude Code's item
   moves on to a login no record holds, it may be that account's, refreshed, so it
   is refused with `.anothersLoginMoved`, which asks for a login with `claude` and
-  not for another try. Nothing is kept beyond that: a real new login of the named
+  a save of it, not for another try. An autosave set off by a change of login
+  starts to do so two minutes after the change: until then, a token that moved is
+  taken for the new login, landing after its name. If it was the other account's
+  refreshed in those two minutes, it is saved under the wrong name, because nothing
+  here tells the two apart. `saveCurrentLogin` is never told whose the login was,
+  so the save the message asks for works. Nothing is kept beyond that: a real new login of the named
   account's looks the same, and would be refused for good. A later call is back at
   the first limit below.
 - `ClaudeAuthStore` tries a failed autosave again from the watcher that runs every

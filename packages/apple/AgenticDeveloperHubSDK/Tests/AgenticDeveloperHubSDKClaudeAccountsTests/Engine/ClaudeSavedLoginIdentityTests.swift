@@ -216,7 +216,7 @@ final class ClaudeSavedLoginIdentityTests: XCTestCase {
                 XCTAssertEqual(
                     error as? ClaudeLiveLoginError, .anothersLoginMoved(holder: bob, named: ann),
                     "\(target) \(refreshes)")
-                XCTAssertEqual(error?.localizedDescription.contains("Log in with `claude`"), true)
+                XCTAssertEqual(error?.localizedDescription.contains("Log in with `claude`, then save"), true)
                 XCTAssertEqual(error?.localizedDescription.contains("ry again"), false)
                 XCTAssertEqual(mac.login, rotated)
                 XCTAssertEqual(mac.file, ann)

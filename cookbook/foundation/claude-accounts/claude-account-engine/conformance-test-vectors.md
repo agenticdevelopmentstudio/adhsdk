@@ -98,10 +98,11 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-093 | switch-holds-owner | The file names A and the item holds B's saved login: a switch to A and to C, with B's login refreshed during the renewal and during the install's wait | `anothersLoginMoved(holder: B, named: A)`; B's new login still in the item, A's record without it, the renewal stored |
 | engine-094 | sync-live-login, unnamed-copy-dropped | A sync with an unnamed copy of the live login, the saved pair equal and older; the same key in the other keychain | The deleted record is named and left out of `applied(to:)`; the other stays |
 | engine-095 | sync-live-login | `applied(to:)` over an item under a bare name that holds a login and a setup token | Only the login is replaced |
-| engine-096 | save-login-claim, auth-store-autosave-retry | An autosave refused because B's record holds the login, then B's login refreshed between retries, with and without another failure in between; then a new login and a save the person asks for | `anothersLoginMoved`, shown once, for as long as it is retried, and nothing saved under A; saved |
+| engine-096 | save-login-claim, auth-store-autosave-retry | An autosave refused because B's record holds the login, then B's login refreshed between retries, more than two minutes after the change of login or with none, and with and without another failure in between; then a new login and a save the person asks for | `anothersLoginMoved`, shown once, for as long as it is retried, and nothing saved under A; saved |
 | engine-097 | auth-store-retry-end, auth-store-login-state | The login check fails from the start or during the retries | Retried until saved |
 | engine-098 | auth-store-retry-end | The file names A with no login in the item and `claude` logged out: the login comes within two minutes; it never comes | Saved, no error shown; ended after a few tries, no error |
 | engine-099 | auth-store-login-state | A stand-in for `claude` that prints each answer with exit 0 and 1, prints nothing, prints no such field, hangs, and is missing | Logged in; logged out; could not be told for the rest |
+| engine-100 | auth-store-autosave-retry | The file goes from B to A while the item holds B's saved login, and A's login lands at once and after 90 seconds, with and without another failure or a save the person asks for in between | `anotherAccounts(holder: B, named: A)`; saved under A by the next retry, which ends them |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 

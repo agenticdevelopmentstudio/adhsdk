@@ -93,19 +93,62 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
         return attempts
     }
 
+    /// A `/login` from Bob to Ann whose file half was written first: the autosave it
+    /// set off was refused, because the item still holds Bob's login.
     func testARefusedAutosaveIsTriedAgainAndSavesTheLoginOnceItCan() async {
-        let mac = refusingUntilForgotten(), host = Host()
-        let store = store(on: mac, host: host)
-        let first = await store.saveCurrentLogin(silentIfAlreadySaved: true)
-        XCTAssertFalse(first)
-        XCTAssertNotNil(store.lastError)
+        for landsAfter in [0, 90] {
+            let mac = refusing(), host = Host()
+            let store = await storeSeeingAChange(on: mac, host: host)
+            XCTAssertEqual(
+                store.lastError, ClaudeLiveLoginError.anotherAccounts(holder: bob, named: ann).localizedDescription)
+            _ = await tick(store, from: 0, to: landsAfter)
 
-        await forgetTheOlder(on: mac)
-        let attempts = await tick(store, from: 0, to: 30)
-        XCTAssertEqual(attempts, 1)
+            mac.hold(pair("a"))
+            let attempts = await tick(store, from: landsAfter + 3, to: 600)
+            XCTAssertEqual(attempts, 1, "saved by the first try after it landed")
+            XCTAssertEqual(mac.saved(ann), pair("a"))
+            XCTAssertEqual(mac.saved(bob), pair("b"))
+            XCTAssertTrue(store.listing.currentLoginIsSaved)
+            XCTAssertNil(store.lastError, "the refusal is over")
+        }
+    }
+
+    /// The two minutes are the login's, whoever asks for a save meanwhile.
+    func testASaveAskedForWhileALoginIsLandingLeavesItItsTime() async {
+        let mac = refusing(), host = Host()
+        let store = await storeSeeingAChange(on: mac, host: host)
+        let isSaved = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+        XCTAssertFalse(isSaved)
+        mac.hold(pair("a"))
+        _ = await tick(store, from: 0, to: 600)
         XCTAssertEqual(mac.saved(ann), pair("a"))
-        XCTAssertTrue(store.listing.currentLoginIsSaved)
-        XCTAssertNil(store.lastError, "the refusal is over")
+    }
+
+    /// Later than that, a token that moved is Bob's login, refreshed. What the
+    /// message asks for works, through either way the app has to save.
+    func testALoginThatMovesAfterTheWaitForOneIsRefusedUntilItIsSavedByHand() async {
+        for isSilent in [true, false] {
+            let mac = refusing(), host = Host()
+            let store = await storeSeeingAChange(on: mac, host: host)
+            _ = await tick(store, from: 0, to: 120)
+            mac.hold(pair("b-new"))
+            let attempts = await tick(store, from: 123, to: 3600)
+            XCTAssertGreaterThan(attempts, 2)
+            XCTAssertNil(mac.saved(ann), "Bob's login was saved as Ann's")
+            XCTAssertEqual(
+                store.lastError,
+                ClaudeLiveLoginError.anothersLoginMoved(holder: bob, named: ann).localizedDescription)
+
+            mac.hold(pair("a"))
+            _ = await tick(store, from: 3603, to: 7200)
+            XCTAssertNil(mac.saved(ann), "nothing tells a retry that this one is Ann's")
+            let isSaved = await store.saveCurrentLogin(silentIfAlreadySaved: isSilent)
+            XCTAssertTrue(isSaved)
+            XCTAssertEqual(mac.saved(ann), pair("a"))
+            XCTAssertNil(store.lastError)
+            let after = await tick(store, from: 7203, to: 9000)
+            XCTAssertEqual(after, 0)
+        }
     }
 
     func testAnAutosaveThatGoesOnBeingRefusedIsTriedLessAndLessAndSaysSoOnce() async {
@@ -130,16 +173,17 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
     /// doubt is, whether it comes first or in the middle.
     func testAnyOtherFailureIsTriedAgainToo() async {
         for comesFirst in [true, false] {
-            let mac = refusingUntilForgotten(), host = Host()
+            let mac = refusing(), host = Host()
             if comesFirst { mac.vault.failure = Locked() }
-            let store = store(on: mac, host: host)
-            _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+            let store = await storeSeeingAChange(on: mac, host: host)
             mac.vault.failure = Locked()
-            let failed = await tick(store, from: 0, to: 60)
-            XCTAssertGreaterThan(failed, 0)
+            let failed = await tick(store, from: 0, to: 20)
+            XCTAssertEqual(failed, 1)
 
             mac.vault.failure = nil
-            await forgetTheOlder(on: mac)
+            let refused = await tick(store, from: 23, to: 60)
+            XCTAssertEqual(refused, 1, "Bob's login is still there")
+            mac.hold(pair("a"))
             _ = await tick(store, from: 63, to: 300)
             XCTAssertEqual(mac.saved(ann), pair("a"))
             XCTAssertNil(store.lastError)
@@ -265,6 +309,15 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
     /// truthfully says it is logged out.
     private func storeSeeingTheFileFirst(on mac: FakeMachine, host: Host) async -> ClaudeAuthStore {
         session.isLoggedIn = false
+        let store = await storeSeeingAChange(on: mac, host: host)
+        XCTAssertNil(store.lastError, "a login on its way is not an error")
+        return store
+    }
+
+    /// The store once the file went from Bob to Ann and the autosave that set off
+    /// has failed.
+    private func storeSeeingAChange(on mac: FakeMachine, host: Host) async -> ClaudeAuthStore {
+        mac.name(bob)
         let store = store(on: mac, host: host)
         mac.name(ann)
         await store.reload()
@@ -273,7 +326,6 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
             try? await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertNotNil(store.autosaveRetry, "the autosave never ran, or isn't tried again")
-        XCTAssertNil(store.lastError, "a login on its way is not an error")
         return store
     }
 

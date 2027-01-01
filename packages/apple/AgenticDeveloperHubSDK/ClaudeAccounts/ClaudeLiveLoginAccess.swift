@@ -48,8 +48,8 @@ public enum ClaudeLiveLoginError: Error, LocalizedError, Equatable {
         case .anothersLoginMoved(let holder, let named):
             return "Claude Code held the login saved as “\(holder)” while ~/.claude.json named "
                 + (named.isEmpty ? "no account" : named == holder ? "another account of that name" : "“\(named)”")
-                + ", and that login has changed since, so it was left as it was. Log in with `claude` before you "
-                + "save it or switch accounts, or it could be saved under the wrong one."
+                + ", and that login has changed since, so it was left as it was. Log in with `claude`, then save "
+                + "that login, before you switch accounts, or a login could be saved under the wrong one."
         }
     }
 }

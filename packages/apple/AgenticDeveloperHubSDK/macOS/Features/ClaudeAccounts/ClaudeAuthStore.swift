@@ -154,6 +154,10 @@ public final class ClaudeAuthStore {
     /// off, and when Claude Code is logged out: by `logout()`, or because `claude`
     /// says so. A check that fails says nothing. Nor, for two minutes after the
     /// login changed, does "logged out": `/login` can write the name first.
+    ///
+    /// For those two minutes a token that moved on from another account's login is
+    /// the new login, landing. Later it is that account's, refreshed, so the engine
+    /// is told whose it was and refuses it.
     private func retryAutosave(at now: Date) {
         guard let retry = autosaveRetry, retry.isDue(at: now), autosaveAttempt == nil, !isBusy else { return }
         guard host.autoSavesLogins else {
@@ -163,7 +167,7 @@ public final class ClaudeAuthStore {
         autosaveAttempt = Task {
             defer { autosaveAttempt = nil }
             do {
-                try await engine.saveLogin(heldBy: retry.holder)
+                try await engine.saveLogin(heldBy: retry.isLanding(at: now) ? nil : retry.holder)
                 if autosaveRetry == retry { autosaveRetry = nil }
                 await reload()
             } catch {
@@ -189,8 +193,7 @@ public final class ClaudeAuthStore {
         }
         // No login yet is nothing to report.
         let reason = isLoggedIn == false ? retry.shown : error.localizedDescription
-        autosaveRetry = retry.postponed(
-            from: now, after: error, showing: reason, landsBy: isLoggedIn == true ? nil : retry.landsBy)
+        autosaveRetry = retry.postponed(from: now, after: error, showing: reason)
         guard reason != retry.shown else { return }
         lastError = reason
         changes.send()
@@ -265,7 +268,8 @@ public final class ClaudeAuthStore {
         // Here and not only when it is due, so that a login saved some other way
         // and then forgotten isn't saved again. One still being written is for
         // `postpone` to give up on.
-        if listing.currentLoginIsSaved || (isLoggedOut && autosaveRetry?.landsBy == nil) { autosaveRetry = nil }
+        let isLanding = autosaveRetry?.isLanding(at: Date()) ?? false
+        if listing.currentLoginIsSaved || (isLoggedOut && !isLanding) { autosaveRetry = nil }
         lastConfigWrite = machine.configModified()
         noticeIdentity(machine.identity())
         // The saved account matching the login, not the login's email: the two
@@ -330,16 +334,18 @@ public final class ClaudeAuthStore {
     /// `landsBy` is for an autosave set off by a change of login: until then,
     /// `claude` saying that it is logged out may mean the login isn't written yet.
     ///
-    /// An autosave keeps what an earlier try found out about whose the login is. A
-    /// save the user asks for doesn't: it is how they say that it is theirs.
+    /// What an earlier try found out about whose the login is, and how long a login
+    /// may still be landing, are kept for the retries. This save isn't told: the
+    /// app's own command comes here too, and it is how the user says that the login
+    /// is theirs.
     @discardableResult
     private func save(isAutosave: Bool, landsBy: Date?) async -> Bool {
         if isAutosave && listing.currentLoginIsSaved { return true }
-        let holder = isAutosave ? autosaveRetry?.holder : nil
+        let earlier = autosaveRetry
         var failure: (any Error)?
         let isSaved = await perform {
             do {
-                try await engine.saveLogin(heldBy: holder)
+                try await engine.saveLogin()
             } catch {
                 failure = error
                 throw error
@@ -354,7 +360,8 @@ public final class ClaudeAuthStore {
             changes.send()
         }
         autosaveRetry = ClaudeAutosaveRetry(
-            from: Date(), after: failure, heldBy: holder, showing: lastError, landsBy: landsBy)
+            from: Date(), after: failure, heldBy: earlier?.holder, showing: lastError,
+            landsBy: landsBy ?? earlier?.landsBy)
         return false
     }
 
@@ -505,14 +512,17 @@ struct ClaudeAutosaveRetry: Equatable {
     static let longest: TimeInterval = 600
     /// How long after a change of login its credential may still be on the way.
     static let landing: TimeInterval = 120
+    /// How long before the end of that the last try is due: more than one tick.
+    private static let margin: TimeInterval = 5
 
     /// The reason last shown for the failure.
     let shown: String?
     /// The saved account a try showed the login to be. Once Claude Code refreshes
-    /// that login, nothing else shows it, so every later try is told.
+    /// that login, nothing else shows it, so every retry after `landsBy` is told.
     let holder: String?
-    /// Until when the login may still be being written, nil once it was seen or
-    /// when no change of login set this off.
+    /// Until when the login may still be being written, nil when no change of login
+    /// set this off. `claude` saying it is logged in doesn't end it: the item may
+    /// still hold the login from before.
     let landsBy: Date?
     private let id = UUID()
     private let wait: TimeInterval
@@ -526,14 +536,17 @@ struct ClaudeAutosaveRetry: Equatable {
         self.holder = Self.holder(in: error) ?? holder
         self.landsBy = landsBy
         shown = reason
-        due = now.addingTimeInterval(wait)
+        // The last try for a login on its way comes before that time is up.
+        let last = landsBy?.addingTimeInterval(-Self.margin) ?? .distantPast
+        let next = now.addingTimeInterval(wait)
+        due = now < last ? min(next, last) : next
     }
 
     func isDue(at now: Date) -> Bool { now >= due }
 
     func isLanding(at now: Date) -> Bool { landsBy.map { now < $0 } ?? false }
 
-    func postponed(from now: Date, after error: any Error, showing reason: String?, landsBy: Date?) -> Self {
+    func postponed(from now: Date, after error: any Error, showing reason: String?) -> Self {
         Self(
             from: now, wait: min(wait * 2, Self.longest), after: error, heldBy: holder, showing: reason,
             landsBy: landsBy)
