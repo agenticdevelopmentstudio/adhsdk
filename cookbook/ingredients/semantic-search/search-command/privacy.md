@@ -1,6 +1,6 @@
 
 - **Data collected**: None.
-- **Storage**: The engine's tables, in the database file the caller names.
+- **Storage**: The engine's tables and the entries table, in the database file the caller names.
 - **Transmission**: None.
-- **Retention**: `status` deletes nothing.
+- **Retention**: `index` removes what index-removes says. `status` deletes nothing.
 
