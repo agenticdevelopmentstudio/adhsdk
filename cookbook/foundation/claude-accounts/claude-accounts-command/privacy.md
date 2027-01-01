@@ -77,6 +77,8 @@ The owner also accepted three things about the mark itself:
 - The identity that decides whether a saved login is still the same account comes from `~/.claude.json`, which any of the owner's processes can edit (Q8).
 - A build that does not know the mark may drop it when it rewrites a record; the account then reads as unmarked until it is marked again (Q7).
 
+The owner also accepted that `ANTHROPIC_BASE_URL` is passed on to the `claude` a start runs (F3-I2).
+
 The owner accepted those and nothing further. Every row that says *not addressed* is a statement of what the design leaves, for the owner to see.
 
 The mark is a default for `switch` and not a barrier.
