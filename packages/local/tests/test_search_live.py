@@ -22,7 +22,8 @@ DOCUMENTS: List[Dict[str, Any]] = [
      "entries": [{"shelf": "kitchen", "written": "2026-03-01"}, {"shelf": "archive"}]},
     {"id": "sails", "title": "Sails", "content": "Trim the sails when the wind turns.",
      "entries": [{"shelf": "harbour"}]},
-    {"id": "na\u00efve", "title": "", "content": "A text with no title \u2603.", "entries": []},
+    {"id": "na\u00efve", "title": "", "content": "A text with no title \u2603.",
+     "entries": [{"shelf": "caf\u00e9", "written": "2026-05-01"}]},
 ]
 
 
@@ -115,10 +116,11 @@ class LiveQueryTests(TemporaryDirectoryTestCase):
         query = {
             "id": "q", "text": "baking", "terms": ["dough", "sails"], "range": {"written": {"from": "2026-04"}}}
         (answer,) = search(BINARY, self.db, [query], model=MODEL)
-        # Neither of these entries has a `written`; the document with none has no entry to pass.
+        # Two of these entries have no `written`, and the third is late enough.
         self.assertEqual(
             {hit["document_id"]: hit["entries"] for hit in answer["hits"]},
-            {"bread": [{"shelf": "archive"}], "sails": [{"shelf": "harbour"}]})
+            {"bread": [{"shelf": "archive"}], "sails": [{"shelf": "harbour"}],
+             "na\u00efve": [{"shelf": "caf\u00e9", "written": "2026-05-01"}]})
 
     def test_the_status_after_indexing(self) -> None:
         answer = status(BINARY, self.db, model=MODEL)
