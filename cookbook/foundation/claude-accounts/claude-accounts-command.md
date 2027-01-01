@@ -2,11 +2,11 @@
 id: 762008bf-160b-4b64-abc5-c317a382ce90
 title: "Claude Accounts Command"
 type: ingredient
-version: 4.0.0
+version: 5.0.0
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-30
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -146,7 +146,7 @@ These subcommands exist only when the program offers unattended use.
 
 - **save**: `save <name>` MUST read the token with echo off at the prompt ``Paste the `claude setup-token` token for <name>: `` when stdin is a terminal and from stdin otherwise, and send `save_token`.
 - **save-empty**: An empty or missing token MUST write `No token given.` to stderr and return 1 without a request.
-- **save-login**: `save-login` MUST send `save_login`, with or without a terminal, and print the reply, which says whether the login was saved or was already saved and is now updated (`inproc-save-login-success`, `inproc-save-login-updated`). What it does to the mark of the record it updates is the engine recipe's `mark-credential-change`.
+- **save-login**: `save-login` MUST send `save_login`, with or without a terminal, and print the reply, which names the account saved (`inproc-save-login-success`). What it does to the mark of the record it updates is the engine recipe's `mark-credential-change`.
 - **switch**: `switch <name>` MUST resolve the name among all saved logins, marked and not, then send `switch` with the exact account name. A fragment that matches a marked and an unmarked login is ambiguous and is never settled by the mark. A name that has only a setup token matches no login and fails as it does today, `No saved account matches "<typed>".`, with or without `--any`; no setup token is ever written to `~/.claude/settings.json`.
 - **switch-marked-default**: When the program offers unattended use and `--any` was not given, `switch` MUST go only to a login whose own record counts as marked (a mark on the account's setup token does not count), at a terminal and without one, and MUST ask no question that overrides this. For another login it MUST write ``<account> is not marked for unattended use. Pass --any to switch to it anyway, or run `<name> mark <account>` in a terminal to mark it.`` to stderr, return 1 and send no `switch` request, so nothing is renewed or written. The request it does send MUST carry `requiresMark` true, so the engine decides again from the read it switches on.
 - **switch-any**: `--any` MAY come before or after the name and needs no terminal. The request is then sent without `requiresMark`. Every other refusal of a switch still applies, and neither the target's mark nor the outgoing login's changes. Only the exact flag counts: another flag is ignored, as before, and the default applies. `switch --any` with no name is a usage error.
@@ -226,8 +226,7 @@ These subcommands exist only when the program offers unattended use.
 - **inproc-set-unattended**: `setUnattended(_:account:)` MUST call the engine's `setUnattended(_:account:)` and answer with the sentence `mark` or `mark-no-change` gives. An engine error is a refusal with its description.
 - **inproc-save-token-invalid**: `save_token` with no account, no token or an empty token MUST be refused `Saving a token needs an account name and a token.`
 - **inproc-save-token-success**: `save_token` MUST answer `Saved a setup token for <name>.`, replacing an existing token of that name.
-- **inproc-save-login-success**: `save_login` of a login that had no saved record MUST answer `Saved the machine-wide login (<email>).`, and without the parenthesis when the login names no email.
-- **inproc-save-login-updated**: `save_login` of a login whose record existed MUST answer `The machine-wide login (<email>) was already saved and is now updated.`, again without the parenthesis when there is no email. Which of the two applies MUST come from the engine's save (`saveLoginReporting`), decided under the lock by the record it wrote; a setup token saved under the name does not count. The email MUST be the saved record's, not a second read of the login. Neither sentence nor an error quotes the keychain tool or a token.
+- **inproc-save-login-success**: `save_login` MUST answer `Saved <account-name> OAuth login`, the same whether or not the login was saved before, with no second sentence and no full stop. The name MUST be the saved record's `name`, not a second read of the login. Neither the sentence nor an error quotes the keychain tool or a token.
 - **inproc-save-login-none**: `save_login` with no machine-wide login MUST be refused with `ClaudeCredentialBlobError.noLogin`'s description.
 - **inproc-forget-no-name**: `forget` with no account MUST be refused `No account named.`
 - **inproc-forget-gone**: `forget` matching no saved record MUST answer `<name> is already forgotten.`, including when a kind is given that the account lacks.
@@ -304,7 +303,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-035 | inproc-saved, inproc-saved-error | `testSavedWithNone`, `testSavedWithOne`, `testSavedWithSeveralMixedKinds`, `testSavedFieldsMatchTheCustodian`; a failing vault (`testKeychainFailureIsARefusalNotACrash`). | `saved: []`, one, several summaries with every field as the custodian builds it; a vault error is a refusal, not a crash. |
 | claude-accounts-command-036 | inproc-switch-no-name, inproc-switch-success, inproc-switch-failure | `testSwitchToASavedLogin`, `testSwitchToTheActiveAccountIsANoOpSuccess`, `testSwitchToAnUnsavedAccountIsRefused`, `testSwitchFieldsMatchTheCustodian`. | `Claude Code is now logged in as <name>.` both times; an unsaved account is refused with the error description; no name `No account named.` |
 | claude-accounts-command-037 | inproc-save-token-invalid, inproc-save-token-success | `testSaveTokenNew`, `testSaveTokenReplaces`, `testSaveTokenEmptyIsRefused`, `testSaveTokenFieldsMatchTheCustodian`. | `Saved a setup token for <name>.`; empty token `Saving a token needs an account name and a token.` |
-| claude-accounts-command-038 | inproc-save-login-success, inproc-save-login-none | `testSaveLoginWithALogin`, `testSaveLoginWithNoLoginIsRefused`, `testSaveLoginFieldsMatchTheCustodian`. | `Saved the machine-wide login (<email>).`; no login refused with `ClaudeCredentialBlobError.noLogin`'s description. |
+| claude-accounts-command-038 | inproc-save-login-success, inproc-save-login-none | `testSaveLoginWithALogin`, `testSaveLoginWithNoLoginIsRefused`, `testSaveLoginFieldsMatchTheCustodian`. | `Saved <account-name> OAuth login`; no login refused with `ClaudeCredentialBlobError.noLogin`'s description. |
 | claude-accounts-command-039 | inproc-forget-gone, inproc-forget-ambiguous, inproc-forget-success, inproc-forget-no-name | `testForgetLoginOnly`, `testForgetTokenOnly`, `testForgetBothWithNoKindIsRefused`, `testForgetBothWithKindLogin`, `testForgetBothWithKindToken`, `testForgetAlreadyForgotten`, `testForgetKindTheAccountLacks`, `testForgetFieldsMatchTheCustodian`. | `Forgot <itemKey>.`; both kinds with no kind `<name> has both a login and a setup token saved — say which: --login or --token.`; gone or lacking kind `<name> is already forgotten.` |
 | claude-accounts-command-040 | inproc-token-valid, inproc-token-unavailable, inproc-token-no-item, inproc-token-machine-login | `testTokenValid`, `testTokenNeedingRefreshGoesThroughTheLock`, `testTokenUnsavedIsRefused`, `testTokenFieldsMatchTheDaemon`. | A fresh token is answered; a short one is refreshed under the lock first; an unsaved item is refused `No saved credential is kept under <itemKey>.`; one whose refresh failed gets the `has no token with N minutes of life left` refusal naming the program's `usage` command. |
 | claude-accounts-command-041 | inproc-usage, inproc-usage-states, inproc-usage-error | `testUsageForASavedAccount`, `testUsageWhenTheVaultFailsIsRefused`, `testUsageFieldsMatchTheDaemon`, with a stand-in send. | One status and one reading per record, `measuredAt` set, `custodianConnected: true`, `callerTrust: "in-process"`; a vault failure is a refusal and no probe is sent. |
@@ -371,7 +370,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-102 | which-json-none | `which --json`, not pinned and no login. | `{"source": "none"}`, exit 0, no request. |
 | claude-accounts-command-103 | which-json-unreadable | `which --json`, not pinned, a login present and a vault that fails. | Exit 1, empty stdout, the reason on stderr. |
 | claude-accounts-command-104 | which-pinned, which-unpinned | Plain `which` for each case of 030, 054 and 055. | The same text as before. |
-| claude-accounts-command-105 | inproc-save-login-success, inproc-save-login-updated | `save-login` with no controlling terminal: not saved; saved before; only a setup token saved under the email; nobody logged in. | `Saved the machine-wide login (<email>).`; `The machine-wide login (<email>) was already saved and is now updated.`; the first sentence; exit 1 with `noLogin`'s description. |
+| claude-accounts-command-105 | inproc-save-login-success, inproc-save-login-none | `save-login` with no controlling terminal: not saved; saved before; only a setup token saved under the email; nobody logged in. | `Saved <account-name> OAuth login` for the first three; exit 1 with `noLogin`'s description. |
 | claude-accounts-command-106 | start-passes-streams | A start whose stdin and stdout are pipes, with the arguments `-p`, an empty string and one holding spaces and a newline. | The stand-in gets the arguments byte for byte; the command has read nothing from stdin and written nothing to stdout. |
 | claude-accounts-command-107 | mark, mark-no-change | `mark work` and `unmark work` where `work` has a login and a setup token, and again with only one of them marked. | Every row of `list --json` for the account is marked, then none; with one marked, both sentences are those of a change. |
 | claude-accounts-command-108 | start-marked-only, switch-marked-default | An account with both records and no controlling terminal: only the login marked, then only the setup token. | The start is refused with no token request and `switch` goes ahead; then the start uses the setup token and `switch` is refused. |
@@ -661,6 +660,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 5.0.0 | 2027-01-01 | Mike Fullerton | save-login answers one sentence, Saved <account-name> OAuth login, whether or not the login was saved before; inproc-save-login-updated is gone |
 | 4.0.0 | 2026-12-30 | Mike Fullerton | The owner marks accounts for unattended use: mark and unmark, starts without a terminal as a marked account, switch goes to marked logins unless --any; every start checks that claude is signed by Anthropic; which --json; save-login says whether it saved or updated; threat model |
 | 3.0.0 | 2026-12-30 | Mike Fullerton | usage measures: the in-process transport answers with quota readings and burn rates from its own probe; every other command reads the accounts through accountStates, which never probes or refreshes |
 | 2.0.0 | 2026-12-07 | Mike Fullerton | The library depends on the foundation framework, not Core; the program names the fingerprints file, a required initializer parameter with no default; the transport names a pinned token's account from the saved tokens, so claude-accounts names it with no fingerprints file, and which says unknown when no lookup could run |
