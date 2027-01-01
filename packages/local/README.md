@@ -105,7 +105,10 @@ the transaction may still be open with no error saying so, and
 `conn.in_transaction` says whether it is. An error that says the transaction
 may still be open says nothing of what was or was not recorded, since what
 failed may be the helper's own `COMMIT`, after its ledger row was written, and
-never says that a migration ran or failed: whatever the transaction holds (any
+names only what the helper observed: it says a migration returned only when
+the helper saw it return (a release failure's text), and names no migration as
+having run or failed when none ran (another connection applied it first).
+Whatever the transaction holds (any
 work of the migration's, and its ledger row if the helper had written it) is
 still in it, uncommitted, and the caller must roll it back or commit it. A
 failure that the helper's `COMMIT` reports may leave the attempt committed, as

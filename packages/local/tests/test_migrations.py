@@ -1316,6 +1316,7 @@ class CommitTests(MigrationTestCase):
             self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
         self.assertIsInstance(caught.exception.__cause__, sqlite3.DatabaseError)
         self.assertIn("release of its savepoint then failed", str(caught.exception))
+        self.assertIn("migration 1 of namespace 'alpha' returned", str(caught.exception))
         self.assertIn(MAY_STILL_BE_OPEN, str(caught.exception))
         self.conn.execute("ROLLBACK")
         self.assert_nothing_open_and_nothing_recorded(self.conn)

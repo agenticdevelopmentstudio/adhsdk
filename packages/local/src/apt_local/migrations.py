@@ -45,12 +45,14 @@ context: then, and after a signal's interrupt, no error says the transaction
 may still be open, though it may be (``conn.in_transaction`` says). An error
 that says it may still be open says nothing of what was or was not recorded
 (the failure may be the helper's own ``COMMIT``, after its ledger row was
-written), and never that a migration ran or failed: whatever the transaction
-holds, any work of the migration's and that row if the helper had written it,
-is still in it, uncommitted, and the caller must roll it back or commit it. A
-failure that ``COMMIT`` reports may leave the attempt committed, as SQLite
-decides (a progress handler that interrupts it, for example):
-``schema_version`` says. Under a caller's ``PRAGMA journal_mode=OFF`` SQLite's
+written), and names only what the helper observed: it says a migration
+returned only when the helper saw it return (a release failure's text), and
+names no migration as having run or failed when none ran (another connection
+applied it first); whatever the transaction holds, any work of the
+migration's and that row if the helper had written it, is still in it,
+uncommitted, and the caller must roll it back or commit it. A failure that
+``COMMIT`` reports may leave the attempt committed, as SQLite decides (a
+progress handler that interrupts it, for example): ``schema_version`` says. Under a caller's ``PRAGMA journal_mode=OFF`` SQLite's
 rollback is undefined, so what a failed migration wrote may stay in the file;
 the helper promises nothing about it.
 
@@ -214,8 +216,11 @@ def apply_migrations(
     itself raises something that is not an ``Exception`` lets that reach the
     caller as itself, the original as its context, and the transaction may
     then still be open too. A ``MigrationTransactionError`` saying it may
-    still be open says nothing of what was or was not recorded, and never
-    that a migration ran or failed: it says that whatever the transaction
+    still be open says nothing of what was or was not recorded, and names
+    only what the helper observed: it says a migration returned only when
+    the helper saw it return (a release failure's text), and names no
+    migration as having run or failed when none ran (another connection
+    applied it first); it says that whatever the transaction
     holds (any work of the migration's, and its ledger row if the helper had
     written it) is still in it, uncommitted, and that the caller must roll it
     back or commit it. A ``MigrationTransactionError`` of the helper's that
@@ -298,8 +303,10 @@ def _apply_one(
     on, that error as its context. When it fails with an ``Exception`` and
     the transaction is still open, the original is never hidden and the error
     says the transaction may still be open, what it holds and what the
-    helper observed, never what was or was not recorded nor that a migration
-    ran or failed: an ``Exception`` reaches the caller as
+    helper observed and only that, never what was or was not recorded (a
+    migration is said to have returned only when the helper saw it return,
+    and none is named as having run or failed when none ran): an
+    ``Exception`` reaches the caller as
     ``MigrationTransactionError`` raised from it, one that already is a
     ``MigrationTransactionError`` as one with its text and that clause added
     (its cause kept, the original as its context) unless its text already
@@ -389,9 +396,10 @@ def _left_open(
     """The error for an attempt whose exception was followed by a ``ROLLBACK``
     that failed too, so its transaction may still be open. It names what the
     helper observed, the exception and the rollback's error, and says what
-    that transaction holds; it never says what was or was not recorded, nor
-    that the migration ran or failed: when another connection applied the
-    number first, none ran."""
+    that transaction holds; it never says what was or was not recorded, and
+    names no migration as having run or failed: the exception it names may
+    not be the migration's, and when another connection applied the number
+    first, none ran."""
     return MigrationTransactionError(
         f"migration {number} of namespace {namespace!r}: the helper's attempt to apply it "
         f"raised {err!r}, and the helper's ROLLBACK then raised {rollback_err!r}, "
