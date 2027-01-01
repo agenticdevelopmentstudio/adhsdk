@@ -80,11 +80,21 @@ public final class ClaudeAuthStore {
     private var lastConfigWrite: Date?
     private var lastSeenIdentity = ClaudeLoginIdentity()
     private var delegate: (any ClaudeAuthStoreDelegate)?
+    /// When a refused autosave is tried again, nil when none is waiting.
+    private var autosaveRetry: ClaudeAutosaveRetry?
+    /// The retry of a refused autosave running now, nil when none is.
+    private(set) var autosaveAttempt: Task<Void, Never>?
     /// Every saved-account read and write. Live keychain, live login, the
     /// token endpoint and the shared credential lock.
-    private let engine = ClaudeAccountEngine()
+    private let engine: ClaudeAccountEngine
+    /// What this Mac says besides the saved accounts.
+    private let machine: ClaudeAuthMachine
 
-    private init() {}
+    /// An app uses ``shared``. A test gives an engine and a Mac of its own.
+    init(engine: ClaudeAccountEngine = ClaudeAccountEngine(), machine: ClaudeAuthMachine = .live) {
+        self.engine = engine
+        self.machine = machine
+    }
 
     /// The delegate, which `start(delegate:)` must have installed: a store
     /// asked to save or switch before the app said how is a launch-order bug.
@@ -101,26 +111,65 @@ public final class ClaudeAuthStore {
     /// call more than once; the store keeps the first delegate.
     public func start(delegate: any ClaudeAuthStoreDelegate) {
         guard watcher == nil else { return }
-        self.delegate = delegate
-        lastSeenIdentity = ClaudeLoginIdentity.current()
-        identity = lastSeenIdentity
-        lastConfigWrite = ClaudeLoginIdentity.configModified()
-        let timer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
-            MainActor.assumeIsolated { ClaudeAuthStore.shared.tick() }
+        prepare(delegate: delegate)
+        let timer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
         timer.tolerance = 1.0
         watcher = timer
         Task { await reload() }
     }
 
+    /// Everything ``start(delegate:)`` does before the watcher runs.
+    func prepare(delegate: any ClaudeAuthStoreDelegate) {
+        self.delegate = delegate
+        lastSeenIdentity = machine.identity()
+        identity = lastSeenIdentity
+        lastConfigWrite = machine.configModified()
+    }
+
     /// One watcher tick. The mtime is checked first because `~/.claude.json` is
     /// most of a megabyte and `claude` rewrites it wholesale — parsing it every
     /// three seconds to learn nothing would be the whole cost of this feature.
-    private func tick() {
-        let written = ClaudeLoginIdentity.configModified()
-        guard written != lastConfigWrite else { return }
-        lastConfigWrite = written
-        noticeIdentity(ClaudeLoginIdentity.current())
+    func tick(at now: Date = Date()) {
+        let written = machine.configModified()
+        if written != lastConfigWrite {
+            lastConfigWrite = written
+            noticeIdentity(machine.identity())
+        }
+        retryAutosave(at: now)
+    }
+
+    /// Tries a refused autosave again once its wait is over. Until the login is
+    /// saved, the next switch writes over it.
+    ///
+    /// Quiet: the refusal was shown when it happened, so another one redraws
+    /// nothing and only lengthens the wait.
+    private func retryAutosave(at now: Date) {
+        guard let retry = autosaveRetry, retry.isDue(at: now), autosaveAttempt == nil, !isBusy else { return }
+        guard host.autoSavesLogins, !listing.currentLoginIsSaved else {
+            autosaveRetry = nil
+            return
+        }
+        autosaveAttempt = Task {
+            defer { autosaveAttempt = nil }
+            var isRefused = false, failure: (any Error)?
+            do {
+                try await engine.saveLogin()
+            } catch is ClaudeLiveLoginError {
+                isRefused = true
+            } catch {
+                failure = error
+            }
+            // Another login's refusal may have taken this one's place meanwhile.
+            if autosaveRetry == retry { autosaveRetry = isRefused ? retry.postponed(from: now) : nil }
+            guard !isRefused else { return }
+            await reload()
+            if let failure {
+                lastError = failure.localizedDescription
+                changes.send()
+            }
+        }
     }
 
     /// Acts on `current` if it is a different login from the last one seen —
@@ -146,6 +195,7 @@ public final class ClaudeAuthStore {
     /// the user stops having to notice. `oauth save` is idempotent for a login
     /// already filed under that name, so the switch case costs a no-op.
     private func loginChanged(from previous: ClaudeLoginIdentity, to current: ClaudeLoginIdentity) async {
+        autosaveRetry = nil
         await reload()
         guard !current.isEmpty else { return }
         let wasAwaited = isAwaitingLogin
@@ -185,9 +235,9 @@ public final class ClaudeAuthStore {
             lastError = error.localizedDescription
         }
         hasListed = true
-        isLoggedIn = await readLoginState()
-        lastConfigWrite = ClaudeLoginIdentity.configModified()
-        noticeIdentity(ClaudeLoginIdentity.current())
+        isLoggedIn = await machine.isLoggedIn()
+        lastConfigWrite = machine.configModified()
+        noticeIdentity(machine.identity())
         // The saved account matching the login, not the login's email: the two
         // are usually the same string and occasionally are not, and it is the
         // saved *name* the menus draw a checkmark beside.
@@ -197,17 +247,6 @@ public final class ClaudeAuthStore {
             currentAccountName: currentName ?? identity.displayName,
             isLoggedIn: isLoggedIn))
         changes.send()
-    }
-
-    /// `claude auth status --json` — the only cheap, read-only answer to "is
-    /// there a login at all". `~/.claude.json` goes on naming the last account
-    /// after a logout, so it cannot be asked this.
-    private func readLoginState() async -> Bool {
-        guard let output = try? await ClaudeAuthCLI.claude(["auth", "status", "--json"], timeout: 30),
-              let json = try? JSONSerialization.jsonObject(with: Data(output.stdout.utf8))
-                as? [String: Any]
-        else { return false }
-        return json["loggedIn"] as? Bool ?? false
     }
 
     /// The token stored in one keychain item, fetched only when someone asks to
@@ -250,12 +289,25 @@ public final class ClaudeAuthStore {
     ///
     /// Saved as a login record and nothing else. A setup token stored under the
     /// same name is a separate record and is left exactly as it was.
+    ///
+    /// An autosave (`silentIfAlreadySaved`) refused because it can't be told whose
+    /// login Claude Code holds is tried again by the watcher (`retryAutosave`).
     @discardableResult
     public func saveCurrentLogin(silentIfAlreadySaved: Bool) async -> Bool {
         if silentIfAlreadySaved && listing.currentLoginIsSaved { return true }
-        return await perform {
-            try await engine.saveLogin()
+        var isRefused = false
+        let isSaved = await perform {
+            do {
+                try await engine.saveLogin()
+            } catch let refusal as ClaudeLiveLoginError {
+                isRefused = true
+                throw refusal
+            }
         }
+        if silentIfAlreadySaved || isSaved {
+            autosaveRetry = isRefused ? ClaudeAutosaveRetry(from: Date()) : nil
+        }
+        return isSaved
     }
 
     /// Drops one saved credential, from whichever keychain it is in. The other
@@ -391,6 +443,55 @@ public final class ClaudeAuthStore {
             changes.send()
         }
         return succeeded
+    }
+}
+
+/// When a refused autosave is tried again: ten seconds on, then twice as long
+/// each time, up to every ten minutes. Each try reads the keychain and runs
+/// `security`, and a refusal that lasts is waiting for a person.
+struct ClaudeAutosaveRetry: Equatable {
+    static let first: TimeInterval = 10
+    static let longest: TimeInterval = 600
+
+    private let id = UUID()
+    private let wait: TimeInterval
+    private let due: Date
+
+    init(from now: Date) { self.init(from: now, wait: Self.first) }
+
+    private init(from now: Date, wait: TimeInterval) {
+        self.wait = wait
+        due = now.addingTimeInterval(wait)
+    }
+
+    func isDue(at now: Date) -> Bool { now >= due }
+
+    func postponed(from now: Date) -> Self { Self(from: now, wait: min(wait * 2, Self.longest)) }
+}
+
+/// What the store reads from this Mac besides the saved accounts.
+struct ClaudeAuthMachine: Sendable {
+    /// Who `~/.claude.json` names.
+    var identity: @Sendable () -> ClaudeLoginIdentity
+    /// When that file was last written.
+    var configModified: @Sendable () -> Date?
+    /// Whether `claude` has a login at all.
+    var isLoggedIn: @Sendable () async -> Bool
+
+    static let live = ClaudeAuthMachine(
+        identity: { ClaudeLoginIdentity.current() },
+        configModified: { ClaudeLoginIdentity.configModified() },
+        isLoggedIn: { await readLoginState() })
+
+    /// `claude auth status --json` — the only cheap, read-only answer to "is
+    /// there a login at all". `~/.claude.json` goes on naming the last account
+    /// after a logout, so it cannot be asked this.
+    private static func readLoginState() async -> Bool {
+        guard let output = try? await ClaudeAuthCLI.claude(["auth", "status", "--json"], timeout: 30),
+              let json = try? JSONSerialization.jsonObject(with: Data(output.stdout.utf8))
+                as? [String: Any]
+        else { return false }
+        return json["loggedIn"] as? Bool ?? false
     }
 }
 

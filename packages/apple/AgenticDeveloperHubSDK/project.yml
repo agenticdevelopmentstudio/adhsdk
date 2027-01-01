@@ -1429,6 +1429,10 @@ targets:
       - path: Tests/AgenticDeveloperHubSDKCoreTests/Billing/FakeBillingClient.swift
       # The throwaway git repository fixture, shared with the Core git tests.
       - path: Tests/AgenticDeveloperHubSDKCoreTests/Git/GitTestRepository.swift
+      # The saved accounts and Claude Code's login held in memory, shared with
+      # the engine's tests.
+      - path: Tests/AgenticDeveloperHubSDKClaudeAccountsTests/Support/ClaudeAccountsFakes.swift
+      - path: Tests/AgenticDeveloperHubSDKClaudeAccountsTests/Support/FakeMachine.swift
       # The trait that takes turns with process-wide state, shared with the Core tests.
       - path: Tests/SharedTestSupport
       # Real claude output, shared with the Core stream-json tests.
