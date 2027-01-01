@@ -1907,7 +1907,7 @@
         },
         {
           "conformance": {
-            "hash": "sha256:b9b09e1d8694a074a97f9909e0e338d809a1806e8ea96e0a580a52273a2220cd",
+            "hash": "sha256:cbf2ede3ef70f194bc2e50bbc883c769f33ed067535df8432f7a0bf97251a7a8",
             "state": "confirmed",
             "version": "2.0.0"
           },
