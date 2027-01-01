@@ -24,6 +24,10 @@ public enum ClaudeLiveLoginError: Error, LocalizedError, Equatable {
     /// `holder`'s, refreshed. Trying again knows nothing of `holder`, so only a
     /// new login with `claude` makes it safe.
     case anothersLoginMoved(holder: String, named: String)
+    /// The same, found by a switch, which then changed nothing. When the named
+    /// account has a saved login (`isNamedSaved`), a sync can file this one there
+    /// with no further switch, and there is no save for the app to offer.
+    case switchLoginMoved(holder: String, named: String, isNamedSaved: Bool)
 
     public var errorDescription: String? {
         switch self {
@@ -50,6 +54,13 @@ public enum ClaudeLiveLoginError: Error, LocalizedError, Equatable {
                 + (named.isEmpty ? "no account" : named == holder ? "another account of that name" : "“\(named)”")
                 + ", and that login has changed since, so it was left as it was. Log in with `claude`, then save "
                 + "that login, before you switch accounts, or a login could be saved under the wrong one."
+        case .switchLoginMoved(let holder, let named, let isNamedSaved):
+            return "Claude Code held the login saved as “\(holder)” while ~/.claude.json named "
+                + (named.isEmpty ? "no account" : named == holder ? "another account of that name" : "“\(named)”")
+                + ". That login has changed since, so the account was not switched. Log in with `claude` now"
+                + (isNamedSaved ? "" : ", then save that login") + ", or the login in use may be saved under "
+                + (named.isEmpty || named == holder ? "the wrong account" : "“\(named)”")
+                + ". “\(holder)” may need a new login too."
         }
     }
 }

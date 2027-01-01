@@ -133,7 +133,7 @@ struct ClaudeLiveLoginClaim: Sendable {
         return nil
     }
 
-    /// Refuses a login that was shown to be `holder`'s and that no record holds any
+    /// Refuses to save a login that was shown to be `holder`'s and that no record holds any
     /// more. It may be `holder`'s, refreshed, and the wait can't tell that from the
     /// named account's. Only the caller that saw it knows: nothing is kept, because
     /// a new login of the named account's looks the same.
@@ -146,6 +146,19 @@ struct ClaudeLiveLoginClaim: Sendable {
     func anotherAccounts(_ holder: ClaudeSavedAccount) -> ClaudeLiveLoginError {
         .anotherAccounts(
             holder: holder.name, named: profile.identity.displayName, canSwitch: holder.configAccount != nil)
+    }
+}
+
+extension ClaudeLiveLoginError {
+    /// A switch's refusal of a login that was shown to be `holder`'s and that no
+    /// record holds any more, while the file names `identity`.
+    static func switchLoginMoved(
+        from holder: String, naming identity: ClaudeLoginIdentity,
+        among records: [ClaudeAccountKeychainStore.Located]
+    ) -> Self {
+        .switchLoginMoved(
+            holder: holder, named: identity.displayName,
+            isNamedSaved: ClaudeAccountKeychainStore.savedLogin(for: identity, in: records) != nil)
     }
 }
 

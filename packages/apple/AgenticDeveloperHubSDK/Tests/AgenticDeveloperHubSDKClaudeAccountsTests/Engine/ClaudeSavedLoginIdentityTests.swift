@@ -201,11 +201,12 @@ final class ClaudeSavedLoginIdentityTests: XCTestCase {
     /// Ann. It was shown to be Bob's, so it is never filed as hers or written over.
     func testALoginShownToBeAnothersIsNotTakenForTheNamedAccountsWhenItIsRefreshed() async throws {
         let carl = "c@x.com"
-        for target in [ann, carl] {
+        for (target, isSaved) in [(ann, true), (carl, true), (carl, false)] {
             for refreshes in [true, false] {
-                let mac = FakeMachine(names: ann, holds: pair("b"), saved: [
-                    login(ann, pair("a", hours: 1)), login(bob, pair("b")), login(carl, pair("c"))
-                ])
+                let mac = FakeMachine(
+                    names: ann, holds: pair("b"),
+                    saved: (isSaved ? [login(ann, pair("a", hours: 1))] : [])
+                        + [login(bob, pair("b")), login(carl, pair("c"))])
                 let rotated = pair("b-new", hours: 9)
                 if refreshes {
                     mac.refresher.during = { mac.hold(rotated) }
@@ -214,15 +215,19 @@ final class ClaudeSavedLoginIdentityTests: XCTestCase {
                 }
                 let error = await thrown { _ = try await mac.engine.switchTo(account: target) }
                 XCTAssertEqual(
-                    error as? ClaudeLiveLoginError, .anothersLoginMoved(holder: bob, named: ann),
-                    "\(target) \(refreshes)")
-                XCTAssertEqual(error?.localizedDescription.contains("Log in with `claude`, then save"), true)
-                XCTAssertEqual(error?.localizedDescription.contains("ry again"), false)
+                    error as? ClaudeLiveLoginError,
+                    .switchLoginMoved(holder: bob, named: ann, isNamedSaved: isSaved), "\(target) \(refreshes)")
+                let text = error?.localizedDescription ?? ""
+                XCTAssertTrue(text.contains("Log in with `claude` now"), text)
+                XCTAssertTrue(text.contains("may be saved under “\(ann)”"), text)
+                XCTAssertTrue(text.contains("“\(bob)” may need a new login too"), text)
+                XCTAssertEqual(text.contains("then save"), !isSaved, "the app can't save an account it has: \(text)")
+                XCTAssertFalse(text.contains("ry again"), text)
                 XCTAssertEqual(mac.login, rotated)
                 XCTAssertEqual(mac.file, ann)
                 let renewed = mac.saved(target)?.refreshToken
                 XCTAssertEqual(renewed, "refresh-1", "the target's renewal is kept")
-                if target != ann { XCTAssertEqual(mac.saved(ann), pair("a", hours: 1)) }
+                if target != ann { XCTAssertEqual(mac.saved(ann), isSaved ? pair("a", hours: 1) : nil) }
             }
         }
     }

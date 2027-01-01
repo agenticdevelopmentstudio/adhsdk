@@ -151,9 +151,16 @@ before they file the login or write over it.
   taken for the new login, landing after its name. If it was the other account's
   refreshed in those two minutes, it is saved under the wrong name, because nothing
   here tells the two apart. `saveCurrentLogin` is never told whose the login was,
-  so the save the message asks for works. Nothing is kept beyond that: a real new login of the named
-  account's looks the same, and would be refused for good. A later call is back at
-  the first limit below.
+  so after a login with `claude` the save the message asks for works. There is one
+  to make because an autosave is retried only while the named account isn't saved.
+  A switch says it differently (`.switchLoginMoved`), because the named account
+  usually is saved by then. The app then offers no save, and the sync, which isn't
+  told whose the login was, can file the moved login under the named account with
+  no further switch. So it asks for a login with `claude` now, for a save only
+  when that account isn't saved, and says the other account may need a new login
+  too. Nothing is kept beyond that: a real new login of the named account's looks
+  the same, and would be refused for good. A later call is back at the first limit
+  below.
 - `ClaudeAuthStore` tries a failed autosave again from the watcher that runs every
   three seconds: after 10 seconds, then twice as long each time up to 10 minutes,
   whatever the failure. It ends when the login is saved, when it changes, when
@@ -161,7 +168,8 @@ before they file the login or write over it.
   worked or `claude auth status` printed that; a check that fails ends nothing.
   For two minutes after a change of login, "logged out" doesn't end it either,
   because `/login` can write the name before the login. Another reason than the
-  one shown is shown once. A login that isn't saved when the app starts is left
+  one shown is shown once. A reload, such as opening the accounts panel, leaves the
+  reason in place while a retry waits. A login that isn't saved when the app starts is left
   until the next login, because it may have been forgotten on purpose.
 - A saved login that is newer is written into Claude Code's item only when both
   hold the same refresh token. That write dates from logins shared between Macs

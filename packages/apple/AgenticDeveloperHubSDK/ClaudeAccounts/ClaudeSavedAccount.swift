@@ -730,7 +730,10 @@ public enum ClaudeAccountKeychainStore {
             let claim = try await ClaudeLiveLoginClaim(
                 on: .init(login: live, bytes: original), naming: outgoing, among: located, from: access.source)
             // Asked of the claim's own read, the last before the write.
-            try claim.requireNotMoved(from: holder)
+            if let holder, case .unrecorded = claim.owner {
+                throw ClaudeLiveLoginError.switchLoginMoved(
+                    from: holder, naming: claim.profile.identity, among: located)
+            }
             if let account = try claim.recordToFile(among: located) {
                 let location = try await access.vault.save(account)
                 _ = await access.vault.droppingUnnamedCopies(among: located.replacing(

@@ -95,7 +95,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-090 | auth-store-autosave-retry | The vault can't be read, from the first save or during the retries, and then can | Retried, the new reason shown with one change, then saved |
 | engine-091 | auth-store-autosave-retry | A logout by the store, one that fails, and one in a terminal, noticed or not | Ended with no error; still retried; ended with no error |
 | engine-092 | auth-store-no-retry-at-launch, auth-store-autosave-retry | A login not saved at launch; one saved another way during the retries and then forgotten | Not saved |
-| engine-093 | switch-holds-owner | The file names A and the item holds B's saved login: a switch to A and to C, with B's login refreshed during the renewal and during the install's wait | `anothersLoginMoved(holder: B, named: A)`; B's new login still in the item, A's record without it, the renewal stored |
+| engine-093 | switch-holds-owner | The file names A and the item holds B's saved login: a switch to A and to C, with B's login refreshed during the renewal and during the install's wait, with A saved and, for the switch to C, not | `switchLoginMoved(holder: B, named: A)`, asking for a save only when A isn't saved; B's new login still in the item, A's record without it, the renewal stored |
 | engine-094 | sync-live-login, unnamed-copy-dropped | A sync with an unnamed copy of the live login, the saved pair equal and older; the same key in the other keychain | The deleted record is named and left out of `applied(to:)`; the other stays |
 | engine-095 | sync-live-login | `applied(to:)` over an item under a bare name that holds a login and a setup token | Only the login is replaced |
 | engine-096 | save-login-claim, auth-store-autosave-retry | An autosave refused because B's record holds the login, then B's login refreshed between retries, more than two minutes after the change of login or with none, and with and without another failure in between; then a new login and a save the person asks for | `anothersLoginMoved`, shown once, for as long as it is retried, and nothing saved under A; saved |
@@ -103,6 +103,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-098 | auth-store-retry-end | The file names A with no login in the item and `claude` logged out: the login comes within two minutes; it never comes | Saved, no error shown; ended after a few tries, no error |
 | engine-099 | auth-store-login-state | A stand-in for `claude` that prints each answer with exit 0 and 1, prints nothing, prints no such field, hangs, and is missing | Logged in; logged out; could not be told for the rest |
 | engine-100 | auth-store-autosave-retry | The file goes from B to A while the item holds B's saved login, and A's login lands at once and after 90 seconds, with and without another failure or a save the person asks for in between | `anotherAccounts(holder: B, named: A)`; saved under A by the next retry, which ends them |
+| engine-101 | auth-store-autosave-retry | Reloads while a refused autosave waits, one of them with a read that fails; then the login is saved, or Claude Code is logged out | The refusal after each, and the read's failure while it lasts; no error |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 

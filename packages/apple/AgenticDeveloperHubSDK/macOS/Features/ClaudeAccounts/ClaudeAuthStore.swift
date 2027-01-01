@@ -270,6 +270,9 @@ public final class ClaudeAuthStore {
         // `postpone` to give up on.
         let isLanding = autosaveRetry?.isLanding(at: Date()) ?? false
         if listing.currentLoginIsSaved || (isLoggedOut && !isLanding) { autosaveRetry = nil }
+        // Opening the accounts panel reloads, and a login still waiting to be
+        // saved is what the user has to read there.
+        if lastError == nil { lastError = autosaveRetry?.shown }
         lastConfigWrite = machine.configModified()
         noticeIdentity(machine.identity())
         // The saved account matching the login, not the login's email: the two
@@ -346,12 +349,13 @@ public final class ClaudeAuthStore {
         let isSaved = await perform {
             do {
                 try await engine.saveLogin()
+                // Before the reload, which shows what a waiting retry last said.
+                autosaveRetry = nil
             } catch {
                 failure = error
                 throw error
             }
         }
-        if isSaved { autosaveRetry = nil }
         guard let failure, isAutosave, !listing.currentLoginIsSaved, landsBy != nil || !isLoggedOut else {
             return isSaved
         }

@@ -113,6 +113,38 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
         }
     }
 
+    /// Opening the accounts panel reloads, and that is where the refusal is read.
+    func testAWaitingRefusalIsStillShownAfterAReloadUntilItIsOver() async {
+        for isSaved in [true, false] {
+            session.isLoggedIn = true
+            let mac = refusing(), host = Host()
+            let store = store(on: mac, host: host)
+            _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+            let refusal = ClaudeLiveLoginError.anotherAccounts(holder: bob, named: ann).localizedDescription
+            for _ in 1...2 {
+                await store.reload()
+                XCTAssertEqual(store.lastError, refusal)
+            }
+            mac.vault.failure = Locked()
+            await store.reload()
+            XCTAssertEqual(store.lastError, Locked().localizedDescription, "a read that fails comes first")
+            mac.vault.failure = nil
+            await store.reload()
+            XCTAssertEqual(store.lastError, refusal)
+
+            if isSaved {
+                mac.hold(pair("a"))
+                let saved = await store.saveCurrentLogin(silentIfAlreadySaved: false)
+                XCTAssertTrue(saved)
+            } else {
+                session.isLoggedIn = false
+                mac.logOut()
+            }
+            await store.reload()
+            XCTAssertNil(store.lastError)
+        }
+    }
+
     /// The two minutes are the login's, whoever asks for a save meanwhile.
     func testASaveAskedForWhileALoginIsLandingLeavesItItsTime() async {
         let mac = refusing(), host = Host()

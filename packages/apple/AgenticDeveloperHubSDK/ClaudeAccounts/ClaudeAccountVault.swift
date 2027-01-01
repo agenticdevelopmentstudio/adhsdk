@@ -149,8 +149,8 @@ public protocol ClaudeLiveLogin: Sendable {
     /// ``switchLogin(from:in:to:accountBlock:)`` when Claude Code's item was shown
     /// to hold the login saved as `holder`, another account than the file names. If
     /// it has moved on to one no record holds, it is not to be filed as the named
-    /// account's: ``ClaudeLiveLoginError/anothersLoginMoved(holder:named:)``. The
-    /// default looks once and then calls the other.
+    /// account's: ``ClaudeLiveLoginError/switchLoginMoved(holder:named:isNamedSaved:)``.
+    /// The default looks once and then calls the other.
     func switchLogin(
         from outgoing: ClaudeLoginIdentity, heldBy holder: String?,
         in located: [ClaudeAccountKeychainStore.Located], to oauth: ClaudeOAuthCredential, accountBlock: String
@@ -164,7 +164,7 @@ extension ClaudeLiveLogin {
     ) async throws {
         if let holder, let live = try await credential(),
            !located.contains(where: { $0.account.oauth?.sharesToken(with: live) == true }) {
-            throw ClaudeLiveLoginError.anothersLoginMoved(holder: holder, named: outgoing.displayName)
+            throw ClaudeLiveLoginError.switchLoginMoved(from: holder, naming: outgoing, among: located)
         }
         try await switchLogin(from: outgoing, in: located, to: oauth, accountBlock: accountBlock)
     }
