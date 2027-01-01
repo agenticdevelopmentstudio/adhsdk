@@ -69,13 +69,13 @@ semantic-search --version
 - **content-omitted**: A line with no `content` keeps the text the database holds. It is allowed only when the database holds the `id` under the same `title`.
 - **unique-ids**: No two lines may have the same `id`. Ids are the same only when they are the same UTF-8 bytes, and so are titles.
 - **refused-input**: A line that breaks one of the four rules above MUST exit 2, with a reason that gives the line's number, counted from 1. The number is that of the first such line. An empty line is not a JSON object, so it is refused too.
-- **refused-changes-nothing**: All of stdin MUST be read and checked before the model is loaded, and the model MUST load before the database is opened for writing. A refused run, or one whose model does not load, MUST NOT change a document or an entry, and MUST NOT create the database file.
+- **refused-changes-nothing**: Every line MUST be checked before the model is loaded, and the model MUST load before the database is opened for writing. A refused run, or one whose model does not load, MUST NOT change a document or an entry, and MUST NOT create the database file.
 - **index-removes**: A held document that no line names MUST be removed, with its entries. With no line at all that is every document.
 - **index-stages**: A document MUST be split into passages again when it is not held, or when its title or its content is not the held one. Otherwise it is unchanged: its passages and their vectors stay.
 - **entries-replaced**: The line's entries MUST replace the document's, in the line's order, whether or not the document is unchanged.
 - **index-commits**: `index` writes in several transactions. A document's text and its entries MUST be committed in the same one.
 - **index-embeds**: Once the documents are written, `index` MUST embed every passage in the database that has no vector from the loaded model, in passes of at most 64. That includes a passage an interrupted run left, so the next run finishes it, and one whose vector another model made.
-- **embedded-event**: After each pass `index` MUST write one line to stderr, `{"done":<n>,"event":"embedded","pending":<n>}`: how many of the passages that waited when embedding began no longer wait, and how many still wait. A run with nothing to embed writes none.
+- **embedded-event**: After each pass that no error ended, `index` MUST write one line to stderr, `{"done":<n>,"event":"embedded","pending":<n>}`: how many of the passages that waited when embedding began no longer wait, and how many still wait. A run with nothing to embed writes none.
 - **no-progress**: A pass that does not lower the number of waiting passages MUST end the run with exit 4.
 - **index-summary**: A run that ends well MUST print one line:
 
