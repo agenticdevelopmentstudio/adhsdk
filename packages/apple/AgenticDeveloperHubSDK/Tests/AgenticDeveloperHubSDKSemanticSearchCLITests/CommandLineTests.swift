@@ -34,6 +34,7 @@ struct CommandLineTests {
 
     @Test func idsIsAFlagOfStatusAlone() async throws {
         #expect(try await expectRefused(["index", "--db", database, "--model", "m", "--ids"]).contains("--ids"))
+        #expect(try await expectRefused(["search", "--db", database, "--model", "m", "--ids"]).contains("--ids"))
     }
 
     @Test func indexWithNoModelIsRefused() async throws {
@@ -43,6 +44,7 @@ struct CommandLineTests {
 
     @Test func aMissingDatabaseIsRefused() async throws {
         #expect(try await expectRefused(["index", "--model", "m"]).contains("--db"))
+        #expect(try await expectRefused(["search", "--model", "m"]).contains("--db"))
         #expect(try await expectRefused(["status"]).contains("--db"))
         #expect(try await expectRefused(["status", "--model", "m"]).contains("--db"))
     }
@@ -55,10 +57,6 @@ struct CommandLineTests {
     @Test func anotherFlagOrNothingIsNotAValue() async throws {
         #expect(try await expectRefused(["status", "--db", "--model", "m"]).contains("--db"))
         #expect(try await expectRefused(["status", "--db", ""]).contains("--db"))
-    }
-
-    @Test func whatThisVersionDoesNotHaveIsRefusedByName() async throws {
-        #expect(try await expectRefused(["search", "--db", database]).contains("search"))
     }
 
     /// Runs `arguments` and checks that they are refused as bad input before

@@ -20,7 +20,6 @@ extension IndexLine: Decodable {
         id = try line.decode(String.self, forKey: .id)
         title = try line.decode(String.self, forKey: .title)
         content = try line.decodeIfPresent(String.self, forKey: .content)
-        // Only a missing list is an empty one; `decodeIfPresent` would also take a null.
-        entries = line.contains(.entries) ? try line.decode([MetadataEntry].self, forKey: .entries) : []
+        entries = try line.decode(.entries, whenMissing: [])
     }
 }

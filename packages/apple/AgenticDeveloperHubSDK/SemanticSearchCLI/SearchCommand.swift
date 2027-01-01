@@ -38,7 +38,8 @@ public enum SearchCommand {
                 try await IndexOperation.run(
                     flags, input: input, output: output, errorOutput: errorOutput, makeEmbedder: makeEmbedder)
             case "search":
-                throw SearchCommandFailure(.badInput, "this version does not have 'search'")
+                let flags = try SearchArguments(flags: arguments.dropFirst())
+                try await SearchOperation.run(flags, input: input, output: output, makeEmbedder: makeEmbedder)
             case let unknown?:
                 throw SearchCommandFailure(.badInput, "unknown operation '\(unknown)'")
             case nil:

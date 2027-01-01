@@ -21,13 +21,7 @@ enum IndexOperation {
             throw SearchCommandFailure(.badInput, "index needs --model PATH")
         }
         let lines = try IndexInput.read(input, database: arguments.database)
-
-        let embedder: CheckedEmbedder
-        do {
-            embedder = CheckedEmbedder(model: try await makeEmbedder(URL(fileURLWithPath: model)))
-        } catch {
-            throw SearchCommandFailure(.model, "cannot load the model at \(model): \(error)")
-        }
+        let embedder = try await CheckedEmbedder.load(model, with: makeEmbedder)
 
         do {
             let started = ContinuousClock.now

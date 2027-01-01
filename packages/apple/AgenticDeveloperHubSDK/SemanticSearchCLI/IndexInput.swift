@@ -9,37 +9,23 @@ enum IndexInput {
     static func read(
         _ input: some Sequence<Data>, database: String
     ) throws(SearchCommandFailure) -> [IndexLine] {
-        let decoder = JSONDecoder()
         var lines: [IndexLine] = []
-        var ids = Set<Data>()
+        var ids = GivenIDs()
         var heldTitles: [Data: Data]?
         for (offset, json) in input.enumerated() {
-            func refused(_ reason: String) -> SearchCommandFailure {
-                SearchCommandFailure(.badInput, "line \(offset + 1): \(reason)")
+            let inputLine = InputLine(number: offset + 1, json: json)
+            let line = try inputLine.decode(IndexLine.self, as: "a document")
+            try ids.add(line.id, of: inputLine)
+            if line.entries.contains(where: { $0.keys.contains("") }) {
+                throw inputLine.refused("a field name is empty")
             }
-            // The decoder would also read UTF-16 and UTF-32, which hold zero bytes here.
-            guard String(validating: json, as: UTF8.self) != nil, !json.contains(0) else {
-                throw refused("not JSON in UTF-8")
-            }
-            let line: IndexLine
-            let repeatedKey: String?
-            do {
-                line = try decoder.decode(IndexLine.self, from: json)
-                repeatedKey = try RepeatedKey.first(in: json)
-            } catch {
-                throw refused("not a document: \(error)")
-            }
-            if let repeatedKey { throw refused("one object gives the key '\(repeatedKey)' twice") }
-            if line.id.isEmpty { throw refused("the id is empty") }
-            if line.entries.contains(where: { $0.keys.contains("") }) { throw refused("a field name is empty") }
-            if !ids.insert(Data(line.id.utf8)).inserted { throw refused("the id '\(line.id)' was already given") }
             if line.content == nil {
                 if heldTitles == nil { heldTitles = try Self.heldTitles(in: database) }
                 guard let held = heldTitles?[Data(line.id.utf8)] else {
-                    throw refused("no content, and no document '\(line.id)' is held")
+                    throw inputLine.refused("no content, and no document '\(line.id)' is held")
                 }
                 guard held == Data(line.title.utf8) else {
-                    throw refused("no content, and '\(line.id)' is held under another title")
+                    throw inputLine.refused("no content, and '\(line.id)' is held under another title")
                 }
             }
             lines.append(line)

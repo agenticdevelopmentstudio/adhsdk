@@ -12,6 +12,28 @@ struct HeldDocument: Decodable, Equatable {
     let entries: [[String: String]]
 }
 
+/// One line of `search`'s stdout.
+struct SearchResult: Decodable, Equatable {
+    struct Hit: Decodable, Equatable {
+        let document: String
+        let chunk: Int
+        let similarity: Double?
+        let content: String
+        let entries: [[String: String]]
+
+        private enum CodingKeys: String, CodingKey {
+            case document = "document_id"
+            case chunk, similarity, content, entries
+        }
+    }
+
+    let id: String
+    let hits: [Hit]
+
+    /// The ids of the documents hit, best first.
+    var documents: [String] { hits.map(\.document) }
+}
+
 /// What `index` counted; its `seconds` are left out, so two can be compared.
 struct IndexCounts: Decodable, Equatable {
     let added: Int
@@ -58,6 +80,34 @@ final class SearchDatabase {
         return try run.output.dropFirst().map { try JSONDecoder().decode(HeldDocument.self, from: Data($0.utf8)) }
     }
 
+    /// Runs `search` with `lines` as stdin, and with `--model` unless told not to.
+    func search(
+        _ lines: [String], model: Bool = true,
+        makeEmbedder: @escaping SearchCommand.EmbedderFactory = { _ in FakeEmbedder() }
+    ) async -> CommandRun {
+        await CommandRun(
+            ["search", "--db", path] + (model ? ["--model", "/the/model"] : []), input: lines,
+            makeEmbedder: makeEmbedder)
+    }
+
+    /// Runs `search`, checks that it succeeded, and returns its answers.
+    func results(
+        _ lines: [String], model: Bool = true,
+        makeEmbedder: @escaping SearchCommand.EmbedderFactory = { _ in FakeEmbedder() }
+    ) async throws -> [SearchResult] {
+        let run = await search(lines, model: model, makeEmbedder: makeEmbedder)
+        #expect(run.status == .success, "\(run.errorOutput)")
+        #expect(run.errorOutput.isEmpty)
+        return try run.output.map { try JSONDecoder().decode(SearchResult.self, from: Data($0.utf8)) }
+    }
+
+    /// The answer to the one query `line`.
+    func result(_ line: String, model: Bool = true) async throws -> SearchResult {
+        let results = try await results([line], model: model)
+        try #require(results.count == 1)
+        return results[0]
+    }
+
     func read<T>(_ body: (Database) throws -> T) throws -> T {
         try BoundedDatabase(path: path).read(body)
     }
@@ -92,6 +142,26 @@ func line(_ id: String, _ title: String, _ content: String?, entries: [[String: 
     object["content"] = content
     object["entries"] = entries
     return json(object)
+}
+
+/// One line of `search`'s stdin. `more` holds the keys besides `id` and `text`.
+func query(_ text: String, id: String = "q", _ more: [String: Any] = [:]) -> String {
+    json(["id": id, "text": text].merging(more) { _, new in new })
+}
+
+/// Counts how often the model is loaded.
+final class LoadCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    var loads: Int { lock.withLock { count } }
+
+    var makeEmbedder: SearchCommand.EmbedderFactory {
+        { _ in
+            self.lock.withLock { self.count += 1 }
+            return FakeEmbedder()
+        }
+    }
 }
 
 /// `object` as one line of JSON.
