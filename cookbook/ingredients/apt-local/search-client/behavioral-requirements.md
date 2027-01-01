@@ -25,9 +25,18 @@
 - **reason-from-event**: For a non-zero exit, `reason` MUST be the reason of the last error event on stderr. When there is none, or that reason is empty, `reason` MUST name the exit status, and MUST include the last stderr line that is not JSON when there is one.
 - **lines-by-newline**: Output is split at line endings (a newline, a carriage return or the two together), and at no other character that Python's `splitlines` breaks at: a JSON string may hold those, but never a bare line ending.
 
+**Index**
+
+- **index-call**: `index(binary, db, model, documents, *, on_progress=None, progress_interval=None, clock=time.monotonic, run=run_command)` MUST run `<binary> index --db <db> --model <model>` and write each of `documents` to its stdin as one line of JSON, in the order given. A document is a `dict` in the shape of the command's index line; the module does not check it.
+- **documents-read-first**: `documents` may be any iterable. It MUST be read to its end, and every line made, on the caller's thread before the command is started. An exception from either reaches the caller.
+- **index-summary**: The call MUST return the command's summary object as a `dict`. It MUST raise `SearchFailed` when stdout is not exactly one JSON object that holds every key of the command's index summary.
+- **progress-callback**: For each `embedded` event on stderr, `on_progress(done, pending)` MUST be called with the event's two counts, subject to progress-interval. A stderr line that is not a JSON object with `event` `embedded` and a whole number for both counts is ignored.
+- **progress-interval**: With `progress_interval`, a number of seconds, the first event MUST be passed on at once, and a later one only when at least that many seconds have passed since the last call. An event that comes sooner is held back, in place of any held before it. When the command has ended and an event is still held, it MUST be passed on then, whatever the time and the exit status. With `None` every event is passed on as it comes.
+- **clock-replaceable**: The time MUST be read only from `clock`, a function that returns seconds, so a test sets the time.
+
 **Status**
 
 - **status-call**: `status(binary, db, *, model=None, ids=False, run=run_command)` MUST run `<binary> status --db <db>`, with `--model <model>` added only when `model` is given and `--ids` only when `ids` is true, and no stdin lines. It MUST return the printed object as a `dict`.
-- **status-ids**: With `ids` true, the returned `dict` MUST also hold `ids`: a list of the objects on the lines after the first, each with a string `id`, a string `title` and a list `entries`. A command that does not have `--ids` refuses it, and the call raises `SearchFailed`.
+- **status-ids**: With `ids` true, the returned `dict` MUST also hold `ids`: a list of the objects on the lines after the first, each with a string `id`, a string `title` and a list `entries`.
 - **status-shape**: The call MUST raise `SearchFailed` when the first line is not a JSON object that holds every key of the command's status line, when a line after it is not what status-ids says, or when there is a line after it and `ids` is false.
 

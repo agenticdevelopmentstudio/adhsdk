@@ -3,7 +3,7 @@ title: "Search Client"
 type: ingredient
 language: en
 license: MIT
-summary: "apt_local.search: runs the semantic-search command from Python with its three streams drained at once, returns what status prints, and reports a failure as SearchUnavailable or SearchFailed with the command's own reason."
+summary: "apt_local.search: runs the semantic-search command from Python with its three streams drained at once, sends it the documents to index and relays its progress, returns what index and status print, and reports a failure as SearchUnavailable or SearchFailed with the command's own reason."
 platforms:
   - python
 tags:
@@ -17,7 +17,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 191a70ba-9be4-4367-8dd4-216bba6b6eea
-version: 1.0.1
+version: 1.1.0
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -33,7 +33,7 @@ Python access to the semantic-search command: one function per operation, each r
 
 `apt_local.search` (`packages/local/src/apt_local/search.py`) is the Python side of the command specified in `cookbook/ingredients/semantic-search/search-command`. That recipe owns the protocol, what each field means and the exit codes; this one says how Python runs the command and what it gives back or raises.
 
-It has the `status` call. The `index` and `search` calls are added when the command has those operations; until then the module has no such functions.
+It has the calls `index` and `status`. The `search` call is added when the command has that operation; until then the module has no such function.
 
 Like the rest of `apt_local` it uses only the standard library and runs on Python 3.9 and later (the SQLite helper's recipe, `cookbook/ingredients/apt-local/sqlite-database`, states those rules for the package).
 
@@ -65,10 +65,19 @@ Like the rest of `apt_local` it uses only the standard library and runs on Pytho
 - **reason-from-event**: For a non-zero exit, `reason` MUST be the reason of the last error event on stderr. When there is none, or that reason is empty, `reason` MUST name the exit status, and MUST include the last stderr line that is not JSON when there is one.
 - **lines-by-newline**: Output is split at line endings (a newline, a carriage return or the two together), and at no other character that Python's `splitlines` breaks at: a JSON string may hold those, but never a bare line ending.
 
+**Index**
+
+- **index-call**: `index(binary, db, model, documents, *, on_progress=None, progress_interval=None, clock=time.monotonic, run=run_command)` MUST run `<binary> index --db <db> --model <model>` and write each of `documents` to its stdin as one line of JSON, in the order given. A document is a `dict` in the shape of the command's index line; the module does not check it.
+- **documents-read-first**: `documents` may be any iterable. It MUST be read to its end, and every line made, on the caller's thread before the command is started. An exception from either reaches the caller.
+- **index-summary**: The call MUST return the command's summary object as a `dict`. It MUST raise `SearchFailed` when stdout is not exactly one JSON object that holds every key of the command's index summary.
+- **progress-callback**: For each `embedded` event on stderr, `on_progress(done, pending)` MUST be called with the event's two counts, subject to progress-interval. A stderr line that is not a JSON object with `event` `embedded` and a whole number for both counts is ignored.
+- **progress-interval**: With `progress_interval`, a number of seconds, the first event MUST be passed on at once, and a later one only when at least that many seconds have passed since the last call. An event that comes sooner is held back, in place of any held before it. When the command has ended and an event is still held, it MUST be passed on then, whatever the time and the exit status. With `None` every event is passed on as it comes.
+- **clock-replaceable**: The time MUST be read only from `clock`, a function that returns seconds, so a test sets the time.
+
 **Status**
 
 - **status-call**: `status(binary, db, *, model=None, ids=False, run=run_command)` MUST run `<binary> status --db <db>`, with `--model <model>` added only when `model` is given and `--ids` only when `ids` is true, and no stdin lines. It MUST return the printed object as a `dict`.
-- **status-ids**: With `ids` true, the returned `dict` MUST also hold `ids`: a list of the objects on the lines after the first, each with a string `id`, a string `title` and a list `entries`. A command that does not have `--ids` refuses it, and the call raises `SearchFailed`.
+- **status-ids**: With `ids` true, the returned `dict` MUST also hold `ids`: a list of the objects on the lines after the first, each with a string `id`, a string `title` and a list `entries`.
 - **status-shape**: The call MUST raise `SearchFailed` when the first line is not a JSON object that holds every key of the command's status line, when a line after it is not what status-ids says, or when there is a line after it and `ids` is false.
 
 ## Appearance
@@ -98,12 +107,20 @@ Not applicable: nothing here has a rendered surface.
 | search-client-009 | status-call | a runner that records its arguments; `model` and `ids` each given and not | the arguments status-call gives; the printed object back |
 | search-client-010 | status-ids | `ids` true and two document lines | the object with both under `ids` |
 | search-client-011 | lines-by-newline | a `model` text holding U+2028 | the text whole |
+| search-client-012 | index-call, index-summary | a generator of two documents, one with non-ASCII text and one with no `content` | the arguments index-call gives; two lines, each the document as JSON; the summary back |
+| search-client-013 | progress-callback | two `embedded` events among other events, text, and events with a count missing or not a whole number | the callback gets the two pairs and nothing else |
+| search-client-014 | progress-interval, clock-replaceable | an interval of 10; events at 0, 4, 9, 10, 15 and 19 seconds | the events at 0 and 10 as they come, and the one at 19 when the command has ended |
+| search-client-015 | progress-interval | the last event passed on as it came; the command exits 4 with an event held | no second call for it; the held event, then `SearchFailed` |
+| search-client-016 | index-summary | exit 0 with nothing, text, a list, a number, an object without `added`, or two objects | `SearchFailed` |
+| search-client-017 | documents-read-first | documents that raise, or that JSON cannot hold | the exception; the command is not started |
 
 ## Edge Cases
 
 - **A command killed by a signal** has a negative exit status in Python: `SearchFailed`.
 - **A command that cannot load a library** is stopped by the system loader with text on stderr and no error event: `SearchFailed`, with the loader's last line in the reason.
 - **Paths with spaces** need no quoting: the command is started from a list, with no shell.
+- **Text with half of a surrogate pair**, which a Python `str` can hold: it is written as JSON writes it, and the command refuses the line: `SearchFailed`.
+- **No documents**: the command is run with no line, and it removes every document. A caller that does not want that checks first.
 - **An exception a caller's own runner raises** reaches the caller as it is.
 - **No time limit**: a call waits as long as the command runs.
 
@@ -111,6 +128,9 @@ Not applicable: nothing here has a rendered surface.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
+| `on_progress` (`index`) | function | `None` | Called with `done` and `pending` as the command embeds. |
+| `progress_interval` (`index`) | seconds | `None` | The least time between two calls of `on_progress`; progress-interval gives the one exception. |
+| `clock` (`index`) | function | `time.monotonic` | What gives the time. |
 | `model` (`status`) | path | `None` | Passed to the command as `--model`. |
 | `ids` (`status`) | `bool` | `False` | Ask for one entry per held document. |
 | `run` (every call) | runner | `run_command` | What starts the command. |
@@ -148,7 +168,7 @@ Not applicable: the module logs nothing; it reports through return values and ex
 
 ## Platform Notes
 
-- **Python**: `subprocess`, `threading`, `json`, `pathlib` and `typing` from the standard library. Written for Python 3.9, as the package's other modules are.
+- **Python**: `subprocess`, `threading`, `json`, `pathlib`, `time` and `typing` from the standard library. Written for Python 3.9, as the package's other modules are.
 
 <!-- No `## Reference Implementations` section is authored. Record the code that implements this
 ingredient with `cookbook-project ingredients implements <uuid|rdid> <location> --platform <p>` and
@@ -166,6 +186,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 - **The caller passes every path.** Where a consumer installs the command and keeps its database is the consumer's, and a module that looked for them would need a rule per consumer.
 - **Two error classes.** A caller can carry on without search when it is unavailable; a failure is a fault to report.
 - **One process per call.** No process is kept running between calls.
+- **The documents are read before the command starts.** `run_command` writes stdin on a thread of its own, and a generator that reads a SQLite connection cannot run on another thread than its connection's. It costs the memory of the whole input, which the command holds too.
 
 ## Compliance
 
@@ -175,5 +196,6 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2027-01-01 | Mike Fullerton | Describes the index call and how its progress reaches the caller |
 | 1.0.1 | 2027-01-01 | Mike Fullerton | Says which line endings the runner's text pipes read |
 | 1.0.0 | 2027-01-01 | Mike Fullerton | Initial creation |

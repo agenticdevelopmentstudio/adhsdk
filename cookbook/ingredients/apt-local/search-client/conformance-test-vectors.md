@@ -12,4 +12,10 @@
 | search-client-009 | status-call | a runner that records its arguments; `model` and `ids` each given and not | the arguments status-call gives; the printed object back |
 | search-client-010 | status-ids | `ids` true and two document lines | the object with both under `ids` |
 | search-client-011 | lines-by-newline | a `model` text holding U+2028 | the text whole |
+| search-client-012 | index-call, index-summary | a generator of two documents, one with non-ASCII text and one with no `content` | the arguments index-call gives; two lines, each the document as JSON; the summary back |
+| search-client-013 | progress-callback | two `embedded` events among other events, text, and events with a count missing or not a whole number | the callback gets the two pairs and nothing else |
+| search-client-014 | progress-interval, clock-replaceable | an interval of 10; events at 0, 4, 9, 10, 15 and 19 seconds | the events at 0 and 10 as they come, and the one at 19 when the command has ended |
+| search-client-015 | progress-interval | the last event passed on as it came; the command exits 4 with an event held | no second call for it; the held event, then `SearchFailed` |
+| search-client-016 | index-summary | exit 0 with nothing, text, a list, a number, an object without `added`, or two objects | `SearchFailed` |
+| search-client-017 | documents-read-first | documents that raise, or that JSON cannot hold | the exception; the command is not started |
 
