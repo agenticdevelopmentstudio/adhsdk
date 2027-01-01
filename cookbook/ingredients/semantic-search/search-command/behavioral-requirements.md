@@ -55,7 +55,7 @@ semantic-search --version
 
 `index` makes the database hold the documents on stdin and no others, then embeds what has no vector.
 
-- **index-line**: Each line of stdin MUST be one JSON object, one per document:
+- **index-line**: Each line of stdin MUST be one JSON object in UTF-8, one per document:
 
   | Key | Value |
   |---|---|
@@ -66,9 +66,10 @@ semantic-search --version
 
   A key that is not in the table is not read.
 - **entry-shape**: Each entry MUST be an object whose keys are field names the caller chooses and whose values are strings. A field name MUST NOT be empty. Entries of one document may have different fields, and no field is declared anywhere.
+- **keys-once**: No object on a line (the line itself, an entry, or one under a key that is not read) may give the same key twice. Two keys are the same when they are canonically equivalent Unicode, as Swift compares strings: `é` as one code point and as `e` with a combining accent are one key. So no value is dropped, and a field name means one field of an entry. Two entries may each use either form, and each keeps the one it was given.
 - **content-omitted**: A line with no `content` keeps the text the database holds. It is allowed only when the database holds the `id` under the same `title`.
 - **unique-ids**: No two lines may have the same `id`. Ids are the same only when they are the same UTF-8 bytes, and so are titles.
-- **refused-input**: A line that breaks one of the four rules above MUST exit 2, with a reason that gives the line's number, counted from 1. The number is that of the first such line. An empty line is not a JSON object, so it is refused too.
+- **refused-input**: A line that breaks one of the five rules above MUST exit 2, with a reason that gives the line's number, counted from 1, and the key when one is given twice. The number is that of the first such line. An empty line is not a JSON object, so it is refused too.
 - **refused-changes-nothing**: Every line MUST be checked before the model is loaded, and the model MUST load before anything is written. A refused run, or one whose model does not load, MUST NOT change any table, and MUST NOT create the database file. (When a line has no `content`, checking it opens an existing database, and the opener may switch the file to SQLite's WAL journal, as `status` does.)
 - **index-removes**: A held document that no line names MUST be removed, with its entries. With no line at all that is every document.
 - **index-stages**: A document MUST be split into passages again when it is not held, or when its title or its content is not the held one. Otherwise it is unchanged: its passages and their vectors stay.
@@ -106,7 +107,8 @@ semantic-search --version
 
 **Library**
 
-- **one-entry-function**: The library MUST expose the command as one function, `SearchCommand.run`, that takes the arguments, stdin's lines, the program name, the version, a function that receives each stdout line, one that receives each stderr line, and a function that makes the embedder from a model directory. It returns the exit status and MUST NOT end the process.
+- **one-entry-function**: The library MUST expose the command as one function, `SearchCommand.run`, that takes the arguments, stdin's lines as bytes, the program name, the version, a function that receives each stdout line, one that receives each stderr line, and a function that makes the embedder from a model directory. It returns the exit status and MUST NOT end the process.
 - **lines-without-newline**: Each line handed to either function has no newline at its end; the caller adds it.
+- **input-as-read**: The caller MUST pass each line of stdin with the bytes it has, without its newline. Bytes that are not UTF-8 are then refused; read as text, they would be replaced in silence.
 - **embedder-from-caller**: The library MUST get the embedder only from the function it is given, so a test passes a fake one.
 

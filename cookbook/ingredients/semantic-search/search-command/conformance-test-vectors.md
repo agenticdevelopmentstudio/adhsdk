@@ -22,4 +22,6 @@
 | search-command-019 | no-progress, database-failure | a trigger that deletes each new vector; the vector table dropped while embedding | exit 4 after one pass; exit 4 |
 | search-command-020 | tables-touched, entries-table-made | a database with the engine's tables filled and embedded, and a `search_records` with rows: every document given with no `content` and with entries | `embedded` 0; the engine's rows and `search_records` as before; the entries held |
 | search-command-021 | status-ids | `status --ids` on a new database, and on one with documents and no entries table | the status line alone; each document with `entries` `[]`, and no entries table made |
+| search-command-022 | keys-once, refused-input, refused-changes-nothing | one entry with `é` in both forms; one entry with the same name twice, once written with an escape; a line with `content` twice; a line with a byte that is not UTF-8 | each exits 2 and names the line, and the key given twice; no model loaded; documents and entries as before |
+| search-command-023 | keys-once, entries-replaced | two entries, one with each form of `é`, and the same name in a third | exit 0; `status --ids` gives each name back with the bytes it had |
 
