@@ -2328,6 +2328,20 @@
       "path": "status/service/monitor/url",
       "rdid": "adhsdk.ingredient.status.service.monitor.url"
     },
+    "191a70ba-9be4-4367-8dd4-216bba6b6eea": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/local/src/apt_local/search.py",
+          "platform": "python"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/apt-local/search-client",
+      "rdid": "adhsdk.ingredient.apt-local.search-client"
+    },
     "19759edb-a4c1-4b3b-b759-191b4c55ce6a": {
       "implementations": [
         {
@@ -5792,6 +5806,20 @@
       "kind": "ingredient",
       "path": "foundation/billing/billing-activity-cache",
       "rdid": "adhsdk.ingredient.foundation.billing.billing-activity-cache"
+    },
+    "3810e147-5dd5-41c2-befa-8d9079525cf2": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/semantic-search/search-command",
+      "rdid": "adhsdk.ingredient.semantic-search.search-command"
     },
     "3828874a-ce76-4e8d-a106-97a867ed583d": {
       "implementations": [
@@ -21750,6 +21778,20 @@
       "kind": "ingredient",
       "path": "landing/flow/site-footer",
       "rdid": "adhsdk.ingredient.landing.flow.site-footer"
+    },
+    "d8070c18-dcba-42e9-a724-3723b1952499": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/SemanticSearchCommand/",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ingredients/semantic-search/search-command-build",
+      "rdid": "adhsdk.ingredient.semantic-search.search-command-build"
     },
     "d8f2a1c3-9e4b-4a7b-8c6d-2f9a1e5b3c7d": {
       "implementations": [
