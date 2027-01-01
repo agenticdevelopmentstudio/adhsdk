@@ -36,6 +36,7 @@ someone building a wheel.
 | `records.py` | the record store: `open_store`, `upsert` and the rest, `NAMESPACE = "apt_local.records"`, `MIGRATIONS` |
 | `records_schema.py` | the store's table and index statements, shared by a new database and the rebuild |
 | `legacy_records.py` | adopting narratives' record tables (migration 1's legacy branch) |
+| `search.py` | the client of the `semantic-search` command, described in [semantic-search-command.md](semantic-search-command.md) |
 
 `__init__.py` re-exports nothing. Registration in the repo:
 
@@ -198,10 +199,7 @@ fixture up to date.
 ## Open
 
 - Narratives does not use `apt_local` yet; a later contract switches it over.
-- Sync with the backend (sixth contract, `apt-terminal`) is not built. The
-  generic search command (second contract) is partly built; its recipe
-  `cookbook/ingredients/semantic-search/search-command` says which operations
-  it has.
+- Sync with the backend (sixth contract, `apt-terminal`) is not built.
 - Both recipes are still `draft`.
 
 ## Provenance

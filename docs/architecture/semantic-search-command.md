@@ -1,0 +1,121 @@
+# The semantic-search command and its Python client
+
+Status: in the code; no consumer uses it yet. Built by the development contract
+`generic-search` (opened 2027-01-01), the second of the six contracts that
+remove what narratives duplicates. No narratives file changed.
+
+This doc is the *why* and the shape. The rules live in three recipes, all at
+status `draft`, and this doc does not restate them:
+
+- [`cookbook/ingredients/semantic-search/search-command`](../../cookbook/ingredients/semantic-search/search-command.md):
+  the command line, the protocol, the operations and the entries table;
+- [`cookbook/ingredients/semantic-search/search-command-build`](../../cookbook/ingredients/semantic-search/search-command-build.md):
+  the executable, `build.py` and the gathered directory;
+- [`cookbook/ingredients/apt-local/search-client`](../../cookbook/ingredients/apt-local/search-client.md):
+  the Python calls, their errors and the progress relay.
+
+How to build and run it:
+[`packages/apple/SemanticSearchCommand/README.md`](../../packages/apple/SemanticSearchCommand/README.md).
+How to call it from Python: [`packages/local/README.md`](../../packages/local/README.md#search).
+
+## What it is and where it sits
+
+`semantic-search` lets a tool in any language use the SDK's semantic and keyword
+search engine as a subprocess. It has three operations: `index`, `search` and
+`status`.
+
+| Layer | Where | Holds |
+|---|---|---|
+| Python client | `packages/local/src/apt_local/search.py` | runs the command, one function per operation |
+| Executable | `packages/apple/SemanticSearchCommand/` | connects a process to the library; `build.py` builds and gathers it |
+| Command | `packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/` | arguments, protocol, exit codes, operations, the entries table |
+| Engine | `packages/apple/AgenticDeveloperHubSDK/SemanticSearchStore/`, `SemanticSearch/` | passages, vectors, the keyword index, fusion ([spec](../specs/ingredients/semantic-search.md)) |
+
+Dependencies point down the table. The engine knows nothing of documents'
+metadata; the command gives it a subquery that picks documents.
+
+Registration in the repo: versionr product `semantic-search` (its `VERSION` is
+in the executable's folder), two abstractr tiers, three cookbook code locations,
+and the step `semantic-search-build` of `deployment/run-local-ci`, which runs
+the build script's tests.
+
+## Decisions and why
+
+**The library and the executable are split.** The library is the whole command
+behind one function that is handed stdin's lines, two output functions and a
+function that loads the model. So the tests run the whole command in their own
+process with a fake embedder, and a native tool can call it without starting a
+process. The executable has a project of its own because other repos reference
+the SDK's project, which holds only frameworks and test bundles.
+
+**The caller names the metadata fields.** A document carries a list of entries,
+each an object of strings. The command has no list of known fields, so a
+consumer adds one without a change here. Several entries per document, and not
+one, because one text can stand for several of a consumer's records. That is
+also why a query's conditions must be met by one entry: two records that each
+meet half of a question do not answer it.
+
+**Entries are JSON in one table of the command's own.** A field needs no column
+and no declaration. The recipe's Design Decisions give the measurements against
+one row per field. The engine's tables stay as the engine made them, so a
+database that another tool filled with the same engine keeps its vectors.
+
+**One condition picks the documents and the entries.** `EntryConditions` makes
+the SQL once. The engine's search uses it to pick documents and the command uses
+it to pick the entries a hit carries, so a hit never shows an entry that did not
+count, and the limit applies to documents that passed.
+
+**Text is compared by its bytes.** SQLite compares so, and Swift's `String` does
+not: it takes two Unicode forms of one text for equal. Mixing the two lost
+documents and metadata in silence, so the command compares by bytes wherever it
+compares an id, a title, a field name or a value. The exception is a key given
+twice in one object, which is refused in either form.
+
+**One engine change.** The engine's semantic search took two neighbouring
+documents whose ids differ only in Unicode form for one, and returned one of
+them. That could not be put right from outside, so `VectorIndex` now compares
+ids by their bytes.
+
+**The client is given every path.** Where the command, the database and the
+model are is the consumer's, so neither the client nor the command looks for
+them, and no installed location is fixed here.
+
+**Only what the command loads is gathered.** Copying every framework of the
+build, as narratives does, makes a directory of about 1 GB.
+
+## What came from narratives' command
+
+Kept from `apple/NarrativesSearch` and `scripts/narratives/search.py`: the three
+operations, one JSON object per line, the exit codes, the summary, the progress
+and error events, the three modes with their fusion, and the way the client
+serves the three streams at once.
+
+Changed:
+
+- a record with fixed fields became an entry with the caller's fields, and the
+  fixed filters became `where` and `range`;
+- a hit's entries come in the order they were indexed, not sorted;
+- what would be dropped or replaced without a word is refused: a key given twice
+  in one object, input that is not UTF-8, and in a query an unknown key or a
+  null;
+- the client reads no configuration: every path is an argument;
+- the client does not refuse documents that would empty a database. That is a
+  rule of narratives' own, and stays with it.
+
+## Open
+
+- No consumer uses the command or the client yet. Narratives adopts them in the
+  fifth contract, which also decides which install builds the command and where
+  it goes, and moves narratives' records into entries.
+- If narratives changes its command after commit `5abf89e`, that contract brings
+  the difference over.
+- The three recipes are still `draft`.
+- `search` opens the database for writing, so a file that cannot be written is not
+  searched.
+
+## Provenance
+
+Derived from the contract's decisions and notes (`devcontract decision list
+--project adhsdk --slug generic-search`). Phases 1 and 2 are the merged ranges
+`b6c99176431d..2b8ef83bd60d` and `768714ac96b5..41f52d17f606` on adhsdk main;
+phase 3 added `search` and this doc.

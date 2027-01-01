@@ -18,11 +18,9 @@ later, has no dependency, and is imported from a checkout with nothing installed
   versioned, never-removed records in the tables `records`, `record_versions`
   and `record_links`. See [The record store](#the-record-store).
 - **A search client.** `apt_local.search` runs the `semantic-search` command
-  that [`packages/apple/SemanticSearchCommand`](../apple/SemanticSearchCommand/build.py)
-  builds. `index(binary, db, model, documents)` makes the database hold those
-  documents, each with the metadata entries the caller gives it, and can report
-  progress; `status(binary, db)` returns what the database holds. The caller
-  passes each path.
+  that [`packages/apple/SemanticSearchCommand`](../apple/SemanticSearchCommand/README.md)
+  builds: it indexes documents with the caller's own metadata, answers queries
+  over them and says what the database holds. See [Search](#search).
 
 The helper's spec is the recipe
 [`cookbook/ingredients/apt-local/sqlite-database`](../../cookbook/ingredients/apt-local/sqlite-database.md),
@@ -246,6 +244,61 @@ A function that writes takes the time it records as `now`, and reads
 `apt_local.clock.utc_now()` when none is passed. No function but `open_store`
 ends a transaction: after a write the connection is in one, and the caller
 commits it or rolls it back.
+
+## Search
+
+`apt_local.search` runs the `semantic-search` command and returns its answers as
+dicts and lists. Build the command first
+([`packages/apple/SemanticSearchCommand`](../apple/SemanticSearchCommand/README.md)).
+
+```python
+from apt_local import search
+
+binary = "/where/the/install/put/semantic-search"
+db = "/path/the/caller/chose/search.db"
+model = "/path/to/an/embedding/model/bundle"
+
+search.index(
+    binary, db, model,
+    [{"id": "d1", "title": "Trip", "content": "We drove to the coast.",
+      "entries": [{"team": "a", "day": "2026-03-05"}]}],
+    on_progress=lambda done, pending: print(done, "embedded,", pending, "waiting"),
+)
+
+(answer,) = search.search(
+    binary, db, [{"id": "q1", "text": "a drive by the sea", "where": {"team": ["a"]}}], model=model)
+for hit in answer["hits"]:
+    print(hit["document_id"], hit["similarity"], hit["entries"])
+```
+
+The caller passes each path, as a string or a `Path`. The module reads no
+setting, no environment variable and no home directory to find them, and has no
+default for any.
+
+| Function | What it does |
+|---|---|
+| `index(binary, db, model, documents, *, on_progress=None, progress_interval=None, clock=time.monotonic, run=run_command)` | Makes the database hold `documents` and no others, and embeds what is new. Returns the command's summary. |
+| `search(binary, db, queries, *, model=None, run=run_command)` | Returns one result for each query, in the order given: its `id` and its `hits`. `model` is needed unless every query is a `keyword` query. |
+| `status(binary, db, *, model=None, ids=False, run=run_command)` | Returns what the database holds. With `ids` the result has an `ids` list too, one object for each document. |
+
+**Progress.** `on_progress(done, pending)` is called as the command embeds, with
+how many passages have a vector and how many still wait. With
+`progress_interval`, a number of seconds, it is called less often.
+
+**Errors.** Both classes are a `SearchError`, whose `reason` says what went wrong:
+
+- `SearchUnavailable`: there is no command to run, or it cannot use its model. A
+  caller can go on without search.
+- `SearchFailed`: the command ran and failed, or its answer is not what the call
+  expects.
+
+`run` replaces what starts the command; a test passes a function of its own.
+
+The shape of a document, a query, a hit, the summary and the status, and how
+`where` and `range` are read, are the command's:
+[`cookbook/ingredients/semantic-search/search-command`](../../cookbook/ingredients/semantic-search/search-command.md).
+The calls' own rules are
+[`cookbook/ingredients/apt-local/search-client`](../../cookbook/ingredients/apt-local/search-client.md).
 
 ## Tests
 

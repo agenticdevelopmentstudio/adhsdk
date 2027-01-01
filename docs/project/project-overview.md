@@ -41,7 +41,7 @@ adhsdk/
 - `packages/web/packages/persona/` — the consumer crossing for the persona vocabulary
 - `packages/apple/AgenticDeveloperHubSDK/` — multi-platform core, UI and theme model (`SDK/`) beside the macOS-first product frameworks
 - `packages/apple/AgenticDeveloperHubSDK/project.yml` — all of those targets and their aggregate targets (`AgenticDeveloperHubSDKMacOSAll`, `AgenticDeveloperHubSDKMacOSTestsAll`, `AgenticDeveloperHubSDKiOSAll`)
-- `packages/apple/SemanticSearchCommand/` — the `semantic-search` command, a thin executable around `SemanticSearchCLI/` in the SDK project, and `build.py`, which builds it and gathers it with the frameworks it loads. Which of its operations are built: [the recipe](../../cookbook/ingredients/semantic-search/search-command.md)
+- `packages/apple/SemanticSearchCommand/` — the `semantic-search` command, a thin executable around `SemanticSearchCLI/` in the SDK project, and `build.py`, which builds it and gathers it with the frameworks it loads. Why and how: [semantic-search-command.md](../architecture/semantic-search-command.md)
 - `packages/local/src/apt_local/search.py` — the Python wrapper over the built command
 - `packages/apple/AIPlugins/` — `.aiplugin` bundles that link `AIPluginKit` without embedding it
 - `tools/` — `check_doc_links.py`, `check_boundaries.py` and the other guards CI runs

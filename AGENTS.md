@@ -112,6 +112,8 @@ use.
 - Web platform docs (adoption, migration, Next.js consumer) → [`docs/web/`](docs/web/)
 - Local Python package (`apt_local`: SQLite helper and record store), its
   design and decisions → [`docs/architecture/apt-local.md`](docs/architecture/apt-local.md)
+- The `semantic-search` command and its Python client, their design and
+  decisions → [`docs/architecture/semantic-search-command.md`](docs/architecture/semantic-search-command.md)
 
 ## Build entry points
 
