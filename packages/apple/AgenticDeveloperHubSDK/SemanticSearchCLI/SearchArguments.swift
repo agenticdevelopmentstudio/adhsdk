@@ -4,23 +4,28 @@ struct SearchArguments: Equatable {
     let database: String
     /// The model bundle's directory, from `--model`.
     let model: String?
+    /// Whether `--ids` was given.
+    let ids: Bool
 
-    /// Reads the flags that follow the operation's name.
-    init(flags: some Sequence<String>) throws(SearchCommandFailure) {
+    /// Reads the flags that follow the operation's name. `--ids` is refused
+    /// unless `allowsIDs`.
+    init(flags: some Sequence<String>, allowsIDs: Bool = false) throws(SearchCommandFailure) {
         var database: String?
         var model: String?
+        var ids = false
         var rest = flags.makeIterator()
         while let flag = rest.next() {
             switch flag {
             case "--db": database = try Self.value(of: flag, rest.next())
             case "--model": model = try Self.value(of: flag, rest.next())
-            case "--ids": throw SearchCommandFailure(.badInput, "this version does not have --ids")
+            case "--ids" where allowsIDs: ids = true
             default: throw SearchCommandFailure(.badInput, "unknown flag '\(flag)'")
             }
         }
         guard let database else { throw SearchCommandFailure(.badInput, "--db PATH is required") }
         self.database = database
         self.model = model
+        self.ids = ids
     }
 
     /// `next` as the value of `flag`. Text that looks like another flag is a

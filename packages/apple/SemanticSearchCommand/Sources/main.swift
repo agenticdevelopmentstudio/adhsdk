@@ -6,7 +6,8 @@ import Foundation
 // is generated from VERSION by the build rule in project.yml.
 let status = await SearchCommand.run(
     arguments: Array(CommandLine.arguments.dropFirst()),
-    input: AnyIterator { readLine(strippingNewline: true) },
+    // Sendable, because the library reads stdin off the main actor, which this file's closures belong to.
+    input: AnyIterator { @Sendable in readLine(strippingNewline: true) },
     program: "semantic-search",
     version: commandVersion,
     output: { print($0) },

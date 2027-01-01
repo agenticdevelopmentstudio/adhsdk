@@ -1,4 +1,4 @@
-/// What `status` prints. `pending` and `stamp` are nil when no model loaded.
+/// What `status` prints first. `pending` and `stamp` are nil when no model loaded.
 struct StatusLine: Equatable {
     let documents: Int
     let passages: Int
@@ -18,4 +18,11 @@ extension StatusLine: Codable {
         try container.encode(stamp, forKey: .stamp)
         try container.encode(model, forKey: .model)
     }
+}
+
+/// What `status --ids` prints for each held document.
+struct HeldDocument: Encodable {
+    let id: String
+    let title: String
+    let entries: [MetadataEntry]
 }

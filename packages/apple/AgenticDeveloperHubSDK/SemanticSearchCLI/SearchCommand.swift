@@ -30,10 +30,14 @@ public enum SearchCommand {
             case "--version":
                 output("\(program) \(version)")
             case "status":
-                let flags = try SearchArguments(flags: arguments.dropFirst())
+                let flags = try SearchArguments(flags: arguments.dropFirst(), allowsIDs: true)
                 try await StatusOperation.run(flags, output: output, makeEmbedder: makeEmbedder)
-            case "index", "search":
-                throw SearchCommandFailure(.badInput, "this version does not have '\(arguments[0])'")
+            case "index":
+                let flags = try SearchArguments(flags: arguments.dropFirst())
+                try await IndexOperation.run(
+                    flags, input: input, output: output, errorOutput: errorOutput, makeEmbedder: makeEmbedder)
+            case "search":
+                throw SearchCommandFailure(.badInput, "this version does not have 'search'")
             case let unknown?:
                 throw SearchCommandFailure(.badInput, "unknown operation '\(unknown)'")
             case nil:

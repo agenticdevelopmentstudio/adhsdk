@@ -42,6 +42,11 @@ struct CommandRun {
         return reason
     }
 
+    /// Every stderr line, as JSON.
+    func events() throws -> [[String: Any]] {
+        try errorOutput.map(Self.object)
+    }
+
     private static func object(_ line: String) throws -> [String: Any] {
         try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     }

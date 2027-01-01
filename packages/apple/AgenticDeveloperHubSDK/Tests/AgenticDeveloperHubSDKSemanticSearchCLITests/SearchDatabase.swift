@@ -1,0 +1,127 @@
+import AgenticDeveloperHubSDKDatabase
+import AgenticDeveloperHubSDKSemanticSearch
+import AgenticDeveloperHubSDKSemanticSearchCLI
+import Foundation
+import GRDB
+import Testing
+
+/// One document line of `status --ids`.
+struct HeldDocument: Decodable, Equatable {
+    let id: String
+    let title: String
+    let entries: [[String: String]]
+}
+
+/// What `index` counted; its `seconds` are left out, so two can be compared.
+struct IndexCounts: Decodable, Equatable {
+    let added: Int
+    let removed: Int
+    let unchanged: Int
+    let embedded: Int
+    let pending: Int
+}
+
+/// A database file of one test's own, changed through the command and read
+/// around it.
+final class SearchDatabase {
+    private let scratch: ScratchDirectory
+    let path: String
+
+    init() throws {
+        scratch = try ScratchDirectory()
+        path = scratch.path("search.db")
+    }
+
+    /// Runs `index` with `lines` as stdin.
+    func index(
+        _ lines: [String], makeEmbedder: @escaping SearchCommand.EmbedderFactory = { _ in FakeEmbedder() }
+    ) async -> CommandRun {
+        await CommandRun(["index", "--db", path, "--model", "/the/model"], input: lines, makeEmbedder: makeEmbedder)
+    }
+
+    /// Runs `index`, checks that it succeeded with one stdout line, and
+    /// returns what it counted.
+    @discardableResult
+    func indexed(
+        _ lines: [String], makeEmbedder: @escaping SearchCommand.EmbedderFactory = { _ in FakeEmbedder() }
+    ) async throws -> IndexCounts {
+        let run = await index(lines, makeEmbedder: makeEmbedder)
+        #expect(run.status == .success, "\(run.errorOutput)")
+        try #require(run.output.count == 1)
+        return try JSONDecoder().decode(IndexCounts.self, from: Data(run.output[0].utf8))
+    }
+
+    /// The document lines of `status --ids`.
+    func held() async throws -> [HeldDocument] {
+        let run = await CommandRun(["status", "--db", path, "--ids"])
+        #expect(run.status == .success, "\(run.errorOutput)")
+        return try run.output.dropFirst().map { try JSONDecoder().decode(HeldDocument.self, from: Data($0.utf8)) }
+    }
+
+    func read<T>(_ body: (Database) throws -> T) throws -> T {
+        try BoundedDatabase(path: path).read(body)
+    }
+
+    func execute(_ sql: String) throws {
+        try BoundedDatabase(path: path).write { conn in try conn.execute(sql: sql) }
+    }
+
+    /// Every row of `table`, in the order it was written.
+    func rows(_ table: String) throws -> [Row] {
+        try read { conn in try Row.fetchAll(conn, sql: "SELECT * FROM \(table) ORDER BY rowid") }
+    }
+
+    /// The rows of the engine's three tables and their definitions.
+    func engineTables() throws -> [[Row]] {
+        try ["semantic_documents", "semantic_passages", "semantic_vectors"].map(rows)
+            + [read { conn in
+                try Row.fetchAll(conn, sql: "SELECT * FROM sqlite_master WHERE name LIKE 'semantic\\_%' ESCAPE '\\' "
+                    + "AND tbl_name != 'semantic_search_entries' ORDER BY name")
+            }]
+    }
+
+    /// How many entries the command's table holds, whatever their document.
+    func entryCount() throws -> Int {
+        try rows("semantic_search_entries").count
+    }
+}
+
+/// One line of `index`'s stdin. A nil `content` or `entries` is left out.
+func line(_ id: String, _ title: String, _ content: String?, entries: [[String: String]]? = nil) -> String {
+    var object: [String: Any] = ["id": id, "title": title]
+    object["content"] = content
+    object["entries"] = entries
+    return json(object)
+}
+
+/// `object` as one line of JSON.
+func json(_ object: [String: Any]) -> String {
+    // swiftlint:disable:next force_try
+    String(bytes: try! JSONSerialization.data(withJSONObject: object, options: .sortedKeys), encoding: .utf8) ?? ""
+}
+
+/// Embeds like `FakeEmbedder`, after calling `beforeEmbed` with the number of
+/// the embedding, from 1. What it throws is the model's failure.
+final class HookedEmbedder: TextEmbedder, @unchecked Sendable {
+    private let inner = FakeEmbedder()
+    private let beforeEmbed: @Sendable (Int) throws -> Void
+
+    init(beforeEmbed: @escaping @Sendable (Int) throws -> Void) {
+        self.beforeEmbed = beforeEmbed
+    }
+
+    var stamp: String { inner.stamp }
+    var dimensions: Int { inner.dimensions }
+    /// How many texts were embedded.
+    var embedCount: Int { inner.embedCount }
+
+    func tokenCount(_ text: String, task: EmbeddingTask) throws -> Int {
+        try inner.tokenCount(text, task: task)
+    }
+
+    func embed(_ text: String, task: EmbeddingTask) async throws -> [Float] {
+        // One embedding at a time: the store awaits each before the next.
+        try beforeEmbed(inner.embedCount + 1)
+        return try await inner.embed(text, task: task)
+    }
+}

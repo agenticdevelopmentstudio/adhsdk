@@ -32,7 +32,17 @@ struct CommandLineTests {
         #expect(try await expectRefused(["status", "--db", database, "--bogus"]).contains("--bogus"))
     }
 
+    @Test func idsIsAFlagOfStatusAlone() async throws {
+        #expect(try await expectRefused(["index", "--db", database, "--model", "m", "--ids"]).contains("--ids"))
+    }
+
+    @Test func indexWithNoModelIsRefused() async throws {
+        #expect(try await expectRefused(["index", "--db", database]).contains("--model"))
+        #expect(try await expectRefused(["index", "--db", database, "--model", ""]).contains("--model"))
+    }
+
     @Test func aMissingDatabaseIsRefused() async throws {
+        #expect(try await expectRefused(["index", "--model", "m"]).contains("--db"))
         #expect(try await expectRefused(["status"]).contains("--db"))
         #expect(try await expectRefused(["status", "--model", "m"]).contains("--db"))
     }
@@ -48,16 +58,18 @@ struct CommandLineTests {
     }
 
     @Test func whatThisVersionDoesNotHaveIsRefusedByName() async throws {
-        #expect(try await expectRefused(["index", "--db", database, "--model", "m"]).contains("index"))
         #expect(try await expectRefused(["search", "--db", database]).contains("search"))
-        #expect(try await expectRefused(["status", "--db", database, "--ids"]).contains("--ids"))
     }
 
     /// Runs `arguments` and checks that they are refused as bad input before
-    /// the model is loaded or a database file made; the reason.
+    /// stdin is read, the model loaded or a database file made; the reason.
     @discardableResult
     private func expectRefused(_ arguments: [String]) async throws -> String {
-        let run = await CommandRun(arguments, makeEmbedder: { _ in
+        let input = AnyIterator<String> {
+            Issue.record("a line of stdin was read")
+            return nil
+        }
+        let run = await CommandRun(arguments, input: input, makeEmbedder: { _ in
             Issue.record("the model was loaded")
             return FakeEmbedder()
         })

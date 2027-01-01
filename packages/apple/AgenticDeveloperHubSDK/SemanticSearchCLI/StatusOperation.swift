@@ -5,7 +5,8 @@ import Foundation
 import GRDB
 
 /// `status`: what the database holds and, with `--model`, whether the model
-/// loads and how many passages still wait for its vector.
+/// loads and how many passages still wait for its vector. With `--ids`, every
+/// held document follows.
 enum StatusOperation {
     static func run(
         _ arguments: SearchArguments, output: (String) -> Void, makeEmbedder: SearchCommand.EmbedderFactory
@@ -30,7 +31,11 @@ enum StatusOperation {
         }
 
         do {
-            output(try JSONLine.encode(try read(database, embedder: embedder, model: model)))
+            let status = try read(database, embedder: embedder, model: model)
+            let held = arguments.ids ? try heldDocuments(database) : []
+            // All encoded before the first is printed: a failed run prints no answer.
+            let lines = try [JSONLine.encode(status)] + held.map { try JSONLine.encode($0) }
+            lines.forEach(output)
         } catch {
             throw SearchCommandFailure(.database, "cannot read the database at \(arguments.database): \(error)")
         }
@@ -47,5 +52,17 @@ enum StatusOperation {
         return StatusLine(
             documents: documents, passages: passages, pending: embedder == nil ? nil : try store.pendingCount(),
             stamp: embedder?.stamp, model: model)
+    }
+
+    private static func heldDocuments(_ database: BoundedDatabase) throws -> [HeldDocument] {
+        try database.read { conn in
+            let rows = try Row.fetchAll(
+                conn, sql: "SELECT document_id, title FROM semantic_documents ORDER BY document_id")
+            return try rows.map { row in
+                let id: String = row["document_id"]
+                return HeldDocument(
+                    id: id, title: row["title"], entries: try EntriesTable.entries(conn, documentID: id))
+            }
+        }
     }
 }
