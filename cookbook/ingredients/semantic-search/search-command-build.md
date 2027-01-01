@@ -19,7 +19,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: d8070c18-dcba-42e9-a724-3723b1952499
-version: 1.0.1
+version: 1.0.2
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -33,7 +33,7 @@ The executable around the search command's library, and the script a consumer ru
 
 ## Overview
 
-`packages/apple/SemanticSearchCommand/` holds the Xcode project with the one `semantic-search` tool target, its `VERSION` file, and `build.py`. The tool is a few lines that connect the process to the library; everything the command does is the recipe `cookbook/ingredients/semantic-search/search-command`.
+`packages/apple/SemanticSearchCommand/` holds the Xcode project with the one `semantic-search` tool target, its `VERSION` file, `build.py`, and a `README.md` for those who build and run the command. The tool is a few lines that connect the process to the library; everything the command does is the recipe `cookbook/ingredients/semantic-search/search-command`.
 
 ```
 python3 packages/apple/SemanticSearchCommand/build.py --out DIR --derived-data DIR
@@ -185,7 +185,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/SemanticSearchCommand/` | confirmed (1.0.1) |
+| macos | `packages/apple/SemanticSearchCommand/` | confirmed (1.0.2) |
 
 ## Design Decisions
 
@@ -202,5 +202,6 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2027-01-01 | Mike Fullerton | Names the README in the command's folder |
 | 1.0.1 | 2027-01-01 | Mike Fullerton | Names the lint phase the build cannot turn off, and the moment --out is not there |
 | 1.0.0 | 2027-01-01 | Mike Fullerton | Initial creation |

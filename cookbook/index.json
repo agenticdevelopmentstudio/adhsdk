@@ -21789,7 +21789,7 @@
           "conformance": {
             "hash": "sha256:eac855b5227dc8953ff4f83ecfff94e3568a99594e9ade14327f6441a7b952bf",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.0.2"
           },
           "location": "packages/apple/SemanticSearchCommand/",
           "platform": "macos"

@@ -1,5 +1,5 @@
 
-`packages/apple/SemanticSearchCommand/` holds the Xcode project with the one `semantic-search` tool target, its `VERSION` file, and `build.py`. The tool is a few lines that connect the process to the library; everything the command does is the recipe `cookbook/ingredients/semantic-search/search-command`.
+`packages/apple/SemanticSearchCommand/` holds the Xcode project with the one `semantic-search` tool target, its `VERSION` file, `build.py`, and a `README.md` for those who build and run the command. The tool is a few lines that connect the process to the library; everything the command does is the recipe `cookbook/ingredients/semantic-search/search-command`.
 
 ```
 python3 packages/apple/SemanticSearchCommand/build.py --out DIR --derived-data DIR
