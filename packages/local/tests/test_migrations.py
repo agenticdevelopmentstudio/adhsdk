@@ -1321,6 +1321,38 @@ class CommitTests(MigrationTestCase):
         self.conn.execute("ROLLBACK")
         self.assert_nothing_open_and_nothing_recorded(self.conn)
 
+    def test_a_release_error_left_open_names_the_release_the_rollback_and_what_it_holds(
+        self,
+    ) -> None:
+        def denies_release_and_rollback(action: int, arg1, arg2, db_name, trigger) -> int:
+            if action == sqlite3.SQLITE_SAVEPOINT and arg1 == "RELEASE":
+                return sqlite3.SQLITE_DENY
+            if action == sqlite3.SQLITE_TRANSACTION and arg1 == "ROLLBACK":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        def creates(conn: sqlite3.Connection) -> None:
+            conn.execute("CREATE TABLE t (a)")
+
+        self.conn.set_authorizer(denies_release_and_rollback)
+        try:
+            with self.assertRaises(MigrationTransactionError) as caught:
+                apply_migrations(self.conn, "a", [Migration(1, creates)])
+            self.assertTrue(self.conn.in_transaction)
+        finally:
+            # Python 3.9 cannot clear an authorizer with None: allow all.
+            self.conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+        text = str(caught.exception)
+        self.assertIn("migration 1 of namespace 'a' returned", text)
+        self.assertIn("release of its savepoint then failed", text)
+        self.assertIn("anything already committed is not undone", text)
+        self.assertIn("the helper's ROLLBACK then raised DatabaseError(", text)
+        self.assertIn(MAY_STILL_BE_OPEN, text)
+        self.assertIn(STILL_HOLDS, text)
+        self.assertNotIn("recorded nothing", text)
+        self.conn.execute("ROLLBACK")
+        self.assert_nothing_open_and_nothing_recorded(self.conn)
+
     def test_a_commit_and_rollback_an_authorizer_denies_leave_the_ledger_row_uncommitted(
         self,
     ) -> None:

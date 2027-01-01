@@ -51,8 +51,10 @@ never commits, rolls back, releases the helper's savepoint or calls
 `executescript`. Nothing else in the package commits: after a write, the
 transaction is the caller's.
 
-The helper does not try to tell whether a migration committed. A migration
-that raises reaches the caller as its own exception, whatever it did first
+The helper does not try to tell whether a migration committed. Its `ROLLBACK`
+can undo only what is still uncommitted: what a migration committed, and what
+another connection did meanwhile (applying the same number, whose ledger row
+then stays), stays in the file. A migration that raises reaches the caller as its own exception, whatever it did first
 short of closing the connection, unless the helper's rollback after it fails
 (below). One that returns after committing, rolling back, running
 `executescript` or releasing the helper's savepoint makes the helper's release
