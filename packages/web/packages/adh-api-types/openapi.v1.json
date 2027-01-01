@@ -78611,7 +78611,7 @@
           "bucket"
         ],
         "summary": "List the items in a bucket type that the caller may see, by row id",
-        "description": "Replaces GET /bucket/buckets/{bucketId}/types/{typeId}/items.",
+        "description": "With `R` on the type, the items that may be read and the caller's own, whatever those allow. Without it, the caller's own and the ones they placed, so that somebody who adds to a type finds what they share there.\n\nReplaces GET /bucket/buckets/{bucketId}/types/{typeId}/items.",
         "operationId": "getV1DataByTypeItems",
         "security": [
           {
@@ -78899,7 +78899,7 @@
           "bucket"
         ],
         "summary": "One item in a bucket type",
-        "description": "Replaces GET /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}.",
+        "description": "In a deleted type or bucket, which shares nothing, whoever owns an item or placed it still reads it by its id, closes it further and takes it out.\n\nReplaces GET /bucket/buckets/{bucketId}/types/{typeId}/items/{rowId}.",
         "operationId": "getV1DataByTypeItemsById",
         "security": [
           {
@@ -138459,7 +138459,7 @@
                   "service_id": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Required for a hub role: a service the persona's owner may use"
+                    "description": "Required for a hub role: a service of the persona's maker. Anybody else who runs the persona may name only one it runs on already"
                   },
                   "provider_kind": {
                     "type": "string",
