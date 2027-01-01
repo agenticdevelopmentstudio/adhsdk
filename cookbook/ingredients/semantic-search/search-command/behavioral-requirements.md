@@ -69,7 +69,7 @@ semantic-search --version
 - **content-omitted**: A line with no `content` keeps the text the database holds. It is allowed only when the database holds the `id` under the same `title`.
 - **unique-ids**: No two lines may have the same `id`. Ids are the same only when they are the same UTF-8 bytes, and so are titles.
 - **refused-input**: A line that breaks one of the four rules above MUST exit 2, with a reason that gives the line's number, counted from 1. The number is that of the first such line. An empty line is not a JSON object, so it is refused too.
-- **refused-changes-nothing**: Every line MUST be checked before the model is loaded, and the model MUST load before the database is opened for writing. A refused run, or one whose model does not load, MUST NOT change a document or an entry, and MUST NOT create the database file.
+- **refused-changes-nothing**: Every line MUST be checked before the model is loaded, and the model MUST load before anything is written. A refused run, or one whose model does not load, MUST NOT change any table, and MUST NOT create the database file. (When a line has no `content`, checking it opens an existing database, and the opener may switch the file to SQLite's WAL journal, as `status` does.)
 - **index-removes**: A held document that no line names MUST be removed, with its entries. With no line at all that is every document.
 - **index-stages**: A document MUST be split into passages again when it is not held, or when its title or its content is not the held one. Otherwise it is unchanged: its passages and their vectors stay.
 - **entries-replaced**: The line's entries MUST replace the document's, in the line's order, whether or not the document is unchanged.
