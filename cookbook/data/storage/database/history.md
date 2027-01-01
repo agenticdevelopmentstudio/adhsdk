@@ -2,6 +2,7 @@
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
 | 1.10.0 | 2026-12-31 | Mike Fullerton | A held login's expiry is the credential's own and is saved with it, so the router stops using an expired one relayed without its refresh token; whether a login was judged is read from its state, not from a missing expiry; a set that was not judged drops the earlier judgments |
+| 1.9.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.9.0 | 2026-12-30 | Mike Fullerton | The daemon's quota probe uses the shared probe request, reply reader and burn rate; its errors, network retry, user agent and last-good-reading rule are stated and stay its own |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.7.1 | 2026-12-09 | Mike Fullerton | AppStorageLocation.isTestHome tells the toolkit a copy runs under APP_TEST_HOME, so it writes none of the owner's defaults (Phase 10). |

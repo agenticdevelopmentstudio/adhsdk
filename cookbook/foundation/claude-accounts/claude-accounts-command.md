@@ -2,11 +2,11 @@
 id: 762008bf-160b-4b64-abc5-c317a382ce90
 title: "Claude Accounts Command"
 type: ingredient
-version: 5.0.0
+version: 6.0.0
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-31
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -234,8 +234,7 @@ These subcommands exist only when the program offers unattended use.
 - **inproc-set-unattended**: `setUnattended(_:account:)` MUST call the engine's `setUnattended(_:account:)` and answer with the sentence `mark` or `mark-no-change` gives. An engine error is a refusal with its description.
 - **inproc-save-token-invalid**: `save_token` with no account, no token or an empty token MUST be refused `Saving a token needs an account name and a token.`
 - **inproc-save-token-success**: `save_token` MUST answer `Saved a setup token for <name>.`, replacing an existing token of that name.
-- **inproc-save-login-success**: `save_login` of a login that had no saved record MUST answer `Saved the machine-wide login (<email>).`, and without the parenthesis when the login names no email.
-- **inproc-save-login-updated**: `save_login` of a login whose record existed MUST answer `The machine-wide login (<email>) was already saved and is now updated.`, again without the parenthesis when there is no email. Which of the two applies MUST come from the engine's save (`saveLoginReporting`), decided under the lock by the record it wrote; a setup token saved under the name does not count. The email MUST be the saved record's, not a second read of the login. Neither sentence nor an error quotes the keychain tool or a token.
+- **inproc-save-login-success**: `save_login` MUST answer `Saved <account-name> OAuth login`, the same whether or not the login was saved before, with no second sentence and no full stop. The name MUST be the saved record's `name`, not a second read of the login. Neither the sentence nor an error quotes the keychain tool or a token.
 - **inproc-save-login-none**: `save_login` with no machine-wide login MUST be refused with `ClaudeCredentialBlobError.noLogin`'s description. A `~/.claude.json` that cannot be read MUST be refused with its own error, `ClaudeLoginIdentity.ConfigError.unreadable`'s description, and nothing is saved.
 - **inproc-forget-no-name**: `forget` with no account MUST be refused `No account named.`
 - **inproc-forget-gone**: `forget` matching no saved record MUST answer `<name> is already forgotten.`, including when a kind is given that the account lacks.
@@ -692,13 +691,15 @@ Not applicable: the library makes no logging call; its only output is the two `C
 | should-keep-access-tokens-short-lived ([adc.guideline.implementing.security.token-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2598f495-1820-47e7-b7e7-ce548d390148)) | partial | Security |
 | must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because parsing, presentation, terminal access, transport and the engine are separate types behind protocols, and the library names no daemon type. `unit-test-coverage` is partial: the code and its tests exist, but the full suites had not been run over them when version 5.0.0 was written. The vectors from 065 on are held by the test classes named under them, and the earlier ones by the moved `ClaudeCommandTests`, `ClaudeCommandProgramNameTests`, `ClaudeCommandLibraryRulesTests`, `ClaudeInProcessTransportTests` and the usage tests under `Quota/`. `explicit-error-handling` passes because every transport failure, vault failure and missing input has a defined message and exit code. `token-lifecycle` is partial: the library requests a 30-minute lifetime and never hands out the machine-wide login, but expiry and revocation are the engine's, not this library's. `no-hardcoded-strings` fails because every user-facing string is English text in source with no localization table, as the Localization section states.
+`should-separate-ui-logic-and-data` passes because parsing, presentation, terminal access, transport and the engine are separate types behind protocols, and the library names no daemon type. `must-unit-test-business-logic` is partial: the code and its tests exist, but the full suites had not been run over them when version 6.0.0 was written. The vectors from 065 on are held by the test classes named under them, and the earlier ones by the moved `ClaudeCommandTests`, `ClaudeCommandProgramNameTests`, `ClaudeCommandLibraryRulesTests`, `ClaudeInProcessTransportTests` and the usage tests under `Quota/`. `should-return-typed-errors` passes because every transport failure, vault failure and missing input has a defined message and exit code. `should-keep-access-tokens-short-lived` is partial: the library requests a 30-minute lifetime and never hands out the machine-wide login, but expiry and revocation are the engine's, not this library's. `must-make-user-facing-strings-localizable` fails because every user-facing string is English text in source with no localization table, as the Localization section states.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 5.0.0 | 2026-12-31 | Mike Fullerton | A start and `use` also remove the cloud provider switches, which Claude Code prefers to the token, and CLAUDE_CODE_SIMPLE, which turns it off, and a start BUN_OPTIONS and NODE_OPTIONS; a number too large for the tables is drawn, not trapped on; the empty-reply, token and refresh messages are given per program and per outcome; nobody logged in is said only after a second look that could read `~/.claude.json`, by `doctor` too, a login that names only a uuid is shown and marked, a partial read of the saved accounts is an error, `list` and `which --json` say when the current login could not be read, and a login that was refreshed for a start or a token and could not be stored is reported |
+| 6.0.0 | 2027-01-01 | Mike Fullerton | A start and `use` also remove the cloud provider switches, which Claude Code prefers to the token, and CLAUDE_CODE_SIMPLE, which turns it off, and a start BUN_OPTIONS and NODE_OPTIONS; a number too large for the tables is drawn, not trapped on; the empty-reply, token and refresh messages are given per program and per outcome; nobody logged in is said only after a second look that could read `~/.claude.json`, by `doctor` too, a login that names only a uuid is shown and marked, a partial read of the saved accounts is an error, `list` and `which --json` say when the current login could not be read, and a login that was refreshed for a start or a token and could not be stored is reported |
+| 5.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
+| 5.0.0 | 2027-01-01 | Mike Fullerton | save-login answers one sentence, Saved <account-name> OAuth login, whether or not the login was saved before; inproc-save-login-updated is gone |
 | 4.0.0 | 2026-12-30 | Mike Fullerton | The owner marks accounts for unattended use: mark and unmark, starts without a terminal as a marked account, switch goes to marked logins unless --any; every start checks that claude is signed by Anthropic; which --json; save-login says whether it saved or updated; threat model |
 | 3.0.0 | 2026-12-30 | Mike Fullerton | usage measures: the in-process transport answers with quota readings and burn rates from its own probe; every other command reads the accounts through accountStates, which never probes or refreshes |
 | 2.0.0 | 2026-12-07 | Mike Fullerton | The library depends on the foundation framework, not Core; the program names the fingerprints file, a required initializer parameter with no default; the transport names a pinned token's account from the saved tokens, so claude-accounts names it with no fingerprints file, and which says unknown when no lookup could run |

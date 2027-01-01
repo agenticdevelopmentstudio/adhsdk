@@ -8,7 +8,7 @@
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-31",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-date": ""
   },
   "names_hosts": "The account router's subject is Claude account credentials: the source's type names (`ClaudeCredentialDTO`, `ClaudeCredentialKind`) and the Claude Code traffic it routes are stated as the source names them.",
-  "synced": "c35a08906ec20587",
+  "synced": "f89e3e0ec8a26b5b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

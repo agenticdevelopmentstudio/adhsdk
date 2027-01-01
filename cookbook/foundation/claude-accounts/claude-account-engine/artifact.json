@@ -8,7 +8,7 @@
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-31",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is saved Claude Code account credentials; the product name is the thing being modelled.",
-  "synced": "f842398d96b6c2b7",
+  "synced": "5be2d4dc4c893498",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

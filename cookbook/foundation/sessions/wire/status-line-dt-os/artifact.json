@@ -8,7 +8,7 @@
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-12-31",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is Claude account quota and credentials: the records carry Claude login tokens, ~/.claude.json account data and the Fable weekly-quota bucket named by the Anthropic rate-limit headers.",
-  "synced": "74abc4d85f6b5080",
+  "synced": "34b987a134e43053",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

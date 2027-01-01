@@ -27,7 +27,7 @@ id: ae480b9d-6aa4-4f83-a338-ef3c2fae49f9
 version: 2.0.0
 status: draft
 created: 2026-12-30
-modified: 2026-12-31
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -358,12 +358,13 @@ The shared functions and the standalone measurer log nothing: the standalone too
 | must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 | must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
 
-This is judged against the code. `separation-of-concerns` passes because the request, the reply, the formula and the measuring are separate, and the send is injected. `unit-test-coverage` is partial: `claude-quota-probe-039` is a search of the sources and has no test; the request, the reply, the burn rate, the measurement and the daemon's round have theirs. `explicit-error-handling` passes because every reply and failure has a defined reading. `timeout-handling` passes on the 15-second timeout, and `fault-tolerance` because one account's failure leaves the others' readings whole. `secure-log-output` passes because the only text logged is the account's name and an error text with the token removed. `no-hardcoded-strings` fails because the error texts are English literals.
+This is judged against the code. `should-separate-ui-logic-and-data` passes because the request, the reply, the formula and the measuring are separate, and the send is injected. `must-unit-test-business-logic` is partial: `claude-quota-probe-039` is a search of the sources and has no test; the request, the reply, the burn rate, the measurement and the daemon's round have theirs. `should-return-typed-errors` passes because every reply and failure has a defined reading. `must-leave-consistent-state-on-timeout` passes on the 15-second timeout, and `should-fail-gracefully-in-production-loudly-in-debug` because one account's failure leaves the others' readings whole. `must-not-log-pii` passes because the only text logged is the account's name and an error text with the token removed. `must-make-user-facing-strings-localizable` fails because the error texts are English literals.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
 | 2.0.0 | 2026-12-31 | Mike Fullerton | The current login is decided by the engine, a refreshed login that could not be stored is reported, and the code exists |
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-12-30 | Mike Fullerton | The shared refusal test isRefusal joins the shared functions, and a failed read of the live login is worded without the tool's output |
 | 1.0.0 | 2026-12-30 | Mike Fullerton | Initial creation, written before the code exists: the shared probe request, reply, error texts and burn rate, and the standalone measurement with its refresh of expired saved logins |

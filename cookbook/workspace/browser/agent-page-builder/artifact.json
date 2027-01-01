@@ -4,11 +4,11 @@
     "id": "8bd94d87-6096-4fb1-82a7-d5f712c2958f",
     "title": "Agent Page Builder (Agent Gatekeeper)",
     "type": "ingredient",
-    "version": "0.1.8",
+    "version": "0.1.9",
     "status": "draft",
     "language": "en",
     "created": "2026-11-15",
-    "modified": "2026-12-31",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -46,7 +46,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4b6851a9df1b8cb2",
+  "synced": "a1483dc1e64d33eb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
