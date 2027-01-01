@@ -165,6 +165,14 @@ struct SemanticSearchStoreTests {
         #expect(scores == scores.sorted(by: >))
     }
 
+    @Test func semanticSearchKeepsDocumentsWhoseIDsDifferOnlyInUnicodeForm() async throws {
+        let store = try makeStore()
+        for id in ["caf\u{E9}", "cafe\u{301}"] {
+            try await store.indexDeviceDocument(documentID: id, title: nil, content: "car engine")
+        }
+        #expect(try await store.search("car engine", mode: .semantic).count == 2)
+    }
+
     @Test func semanticSearchIgnoresVectorsFromAnotherModel() async throws {
         let database = try BoundedDatabase(path: ":memory:")
         let oldEmbedder = FakeEmbedder(stamp: "old:000000000000:000000000000:64")

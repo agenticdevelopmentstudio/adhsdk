@@ -74,7 +74,9 @@ enum VectorIndex {
         var bestPassages: [Int64] = []
         var lastDocument: String?
         for index in scores.indices {
-            if documentIDs[index] != lastDocument {
+            // Compared as bytes, as SQLite does: Swift takes two ids that differ
+            // only in Unicode normalization for equal, and one would be lost.
+            if lastDocument.map({ $0.utf8.elementsEqual(documentIDs[index].utf8) }) != true {
                 lastDocument = documentIDs[index]
                 bestScores.append(scores[index])
                 bestPassages.append(passageIDs[index])
