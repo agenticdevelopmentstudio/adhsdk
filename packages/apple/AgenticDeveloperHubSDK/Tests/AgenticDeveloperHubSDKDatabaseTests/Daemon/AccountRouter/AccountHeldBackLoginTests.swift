@@ -96,6 +96,18 @@ final class AccountHeldBackLoginTests: XCTestCase {
         }
     }
 
+    /// `setCredentials(_:)` judges nothing, so nothing it is given may pass for
+    /// judged, a login held whole a moment ago least of all.
+    func testALoginJudgedWholeAndThenHeldBackIsUnjudged() async throws {
+        for seconds in [3600.0, 7200] {
+            let probe = probe()
+            _ = await probe.takeCredentials([whole(expiresIn: 3600)], refreshing: false, now: now)
+            probe.setCredentials([heldBack(expiresIn: seconds)])
+            XCTAssertTrue(try XCTUnwrap(probe.heldToken(itemKey: itemKey)).isUnjudgedLogin)
+            XCTAssertTrue(probe.accounts(now: now).tokens.isEmpty)
+        }
+    }
+
     /// A set saved before the field existed, pushed again by a newer client.
     func testAnExpiryLearnedForATokenAlreadyHeldIsSaved() throws {
         let store = InMemoryAccountCredentialStore([heldBack(expiresIn: nil)])

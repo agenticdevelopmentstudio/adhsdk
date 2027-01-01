@@ -298,19 +298,23 @@ public final class AccountQuotaProbe: AccountQuotaSource, @unchecked Sendable {
     /// the TTL — but probing from here would also spend a request per account on a
     /// machine nobody is looking at. Clearing `fetchedAt` instead means the next
     /// render measures, which is the same rule the TTL already follows.
+    ///
+    /// Nothing here is judged, so the judgments of the last round go, whether or
+    /// not the set changed: a login held back now looks exactly like the probe half
+    /// of the same login judged a moment ago.
     @discardableResult
     public func setCredentials(_ fresh: [Sessions.ClaudeCredentialDTO]) -> Bool {
-        setCredentials(fresh, statuses: nil)
+        setCredentials(fresh, statuses: [])
     }
 
     /// ``setCredentials(_:)`` with what the round made of the set, swapped in under
     /// one lock: a reader between the two would find a login that has just become
     /// Claude Code's still carrying the judgment of the one it replaced.
     private func setCredentials(
-        _ fresh: [Sessions.ClaudeCredentialDTO], statuses judged: [Sessions.ClaudeAccountTokenStatusDTO]?
+        _ fresh: [Sessions.ClaudeCredentialDTO], statuses judged: [Sessions.ClaudeAccountTokenStatusDTO]
     ) -> Bool {
         lock.lock()
-        if let judged { statuses = judged }
+        statuses = judged
         let changed = !Self.sameSet(credentials, fresh)
         if changed {
             credentials = fresh

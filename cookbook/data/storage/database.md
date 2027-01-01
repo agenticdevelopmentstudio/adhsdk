@@ -191,7 +191,7 @@ account router, moved out of stenographerd so any daemon can host it:
 - **take-credentials**: `takeCredentials(_:refreshing:now:)` MUST evaluate the pushed set, keep only each probeable credential's probe half through `setCredentials(_:)`, record the secret-free token statuses, and return a `ClaudeCredentialEvaluationDTO` carrying `changed` and the logins it rotated. The set and its statuses MUST be swapped in under one lock, so no reader sees a new login under the judgment of the one it replaced.
 - **take-credentials-serial**: Evaluations MUST run one at a time, so two relays can never both spend the same refresh token.
 - **classify-only**: With `refreshing: false` the evaluation MUST NOT refresh any login; it only classifies the set.
-- **set-credentials-change**: `setCredentials(_:)` MUST compare the new set to the held one by account, credential kind, token fingerprint and known expiry, in any order; on a change it MUST replace the set, invalidate the quota cache and save the set to the store, and return `true`; otherwise it MUST do nothing and return `false`.
+- **set-credentials-change**: `setCredentials(_:)` MUST compare the new set to the held one by account, credential kind, token fingerprint and known expiry, in any order; on a change it MUST replace the set, invalidate the quota cache and save the set to the store, and return `true`; otherwise it MUST leave the three as they are and return `false`. Either way it MUST drop the judgments of the last round, because it judges nothing and a login now held back looks exactly like the probe half of one judged before.
 - **set-credentials-save-failure**: A store that throws on save MUST be logged; the in-memory set still changes.
 - **held-token**: `heldToken(itemKey:)` MUST be the only read of a secret the probe allows, for the account router; it returns nil when nothing probeable is held under that key.
 - **held-token-expiry**: A held token MUST carry the credential's own expiry, which is saved with it and so is known after a restart, and the state the last evaluation gave it, which is not saved and is nil until one has run.
@@ -341,6 +341,7 @@ Not applicable — this is a database access layer and storage-path helper, not 
 | sed-053 | held-token-expiry, held-token-unjudged | the same login with an hour left, expired, and with no known expiry; then a whole login with an hour left (`testAKnownExpiryDoesNotMakeAHeldBackLoginJudged`, `testAnEvaluatedLoginIsJudgedUnlessItGivesNoExpiry`) | unjudged each time, with its expiry; then judged |
 | sed-054 | held-token-expiry, held-token-unjudged, pool-expired-token | a probe built again over the saved set (`testAfterARestartTheExpiryIsKnownAndEveryLoginIsUnjudged`) | the expiry is known, the state nil, the login unjudged, and the pool uses it only outside the margin |
 | sed-055 | set-credentials-change | a held token pushed again with an expiry it lacked, then once more (`testAnExpiryLearnedForATokenAlreadyHeldIsSaved`) | `true` and saved; then `false` |
+| sed-056 | set-credentials-change | a login judged whole, then pushed held back with the same token and with the same or another expiry (`testALoginJudgedWholeAndThenHeldBackIsUnjudged`) | not judged, and never handed out |
 ## Edge Cases
 
 - **Empty display name**: The token-deriving operation applied to an empty string, or to a name made only of spaces or punctuation, MUST return `"AgenticDeveloperHubSDK"`; a missing or empty declared display name MUST make the display-name reader return `"AgenticDeveloperHubSDK"`.
@@ -443,8 +444,8 @@ The bounded database and the storage-location helper do not log; ejections surfa
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Database/` | confirmed (1.7.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Database/Daemon/Projects/ProjectRegistryFollower.swift` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Database/` | confirmed (1.10.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Database/Daemon/Projects/ProjectRegistryFollower.swift` | confirmed (1.10.0) |
 
 ## Design Decisions
 
@@ -554,7 +555,7 @@ The module keeps storage mechanics (pool, deadlines, metrics) and storage naming
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.10.0 | 2026-12-31 | Mike Fullerton | A held login's expiry is the credential's own and is saved with it, so the router stops using an expired one relayed without its refresh token; whether a login was judged is read from its state, not from a missing expiry |
+| 1.10.0 | 2026-12-31 | Mike Fullerton | A held login's expiry is the credential's own and is saved with it, so the router stops using an expired one relayed without its refresh token; whether a login was judged is read from its state, not from a missing expiry; a set that was not judged drops the earlier judgments |
 | 1.9.0 | 2026-12-30 | Mike Fullerton | The daemon's quota probe uses the shared probe request, reply reader and burn rate; its errors, network retry, user agent and last-good-reading rule are stated and stay its own |
 | 1.8.0 | 2026-12-14 | Mike Fullerton | Application-suite phase 5: the Kitchen apps join the suite |
 | 1.7.1 | 2026-12-09 | Mike Fullerton | AppStorageLocation.isTestHome tells the toolkit a copy runs under APP_TEST_HOME, so it writes none of the owner's defaults (Phase 10). |
