@@ -592,21 +592,33 @@ public enum ClaudeAccountKeychainStore {
     /// Only an EXISTING record is updated. Whether an account is saved at all is
     /// autosave's decision (or the user's), not a side effect of reading it.
     /// Returns nil when there is no live login, no record to update, or doubt.
+    ///
+    /// It can also delete a record (``syncLiveLogin(_:in:)``, which says which). A
+    /// caller that goes on using `located` needs that one.
     @discardableResult
     public static func syncSavedCopyOfLiveLogin(
         _ identity: ClaudeLoginIdentity, in located: [Located]
     ) async throws -> Located? {
-        try await syncSavedCopyOfLiveLogin(identity, in: located, through: .live)
+        try await syncLiveLogin(identity, in: located).saved
     }
 
-    static func syncSavedCopyOfLiveLogin(
+    /// ``syncSavedCopyOfLiveLogin(_:in:)``, and which records it deleted: each
+    /// second copy of the live login under no account's name
+    /// (``ClaudeLiveLoginSync``).
+    public static func syncLiveLogin(
+        _ identity: ClaudeLoginIdentity, in located: [Located]
+    ) async throws -> ClaudeLiveLoginSync {
+        try await syncLiveLogin(identity, in: located, through: .live)
+    }
+
+    static func syncLiveLogin(
         _ identity: ClaudeLoginIdentity, in located: [Located], through access: ClaudeLiveLoginAccess
-    ) async throws -> Located? {
+    ) async throws -> ClaudeLiveLoginSync {
+        let nothing = ClaudeLiveLoginSync(saved: nil)
         guard let seen = savedLogin(for: identity, in: located), let item = try await access.source.item()
-        else { return nil }
+        else { return nothing }
         if seen.account.oauth == item.login {
-            _ = await access.vault.droppingUnnamedCopies(among: located)
-            return seen
+            return .init(saved: seen, removed: await access.vault.droppingUnnamedCopies(among: located).removed)
         }
         let contents = try await access.vault.contents()
         if let failure = contents.failure {
@@ -614,7 +626,7 @@ public enum ClaudeAccountKeychainStore {
                 accounts: left \(seen.itemKey, privacy: .public) out of step with Claude Code's login, not every \
                 saved account could be read: \(failure.localizedDescription, privacy: .public)
                 """)
-            return nil
+            return nothing
         }
         do {
             return try await bringIntoStep(identity, item, among: contents.records, through: access)
@@ -623,14 +635,14 @@ public enum ClaudeAccountKeychainStore {
                 accounts: left \(seen.itemKey, privacy: .public) out of step with Claude Code's login: \
                 \(doubt.localizedDescription, privacy: .public)
                 """)
-            return nil
+            return nothing
         }
     }
 
     private static func bringIntoStep(
         _ identity: ClaudeLoginIdentity, _ item: ClaudeLiveLoginClaim.Item, among records: [Located],
         through access: ClaudeLiveLoginAccess
-    ) async throws -> Located? {
+    ) async throws -> ClaudeLiveLoginSync {
         let claim = try await ClaudeLiveLoginClaim(
             on: item, naming: identity, among: records, from: access.source, waitsForAnother: false)
         if case .another(let holder) = claim.owner {
@@ -639,16 +651,18 @@ public enum ClaudeAccountKeychainStore {
         if let account = try claim.recordToFile(among: records) {
             let location = try await access.vault.save(account)
             let filed = Located(account: account, location: location, itemKey: account.itemKey)
-            _ = await access.vault.droppingUnnamedCopies(among: records.replacing(filed))
-            return filed
+            let removed = await access.vault.droppingUnnamedCopies(among: records.replacing(filed)).removed
+            return .init(saved: filed, removed: removed)
         }
-        guard let saved = savedLogin(for: identity, in: records), let held = saved.account.oauth else { return nil }
+        guard let saved = savedLogin(for: identity, in: records), let held = saved.account.oauth else {
+            return .init(saved: nil)
+        }
         if held.isNewer(than: claim.login), held.refreshToken == claim.login.refreshToken {
             var blob = try ClaudeCredentialBlob(data: claim.item.bytes)
             try blob.setOAuth(held)
             try await access.replaceItem(try blob.serialized())
         }
-        return saved
+        return .init(saved: saved)
     }
 
     /// Makes `oauth` the login Claude Code uses and `accountBlock` the account
@@ -691,9 +705,13 @@ public enum ClaudeAccountKeychainStore {
             from: outgoing, in: located, to: oauth, accountBlock: accountBlock, through: .live)
     }
 
+    /// `anothers` is the login last read from the item when it was shown to be
+    /// another account's than `outgoing`. Once Claude Code refreshes that, no
+    /// record holds it, and a claim made only now would take it for `outgoing`'s.
     static func switchLiveLogin(
-        from outgoing: ClaudeLoginIdentity, in located: [Located],
-        to oauth: ClaudeOAuthCredential, accountBlock: String, through access: ClaudeLiveLoginAccess
+        from outgoing: ClaudeLoginIdentity, holding anothers: ClaudeOAuthCredential? = nil,
+        in located: [Located], to oauth: ClaudeOAuthCredential, accountBlock: String,
+        through access: ClaudeLiveLoginAccess
     ) async throws {
         guard var original = try await access.item() else {
             throw ClaudeCodeKeychainItem.ItemError.failed(
@@ -711,6 +729,8 @@ public enum ClaudeAccountKeychainStore {
             guard !outgoing.isEmpty else { throw ClaudeLiveLoginError.changing }
             let claim = try await ClaudeLiveLoginClaim(
                 on: .init(login: live, bytes: original), naming: outgoing, among: located, from: access.source)
+            // Asked of the claim's own read, the last before the write.
+            if let anothers, !claim.login.sharesToken(with: anothers) { throw ClaudeLiveLoginError.changing }
             if let account = try claim.recordToFile(among: located) {
                 let location = try await access.vault.save(account)
                 _ = await access.vault.droppingUnnamedCopies(among: located.replacing(

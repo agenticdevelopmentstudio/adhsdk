@@ -85,6 +85,35 @@ final class ClaudeSavedLoginIdentityTests: XCTestCase {
         }
     }
 
+    /// A caller that goes on with the records it read must drop the deleted one,
+    /// or it pushes a login that is gone and can store its rotation back.
+    func testASyncSaysWhichRecordsItDeleted() async throws {
+        for saved in ["a", "a-new"] {
+            let mac = FakeMachine(
+                names: ann, holds: pair("a-new"),
+                saved: [login(ann, pair(saved)), login(bob, pair("b")), anonymous(pair("a-new"))])
+            let read = try await mac.vault.all()
+            let sync = try await mac.syncReporting()
+            XCTAssertEqual(sync.removed.map(\.itemKey), ["oauth:\(user)"])
+            let left = sync.applied(to: read)
+            XCTAssertEqual(left.map(\.itemKey).sorted(), ["oauth:\(ann)", "oauth:\(bob)"])
+            XCTAssertEqual(left.first { $0.account.name == ann }?.account.oauth, pair("a-new"))
+
+            let next = try await mac.syncReporting()
+            XCTAssertEqual(next.removed.count, 0)
+        }
+    }
+
+    /// The same key in the other keychain is another record, and stays.
+    func testOnlyTheDeletedRecordIsLeftOut() {
+        let here = ClaudeAccountKeychainStore.Located(
+            account: anonymous(pair("a")), location: .login, itemKey: "oauth:\(user)")
+        let there = ClaudeAccountKeychainStore.Located(
+            account: anonymous(pair("other")), location: .shared, itemKey: "oauth:\(user)")
+        let left = ClaudeLiveLoginSync(saved: nil, removed: [here]).applied(to: [here, there])
+        XCTAssertEqual(left.map(\.location), [.shared])
+    }
+
     /// Ann was never saved: the record naming nobody holds the only copy.
     func testASwitchAwayFromAnUnsavedAccountKeepsTheRecordThatNamesNobody() async throws {
         let mac = FakeMachine(names: ann, holds: pair("a"), saved: [login(bob, pair("b")), anonymous(pair("a"))])
@@ -132,6 +161,33 @@ final class ClaudeSavedLoginIdentityTests: XCTestCase {
         XCTAssertEqual(mac.saved(bob), pair("b"))
         let again = try await mac.engine.switchTo(account: ann)
         XCTAssertEqual(again, .alreadyCurrent)
+    }
+
+    /// Claude Code refreshes Bob's login while the target is renewed, or while the
+    /// switch looks a last time: no record holds the new token, and the file says
+    /// Ann. It was shown to be Bob's, so it is never filed as hers or written over.
+    func testALoginShownToBeAnothersIsNotTakenForTheNamedAccountsWhenItIsRefreshed() async throws {
+        let carl = "c@x.com"
+        for target in [ann, carl] {
+            for refreshes in [true, false] {
+                let mac = FakeMachine(names: ann, holds: pair("b"), saved: [
+                    login(ann, pair("a", hours: 1)), login(bob, pair("b")), login(carl, pair("c"))
+                ])
+                let rotated = pair("b-new", hours: 9)
+                if refreshes {
+                    mac.refresher.during = { mac.hold(rotated) }
+                } else {
+                    mac.whileSettling = [{ _ in }, { $0.hold(rotated) }]
+                }
+                let error = await thrown { _ = try await mac.engine.switchTo(account: target) }
+                XCTAssertEqual(error as? ClaudeLiveLoginError, .changing, "\(target) \(refreshes)")
+                XCTAssertEqual(mac.login, rotated)
+                XCTAssertEqual(mac.file, ann)
+                let renewed = mac.saved(target)?.refreshToken
+                XCTAssertEqual(renewed, "refresh-1", "the target's renewal is kept")
+                if target != ann { XCTAssertEqual(mac.saved(ann), pair("a", hours: 1)) }
+            }
+        }
     }
 
     func testThatSwitchIsHeldToWhatAnyOtherIs() async throws {

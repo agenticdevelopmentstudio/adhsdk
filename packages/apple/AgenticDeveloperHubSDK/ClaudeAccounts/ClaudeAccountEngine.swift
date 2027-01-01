@@ -459,18 +459,22 @@ public struct ClaudeAccountEngine: Sendable {
                   target.account.oauth != nil
             else { throw ClaudeAuthStoreError.noSavedLogin(name) }
             let outgoing = try await liveLogin.profile().identity
-            if target.account.isLogin(of: outgoing),
-               try await isInUse(target, naming: outgoing, among: located) { return .alreadyCurrent }
+            var anothers: ClaudeOAuthCredential?
+            if target.account.isLogin(of: outgoing) {
+                anothers = try await anothersLogin(insteadOf: target, naming: outgoing, among: located)
+                if anothers == nil { return .alreadyCurrent }
+            }
             guard !requiringMark || Self.countsAsMarked(target) else {
                 throw ClaudeAccountEngineError.notMarked(name)
             }
             guard let block = target.account.configAccount else { throw ClaudeAuthStoreError.noSavedProfile(name) }
             switch await machineLoginMatch(target.account, identity: outgoing) {
             case .named:
-                // In name only (`isInUse`): the login in the item is another
+                // In name only (`anothersLogin`): the login in the item is another
                 // account's and saved there, so there is nothing to file.
                 let oauth = try await renewed(target, renew: renew)
-                try await liveLogin.switchLogin(from: outgoing, in: located, to: oauth, accountBlock: block)
+                try await liveLogin.switchLogin(
+                    from: outgoing, holding: anothers, in: located, to: oauth, accountBlock: block)
             case .sameToken(let live):
                 // Nobody is going out: the login in use is the target's own, so
                 // it must not be filed under the account the file names.
@@ -479,25 +483,27 @@ public struct ClaudeAccountEngine: Sendable {
             case .unknown:
                 throw ClaudeAccountEngineError.currentLoginUnknown(target.itemKey)
             case .notCurrent:
-                let records = try await filingLogin(of: outgoing, among: located)
+                let filed = try await filingLogin(of: outgoing, among: located)
                 let oauth = try await renewed(target, renew: renew)
-                try await liveLogin.switchLogin(from: outgoing, in: records, to: oauth, accountBlock: block)
+                try await liveLogin.switchLogin(
+                    from: outgoing, holding: filed.anothers, in: filed.records, to: oauth, accountBlock: block)
             }
             return .switched
         }
     }
 
-    /// Whether Claude Code runs on the login of `target`, the account its file
-    /// names. False only when another account's record holds the login in the item.
+    /// The login in Claude Code's item when another account's record holds it, and
+    /// not `target`, the account its file names. Nil when `target` is the login in
+    /// use.
     ///
     /// The saved pair being the live one answers it at the cost of one read. A
     /// login no record holds is `target`'s own, refreshed since it was saved, once
     /// a second look agrees. With no login at all there is nothing to install over,
     /// so the name stands.
-    private func isInUse(
-        _ target: ClaudeAccountKeychainStore.Located, naming outgoing: ClaudeLoginIdentity,
+    private func anothersLogin(
+        insteadOf target: ClaudeAccountKeychainStore.Located, naming outgoing: ClaudeLoginIdentity,
         among records: [ClaudeAccountKeychainStore.Located]
-    ) async throws -> Bool {
+    ) async throws -> ClaudeOAuthCredential? {
         let live: ClaudeOAuthCredential?
         do {
             live = try await liveLogin.credential()
@@ -508,30 +514,34 @@ public struct ClaudeAccountEngine: Sendable {
                 """)
             throw ClaudeAccountEngineError.currentLoginUnknown(target.itemKey)
         }
-        guard let live, target.account.oauth?.sharesToken(with: live) != true else { return true }
+        guard let live, target.account.oauth?.sharesToken(with: live) != true else { return nil }
         let claim = try await claim(on: live, naming: outgoing, among: records)
-        guard case .another = claim.owner else { return true }
+        guard case .another = claim.owner else { return nil }
         // Throws when the other account's record isn't a copy of all of it.
         _ = try claim.recordToFile(among: records)
-        return false
+        return claim.login
     }
 
     /// `records` with Claude Code's current login stored in `outgoing`'s, and no
-    /// second copy of it in a record that names nobody.
+    /// second copy of it in a record that names nobody. `anothers` is that login
+    /// when it is another account's, already saved there, and so was not stored.
     ///
     /// Before the target is renewed, so doubt about whose that login is ends the
     /// switch with no refresh token spent. The switch asks again when it writes,
     /// because a renewal takes seconds; what was filed here is known by then.
     private func filingLogin(
         of outgoing: ClaudeLoginIdentity, among records: [ClaudeAccountKeychainStore.Located]
-    ) async throws -> [ClaudeAccountKeychainStore.Located] {
-        var records = records
-        if let live = try await liveLogin.credential(),
-           let account = try await claim(on: live, naming: outgoing, among: records).recordToFile(among: records) {
-            let location = try await vault.save(account)
-            records = records.replacing(.init(account: account, location: location, itemKey: account.itemKey))
+    ) async throws -> (records: [ClaudeAccountKeychainStore.Located], anothers: ClaudeOAuthCredential?) {
+        var records = records, anothers: ClaudeOAuthCredential?
+        if let live = try await liveLogin.credential() {
+            let claim = try await claim(on: live, naming: outgoing, among: records)
+            if case .another = claim.owner { anothers = claim.login }
+            if let account = try claim.recordToFile(among: records) {
+                let location = try await vault.save(account)
+                records = records.replacing(.init(account: account, location: location, itemKey: account.itemKey))
+            }
         }
-        return await vault.droppingUnnamedCopies(among: records)
+        return (await vault.droppingUnnamedCopies(among: records).kept, anothers)
     }
 
     /// `target`'s login renewed and stored back, or the saved login as it is when

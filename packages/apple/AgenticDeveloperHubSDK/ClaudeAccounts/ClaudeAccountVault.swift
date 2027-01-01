@@ -89,6 +89,42 @@ public struct ClaudeKeychainVault: ClaudeAccountVault {
     }
 }
 
+/// What a sync of Claude Code's login with the saved records did to them.
+///
+/// The sync deletes a second copy of a login it finds under no account's name. A
+/// caller that goes on with the records it read takes ``applied(to:)`` first: a
+/// deleted login pushed on, or a rotation stored back under it, makes the second
+/// copy again.
+public struct ClaudeLiveLoginSync: Sendable {
+    /// The record of the account logged in, as now stored. Nil when there is no
+    /// live login, no record to update, or doubt.
+    public let saved: ClaudeAccountKeychainStore.Located?
+    /// The records that were deleted.
+    public let removed: [ClaudeAccountKeychainStore.Located]
+
+    public init(
+        saved: ClaudeAccountKeychainStore.Located?, removed: [ClaudeAccountKeychainStore.Located] = []
+    ) {
+        self.saved = saved
+        self.removed = removed
+    }
+
+    /// `located`, the records the sync was given, without the deleted ones and
+    /// with ``saved`` in its place.
+    public func applied(
+        to located: [ClaudeAccountKeychainStore.Located]
+    ) -> [ClaudeAccountKeychainStore.Located] {
+        located
+            .filter { record in
+                !removed.contains { $0.itemKey == record.itemKey && $0.location == record.location }
+            }
+            .map { record in
+                guard let saved, saved.itemKey == record.itemKey else { return record }
+                return saved
+            }
+    }
+}
+
 /// The machine-wide Claude Code login: who `~/.claude.json` names, the
 /// credential in Claude Code's own keychain item, and the switch that replaces
 /// both together.
@@ -109,9 +145,28 @@ public protocol ClaudeLiveLogin: Sendable {
         from outgoing: ClaudeLoginIdentity, in located: [ClaudeAccountKeychainStore.Located],
         to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws
+    /// ``switchLogin(from:in:to:accountBlock:)`` when `anothers`, the login last
+    /// read from Claude Code's item, was shown to be another account's than the
+    /// one the file names. An item that has moved on from it since is not to be
+    /// filed as the named account's: ``ClaudeLiveLoginError/changing``. The
+    /// default looks once and then calls the other.
+    func switchLogin(
+        from outgoing: ClaudeLoginIdentity, holding anothers: ClaudeOAuthCredential?,
+        in located: [ClaudeAccountKeychainStore.Located], to oauth: ClaudeOAuthCredential, accountBlock: String
+    ) async throws
 }
 
 extension ClaudeLiveLogin {
+    public func switchLogin(
+        from outgoing: ClaudeLoginIdentity, holding anothers: ClaudeOAuthCredential?,
+        in located: [ClaudeAccountKeychainStore.Located], to oauth: ClaudeOAuthCredential, accountBlock: String
+    ) async throws {
+        if let anothers, let live = try await credential(), !live.sharesToken(with: anothers) {
+            throw ClaudeLiveLoginError.changing
+        }
+        try await switchLogin(from: outgoing, in: located, to: oauth, accountBlock: accountBlock)
+    }
+
     public func profile() async throws -> ClaudeLoginProfile {
         ClaudeLoginProfile(identity: identity(), accountBlock: accountBlock())
     }
@@ -139,8 +194,17 @@ public struct ClaudeMachineLogin: ClaudeLiveLogin {
         from outgoing: ClaudeLoginIdentity, in located: [ClaudeAccountKeychainStore.Located],
         to oauth: ClaudeOAuthCredential, accountBlock: String
     ) async throws {
+        try await switchLogin(
+            from: outgoing, holding: nil, in: located, to: oauth, accountBlock: accountBlock)
+    }
+
+    public func switchLogin(
+        from outgoing: ClaudeLoginIdentity, holding anothers: ClaudeOAuthCredential?,
+        in located: [ClaudeAccountKeychainStore.Located], to oauth: ClaudeOAuthCredential, accountBlock: String
+    ) async throws {
         try await ClaudeAccountKeychainStore.switchLiveLogin(
-            from: outgoing, in: located, to: oauth, accountBlock: accountBlock, through: access)
+            from: outgoing, holding: anothers, in: located, to: oauth, accountBlock: accountBlock,
+            through: access)
     }
 }
 

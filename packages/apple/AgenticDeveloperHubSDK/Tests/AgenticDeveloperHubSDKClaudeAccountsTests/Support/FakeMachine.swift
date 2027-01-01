@@ -62,6 +62,8 @@ final class FakeMachine: @unchecked Sendable {
 
     func name(_ email: String) { lock.withLock { named = Self.identity(email) } }
     func hold(_ login: ClaudeOAuthCredential) { lock.withLock { bytes = Self.item(login) } }
+    /// A logout takes the login and leaves the name.
+    func logOut() { lock.withLock { bytes = nil } }
 
     // MARK: - What the code under test is given
 
@@ -97,8 +99,12 @@ final class FakeMachine: @unchecked Sendable {
 
     /// One round's sync: who the file names, then every record, then the sync.
     func sync() async throws -> ClaudeSavedAccount? {
+        try await syncReporting().saved?.account
+    }
+
+    func syncReporting() async throws -> ClaudeLiveLoginSync {
         let identity = try await access.profile().identity
-        return try await ClaudeAccountKeychainStore.syncSavedCopyOfLiveLogin(
-            identity, in: try await vault.all(), through: access)?.account
+        return try await ClaudeAccountKeychainStore.syncLiveLogin(
+            identity, in: try await vault.all(), through: access)
     }
 }

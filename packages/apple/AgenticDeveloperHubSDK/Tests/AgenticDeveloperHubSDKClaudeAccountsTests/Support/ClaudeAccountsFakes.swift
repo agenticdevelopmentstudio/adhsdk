@@ -163,6 +163,8 @@ final class FakeRefresher: ClaudeCredentialRefresher, @unchecked Sendable {
     var failure: Error?
     /// How long each call takes, so a test can hold a refresh open.
     var delay: Duration?
+    /// What else happens on this Mac while a call runs.
+    var during: (@Sendable () -> Void)?
 
     init(lifetime: TimeInterval = 8 * 3600, failure: Error? = nil, log: FakeLog? = nil) {
         self.lifetime = lifetime
@@ -176,6 +178,7 @@ final class FakeRefresher: ClaudeCredentialRefresher, @unchecked Sendable {
         let call = lock.withLock { count += 1; return count }
         log?.append("refresh")
         if let delay { try await Task.sleep(for: delay) }
+        during?()
         if let failure { throw failure }
         return ClaudeOAuthCredential(
             accessToken: "access-\(call)", refreshToken: "refresh-\(call)",

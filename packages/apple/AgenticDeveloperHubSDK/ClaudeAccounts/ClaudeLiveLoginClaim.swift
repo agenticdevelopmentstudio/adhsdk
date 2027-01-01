@@ -151,7 +151,7 @@ extension ClaudeSavedAccount {
 
 extension ClaudeAccountVault {
     /// Deletes each record that names no account and holds the login a record that
-    /// does name one also holds, and returns the rest. A refresh token is single
+    /// does name one also holds, and returns the rest and the deleted. A refresh token is single
     /// use, so the first of two copies to be refreshed would leave the other dead.
     ///
     /// Call it once the named record is stored. A copy that can't be deleted is
@@ -159,9 +159,9 @@ extension ClaudeAccountVault {
     /// that item may hold a second record.
     func droppingUnnamedCopies(
         among records: [ClaudeAccountKeychainStore.Located]
-    ) async -> [ClaudeAccountKeychainStore.Located] {
+    ) async -> (kept: [ClaudeAccountKeychainStore.Located], removed: [ClaudeAccountKeychainStore.Located]) {
         let named = records.compactMap { $0.account.namesNoAccount ? nil : $0.account.oauth }
-        var kept: [ClaudeAccountKeychainStore.Located] = []
+        var kept: [ClaudeAccountKeychainStore.Located] = [], removed = kept
         for record in records {
             guard record.account.namesNoAccount, record.itemKey == record.account.itemKey,
                   let copy = record.account.oauth,
@@ -172,6 +172,7 @@ extension ClaudeAccountVault {
             }
             do {
                 try await delete(record)
+                removed.append(record)
             } catch {
                 ClaudeAccountEngine.logger.error("""
                     accounts: couldn't delete \(record.itemKey, privacy: .public), a second copy of a login saved \
@@ -180,7 +181,7 @@ extension ClaudeAccountVault {
                 kept.append(record)
             }
         }
-        return kept
+        return (kept, removed)
     }
 }
 
