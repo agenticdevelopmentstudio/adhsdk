@@ -2,11 +2,11 @@
 id: 31a21ecf-cf6a-42d8-bae5-3b482f8d554d
 title: "Window Drawer"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-09-25
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -233,19 +233,19 @@ Not applicable: Component produces no internal logging. Caller may log visibilit
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | passed | Accessibility |
-| [adc.check.platform-compliance.platform-design-language](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cbd07fee-ca18-58a8-bb2f-0f8a6b83ac1c) | passed | Platform Compliance |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | Platform Compliance |
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | Platform Compliance |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | passed | Accessibility |
+| [adc.guideline.implementing.ui.platform-design-languages](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3741ed5e-0b67-48f2-b227-36ae152c0f4b) | passed | Platform Compliance |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | Platform Compliance |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | passed | Platform Compliance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Source basis: `NSSegmentedControl` labels every segment with its tab title and gives symbol images an `accessibilityDescription` (screen-reader-support, dynamic-type-support — system font, no fixed override); tab selection is keyboard-operable via the control's own arrow-key/Return behavior but open/close is programmatic-or-drag only, and control sizing, contrast, and reduce-motion all come from AppKit's `NSSegmentedControl`/theme system rather than anything `WindowDrawer` verifies itself (keyboard-navigable, contrast-ratio, touch-target-size, reduced-motion — partial); and the component wraps `NSDrawer`/`NSSegmentedControl` per HIG, painting both the container and the AppKit-drawn frame in the theme's `windowBackground` role (platform-design-language, native-controls-preference, platform-theming). `separation-of-concerns` passes because `WindowDrawer` knows neither whether it was open (that is its owner's) nor what a tab contains (a `DrawerTab` is just an id, title, symbol, and view factory), and `MouseTransparentView` is split out so "what colour" and "does it take clicks" stay independent; `unit-test-coverage` passes on `WindowDrawerTests.swift`'s exercise of open/close, tab selection, visibility announcements, width clamping, and delegate teardown.
+Source basis: `NSSegmentedControl` labels every segment with its tab title and gives symbol images an `accessibilityDescription` (must-fully-support-screen-readers, should-use-dynamic-type-throughout — system font, no fixed override); tab selection is keyboard-operable via the control's own arrow-key/Return behavior but open/close is programmatic-or-drag only, and control sizing, contrast, and reduce-motion all come from AppKit's `NSSegmentedControl`/theme system rather than anything `WindowDrawer` verifies itself (must-support-keyboard-and-switch-control, must-meet-wcag-aa-contrast, must-size-targets-for-accurate-input, must-respect-reduced-motion — partial); and the component wraps `NSDrawer`/`NSSegmentedControl` per HIG, painting both the container and the AppKit-drawn frame in the theme's `windowBackground` role (platform-design-languages, should-search-sdk-before-custom-control, must-support-platform-theming). `should-separate-ui-logic-and-data` passes because `WindowDrawer` knows neither whether it was open (that is its owner's) nor what a tab contains (a `DrawerTab` is just an id, title, symbol, and view factory), and `MouseTransparentView` is split out so "what colour" and "does it take clicks" stay independent; `must-unit-test-business-logic` passes on `WindowDrawerTests.swift`'s exercise of open/close, tab selection, visibility announcements, width clamping, and delegate teardown.
 
 ## Change History
 
@@ -254,3 +254,4 @@ Source basis: `NSSegmentedControl` labels every segment with its tab title and g
 | 1.0.0 | 2026-09-22 | Claude Haiku 4.5 | Initial creation from WindowDrawer.swift |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case; moved NSDrawer/AppKit internals from requirements into Platform Notes; made announce-visibility-changes deterministic and reconciled the tab-selection and single-tab-strip edge cases; reformatted Design Decisions to Decision/Rationale/Approved; added a Compliance table; corrected the SwiftUI, Compose, and WinUI 3 platform notes; rewrote untestable or mismatched conformance vectors and retagged drawer-015; fixed the Opening-state and tap-target descriptions; added missing Configuration entries and API references. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

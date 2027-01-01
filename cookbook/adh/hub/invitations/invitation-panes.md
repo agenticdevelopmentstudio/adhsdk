@@ -2,11 +2,11 @@
 id: a9222936-8474-4073-8581-d314a258bf0a
 title: "Invitation Panes"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -551,13 +551,13 @@ rather than idealized away.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy & Data |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | passed | Privacy & Data |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | failed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy & Data |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy & Data |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | failed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
 Statuses rest on this file's own sections: Accessibility documents that
 `passes-required-aria-label` is this file's one direct, forced contribution
@@ -570,7 +570,7 @@ presentation (passed); and Edge Cases/Design Decisions show the `onSend`
 rejection reason is discarded via `() => undefined` with no log or rethrow
 (failed, see `reports-send-rejection-reason`).
 
-`unit-test-coverage` is `passed`: `packages/web/packages/adh-ui/src/__tests__/invitationPanes.test.tsx` covers all 34 conformance vectors (invitation-panes-001 through -034) with passing tests, mocking the list-with-details layout and the two modals to inspect what the panes hand them.
+`must-unit-test-business-logic` is `passed`: `packages/web/packages/adh-ui/src/__tests__/invitationPanes.test.tsx` covers all 34 conformance vectors (invitation-panes-001 through -034) with passing tests, mocking the list-with-details layout and the two modals to inspect what the panes hand them.
 ## Change History
 
 | Version | Date | Author | Summary |
@@ -583,3 +583,4 @@ rejection reason is discarded via `() => undefined` with no log or rethrow
 | 1.2.2 | 2026-10-04 | Mike Fullerton | Legacy recipe citations restored to the legacy recipes' own adhsdk://recipes/ domains; the adhsdk://recipes/ form named nothing. |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (invitationPanes.test.tsx, 34 of 34 vectors); unit-test-coverage now passed. |
 | 2.0.0 | 2026-11-23 | Mike Fullerton | Phase 6: both notes slots optional; without them no Admin notes action, notes or history (product admin site) |
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

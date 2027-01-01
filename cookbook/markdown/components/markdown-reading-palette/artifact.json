@@ -4,11 +4,11 @@
     "id": "ee901ea5-cf3e-4276-8367-0693911bc02e",
     "title": "Markdown Reading Palette",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ec702f77085f751c",
+  "synced": "fde6824540863704",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

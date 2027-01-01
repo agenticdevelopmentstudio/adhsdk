@@ -2,11 +2,11 @@
 id: 5fdf4ce9-cb7e-4490-a6d6-066690ef07ca
 title: "AI Settings"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-11-23
-modified: 2026-12-03
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -644,24 +644,24 @@ must not be reported twice under two contexts.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | partial | Access Patterns |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | Performance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | partial | Access Patterns |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| [adc.guideline.implementing.networking.caching](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3416a359-e01c-40b2-8876-4a8634d4395e) | passed | Performance |
 
-`separation-of-concerns` is `partial`: transport lives in the personas data module and the services
+`should-separate-ui-logic-and-data` is `partial`: transport lives in the personas data module and the services
 list in `useUserServices`, but the section, the create form, the editor, the models table and the pure
-helpers (substitution, label, number format) share one component file. `unit-test-coverage` is
+helpers (substitution, label, number format) share one component file. `must-unit-test-business-logic` is
 `partial`: `ServicesSection.test.tsx` covers the Save gate, the exit guard and failed Connect and Refresh
 requests, and `ModelsTable.test.tsx` covers the Available column, "No longer offered", failed and
 out-of-order availability changes and re-enabling; the create modal, the template logic, the number
 and price formatting, and a successful Refresh's adopted answer have no test beside them.
-`error-response-handling` passes: list, save, delete, connect, refresh, availability and create-form
-failures show a message, and a template failure degrades. `secure-storage` passes for the client: the API key is sent only
-when typed, is shown in a password field and is never read back. `semantic-markup` passes: the models
-table is a native table with header cells and the controls are native elements. `caching-strategy`
+`must-handle-documented-error-codes` passes: list, save, delete, connect, refresh, availability and create-form
+failures show a message, and a template failure degrades. `must-use-platform-secure-storage` passes for the client: the API key is sent only
+when typed, is shown in a password field and is never read back. `should-follow-wai-aria-authoring-practices` passes: the models
+table is a native table with header cells and the controls are native elements. `caching`
 passes: the services list and the template catalog are each one cached resource, so panes share an entry
 and a return to the pane paints from cache while re-reading.
 
@@ -669,6 +669,7 @@ and a return to the pane paints from cache while re-reading.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | Idle warmer: loadUserServices is exported, and warmAiSettings warms the services list under the hook's key; a failed warm read is not reported (loadUserServices takes a reporter, null from the warmer), vector ai-settings-037. |
 | 1.0.4 | 2026-11-23 | Mike Fullerton | Overview: the connections and the Available switch are the user's, applying in every one of their workspaces, not one workspace's |
 | 1.0.3 | 2026-11-23 | Mike Fullerton | Phase 8 review fixes: a failed Connect or Refresh request shows its message (refresh-models-failure settled), the editor reads its service from the prop, availability answers patch only their own model, errors are per model, unreadable model entries are dropped |

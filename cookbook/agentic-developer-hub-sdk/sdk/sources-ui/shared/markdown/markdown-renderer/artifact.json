@@ -4,11 +4,11 @@
     "id": "316aed50-a6cb-4ece-977c-8d6dacb2186b",
     "title": "Markdown Renderer",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "38ab05adc56f8b62",
+  "synced": "15c5ec4fa9a16724",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

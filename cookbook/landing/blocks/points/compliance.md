@@ -1,13 +1,13 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | passed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on `Points.tsx`'s render logic (native `<ul>`/`<ol>`/`<li>` elements with no hardcoded user-facing strings, all content passed via props) and `blocks.css`'s use of relative (`rem`) typography, host-supplied CSS custom-property color tokens whose actual contrast the source cannot confirm, and `list-style: none` applied without an explicit `role="list"`. separation-of-concerns passes because `Points.tsx` only maps props to markup while every visual decision lives in `blocks.css`. unit-test-coverage passes: the `Points` suite in `blocks-frame.test.tsx` has a passing test for every vector, points-001 to points-012, covering empty entries, the ordered and default unordered roots, term and detail rendering, ReactNode content, falsy `term` values and an empty `detail`.
+Statuses rest on `Points.tsx`'s render logic (native `<ul>`/`<ol>`/`<li>` elements with no hardcoded user-facing strings, all content passed via props) and `blocks.css`'s use of relative (`rem`) typography, host-supplied CSS custom-property color tokens whose actual contrast the source cannot confirm, and `list-style: none` applied without an explicit `role="list"`. should-separate-ui-logic-and-data passes because `Points.tsx` only maps props to markup while every visual decision lives in `blocks.css`. must-unit-test-business-logic passes: the `Points` suite in `blocks-frame.test.tsx` has a passing test for every vector, points-001 to points-012, covering empty entries, the ordered and default unordered roots, term and detail rendering, ReactNode content, falsy `term` values and an empty `detail`.
 

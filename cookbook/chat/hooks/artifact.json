@@ -4,11 +4,11 @@
     "id": "259f4a99-1b18-44a2-a102-e14e0fd8e30f",
     "title": "Chat Coordinator Hooks",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d18d436ca59e51b1",
+  "synced": "cabaf7b1f347b1e0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

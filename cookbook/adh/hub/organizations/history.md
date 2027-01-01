@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.1.0 | 2026-12-24 | Mike Fullerton | The roster has every holder of the Admin role, on a team or not, so the members panel can take the role back. |
 | 2.0.0 | 2026-12-24 | Mike Fullerton | isAdmin is the backend answer to who administers the organization (its Admin role), never a team role; an admin by their own assignment keeps a live role selector (tenant isolation phase 13) |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (organizations.test.ts, 27 of 29 vectors; 013 and 023 skipped as server-side); unit-test-coverage now partial. Vector text corrected to the real /api/v1 routes and mappings. |

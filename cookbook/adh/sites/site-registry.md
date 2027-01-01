@@ -2,11 +2,11 @@
 id: 9069ccf9-0357-4311-9671-91ee2793adae
 title: "Site Registry"
 type: ingredient
-version: 6.0.0
+version: 6.0.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-07
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -886,16 +886,17 @@ the page it sends the reader to.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because each concern lives in its own file: site identity and routing in `registry.ts`, slug reservation in `reserved-slugs.ts`, the legal addresses in `legal.ts`, the fleet directory in `fleets.ts`, the generated route map in the thirteen `routes.*.generated.ts` shares plus the hand-written merge in `routes.generated.ts`, and brand-story and tour data in `story.ts`. Per-site build-only data sits in its own `SITE_BUILD` table outside the scaffolded region, so scaffolding, build configuration, and routing data cannot clobber each other's regeneration. `unit-test-coverage` is partial: `registry.test.ts`, `registry-characterisation.test.ts`, `siteRoutes.test.ts`, `story.test.ts`, `tour-region.test.ts`, `fleets.test.ts`, `sites/__tests__/reserved-slugs.test.ts`, and `sites/__tests__/build-fields.test.ts` cover environment classification and fallback, the local-sites list, the workspace-slug round trip, the return-origin list per environment including the `nativeApp` exclusion, the scaffold-region isolation invariant, the reserved-slug contract, the route-share invariants, the fleet directory, and the brand-story and tour invariants, but no test imports `legal.ts`, so the legal paths and URLs have no coverage. The phase 8 segment rules (`ai-settings-extra-segment` and `legacy-provider-segments-redirect-only`) are covered by `registry.test.ts`'s "AI Settings segment (phase 8)" block. `no-hardcoded-strings` fails: every `SiteDef`'s `label`, `fullLabel`, `shortLabel`, and `description` is a literal English string with no localization or string-catalog indirection (see Localization above), and `siteHeaderTitle`'s `"Agentic Developer <X>"` derivation is built from the same hardcoded convention, so a translated presentation of the switcher, footer, or header cannot be produced from this file alone.
+`should-separate-ui-logic-and-data` passes because each concern lives in its own file: site identity and routing in `registry.ts`, slug reservation in `reserved-slugs.ts`, the legal addresses in `legal.ts`, the fleet directory in `fleets.ts`, the generated route map in the thirteen `routes.*.generated.ts` shares plus the hand-written merge in `routes.generated.ts`, and brand-story and tour data in `story.ts`. Per-site build-only data sits in its own `SITE_BUILD` table outside the scaffolded region, so scaffolding, build configuration, and routing data cannot clobber each other's regeneration. `must-unit-test-business-logic` is partial: `registry.test.ts`, `registry-characterisation.test.ts`, `siteRoutes.test.ts`, `story.test.ts`, `tour-region.test.ts`, `fleets.test.ts`, `sites/__tests__/reserved-slugs.test.ts`, and `sites/__tests__/build-fields.test.ts` cover environment classification and fallback, the local-sites list, the workspace-slug round trip, the return-origin list per environment including the `nativeApp` exclusion, the scaffold-region isolation invariant, the reserved-slug contract, the route-share invariants, the fleet directory, and the brand-story and tour invariants, but no test imports `legal.ts`, so the legal paths and URLs have no coverage. The phase 8 segment rules (`ai-settings-extra-segment` and `legacy-provider-segments-redirect-only`) are covered by `registry.test.ts`'s "AI Settings segment (phase 8)" block. `must-make-user-facing-strings-localizable` fails: every `SiteDef`'s `label`, `fullLabel`, `shortLabel`, and `description` is a literal English string with no localization or string-catalog indirection (see Localization above), and `siteHeaderTitle`'s `"Agentic Developer <X>"` derivation is built from the same hardcoded convention, so a translated presentation of the switcher, footer, or header cannot be produced from this file alone.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 6.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 6.0.0 | 2026-12-07 | Mike Fullerton | The admin console's topics that became Settings and AI parts keep no redirect; the admin share's provider page is /hub/ai/llm-providers |
 | 5.0.1 | 2026-12-06 | Mike Fullerton | /sync is retired, not served at its old address |
 | 5.0.0 | 2026-12-05 | Mike Fullerton | The admin site's older redirects go to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |

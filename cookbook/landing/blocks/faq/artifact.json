@@ -4,11 +4,11 @@
     "id": "42e7a2ea-f138-4edb-899f-43c1946e4ef8",
     "title": "FAQ",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "91bc0e77ba6caad5",
+  "synced": "96992f7aadbe7d37",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

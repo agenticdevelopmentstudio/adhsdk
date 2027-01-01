@@ -2,11 +2,11 @@
 id: b3d64a66-ef34-444f-b6b0-449565117d26
 title: "Settings Panel"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -259,17 +259,18 @@ Not applicable: the component logs nothing; storage errors are caught and discar
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` is partial because one file holds selection state, persistence, pane registration, auto-selection and rendering for the root, the sidebar and the pane, although context and types are split into their own modules. `unit-test-coverage` passed because `SettingsPanel.test.tsx` has a passing test for every vector, settings-panel-001 to settings-panel-018. `keyboard-navigable` is partial because every enabled row is a native button reachable with Tab, yet the tab roles carry no arrow-key behavior. `semantic-markup` is partial because the navigation landmark, tab roles and `aria-selected` are present while the `aria-controls` and `aria-labelledby` targets are missing. `no-hardcoded-strings` fails because the sidebar navigation label is a literal in the component.
+`should-separate-ui-logic-and-data` is partial because one file holds selection state, persistence, pane registration, auto-selection and rendering for the root, the sidebar and the pane, although context and types are split into their own modules. `must-unit-test-business-logic` passed because `SettingsPanel.test.tsx` has a passing test for every vector, settings-panel-001 to settings-panel-018. `must-support-keyboard-and-switch-control` is partial because every enabled row is a native button reachable with Tab, yet the tab roles carry no arrow-key behavior. `should-follow-wai-aria-authoring-practices` is partial because the navigation landmark, tab roles and `aria-selected` are present while the `aria-controls` and `aria-labelledby` targets are missing. `must-make-user-facing-strings-localizable` fails because the sidebar navigation label is a literal in the component.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (SettingsPanel.test.tsx, 18 of 18 vectors); unit-test-coverage now passed. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

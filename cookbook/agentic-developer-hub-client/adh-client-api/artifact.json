@@ -4,11 +4,11 @@
     "id": "41649904-2300-42c5-b58a-13e3854b8cf8",
     "title": "Hub Client Full API",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "mfullerton",
     "copyright": "2026 mfullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "60d3599eb33cc66a",
+  "synced": "c73ec9c45badb676",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

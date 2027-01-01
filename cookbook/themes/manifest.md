@@ -2,11 +2,11 @@
 id: 391a4eef-9872-432f-a049-eac4af00938d
 title: "Theme Manifest"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -227,9 +227,9 @@ Not applicable: the source makes no log call.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | reliability |
 
 The manifest keeps one concern, registering themes, and leaves stylesheet text to the generated module and application to `ThemeStyle`, so separation of concerns passes. `manifest.test.ts` covers all fifteen vectors, including the id match, css length and count for every key, so unit-test coverage passes. The compiler guarantees a complete record, yet an entry whose `id` differs from its key compiles, so data integrity is partial.
 
@@ -237,6 +237,7 @@ The manifest keeps one concern, registering themes, and leaves stylesheet text t
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (manifest.test.ts, 15 of 15 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Removed the hard-coded theme count in favor of the Registered themes table, added all-entries and type-level vectors, two Design Decisions (derived union, mutability), links to theme-data and theme-style, and a No configuration statement. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Claims verified against source |

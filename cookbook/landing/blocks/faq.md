@@ -2,11 +2,11 @@
 id: 42e7a2ea-f138-4edb-899f-43c1946e4ef8
 title: "FAQ"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -194,17 +194,17 @@ Not applicable. The component does not emit any log messages.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-The passed accessibility rows rest on the source using native `<details>`/`<summary>` elements, which carry built-in disclosure semantics and full keyboard support (click, Enter, Space) with no custom ARIA or event handlers. The partial rows rest on the source rendering no inline styles, colors, or sizing at all — text scaling, contrast, and touch target size are fully determined by the `lp-faq` stylesheet, which is not part of this source file. The internationalization row rests on the source containing zero user-facing string literals; all text is supplied by the caller through the `entries` prop. `separation-of-concerns` is `passed` because the component is pure presentation over the `entries` prop with no logic beyond mapping; `unit-test-coverage` is `partial` because `Faq.test.tsx` covers faq-001 to faq-005 and faq-007 to faq-009 (faq-005 and faq-007 through jsdom's click and DOM, not a real browser), but faq-006 (print media keeps open entries open) is skipped: jsdom has no print media emulation.
+The passed accessibility rows rest on the source using native `<details>`/`<summary>` elements, which carry built-in disclosure semantics and full keyboard support (click, Enter, Space) with no custom ARIA or event handlers. The partial rows rest on the source rendering no inline styles, colors, or sizing at all — text scaling, contrast, and touch target size are fully determined by the `lp-faq` stylesheet, which is not part of this source file. The internationalization row rests on the source containing zero user-facing string literals; all text is supplied by the caller through the `entries` prop. `should-separate-ui-logic-and-data` is `passed` because the component is pure presentation over the `entries` prop with no logic beyond mapping; `must-unit-test-business-logic` is `partial` because `Faq.test.tsx` covers faq-001 to faq-005 and faq-007 to faq-009 (faq-005 and faq-007 through jsdom's click and DOM, not a real browser), but faq-006 (print media keeps open entries open) is skipped: jsdom has no print media emulation.
 
 ## Change History
 
@@ -214,3 +214,4 @@ The passed accessibility rows rest on the source using native `<details>`/`<summ
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case and updated every citation; narrowed findable-text to question text plus open-entry content and noted the Chromium-only closed-details Find behavior; clarified initial-open-state as re-asserted on every prop change rather than initial-only, with two new test vectors; rewrote the browser-behavior test vectors as Playwright assertions; corrected the touch-target citation to WCAG 2.2 SC 2.5.8 (AA) with 2.5.5 (AAA) as the stricter option; reformatted Design Decisions into Decision/Rationale/Approved form; added a Compliance table; renamed the component a disclosure list rather than an accordion and added the accordion and disclosure recipes to related; trimmed SwiftUI/Compose/WinUI 3 platform notes to drop unbuilt persistence and print/export behavior; replaced the Compose and AppKit/UIKit platform notes with fitting controls; stated Deep Linking is unsupported explicitly; scoped Reduce Motion to consumer CSS animation |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Reshaped the index-based-keying Design Decision into a `**Decision**`/`**Rationale**`/`**Approved**` line triple. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Renamed initial-open-state to open-prop-sync, downgraded unit-test-coverage to partial, softened unsourced ARIA and contrast claims, cited the FaqEntry.open doc comment, aligned native notes on open-prop-sync, added the data and markdown form to the overview, and dropped the path from the web note. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

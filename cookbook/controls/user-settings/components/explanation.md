@@ -2,11 +2,11 @@
 id: eeb45f5b-e482-4bea-8827-74f80a1fd21b
 title: "Explanation"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -154,13 +154,13 @@ Not applicable: Explanation does not perform logging or error tracking.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | passed | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`semantic-markup` and `no-hardcoded-strings` rest on `Explanation.tsx` rendering a `<p>` element whose only content is the caller-supplied `children` prop, with no literal user-facing strings in the source. `contrast-ratio` is `passed` for the default theme: the `--aws-text-muted` fallback `#8a8a9a` measures about 5.75:1 against the `.aws-panel` background fallback `#0c0c0f`, above the 4.5:1 WCAG 2.1 AA minimum for normal text; a consumer theme that overrides either token must be re-measured. `separation-of-concerns` is `passed` because the component is pure presentation over `children` with no logic beyond a class-name join; `unit-test-coverage` is `passed` because `Explanation.test.tsx` covers all fourteen conformance vectors (explanation-001 to explanation-014).
+`should-follow-wai-aria-authoring-practices` and `must-make-user-facing-strings-localizable` rest on `Explanation.tsx` rendering a `<p>` element whose only content is the caller-supplied `children` prop, with no literal user-facing strings in the source. `must-meet-wcag-aa-contrast` is `passed` for the default theme: the `--aws-text-muted` fallback `#8a8a9a` measures about 5.75:1 against the `.aws-panel` background fallback `#0c0c0f`, above the 4.5:1 WCAG 2.1 AA minimum for normal text; a consumer theme that overrides either token must be re-measured. `should-separate-ui-logic-and-data` is `passed` because the component is pure presentation over `children` with no logic beyond a class-name join; `must-unit-test-business-logic` is `passed` because `Explanation.test.tsx` covers all fourteen conformance vectors (explanation-001 to explanation-014).
 
 ## Change History
 
@@ -170,3 +170,4 @@ Not applicable: Explanation does not perform logging or error tracking.
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: removed unsupported AWS Amplify attribution; downgraded contrast-ratio compliance to partial and added internationalization check; removed false prefers-reduced-motion claim; replaced AppKit/UIKit subclassing guidance with a composition-based factory pattern; renamed must-* requirements to subject-only kebab-case everywhere they are cited; added related sibling recipes; corrected the self-contradictory whitespace-className edge case and retitled multiple-classes edge case; removed the unsupported false/null className edge case; added test vectors for null/undefined/empty children and undefined/whitespace-only className; added concrete appearance values (color token, font size, line-height) to Appearance and mapped each Platform Notes bullet onto them; reformatted Design Decisions into Decision/Rationale/Approved form |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Removed five source line-number citations (styles.css:180 etc.), replaced with the .aws-explanation rule name. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Measured contrast (about 5.75:1 on default tokens) and marked it passed, made className acceptance a MUST, added null and empty-array vectors, fixed the class-order vector, renamed the WinUI style key, named only the muted-text token, corrected the filter rationale and the ARIA bullet, and removed the source path from the Platform Note. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

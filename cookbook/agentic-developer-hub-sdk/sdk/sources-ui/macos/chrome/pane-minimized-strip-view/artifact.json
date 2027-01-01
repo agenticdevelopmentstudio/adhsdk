@@ -4,11 +4,11 @@
     "id": "5ec45ac4-a02f-4ee7-becb-7894c2893f23",
     "title": "Pane Minimized Strip View",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bb1602f62d838ba1",
+  "synced": "876d37973616c5a4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

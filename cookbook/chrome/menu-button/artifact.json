@@ -4,11 +4,11 @@
     "id": "e82102a9-a60c-4498-aba3-7cd5a33ade3c",
     "title": "Menu Button",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0c5af19b53e8fcda",
+  "synced": "96ad9644af4e7fbf",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

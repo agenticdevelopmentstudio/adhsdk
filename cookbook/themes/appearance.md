@@ -2,11 +2,11 @@
 id: 0f721fc3-0e8f-4a1b-b895-1b1bad370bd0
 title: "Appearance"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -272,11 +272,11 @@ Not applicable: the module makes no log calls; storage failures are discarded wi
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | best-practices |
-| [adc.check.privacy-and-data.data-retention-policy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0c9cc813-244a-5dc1-8914-fd4710bb4943) | passed | privacy-and-data |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | passed | accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | best-practices |
+| must-define-retention-period ([adc.guideline.implementing.data.data-retention-and-deletion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6d8ae093-8610-468b-932a-be2fb19eb260)) | passed | privacy-and-data |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | passed | accessibility |
 
 Separation of concerns passes: the pure logic, the plain-Node constants and script, and the React store are three separate files, and the DOM mapping takes the element and the system preference as arguments. Unit-test coverage passes: every vector (appearance-001 to 030) has a passing test, in `appearance.test.ts` and `clearAppearance.test.ts`. Explicit error handling is partial: storage and parse failures are caught and fall back to defaults, but they are discarded without a signal. Data retention passes because the cache is cleared by `clearStoredAppearance` on sign-out. Reduced motion passes because `reduceMotion` is a stored preference that falls back to the media query when `auto`.
 
@@ -284,6 +284,7 @@ Separation of concerns passes: the pure logic, the plain-Node constants and scri
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (appearance.test.ts, clearAppearance.test.ts, 30 of 30 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Linked the appearance store, added the WHATWG encoding-prescan reference, restated the untestable and descriptive requirements, named the edge-case MUSTs by requirement, wrote concrete inputs for vectors 016-017, added vectors 025-030, said 'a fresh copy' everywhere, and added text size and spacing to Accessibility Options. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Claims verified against source |

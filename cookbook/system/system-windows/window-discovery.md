@@ -2,11 +2,11 @@
 id: 0ab38622-b4a9-424c-89e2-5d27073680c7
 title: "Window Discovery"
 type: ingredient
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-15
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -274,23 +274,24 @@ Discovery itself logs nothing, including the permission-denied path, which is si
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | passed | Performance |
-| [adc.check.performance.progress-indication](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6ba6685b-9d35-5eb2-96e7-afbccd1e5848) | passed | Performance |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | failed | Reliability |
-| [adc.check.platform-compliance.platform-permissions](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/90cb6a83-7544-53ea-8d2c-30851b253122) | passed | Platform Compliance |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | partial | Privacy and Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
+| must-show-progress-past-200ms ([adc.guideline.implementing.ui.always-show-progress](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8d52028b-d358-4965-93a1-030fc8405068)) | passed | Performance |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | failed | Reliability |
+| must-request-minimum-permissions ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Platform Compliance |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | partial | Privacy and Data |
 
-separation-of-concerns passes because enumeration and focus live in the window-management engine, title parsing in the heuristic registry, permission checks in the Accessibility permission component, and the model only filters, groups, matches and sorts, with matching isolated in a pure static function. unit-test-coverage is partial: `WindowDiscoveryMatchingTests.swift` covers wdisc-001 to 006 and `WindowDiscoveryModelConformanceTests.swift` (both under `Tests/AgenticDeveloperHubSDKMacOSTests/WindowDiscovery/`) covers wdisc-012 and 016 (its log line is not observable from a unit test), plus wdisc-007 only when the test process is not Accessibility-trusted and wdisc-008 only when it is. Vectors wdisc-009, 010, 011, 013, 014, 015, 017, 018 and 019 are skipped: the model creates its engine and reads the running-app list and Accessibility trust itself, so no test can inject a fake window list or app list, a real focus needs a live window, and opening settings would show the real system prompt. explicit-error-handling is partial: focus failures are caught and logged but not surfaced to the caller, and the ordering of overlapping discoveries is undefined (the open question on overlapping-discovery-order). main-thread-freedom passes because the window list and backfill run on a background queue. progress-indication passes because `isLoading` is published from the start of discovery to the publish. graceful-degradation passes because a missing permission yields `accessibilityDenied` instead of a failure, and withheld titles are backfilled. timeout-handling fails because discovery has no timeout. platform-permissions passes because the model checks trust without prompting and prompts only from the user-initiated settings action. data-minimization passes because only title, pid, window number, name and icon are kept, in memory. no-pii-in-logs is partial because the activation log records the window title, which can contain document or project names, as public.
+should-separate-ui-logic-and-data passes because enumeration and focus live in the window-management engine, title parsing in the heuristic registry, permission checks in the Accessibility permission component, and the model only filters, groups, matches and sorts, with matching isolated in a pure static function. must-unit-test-business-logic is partial: `WindowDiscoveryMatchingTests.swift` covers wdisc-001 to 006 and `WindowDiscoveryModelConformanceTests.swift` (both under `Tests/AgenticDeveloperHubSDKMacOSTests/WindowDiscovery/`) covers wdisc-012 and 016 (its log line is not observable from a unit test), plus wdisc-007 only when the test process is not Accessibility-trusted and wdisc-008 only when it is. Vectors wdisc-009, 010, 011, 013, 014, 015, 017, 018 and 019 are skipped: the model creates its engine and reads the running-app list and Accessibility trust itself, so no test can inject a fake window list or app list, a real focus needs a live window, and opening settings would show the real system prompt. should-return-typed-errors is partial: focus failures are caught and logged but not surfaced to the caller, and the ordering of overlapping discoveries is undefined (the open question on overlapping-discovery-order). must-not-block-main-thread passes because the window list and backfill run on a background queue. must-show-progress-past-200ms passes because `isLoading` is published from the start of discovery to the publish. must-degrade-gracefully passes because a missing permission yields `accessibilityDenied` instead of a failure, and withheld titles are backfilled. must-leave-consistent-state-on-timeout fails because discovery has no timeout. must-request-minimum-permissions passes because the model checks trust without prompting and prompts only from the user-initiated settings action. should-collect-only-what-is-needed passes because only title, pid, window number, name and icon are kept, in memory. must-not-log-pii is partial because the activation log records the window title, which can contain document or project names, as public.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.1 | 2026-11-15 | Mike Fullerton | Conformance tests added (WindowDiscoveryMatchingTests.swift, WindowDiscoveryModelConformanceTests.swift, 10 of 19 vectors, 9 skipped for lack of an injection seam); unit-test-coverage now partial. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved overlapping-discovery-order marker as current behavior plus pending decision |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to system/system-windows/. |

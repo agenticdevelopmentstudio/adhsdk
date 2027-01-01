@@ -4,11 +4,11 @@
     "id": "d1036253-b5c6-4ce5-a285-b91bae4b9f2f",
     "title": "Landing Page Blocks",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "mfullerton",
     "copyright": "2026 mfullerton",
     "license": "MIT",
@@ -51,7 +51,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a00d76efc2351cdd",
+  "synced": "7f4577fe99304c9a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-11-14 | Mike Fullerton | The Wrapper links its hint to the input through aria-describedby; checkbox-021 passes. |
 | 1.4.2 | 2026-09-25 | Mike Fullerton | Corrected disabled-state: Primitive dims via no CSS, only aria-disabled span; added compliance rows. |
 | 1.4.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

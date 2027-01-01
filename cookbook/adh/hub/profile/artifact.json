@@ -4,11 +4,11 @@
     "id": "70f5dcb1-9d00-445b-a691-0dc1e7dd7a67",
     "title": "Profile",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-03",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ae636d7b4f20530d",
+  "synced": "24f589aebd6b73a1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

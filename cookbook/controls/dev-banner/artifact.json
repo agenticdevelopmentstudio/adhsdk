@@ -4,11 +4,11 @@
     "id": "1cdd9485-95e5-47dd-9346-224b43ce8ab9",
     "title": "DevBanner",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "62520a31d3c8bd4b",
+  "synced": "5e3bf474a1436022",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: a05c5131-d626-4e2a-9832-9ba517535971
 title: "Settings Button"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -166,19 +166,20 @@ Not applicable: the component does not produce diagnostic logs.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | failed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | failed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-The native `<button>` element with rest-prop passthrough satisfies screen-reader-support, keyboard-navigable and semantic-markup. `touch-target-size` is `failed`: the shipped stylesheet gives a height of about 35px, under the 44px target of WCAG 2.5.5 (it does meet the 24px minimum of WCAG 2.5.8). `contrast-ratio` is `partial`: with the default tokens, primary text on its accent background is about 8:1, but destructive text on its dim red fill is about 4:1, under 4.5:1. `separation-of-concerns` passed: `SettingsButton.tsx` is pure presentation over props. `unit-test-coverage` is `partial`: `SettingsButton.test.tsx` covers settings-button-001 to 011, 013 and 014; settings-button-012 (the closed variant set) is skipped because it is a compile-time check and vitest does not type-check.
+The native `<button>` element with rest-prop passthrough satisfies must-fully-support-screen-readers, must-support-keyboard-and-switch-control and should-follow-wai-aria-authoring-practices. `must-size-targets-for-accurate-input` is `failed`: the shipped stylesheet gives a height of about 35px, under the 44px target of WCAG 2.5.5 (it does meet the 24px minimum of WCAG 2.5.8). `must-meet-wcag-aa-contrast` is `partial`: with the default tokens, primary text on its accent background is about 8:1, but destructive text on its dim red fill is about 4:1, under 4.5:1. `should-separate-ui-logic-and-data` passed: `SettingsButton.tsx` is pure presentation over props. `must-unit-test-business-logic` is `partial`: `SettingsButton.test.tsx` covers settings-button-001 to 011, 013 and 014; settings-button-012 (the closed variant set) is skipped because it is a compile-time check and vitest does not type-check.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Stated the shipped stylesheet values and real states, added consumer-accessible-label, set touch-target-size to failed and unit-test-coverage to partial, corrected the Omit rationale and variant ownership, and reordered platform notes. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Fixed settings-button-012 to use the uncast variant="invalid" form; the cast form compiles and was a false negative-check example. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case, added closed-variant-set as a requirement (variant is already a closed union in source), moved must-omit-children-prop into Design Decisions as a type-level concern, reformatted Design Decisions into Decision/Rationale/Approved entries, replaced the Compliance section with an Accessibility checks table, fixed Platform Notes API accuracy for AppKit/UIKit and WinUI 3, defined the aws- CSS namespace in Overview, added test vectors for type override and empty-string className, dropped the variant-case-sensitivity edge case, rewrote the summary for the user-settings context, and unquoted the created/modified dates |

@@ -2,11 +2,11 @@
 id: 13339f1f-e815-4199-bdaa-dad533a94591
 title: "Workspaces Feed"
 type: ingredient
-version: 2.1.0
+version: 2.1.1
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-12-02
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -421,29 +421,30 @@ lost, and a refused prompt would drop the pick for no reason".
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.safe-defaults](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dd43bec7-e292-559a-81e3-c0cf59156abe) | passed | Reliability |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| must-default-to-the-safest-option ([adc.principle.explicit-over-implicit](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e114c41c-d203-454c-bc7c-cc128f6ebadd)) | passed | Reliability |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
 
-`separation-of-concerns` passes: the contract (`workspaces-menu.tsx`) holds
+`should-separate-ui-logic-and-data` passes: the contract (`workspaces-menu.tsx`) holds
 no data logic, the feed holds only the mapping from rows to menu rows, and
 reading, naming and de-duplicating rows stays in the data layer.
-`unit-test-coverage` passes: `workspacesFeed.test.tsx` holds a test for
-every vector above. `explicit-error-handling` passes: a failed read reaches
-the menu as `error`, never as an empty list. `graceful-degradation` passes:
+`must-unit-test-business-logic` passes: `workspacesFeed.test.tsx` holds a test for
+every vector above. `should-return-typed-errors` passes: a failed read reaches
+the menu as `error`, never as an empty list. `must-degrade-gracefully` passes:
 with nothing registered a route-mode pick still follows `/<slug>`, and an
-unknown preference falls back to the personal workspace. `safe-defaults`
+unknown preference falls back to the personal workspace. `must-default-to-the-safest-option`
 passes: the default mode navigates nowhere, and with no subject no request
-fires. `data-minimization` passes: the menu receives only id, label, href
+fires. `should-collect-only-what-is-needed` passes: the menu receives only id, label, href
 and current.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.1.0 | 2026-12-02 | Mike Fullerton | Rows carry their kind (personal, organization, team) and the personal row comes first in both modes; vectors 027-028. |
 | 2.0.0 | 2026-12-01 | Mike Fullerton | Preference-mode rows carry no href and are actions; the menu declares scopesOwnershipOnly, which keeps the header's Home on the site's own landing |
 | 1.2.0 | 2026-11-25 | Mike Fullerton | The preference wait is bounded at 3000 ms and timed afresh per wait and subject; a failed list suppresses loading only when it leaves no rows; test vectors 021-026. |

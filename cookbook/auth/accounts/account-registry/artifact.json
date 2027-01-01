@@ -4,11 +4,11 @@
     "id": "98226063-be5d-4fa8-a980-02227df3418b",
     "title": "Account Registry",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "07c1073d7eb66fa0",
+  "synced": "80cabffbd5330ea0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

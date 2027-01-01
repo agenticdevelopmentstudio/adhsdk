@@ -2,11 +2,11 @@
 id: 39f26055-c002-40fe-81e2-74c0f9c9311d
 title: "Avatar Engine Render"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -537,25 +537,25 @@ removal bookkeeping.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | passed | Performance |
-| [adc.check.performance.animation-frame-rate](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9eb9b4fc-2e44-5391-9445-d6e78caa874e) | partial | Performance |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
+| must-hold-60-fps ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | partial | Performance |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
 Neither file swallows an error: `CGColor.avatarInk` returns `nil` and
 `CGPath.avatarItem` throws, both propagated to the caller rather than
-absorbed (explicit-error-handling). `PlatformShims.swift`'s entire structure
+absorbed (should-return-typed-errors). `PlatformShims.swift`'s entire structure
 is one file isolating AppKit/UIKit specifics from the rest of the package,
 and `svg.ts` isolates DOM/string paint decisions behind one `attrsOf`
-function used by both render paths (separation-of-concerns). All operations
+function used by both render paths (should-separate-ui-logic-and-data). All operations
 in both files are small, synchronous, and O(items) per frame, with no I/O or
-network call in the render path (main-thread-freedom). This is the render
+network call in the render path (must-not-block-main-thread). This is the render
 path for a per-frame, `CADisplayLink`/animation-loop-driven `DisplayList`,
 but neither file measures or enforces a per-frame time budget — the
 node-reuse design (one `<path>`/layer per id, rewritten rather than rebuilt)
 supports a 60fps target without proving it from source alone
-(animation-frame-rate: partial). `unit-test-coverage` is partial (`svg.test.ts` now passes vectors 005-012 and 014, one test each; the Swift-only vectors 001-004 and 013 are skipped on the web):
+(must-hold-60-fps: partial). `must-unit-test-business-logic` is partial (`svg.test.ts` now passes vectors 005-012 and 014, one test each; the Swift-only vectors 001-004 and 013 are skipped on the web):
 `RenderTests.swift` exercises the `CGAffineTransform`/`CGColor.avatarInk`/
 `CGPath.avatarItem`/`StrokeStyle` bridges and `svg.test.ts` exercises
 `svg.ts`'s `createSvgRenderer`/`renderToString` against real engine output,
@@ -572,3 +572,4 @@ or `svg-renderer-single-svg-element`. Those depend on a live window or an AppKit
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (unit-test-coverage: passed). |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Downgraded unit-test-coverage to partial and listed the uncovered requirements, added ink and alpha vectors, documented attribute escaping and the stale-path limitation, moved the cap/join divergence into Design Decisions, merged the Overview, trimmed Configuration, and linked depends-on. |
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

@@ -2,7 +2,7 @@
 id: 33086772-2d36-49f5-8e1d-725163d7ce8f
 title: "Project Workspace"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-09-24
@@ -605,7 +605,7 @@ at all (the pending decision on stored-tabs-load-failure-signal).
 must-degrade-gracefully passes because every failure path here degrades to a
 safe, documented default — `nil`, `[]`, or the previous cache value — rather
 than crashing or propagating. must-restore-state-after-interruption is partial for the same reason
-should-return-typed-errors is: `initialTabs()` is this project's must-restore-state-after-interruption
+should-return-typed-errors is: `initialTabs()` is this project's state-recovery
 path after a restart, and a transient `loadTabs` failure on that path is
 currently indistinguishable from a project that never saved anything, so
 recovery silently resets to one default tab instead of surfacing the
@@ -617,6 +617,7 @@ state is never detected or reported as such, only masked as "unset."
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance prose: two words wrongly changed to rule names are put back |
 | 1.3.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Source paths follow GitRepo, ProjectCheckout and ProjectDatabase into the Database tier. |
 | 1.3.0 | 2026-11-15 | Mike Fullerton | Tab edges are an explicit per-project Tab Bars choice: no stored edges means follow the app-wide tab positions live, an empty enabled_edges value means no choice, and the shared tab configuration carries only the pane arrangement. |

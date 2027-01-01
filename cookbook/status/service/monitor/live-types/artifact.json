@@ -4,7 +4,7 @@
     "id": "2c8b4572-3851-4111-97d6-a42792fb7150",
     "title": "Status Server Monitor Live Types",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "12a844b101b53a45",
+  "synced": "6459a09f6de26414",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

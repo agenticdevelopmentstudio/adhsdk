@@ -2,11 +2,11 @@
 id: 8b79c521-04f3-4a43-90db-ae6e0bba9f84
 title: "Hub Client Auth"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -378,18 +378,18 @@ No other file under `Sources/Auth/` logs anything; `errSecItemNotFound` is treat
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
-| [adc.check.security.token-lifecycle](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/61edfc73-f26a-5cfa-8c09-d1011eb8b7cd) | partial | Security |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | failed | Security |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | passed | Access Patterns |
-| [adc.check.access-patterns.retry-with-backoff](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bcb17bfe-d2d6-53f3-b2af-06b7eea3da61) | failed | Access Patterns |
-| [adc.check.access-patterns.offline-behavior](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/df7f401a-39be-5c60-bab4-85dd95bd1ab1) | partial | Access Patterns |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
+| should-keep-access-tokens-short-lived ([adc.guideline.implementing.security.token-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2598f495-1820-47e7-b7e7-ce548d390148)) | partial | Security |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | failed | Security |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | passed | Access Patterns |
+| should-back-off-with-full-jitter ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | failed | Access Patterns |
+| must-define-offline-behavior ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | partial | Access Patterns |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
 
-`token-lifecycle` is partial: JWT sessions rotate through single-use refresh tokens on 401 (`session-refresh-trigger`, `refresh-perform-status-mapping`), but API tokens are long-lived with no client-side expiry check or rotation — `createAPIToken`'s `expiresAt` is passed to the backend and never inspected locally. `input-sanitization` is failed: no file under `Sources/Auth/` validates `email`, `password`, `code`, or any challenge token before sending it; validation is entirely the backend's responsibility (see Edge Cases). `retry-with-backoff` is failed: `SessionRefreshMiddleware` retries the ORIGINAL request exactly once, immediately, with no backoff and no further retries if the retry itself fails — deliberate (a single-use refresh token cannot be spent repeatedly), but it is not the backoff-and-retry pattern the check describes. `offline-behavior` is partial: an unreachable backend during refresh (`.unavailable`) preserves the session and returns the original 401 rather than forcing a sign-out, but nothing in these files queues, delays, or retries the *original* request while offline — that is left entirely to the caller.
+`should-keep-access-tokens-short-lived` is partial: JWT sessions rotate through single-use refresh tokens on 401 (`session-refresh-trigger`, `refresh-perform-status-mapping`), but API tokens are long-lived with no client-side expiry check or rotation — `createAPIToken`'s `expiresAt` is passed to the backend and never inspected locally. `should-validate-sanitize-escape-in-order` is failed: no file under `Sources/Auth/` validates `email`, `password`, `code`, or any challenge token before sending it; validation is entirely the backend's responsibility (see Edge Cases). `should-back-off-with-full-jitter` is failed: `SessionRefreshMiddleware` retries the ORIGINAL request exactly once, immediately, with no backoff and no further retries if the retry itself fails — deliberate (a single-use refresh token cannot be spent repeatedly), but it is not the backoff-and-retry pattern the check describes. `must-define-offline-behavior` is partial: an unreachable backend during refresh (`.unavailable`) preserves the session and returns the original 401 rather than forcing a sign-out, but nothing in these files queues, delays, or retries the *original* request while offline — that is left entirely to the caller.
 
 ## Change History
 
@@ -399,3 +399,4 @@ No other file under `Sources/Auth/` logs anything; `errSecItemNotFound` is treat
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | session-wrappers-require-session-store, sign-out-silent-when-not-a-session-client and current-user-fetch corrected: currentUser() never calls sessionStore() and works with no SessionStore; also removed 6 agenticdeveloperhub product-name mentions (private-scope leak) by rephrasing to code-identifier descriptions. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Aligned requirements with source (HubSession, Keychain literals), added oversize-body requirement, states, Design Decisions, tags and vectors 044 to 051. |
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

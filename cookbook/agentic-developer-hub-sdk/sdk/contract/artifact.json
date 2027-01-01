@@ -4,11 +4,11 @@
     "id": "1f14e4d7-07ea-4f59-8365-5a15eb162def",
     "title": "Chat Contract",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f2664aa24857d5a3",
+  "synced": "f2f7aff2012bbe4e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

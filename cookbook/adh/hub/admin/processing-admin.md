@@ -2,11 +2,11 @@
 id: d3ba2e4e-bfce-4876-a05b-4ad7db88b34d
 title: "Processing Admin"
 type: ingredient
-version: 1.0.4
+version: 1.0.5
 status: draft
 language: en
 created: 2026-11-23
-modified: 2026-12-06
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -222,23 +222,24 @@ error and attempts to decide to retry.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | passed | Access Patterns |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | passed | Access Patterns |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
 
 Each check was read against the phase 9 code:
-- `separation-of-concerns`: the calls and their query hooks sit in `processing.ts` of `@adh-sdk/adh-admin-api`; `WorkerTokens.tsx`
+- `should-separate-ui-logic-and-data`: the calls and their query hooks sit in `processing.ts` of `@adh-sdk/adh-admin-api`; `WorkerTokens.tsx`
   and `DeadJobs.tsx` only render.
-- `unit-test-coverage`: `partial`. `processingAdmin.test.tsx` carries vectors 001 to 008, written in
+- `must-unit-test-business-logic`: `partial`. `processingAdmin.test.tsx` carries vectors 001 to 008, written in
   phase 9 without being run, so they are not yet known to pass.
-- `error-response-handling`: a failed dead-jobs read and a failed retry are both shown, and the row stays.
-- `secure-storage`: a minted token is shown once in the reveal and never written to storage.
-- `semantic-markup`: the Pool checkbox has the accessible name "Pool" and a described-by description.
+- `must-handle-documented-error-codes`: a failed dead-jobs read and a failed retry are both shown, and the row stays.
+- `must-use-platform-secure-storage`: a minted token is shown once in the reveal and never written to storage.
+- `should-follow-wai-aria-authoring-practices`: the Pool checkbox has the accessible name "Pool" and a described-by description.
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.4 | 2026-12-06 | Mike Fullerton | Client moved to @adh-sdk/adh-admin-api (src/processing.ts); admin calls are /api/processing/admin legacy routes, the dead-jobs list stays on the public /api/v1/processing/jobs |
 | 1.0.3 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 1.0.2 | 2026-11-24 | Mike Fullerton | worker-token-reveal-once names the drop confirm's buttons: "Close without copying" and "Keep open" |

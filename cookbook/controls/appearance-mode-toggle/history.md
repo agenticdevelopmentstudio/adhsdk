@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Unit-test coverage downgraded to partial with the real test path; named five Behavioral Requirements and five test vectors; linked the controller and the Color Mode Toggle; moved persistence into the controller in the SwiftUI and Compose notes; wrote out the WinUI glyph codepoints. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Hydration reads run on first client render too; documented real built-in stylesheet. |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

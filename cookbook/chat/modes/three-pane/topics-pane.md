@@ -2,11 +2,11 @@
 id: dcf1a793-0a47-466b-8b09-0bcf091fd55a
 title: "Topics Pane"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -182,23 +182,24 @@ None. The current source contains no logging calls.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The passed `semantic-markup` row rests on the source's use of semantic `<button>`, `<ul>`, and `<li>` elements whose accessible names come from topic title text content; `screen-reader-support` is partial because the active topic is conveyed only by the `active` class, with no `aria-current` or `aria-pressed` attribute; `keyboard-navigable` is partial because buttons in a `pc-pane-hidden` pane stay in the DOM and nothing in the source makes them inert or `aria-hidden`; other partial rows reflect that touch-target sizing, color contrast, and font scaling are defined in an external stylesheet this component's source does not show; the failed rows reflect the "Topics" header being a hardcoded string literal in `TopicsPane.tsx` rather than a resource lookup. `separation-of-concerns` passes because `TopicsPane.tsx` is pure presentation over its props with no business logic of its own, while `unit-test-coverage` fails because no test exercises it.
+The passed `should-follow-wai-aria-authoring-practices` row rests on the source's use of semantic `<button>`, `<ul>`, and `<li>` elements whose accessible names come from topic title text content; `must-fully-support-screen-readers` is partial because the active topic is conveyed only by the `active` class, with no `aria-current` or `aria-pressed` attribute; `must-support-keyboard-and-switch-control` is partial because buttons in a `pc-pane-hidden` pane stay in the DOM and nothing in the source makes them inert or `aria-hidden`; other partial rows reflect that touch-target sizing, color contrast, and font scaling are defined in an external stylesheet this component's source does not show; the failed rows reflect the "Topics" header being a hardcoded string literal in `TopicsPane.tsx` rather than a resource lookup. `should-separate-ui-logic-and-data` passes because `TopicsPane.tsx` is pure presentation over its props with no business logic of its own, while `must-unit-test-business-logic` fails because no test exercises it.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Downgraded screen-reader and keyboard compliance to partial, merged the duplicate index-selection decisions, cut flags, analytics and logging to None, fixed the privacy and label claims, added a Windows deep-linking row, a duplicate-messageIndex edge case and four test vectors, and chose ItemsControl for WinUI 3. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case; clarified the connector-anchor id format and reworded the selection-callback requirement; corrected Configuration to reflect that all props are required with no defaults; fixed the WinUI visibility API and made SwiftUI/Compose selection parent-controlled; rebuilt Compliance with valid checks and links; reformatted Design Decisions and recorded index-based selection as known debt; marked Feature Flags/Analytics/Logging as recommendations rather than observed behavior; corrected the web tap-target guidance to WCAG 2.5.8; resolved the Deep Linking/Platform Notes contradiction; clarified the Localization key as a recommended externalization target; and added connector-anchor to depends-on |

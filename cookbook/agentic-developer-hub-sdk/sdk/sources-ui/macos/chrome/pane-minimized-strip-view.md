@@ -2,11 +2,11 @@
 id: 5ec45ac4-a02f-4ee7-becb-7894c2893f23
 title: "Pane Minimized Strip View"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-09-25
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -210,20 +210,21 @@ Not applicable: This component does not emit diagnostic logs; logging of pane st
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-screen-reader-support and keyboard-navigable pass because `NSButton` carries an accessibility label and ID and is Tab-navigable by default; touch-target-size and contrast-ratio are partial because the 28pt-wide strip cannot fit a 44×44 target in either dimension and colors resolve from whatever the active theme palette supplies with no documented contrast guarantee; no-hardcoded-strings fails because `"Restore Pane"` and `"Minimized Pane"` are literal Swift string constants with no localization API in the source; the view is pure presentation of a glyph/restore button over `symbolName`/`tooltip` props, reporting via `onRestore` with no business logic (separation-of-concerns: passed), and `PaneMinimizedStripViewTests.swift` exercises fallback glyph, glyph/tooltip mutation, restore-click reporting, and fixed thickness (unit-test-coverage: passed).
+must-fully-support-screen-readers and must-support-keyboard-and-switch-control pass because `NSButton` carries an accessibility label and ID and is Tab-navigable by default; must-size-targets-for-accurate-input and must-meet-wcag-aa-contrast are partial because the 28pt-wide strip cannot fit a 44×44 target in either dimension and colors resolve from whatever the active theme palette supplies with no documented contrast guarantee; must-make-user-facing-strings-localizable fails because `"Restore Pane"` and `"Minimized Pane"` are literal Swift string constants with no localization API in the source; the view is pure presentation of a glyph/restore button over `symbolName`/`tooltip` props, reporting via `onRestore` with no business logic (should-separate-ui-logic-and-data: passed), and `PaneMinimizedStripViewTests.swift` exercises fallback glyph, glyph/tooltip mutation, restore-click reporting, and fixed thickness (must-unit-test-business-logic: passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case and updated every citation; fixed the 28pt-width padding arithmetic and reformatted Design Decisions into the three-line form; corrected the click-target and Increase Contrast accessibility guidance for a 28pt macOS chrome control instead of the iOS 44×44 minimum; made "Theme not observed" explicit about `observeTheme`'s synchronous apply-then-notify behavior instead of guessing at a failure mode; converted Localization to a keyed table for the VoiceOver-only strings and converted Accessibility Options to the template's table form; replaced the Compliance section with a real linked check table, lowercase statuses, and an added Internationalization check; fixed the Compose and WinUI 3 platform notes and specified hairline thickness and below-glyph fill in Appearance; added test vectors for a nil `onRestore`, an empty tooltip, hairline theme reactivity, and `edge` immutability, and marked `edge` immutable in Configuration; linked `separator` and `pane-title-bar-view` in `related`. |
 | 1.0.0 | 2026-09-22 | Claude Haiku 4.5 | Initial creation from PaneMinimizedStripView.swift |

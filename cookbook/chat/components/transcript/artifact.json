@@ -4,11 +4,11 @@
     "id": "98e78d31-2c3a-47dc-a156-435a5732a29f",
     "title": "Transcript",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f54bf93cba6e0b24",
+  "synced": "efd5bea25ecdb801",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

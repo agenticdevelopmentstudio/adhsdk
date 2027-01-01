@@ -2,11 +2,11 @@
 id: 9e06ce25-a124-473e-9cf6-ea11a7c40b2d
 title: "KeyWindowBorderView"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-09-25
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -176,18 +176,19 @@ Not applicable: No logging is implemented in the source.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.platform-compliance.platform-design-language](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cbd07fee-ca18-58a8-bb2f-0f8a6b83ac1c) | passed | Platform Compliance |
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | Platform Compliance |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | partial | Reliability |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| [adc.guideline.implementing.ui.platform-design-languages](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3741ed5e-0b67-48f2-b227-36ae152c0f4b) | passed | Platform Compliance |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | passed | Platform Compliance |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`platform-design-language` and `platform-theming` rest on the source drawing with the system accent color and mirroring macOS's own key/inactive window semantics via `NSWindow.didBecomeKeyNotification` / `didResignKeyNotification` and `ThemePaletteObserver`. `fault-tolerance` is partial because out-of-range `cornerRadius` and alpha inputs (see Edge Cases) do not crash the view, but the source also does not validate or normalize them to a defined result. `separation-of-concerns` passes because the `strokeColor` derivation is named apart from `draw(_:)` precisely so it can be asked about without rasterizing; `unit-test-coverage` passes on `KeyWindowBorderViewTests.swift`'s direct exercise of the accent color, the key/inactive alpha swap, the repaint-on-notification path, and click-through.
+`platform-design-languages` and `must-support-platform-theming` rest on the source drawing with the system accent color and mirroring macOS's own key/inactive window semantics via `NSWindow.didBecomeKeyNotification` / `didResignKeyNotification` and `ThemePaletteObserver`. `should-fail-gracefully-in-production-loudly-in-debug` is partial because out-of-range `cornerRadius` and alpha inputs (see Edge Cases) do not crash the view, but the source also does not validate or normalize them to a defined result. `should-separate-ui-logic-and-data` passes because the `strokeColor` derivation is named apart from `draw(_:)` precisely so it can be asked about without rasterizing; `must-unit-test-business-logic` passes on `KeyWindowBorderViewTests.swift`'s direct exercise of the accent color, the key/inactive alpha swap, the repaint-on-notification path, and click-through.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case and updated every citation; added an `initial-key-state` requirement and vector for reading key state on first window attachment; moved the `NSBezierPath`/`stroke()` implementation detail from Appearance into the AppKit/UIKit platform note; corrected the UIKit note's false "always key" claim to `UIWindow.isKeyWindow`/`UIScene.activationState`, the WinUI 3 note's UWP namespaces and nonexistent `Deactivated` event to `Microsoft.UI.Xaml`/`WindowActivationState` with a native `Border`, and the SwiftUI note to prefer a native `.overlay(RoundedRectangle.strokeBorder)` over `NSViewRepresentable`; replaced the Compose and React/Web "Not applicable" notes with minimal focus-based equivalents; rewrote the click-through and half-point-inset Design Decisions to drop UIKit-only APIs and the inaccurate 2-point-blur claim, and reformatted all Design Decisions into the Decision/Rationale/Approved form; rebuilt Compliance as a linked checks table (platform-design-language, platform-theming, fault-tolerance) and dropped the invented Usability/Concurrency categories; added a Detached state and fixed the rapid-key-state-toggle edge case to describe `needsDisplay` coalescing; split the "sharp"/"visible" test vectors into concrete assertions, turned main-actor-isolation into a build-time check, and added observer-cleanup vectors for deallocation and window removal; fixed the 1.0.0 row's author to Mike Fullerton |
 | 1.0.0 | 2026-09-22 | Claude Haiku 4.5 | Initial recipe extraction from KeyWindowBorderView.swift |

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 3.1.0 | 2026-12-14 | Mike Fullerton | putManagedSiteData and the putData mutation: write one data key's whole value |
 | 3.0.0 | 2026-12-07 | Mike Fullerton | Phase 7: the upload is one authedUpload PUT through the hub with no clean-up; putPresigned, the start and complete calls and their requirements are gone; files are read by id from a content address that does not expire |
 | 2.2.0 | 2026-12-03 | Mike Fullerton | Writes invalidate only the reads they changed; managedAll, ownerAll, data and logs keys; managedSiteFeedCache for the site feed; the prefetch warms the data too |

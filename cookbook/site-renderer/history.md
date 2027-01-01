@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.9.2 | 2026-12-15 | Mike Fullerton | literal-fallback: the unfed rule is exported as isUnfed, so the Sites Data editor starts from the value the page draws; no behaviour changed (adh-sites-ux-fixes phase 6 review) |
 | 1.9.1 | 2026-12-14 | Mike Fullerton | safety.ts's synced header names origin/main, not the deleted phase 8 branch; no requirement changed (adh-sites-ux-fixes phase 9 review) |
 | 1.9.0 | 2026-12-14 | Mike Fullerton | A file list holds any number of the site's files: the snapshot's file-list files carries no maxItems (adh-sites-ux-fixes phase 8) |

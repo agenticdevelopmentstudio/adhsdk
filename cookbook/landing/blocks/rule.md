@@ -2,11 +2,11 @@
 id: 4cd07922-a00d-4029-8cb5-2307463129cc
 title: "Rule"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -165,17 +165,17 @@ Not applicable: Rule performs no logging or debug output.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-- semantic-markup passed: the source renders `<dl>`/`<dt>`/`<dd>` directly (`packages/web/packages/landing/src/blocks/Rule.tsx`).
-- dynamic-type-support partial: the web CSS (`packages/web/packages/landing/src/css/blocks.css`) sizes `dt`/`dd` in `rem` units, which scale with the root font size. The Platform Notes now give native text-scaling guidance, but no native port exists to verify it.
-- no-hardcoded-strings passed: `term` and `detail` are supplied entirely by the caller, with no string literals in `Rule.tsx`.
-- separation-of-concerns passed: `Rule.tsx` is a trivial pure-presentation mapping of `steps` to `dt`/`dd` pairs with no logic of its own.
-- unit-test-coverage partial: `packages/web/packages/landing/src/__tests__/blocks-argument.test.tsx` covers rule-001 to rule-009 with passing tests. rule-010 is skipped because it describes a missing `steps` value, which the typed web source cannot receive.
+- should-follow-wai-aria-authoring-practices passed: the source renders `<dl>`/`<dt>`/`<dd>` directly (`packages/web/packages/landing/src/blocks/Rule.tsx`).
+- should-use-dynamic-type-throughout partial: the web CSS (`packages/web/packages/landing/src/css/blocks.css`) sizes `dt`/`dd` in `rem` units, which scale with the root font size. The Platform Notes now give native text-scaling guidance, but no native port exists to verify it.
+- must-make-user-facing-strings-localizable passed: `term` and `detail` are supplied entirely by the caller, with no string literals in `Rule.tsx`.
+- should-separate-ui-logic-and-data passed: `Rule.tsx` is a trivial pure-presentation mapping of `steps` to `dt`/`dd` pairs with no logic of its own.
+- must-unit-test-business-logic partial: `packages/web/packages/landing/src/__tests__/blocks-argument.test.tsx` covers rule-001 to rule-009 with passing tests. rule-010 is skipped because it describes a missing `steps` value, which the typed web source cannot receive.
 ## Change History
 
 | Version | Date | Author | Summary |
@@ -184,3 +184,4 @@ Not applicable: Rule performs no logging or debug output.
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case everywhere they're cited; added keyed-fragment-pairs requirement; corrected the non-ReactNode edge case and added test vectors for it and for the single-step and null/undefined-content edge cases; dropped the unmeasurable large-array MUST; reformatted Design Decisions to Decision/Rationale/Approved; replaced Compliance with a real table; named the stylesheet and described term/detail styling; added SwiftUI/Compose/WinUI 3 accessibility-grouping guidance and swapped list-based native controls for static-layout equivalents; clarified the Overview name/ordering and screenshot guidance |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Downgraded unit-test-coverage to partial with per-check basis, stated the full stylesheet values and two-column layout, added empty/missing-steps requirements, reworded the Increase Contrast note, made rule-009 informational, and added native text-scaling, grouping and layout guidance. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

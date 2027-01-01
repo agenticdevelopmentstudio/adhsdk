@@ -4,11 +4,11 @@
     "id": "870c182f-1a80-4254-8fec-3eb35c8f13f7",
     "title": "Auth v1 Wire Conventions",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "mfullerton",
     "copyright": "2026 mfullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0027a666ac7ca32a",
+  "synced": "51705f985ca8ce63",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

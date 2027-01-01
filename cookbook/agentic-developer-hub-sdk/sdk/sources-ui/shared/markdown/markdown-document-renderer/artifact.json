@@ -4,11 +4,11 @@
     "id": "840b5a7a-921a-4770-8dea-5ffbf9a2ee6c",
     "title": "Markdown Document Renderer",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d1059a1207f7a2da",
+  "synced": "c0e8be534c826732",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

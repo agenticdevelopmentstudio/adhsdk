@@ -2,11 +2,11 @@
 id: 98444e89-1044-43a7-9ec5-75da579c528a
 title: "Versus"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -164,20 +164,21 @@ Not applicable. Component does not emit structured logs.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | passed | Internationalization |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`dynamic-type-support` and `semantic-markup` rest on the component rendering title/lede/points through semantic `h3`/`p`/`ul`/`li` elements sized in `rem`; `contrast-ratio` is partial because panel colors resolve from CSS custom properties whose final contrast depends on the consuming theme; `string-externalization` and `unicode-support` pass because the component defines no string literals of its own and renders whatever content it's given; `rtl-layout-support` is partial because the component has no direction-aware logic: DOM order is always "them" then "us", and the CSS grid mirrors visual placement under right-to-left text on its own (see **fixed-side-order**); a null or empty title renders an empty `h3`, a known limitation of `semantic-markup`. `separation-of-concerns` passes because both `Versus` and its shared `Panel` helper are pure presentation over props with no business logic, and `unit-test-coverage` is partial: `blocks-argument.test.tsx` has a test for every vector except versus-011 (stacking below the breakpoint), which is skipped because it needs real layout and container-width CSS that jsdom does not provide.
+`should-use-dynamic-type-throughout` and `should-follow-wai-aria-authoring-practices` rest on the component rendering title/lede/points through semantic `h3`/`p`/`ul`/`li` elements sized in `rem`; `must-meet-wcag-aa-contrast` is partial because panel colors resolve from CSS custom properties whose final contrast depends on the consuming theme; `should-store-in-platform-resource-files` and `must-support-full-unicode` pass because the component defines no string literals of its own and renders whatever content it's given; `must-support-rtl-languages` is partial because the component has no direction-aware logic: DOM order is always "them" then "us", and the CSS grid mirrors visual placement under right-to-left text on its own (see **fixed-side-order**); a null or empty title renders an empty `h3`, a known limitation of `should-follow-wai-aria-authoring-practices`. `should-separate-ui-logic-and-data` passes because both `Versus` and its shared `Panel` helper are pure presentation over props with no business logic, and `must-unit-test-business-logic` is partial: `blocks-argument.test.tsx` has a test for every vector except versus-011 (stacking below the breakpoint), which is skipped because it needs real layout and container-width CSS that jsdom does not provide.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Stated the 18rem minimum column width, separated DOM order from visual RTL placement (rtl partial), downgraded unit-test-coverage to partial, explained the lede/points difference, made vectors and edge cases self-contained and platform-neutral, unified title weight, and added the page blocks recipe to related. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: resolved the empty-content contradiction into one rule under render-optional-lede; moved caller guidance for omitting empty props out of Behavioral Requirements; rewrote the non-visual-distinction and identical-structure claims to match source; added fixed-side-order and stack-below-breakpoint requirements with vectors; corrected the SwiftUI/Compose/AppKit/WinUI platform notes and named the React/Web class contract; filled in the Compliance table; reformatted Design Decisions; removed React-specific jargon; added tags; fixed modified-date quoting |

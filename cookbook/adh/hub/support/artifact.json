@@ -4,11 +4,11 @@
     "id": "9bec9953-29fb-4184-8bf6-a6c27187c99d",
     "title": "Support",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -44,7 +44,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "31892500278f4d49",
+  "synced": "151ba2794ba2918e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

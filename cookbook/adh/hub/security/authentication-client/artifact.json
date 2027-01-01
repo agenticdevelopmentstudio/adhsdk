@@ -4,11 +4,11 @@
     "id": "65fbb2b1-ca41-499f-ac03-7ecc0e206dcc",
     "title": "Authentication Client",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2e437845aad5826b",
+  "synced": "42a76d2d411f3bab",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

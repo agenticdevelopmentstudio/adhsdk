@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.5.1 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 1.5.0 | 2026-12-03 | Mike Fullerton | Idle warmer: JobsPane's reads become one exported query definition each, and warmJobsFor(owner) warms them. |
 | 1.4.2 | 2026-11-26 | Mike Fullerton | jobsProductAdminTopics hrefs under the console's /admin: /admin/jobs, /admin/jobs/templates |

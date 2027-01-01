@@ -4,11 +4,11 @@
     "id": "f6d46f16-65a6-4d19-80c7-1fc8b4d323fd",
     "title": "Mobile Chat",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "summary": "Full-screen chat surface with scrolling transcript, thinking indicator, and single-line composer for mobile devices.",
     "platforms": [
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d154967ace64126a",
+  "synced": "84ce52e0b96c647d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

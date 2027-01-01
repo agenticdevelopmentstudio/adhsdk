@@ -2,11 +2,11 @@
 id: b0ce8cbb-31ac-425a-889c-68e699d24578
 title: "Table"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -173,25 +173,26 @@ Not applicable: The component does not log anything. A row-width mismatch (**row
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | failed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
 
-- semantic-markup passed: the source uses native `<table>`/`<th scope="col">`/`<caption>` markup.
-- no-hardcoded-strings and string-externalization passed: every string comes from the caller via props.
-- dynamic-type-support and contrast-ratio partial: font size and color come from the `lp-table`/`lp-sr-only` CSS classes in `blocks.css`, so they cannot be confirmed from the component source alone.
-- separation-of-concerns partial: the row-width validation (`rows.find`/`throw`) runs inline in the render function rather than as a separate helper.
-- keyboard-navigable failed: the `lp-table-scroll` wrapper scrolls horizontally (`overflow-x: auto`) but the source sets no `tabindex`, `role` or accessible name on it, so a keyboard user cannot scroll a wide table (WCAG 2.1.1, axe `scrollable-region-focusable`).
-- unit-test-coverage passed: `packages/web/packages/landing/src/__tests__/table.test.tsx` has one passing test for each of table-001 to table-015, including the exact error text, which bad row is reported, and the empty and ReactNode cases.
+- should-follow-wai-aria-authoring-practices passed: the source uses native `<table>`/`<th scope="col">`/`<caption>` markup.
+- must-make-user-facing-strings-localizable and should-store-in-platform-resource-files passed: every string comes from the caller via props.
+- should-use-dynamic-type-throughout and must-meet-wcag-aa-contrast partial: font size and color come from the `lp-table`/`lp-sr-only` CSS classes in `blocks.css`, so they cannot be confirmed from the component source alone.
+- should-separate-ui-logic-and-data partial: the row-width validation (`rows.find`/`throw`) runs inline in the render function rather than as a separate helper.
+- must-support-keyboard-and-switch-control failed: the `lp-table-scroll` wrapper scrolls horizontally (`overflow-x: auto`) but the source sets no `tabindex`, `role` or accessible name on it, so a keyboard user cannot scroll a wide table (WCAG 2.1.1, axe `scrollable-region-focusable`).
+- must-unit-test-business-logic passed: `packages/web/packages/landing/src/__tests__/table.test.tsx` has one passing test for each of table-001 to table-015, including the exact error text, which bad row is reported, and the empty and ReactNode cases.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Downgraded unit-test-coverage to partial with per-check basis, promoted reports-first-mismatched-row to a behavioral requirement, restated the empty-columns edge case, added row-too-long, multiple-bad-row and zero-column vectors, recorded the unfocusable scroll container as a failed keyboard-navigable check, added a no-row-headers decision, corrected the SwiftUI accessibility note and reordered Platform Notes. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename requirements to subject-only kebab-case and update all citations, reformat Design Decisions into Decision/Rationale/Approved triples and add a decision for the empty-columns edge case, replace Compliance's "Not applicable" with an evaluated check table, add references for the semantic-HTML decision, fix the Logging section's log-vs-throw claim, clarify the showCaption default, rename and clarify the first-mismatched-row edge case, add test vectors table-009 through table-012, loosen the row-width error-message vector to assert index and counts rather than exact text, correct invented/wrong Platform Notes APIs and add caption handling per platform, make Compose/SwiftUI validation synchronous and explicit, add tags and a related link to data-table |

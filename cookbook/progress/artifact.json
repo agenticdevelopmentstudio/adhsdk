@@ -4,11 +4,11 @@
     "id": "b3a92adc-a28e-4a33-8120-c33f8f0abdf6",
     "title": "Progress",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-07-03",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ffd48e8f24cfdab9",
+  "synced": "4c4c5e457f19876a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

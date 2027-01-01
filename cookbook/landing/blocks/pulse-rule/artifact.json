@@ -4,11 +4,11 @@
     "id": "bff3f332-25d0-468d-b6e6-0b668323030c",
     "title": "Pulse Rule",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "38d24fcc6f38554b",
+  "synced": "0cf8623917ad65a4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

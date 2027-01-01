@@ -1,0 +1,2 @@
+
+`NoticeRoutingRules` (adhsdk `Notifications`) maps a notice to the `NoticeStyleSet` that presents it: one set per urgency (fyi, eventually, soon, now, emergency), an ordered list of `Override`s tried first (match on source, category, urgency; target another urgency's set or `hide`), and globals (screens, crawl settings). This ingredient adds the per-notice display override: `Notice.displayOverride`, a `NoticeDisplayOverride` that wins over every rule.

@@ -4,11 +4,11 @@
     "id": "4cd07922-a00d-4029-8cb5-2307463129cc",
     "title": "Rule",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c517855e89eff74a",
+  "synced": "d94e0aeefcfc27e1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

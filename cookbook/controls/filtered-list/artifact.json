@@ -4,11 +4,11 @@
     "id": "17433dd1-f3db-4d7b-9f58-997996a2b92e",
     "title": "Filtered List",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "954d0d3d8dc93af4",
+  "synced": "8aff9fd6f38cac07",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

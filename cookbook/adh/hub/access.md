@@ -2,11 +2,11 @@
 id: 39a7192e-7e1e-4e93-b615-312a5ddf69b0
 title: "Hub Domain Access Client"
 type: ingredient
-version: 1.4.0
+version: 1.4.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-26
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -506,34 +506,35 @@ must keep sharing it after ecosystem targets were added.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.security.server-side-authorization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/90e085e3-5112-5c02-9c10-4a2e324eeca1) | passed | Security |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | partial | Access Patterns |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-enforce-all-access-control-server-side ([adc.guideline.implementing.security.authorization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2609037a-fb89-4b49-88b0-7e4295e5d6f6)) | passed | Security |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | partial | Access Patterns |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | partial | Reliability |
 
-`separation-of-concerns` passes: `access.ts` and `wire.ts` hold no UI code, and `index.ts` is
+`should-separate-ui-logic-and-data` passes: `access.ts` and `wire.ts` hold no UI code, and `index.ts` is
 the public surface of a data domain consumed by a separate presentation layer.
-`unit-test-coverage` is partial: `access.test.ts` and `access-target.test.ts` exercise every
+`must-unit-test-business-logic` is partial: `access.test.ts` and `access-target.test.ts` exercise every
 operation, the fallback list, the refresh retry and the status and code carry-through, but
 nothing asserts the `has_more` rejection in `listFeatures`, the row projection of
 `listFeatures` and `listSubjects`, the multi-page walk of `listRoles`, or the empty-string
 `itemId` omission in `effective`; vectors 031 to 035 are derived from the source for those.
-`explicit-error-handling` passes: nothing in the module swallows an error, and every failure
+`should-return-typed-errors` passes: nothing in the module swallows an error, and every failure
 throws either the shared HTTP error or a plain `Error` the module or its pager raises.
-`server-side-authorization` passes: the module performs no client-side permission check and
+`should-enforce-all-access-control-server-side` passes: the module performs no client-side permission check and
 defers membership, the admin-only role edit and the manage-verb rule to the backend.
-`error-response-handling` is partial: every call exposes a status and optional code, but only
+`must-handle-documented-error-codes` is partial: every call exposes a status and optional code, but only
 the `listFeatures` comment documents a per-status contract (a 404 meaning the backend predates
 the route), the fallback is the caller's, and no other operation offers per-code handling.
-`graceful-degradation` is partial: `ACCESS_FEATURES` is a documented escape hatch, but
+`must-degrade-gracefully` is partial: `ACCESS_FEATURES` is a documented escape hatch, but
 degradation is opt-in by the caller and no other operation offers a fallback.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.4.0 | 2026-12-26 | Mike Fullerton | Run (X) on personas, and whether a person may run a persona and why (tenant isolation phase 22). |
 | 1.3.0 | 2026-11-22 | Mike Fullerton | Ecosystem targets, listSubjects, paged listRoles, /v1 features page check; vectors 025 to 035 added |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (access.test.ts, 24 of 24 vectors); unit-test-coverage now passed. Vector text rewritten to match the real /api/v1 routes and snake_case wire shapes. |

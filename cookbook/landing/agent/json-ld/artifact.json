@@ -4,11 +4,11 @@
     "id": "3df8fdde-339e-472f-b6e5-c52aa8738262",
     "title": "JSON-LD",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "mfullerton",
     "copyright": "2026 mfullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b626f8ca2a162601",
+  "synced": "347e23b3e75e1a3f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

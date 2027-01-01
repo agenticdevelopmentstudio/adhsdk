@@ -2,11 +2,11 @@
 id: 8f4c2b7a-9d3e-4c5f-b2e8-7f6a3c1d5e9b
 title: "Split"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -154,17 +154,18 @@ Not applicable: Split is a presentation component with no runtime state changes 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-Statuses rest on `Split.tsx` rendering a bare `<div>` with no ARIA role or attributes (semantic-markup), and on `css/base.css` defining the two-column grid with no explicit `direction` override, which gives native RTL mirroring but is covered by vector split-006, which is defined but not yet implemented (rtl-layout-support). `separation-of-concerns` passes because `Split.tsx` is pure presentation, with all layout values living in CSS rather than the component. `unit-test-coverage` is partial because `split.test.tsx` in the landing package covers split-001 to split-011 except split-006 (RTL column mirroring), which is skipped because it needs real layout that jsdom does not compute.
+Statuses rest on `Split.tsx` rendering a bare `<div>` with no ARIA role or attributes (should-follow-wai-aria-authoring-practices), and on `css/base.css` defining the two-column grid with no explicit `direction` override, which gives native RTL mirroring but is covered by vector split-006, which is defined but not yet implemented (must-support-rtl-languages). `should-separate-ui-logic-and-data` passes because `Split.tsx` is pure presentation, with all layout values living in CSS rather than the component. `must-unit-test-business-logic` is partial because `split.test.tsx` in the landing package covers split-001 to split-011 except split-006 (RTL column mirroring), which is skipped because it needs real layout that jsdom does not compute.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Stated the breakpoint, columns and gap once in Appearance, made 62rem authoritative over 992px, made macOS and SwiftUI guidance declarative (AnyLayout only), renamed React/Web, kebab-cased edge cases and sharpened vectors and RTL wording. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: stated concrete breakpoint/column/gap values from `css/base.css`; collapsed Appearance to a single CSS Grid model; renamed requirements to subject-only kebab-case everywhere they're cited; reformatted Design Decisions to Decision/Rationale/Approved; corrected Platform Notes to real native APIs (WinUI `Grid`+`AdaptiveTrigger`, Compose `BoxWithConstraints`, UIKit `registerForTraitChanges`, SwiftUI `ViewThatFits`) and aligned WinUI with the declarative Design Decision; linked Compliance rows to real catalog checks; added a reading-order requirement and RTL edge case with vectors; added missing edge-case test vectors; added related landing-layout siblings |

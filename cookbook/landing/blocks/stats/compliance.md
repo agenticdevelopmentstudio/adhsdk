@@ -1,19 +1,19 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.internationalization.locale-aware-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c87ff1f1-9d77-5167-b0c4-f13f2aae5acb) | partial | Internationalization |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| must-format-with-locale-apis ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-- semantic-markup and no-hardcoded-strings passed: `Stats.tsx` renders `dl`/`dt`/`dd` directly with no string literals.
-- dynamic-type-support partial: `blocks.css` sizes `dt`/`dd` in `rem` and `clamp()` units, but no native guidance has been verified.
-- contrast-ratio partial: colors are custom properties with fallbacks (`#d8d8d8`, `#a0a0a0`), and the computed contrast depends on the host background, which the source cannot confirm.
-- locale-aware-formatting partial: the component renders caller-supplied `ReactNode` values and applies no locale formatting of its own.
-- rtl-layout-support partial: the column order follows `dir`, but `.lp-stats div` uses physical `border-left` and `padding-left`, so the divider does not flip.
-- separation-of-concerns passed: the component is pure presentation mapping `entries` to markup.
-- unit-test-coverage passed: the `Stats` suite in `blocks-argument.test.tsx` renders the component and asserts on the wrapped dt/dd pairs.
+- should-follow-wai-aria-authoring-practices and must-make-user-facing-strings-localizable passed: `Stats.tsx` renders `dl`/`dt`/`dd` directly with no string literals.
+- should-use-dynamic-type-throughout partial: `blocks.css` sizes `dt`/`dd` in `rem` and `clamp()` units, but no native guidance has been verified.
+- must-meet-wcag-aa-contrast partial: colors are custom properties with fallbacks (`#d8d8d8`, `#a0a0a0`), and the computed contrast depends on the host background, which the source cannot confirm.
+- must-format-with-locale-apis partial: the component renders caller-supplied `ReactNode` values and applies no locale formatting of its own.
+- must-support-rtl-languages partial: the column order follows `dir`, but `.lp-stats div` uses physical `border-left` and `padding-left`, so the divider does not flip.
+- should-separate-ui-logic-and-data passed: the component is pure presentation mapping `entries` to markup.
+- must-unit-test-business-logic passed: the `Stats` suite in `blocks-argument.test.tsx` renders the component and asserts on the wrapped dt/dd pairs.

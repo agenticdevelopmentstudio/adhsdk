@@ -4,11 +4,11 @@
     "id": "39a7192e-7e1e-4e93-b615-312a5ddf69b0",
     "title": "Hub Domain Access Client",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-26",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -41,7 +41,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "419ca14f0c22beb6",
+  "synced": "c737a8347f4c8202",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

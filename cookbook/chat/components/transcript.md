@@ -2,11 +2,11 @@
 id: 98e78d31-2c3a-47dc-a156-435a5732a29f
 title: "Transcript"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -237,19 +237,20 @@ Not applicable: Transcript has no logging. It does not emit debug, info, warn, o
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | partial | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-Statuses rest on `Transcript.tsx`: `tabIndex={0}` plus `role="region"`/`aria-label={label}` give the container keyboard access and a named landmark (keyboard-navigable, semantic-markup passed); the `label = 'Conversation transcript'` default parameter is an English literal hardcoded in source rather than sourced from a localization resource (no-hardcoded-strings failed), while the `label` prop itself does accept a host-supplied localized string (string-externalization partial). `separation-of-concerns` passes because the component renders over props and delegates scroll behavior to `useScrollToBottom`, and `unit-test-coverage` is partial: `Transcript.test.tsx` covers 29 of 31 vectors; transcript-027 (fade anchors to the viewport) and transcript-028 (fade restores on scroll) are skipped because they depend on CSS mask compositing that jsdom cannot render.
+Statuses rest on `Transcript.tsx`: `tabIndex={0}` plus `role="region"`/`aria-label={label}` give the container keyboard access and a named landmark (must-support-keyboard-and-switch-control, should-follow-wai-aria-authoring-practices passed); the `label = 'Conversation transcript'` default parameter is an English literal hardcoded in source rather than sourced from a localization resource (must-make-user-facing-strings-localizable failed), while the `label` prop itself does accept a host-supplied localized string (should-store-in-platform-resource-files partial). `should-separate-ui-logic-and-data` passes because the component renders over props and delegates scroll behavior to `useScrollToBottom`, and `must-unit-test-business-logic` is partial: `Transcript.test.tsx` covers 29 of 31 vectors; transcript-027 (fade anchors to the viewport) and transcript-028 (fade restores on scroll) are skipped because they depend on CSS mask compositing that jsdom cannot render.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Fixed the focus-management overview claim, added initial-scroll-bottom and a 30px follow threshold, covered streamed growth in follow-scroll, specified callback arguments, rewrote the typing-indicator vectors as forwarding checks, moved web-only details to Platform Notes, unbulleted Design Decisions and recorded the hardcoded-label debt, and downgraded unit-test-coverage to partial. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case (merged the five thinking-* requirements into thinking-props-passthrough; split should-apply-fade-gradient into fade-older/fade-anchor-viewport/fade-restores-on-scroll); documented the near-bottom gating on both scroll-to-bottom requirements; folded the popover condition into the detail-arrows requirement; made requirements and test vectors platform-neutral, moving React-specific details (tabIndex, key, CSS class, onClick) into Platform Notes; fixed SwiftUI's isTyping to a plain let, split AppKit out of the UIKit note, and replaced the nonexistent WinUI 3 OpacityMask/ConditionalVisibility APIs with CompositionMaskBrush and a BoolToVisibility-style converter; corrected the fade design decision's rationale, the Reduce Motion/Increase Contrast wording, and the "focus trap" phrasing; reformatted Design Decisions into Decision/Rationale/Approved rows; linked Compliance to catalog check IDs and added the Internationalization checks the hardcoded default label triggers; added depends-on entries and WAI-ARIA references; dropped the unfounded focus-outline assertion in transcript-006 and added vectors for near-bottom gating, fade anchoring/restoration, and an out-of-range negative selectedIndex. |

@@ -4,11 +4,11 @@
     "id": "0c8a7db3-9948-466c-8c97-20de2ae53a17",
     "title": "Pane Minimize Picker",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3f3d27270a9f7595",
+  "synced": "5ef46c9e5460be66",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

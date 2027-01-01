@@ -2,11 +2,11 @@
 id: 8d7e497a-7d39-4cff-a094-11d3950ed43a
 title: "ADH Sites Manager Client"
 type: ingredient
-version: 3.1.0
+version: 3.1.1
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -344,13 +344,13 @@ Not applicable: the client contains no logging call; failures reach the caller a
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | best-practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | security |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | passed | security |
-| [adc.check.performance.pagination-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e29ce31a-67cb-5690-b2ca-b1065ccdaf1a) | passed | performance |
-| [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | performance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | best-practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | security |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | passed | security |
+| must-paginate-collection-endpoints ([adc.guideline.implementing.networking.pagination](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49acdf9f-e4cb-4492-a620-809438eefb37)) | passed | performance |
+| [adc.guideline.implementing.networking.caching](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3416a359-e01c-40b2-8876-4a8634d4395e) | passed | performance |
 
 The plain calls are separate from the react-query hooks, and neither renders anything. Vitest covers every call's method, path, body and pagination, the owner list's signed-out and signed-in twins and its key, the server metadata read's URL, revalidate, answers and throws, the feature-guard test, the upload's one PUT (route, headers, content type, API base, progress, abort, and refusals with no clean-up request), and the refusal code; `authedUpload`'s own behavior is tested in `@adh-sdk/auth`. A hook suite covers the reads' polling and focus re-reads and the writes' invalidation and old-slug drop, but the keys, the enabling, the no-ecosystem refusal, the files read and the `create`, `uploadFile` and `deleteFile` mutations have no test of their own, so unit-test coverage is partial. Errors are never swallowed: every refusal rejects with the status-carrying error `authedJson`, `publicJson`, `authedRequest` or `authedUpload` throws, and the metadata read throws on anything but a 2xx or a 404, and `isSitesFeatureOff` and `siteRefusalCode` read it by status and code. Every argument placed in a path is encoded. Requests go through the authenticated client to the backend over the hub's rewrite with `cache: "no-store"`; the upload's PUT goes the same way, with the bearer. The lists follow the backend's cursor at its maximum page size, and the cache is keyed by tenant, polled for the lists and the open site, and invalidated as a whole on every write.
 
@@ -358,6 +358,7 @@ The plain calls are separate from the react-query hooks, and neither renders any
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 3.1.0 | 2026-12-14 | Mike Fullerton | putManagedSiteData and the putData mutation: write one data key's whole value |
 | 3.0.0 | 2026-12-07 | Mike Fullerton | Phase 7: the upload is one authedUpload PUT through the hub with no clean-up; putPresigned, the start and complete calls and their requirements are gone; files are read by id from a content address that does not expire |
 | 2.2.0 | 2026-12-03 | Mike Fullerton | Writes invalidate only the reads they changed; managedAll, ownerAll, data and logs keys; managedSiteFeedCache for the site feed; the prefetch warms the data too |

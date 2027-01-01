@@ -2,11 +2,11 @@
 id: f98e53f7-ac16-48b0-afa5-544d05bf3f70
 title: "Call-to-Action Group"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -145,11 +145,11 @@ Not applicable: No diagnostic logging is implemented for this container componen
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-The status rests on the source rendering a plain `div` with a single static class (`lp-cta`) and no ARIA roles, states, or properties of its own — nothing for `Cta` to get wrong, and nothing that conflicts with the roles its children (buttons, links) supply. `separation-of-concerns` passes because `Cta.tsx` is pure presentation over its `children` prop with no business logic; `unit-test-coverage` is partial because `Cta.test.tsx` covers cta-001 to cta-005 and cta-007 and the computed-style half of cta-008, but the half of cta-008 where children wider than the container wrap onto a second row is skipped: jsdom does no layout.
+The status rests on the source rendering a plain `div` with a single static class (`lp-cta`) and no ARIA roles, states, or properties of its own — nothing for `Cta` to get wrong, and nothing that conflicts with the roles its children (buttons, links) supply. `should-separate-ui-logic-and-data` passes because `Cta.tsx` is pure presentation over its `children` prop with no business logic; `must-unit-test-business-logic` is partial because `Cta.test.tsx` covers cta-001 to cta-005 and cta-007 and the computed-style half of cta-008, but the half of cta-008 where children wider than the container wrap onto a second row is skipped: jsdom does no layout.
 
 ## Change History
 
@@ -159,3 +159,4 @@ The status rests on the source rendering a plain `div` with a single static clas
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: state concrete `.lp-cta` layout values (flex, wrap, gap, center) across Appearance and Platform Notes; fix AppKit/UIKit to compose stack views instead of subclassing; fix WinUI 3 to a wrapping `FlowLayout`; pick Compose's `FlowRow` and SwiftUI's `Layout` protocol for wrapping fidelity; rename requirements to subject-only kebab-case everywhere they're cited; reformat Design Decisions to the three-line form and add two new decisions (className restriction, grouping semantics); replace Compliance with a real linked check; add Hero/Closer to `related`; broaden tags; retitle to "Call-to-Action Group"; add test vectors for empty children and prop passthrough |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: partial). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint pass: added the wrapping-centered-row requirement and a computed-style vector, trimmed renders-children, stated the layout values only in Appearance, required a flow container on AppKit and UIKit, expressed cta-004 as the class attribute, and merged cta-003 and cta-006. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

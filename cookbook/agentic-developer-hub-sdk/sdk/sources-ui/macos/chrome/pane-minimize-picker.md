@@ -2,11 +2,11 @@
 id: 0c8a7db3-9948-466c-8c97-20de2ae53a17
 title: "Pane Minimize Picker"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-09-25
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -184,22 +184,23 @@ Not applicable: The component does not emit log messages in the source code.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | failed | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | partial | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | failed | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Screen-reader labels, tooltips, and identifiers come directly from `setAccessibilityLabel`, `toolTip`, and `accessibilityID` calls in `PaneMinimizePicker.swift`; keyboard/focus behavior relies on undocumented `NSButton`/`NSPopover` defaults, and the theme palette's actual contrast values aren't specified in this source, hence partial; the accessory-bar button size (well under 44×44pt) and `PaneEdge`'s hardcoded, unmirrored English strings and fixed grid columns are visible directly in `PaneMinimizePicker.swift` and `PaneEdge.swift`, hence failed. `separation-of-concerns` passes because `PaneMinimizeCrossView` only renders the offered `availableEdges` and reports a pick via `onPick`; per its own doc comment, it never computes which edges are legal, leaving that to the layout tree. `unit-test-coverage` passes because `PaneMinimizePickerTests.swift` covers every edge having a labelled button, the cross layout, offered/unoffered enablement (including re-applying it when the set changes), edge-click reporting, and the popover closing before it reports a pick.
+Screen-reader labels, tooltips, and identifiers come directly from `setAccessibilityLabel`, `toolTip`, and `accessibilityID` calls in `PaneMinimizePicker.swift`; keyboard/focus behavior relies on undocumented `NSButton`/`NSPopover` defaults, and the theme palette's actual contrast values aren't specified in this source, hence partial; the accessory-bar button size (well under 44×44pt) and `PaneEdge`'s hardcoded, unmirrored English strings and fixed grid columns are visible directly in `PaneMinimizePicker.swift` and `PaneEdge.swift`, hence failed. `should-separate-ui-logic-and-data` passes because `PaneMinimizeCrossView` only renders the offered `availableEdges` and reports a pick via `onPick`; per its own doc comment, it never computes which edges are legal, leaving that to the layout tree. `must-unit-test-business-logic` passes because `PaneMinimizePickerTests.swift` covers every edge having a labelled button, the cross layout, offered/unoffered enablement (including re-applying it when the set changes), edge-click reporting, and the popover closing before it reports a pick.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Wrapped Set<PaneEdge> in code span; added best-practices Compliance rows. |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case, reformatted Design Decisions to Decision/Rationale/Approved, populated the Compliance table, corrected the accessibility tap-target claim and defined the PaneEdge display-name/ID/symbol table, moved AppKit implementation details out of Edge Cases and into the AppKit platform note, fixed inaccurate Compose/SwiftUI/WinUI platform APIs, documented transient-dismissal and RTL-mirroring gaps as edge cases, tightened test vectors 005 and 007, and clarified popover anchor placement |
 | 1.0.0 | 2026-09-22 | Claude Haiku 4.5 | Initial creation |

@@ -2,11 +2,11 @@
 id: 51d3b1ba-ced7-4c08-8a63-c83094d91299
 title: "Wrap"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -139,17 +139,18 @@ Not applicable: Wrap is a simple presentational component with no noteworthy lif
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-The first two rest on the `.lp-wrap` rule in `base.css`: the cap and gutter are expressed in `rem`, so they scale with root font-size / type-size settings on web (the native notes express the gutter as a scaled metric for the same reason), and Wrap renders a plain `div` with no ARIA roles or attributes of its own to misuse. `separation-of-concerns` passes because `Wrap.tsx` itself holds no width/gutter logic at all — it only joins class names — and that logic lives entirely in the `.lp-wrap` CSS rule. `unit-test-coverage` is partial: `deck.test.tsx` covers wrap-001 to 005 and wrap-008, and skips wrap-006 and wrap-007 because the `min()` cap-vs-gutter width and the symmetric auto margins are computed layout, which jsdom does not do; they can only be verified by reading the stylesheet or in a real browser.
+The first two rest on the `.lp-wrap` rule in `base.css`: the cap and gutter are expressed in `rem`, so they scale with root font-size / type-size settings on web (the native notes express the gutter as a scaled metric for the same reason), and Wrap renders a plain `div` with no ARIA roles or attributes of its own to misuse. `should-separate-ui-logic-and-data` passes because `Wrap.tsx` itself holds no width/gutter logic at all — it only joins class names — and that logic lives entirely in the `.lp-wrap` CSS rule. `must-unit-test-business-logic` is partial: `deck.test.tsx` covers wrap-001 to 005 and wrap-008, and skips wrap-006 and wrap-007 because the `min()` cap-vs-gutter width and the symmetric auto margins are computed layout, which jsdom does not do; they can only be verified by reading the stylesheet or in a real browser.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Kept the width derivation once in Appearance with other sections pointing to it, scaled the native gutter for dynamic type, linked Screen, completed the Screen rule snippet, added the empty-children vector, marked layout vectors browser-only, dropped source paths, and renamed and reordered Platform Notes with React/Web. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Fixed gutter/measure min() math (total not per-side); dropped source line-number citations. |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case and merged the className ones into class-composition; added constrains-width and centers-horizontally with vectors; corrected Appearance to cite the package stylesheet; documented --lp-measure and the gutter under Configuration; fixed Platform Notes for SwiftUI, Compose, AppKit/UIKit, and WinUI 3; reformatted Design Decisions and replaced Compliance with a checks table; added tags, related entries, and the Screen band/safe-center edge case |

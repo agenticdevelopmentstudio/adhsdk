@@ -2,11 +2,11 @@
 id: 519d4419-8f80-478d-aa08-912b66bbe5cf
 title: "Hub Domain Applications"
 type: ingredient
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -658,29 +658,29 @@ Platform scope: AppKit/UIKit.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | failed | Reliability |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | failed | Reliability |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Reliability |
 
-`separation-of-concerns` passes: `ApplicationsDataSource` isolates every network call behind a
+`should-separate-ui-logic-and-data` passes: `ApplicationsDataSource` isolates every network call behind a
 protocol `ApplicationsTopic` depends on but never implements, and the wire/domain model split
 (`ApplicationsModels.swift`'s `Codable` types vs. the non-`Codable` `CrudPermissions`/
-`TableGrant`/`SchemaGrant`) keeps the API's exact shape out of the domain layer. `unit-test-coverage`
+`TableGrant`/`SchemaGrant`) keeps the API's exact shape out of the domain layer. `must-unit-test-business-logic`
 passes: `ApplicationsTopicTests.swift` exercises every operation with a fake data source, including
 the rename/re-home sequence, the reveal-once/expiry mechanic, and multiple failure paths.
-`explicit-error-handling` passes: every throwing path in `ApplicationsTopic` routes through
+`should-return-typed-errors` passes: every throwing path in `ApplicationsTopic` routes through
 `HubError.wrap(_:)` or a specific `catch HubError.conflict`/`.notFound` mapping — nothing is
-silently discarded. `secure-storage` passes: no plaintext token secret is ever written to disk,
+silently discarded. `must-use-platform-secure-storage` passes: no plaintext token secret is ever written to disk,
 `UserDefaults`, or the Keychain — `revealedSecrets` is transient, in-memory, and actively
-self-expiring. `no-hardcoded-strings` fails outright — see Localization; there is no localization
-mechanism anywhere in these three files. `error-recovery` fails: none of the three files retries,
+self-expiring. `must-make-user-facing-strings-localizable` fails outright — see Localization; there is no localization
+mechanism anywhere in these three files. `should-retry-transient-failures` fails: none of the three files retries,
 backs off, or queues a failed call — every `ApplicationsDataSource`/`BucketsDataSource` invocation
 is a single `try await` that throws straight through to the caller on any failure, transient or
-not. `data-integrity` is `partial`: individual writes are internally consistent (each
+not. `must-detect-corrupt-data` is `partial`: individual writes are internally consistent (each
 `setSchemaGrants` call replaces the array atomically from the caller's point of view, and
 `table-grant-ceiling-enforcement` validates cross-field consistency before a save), but see the
 grants-write-last-writer-wins requirement — the whole-list read-modify-write pattern has no
@@ -690,6 +690,7 @@ protection against two overlapping writers silently discarding one another's cha
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Design Decisions keep the Decision / Rationale / Approved triple; each decision's platform line is folded into its rationale. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolve open-question markers against the code; restate unimplemented behavior as current behavior with pending Decisions. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to adh/hub/. |

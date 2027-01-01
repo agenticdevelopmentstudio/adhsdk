@@ -16,9 +16,9 @@ depends-on:
   - 870c182f-1a80-4254-8fec-3eb35c8f13f7
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
   - 150bf00e-6c6b-4f91-a323-d307ebd5700d
-version: 2.1.0
+version: 2.1.1
 created: 2026-11-23
-modified: 2026-12-06
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -208,14 +208,15 @@ Not applicable: the module logs nothing; a failure surfaces only as a thrown err
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
 
 The module is written, in `wire.ts`, `grants.ts` and `index.ts`. Both checks stay partial. Separation of concerns: the wire types and mappers are apart in `wire.ts`, but `grants.ts` holds the four clients, the rules the panes read and every hook in one file. Unit-test coverage: `__tests__/support.test.ts` covers every client's paths and bodies, `grantState`, `groupAccess`, `isSupportOff`, `isStepUpRequired`, `SUPPORT_CONTENT_TABLES` and `supportRequestProblem`; no hook is tested, so the hook requirements (**hook-names**, **hooks-keys**, **writes-invalidate**) are unasserted.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.1.0 | 2026-12-06 | Mike Fullerton | Operator side moved to @adh-sdk/adh-admin-api (src/support.ts) on the legacy /api/system routes, camelCase; data keeps the customer, product-admin and emailed-link sides |
 | 2.0.0 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 1.1.1 | 2026-11-23 | Mike Fullerton | The public reads use the shared token-free publicJson from the Auth v1 Wire Conventions; behaviour unchanged. |

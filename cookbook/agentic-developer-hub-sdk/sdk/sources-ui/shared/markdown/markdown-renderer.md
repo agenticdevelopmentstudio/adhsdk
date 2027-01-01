@@ -2,11 +2,11 @@
 id: 316aed50-a6cb-4ece-977c-8d6dacb2186b
 title: "Markdown Renderer"
 type: ingredient
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-09-25
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -233,20 +233,21 @@ Not applicable: Markdown Renderer does not emit console/debug logging by design.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best-practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best-practices |
 
-Security and semantic-markup statuses rest on `process-markdown.ts`'s `rehype-sanitize` allowlist plus `remark-rehype`'s `allowDangerousHtml: false`, and on `MarkdownRenderer.tsx`'s `aria-busy`/`aria-live`/`role="alert"` markup together with real `<a>`/`<h1>`–`<h6>` elements; keyboard-navigable rests on those same native elements. Contrast is `partial` because the renderer applies palette/theme colors as supplied without independently verifying they meet WCAG AA. Unicode support is `passed` because neither the `AttributedString` parser nor the `unified`/`remark`/`rehype` pipeline restricts or transcodes the character set of the text they process. `separation-of-concerns` passes: the Apple `MarkdownRenderer` only walks parsed block/run structure into `NSAttributedString`, delegating syntax highlighting to an injected `CodeHighlighter`; the web pipeline's parsing (`remark-parse`/`remark-gfm`), sanitization (`rehype-sanitize`), and highlighting (Shiki) are separate composed stages in `process-markdown.ts`. `unit-test-coverage` passes: `MarkdownRendererTests.swift` (Apple) and `process-markdown.test.ts` (web) each exercise this component's rendering pipeline directly.
+Security and should-follow-wai-aria-authoring-practices statuses rest on `process-markdown.ts`'s `rehype-sanitize` allowlist plus `remark-rehype`'s `allowDangerousHtml: false`, and on `MarkdownRenderer.tsx`'s `aria-busy`/`aria-live`/`role="alert"` markup together with real `<a>`/`<h1>`–`<h6>` elements; must-support-keyboard-and-switch-control rests on those same native elements. Contrast is `partial` because the renderer applies palette/theme colors as supplied without independently verifying they meet WCAG AA. Unicode support is `passed` because neither the `AttributedString` parser nor the `unified`/`remark`/`rehype` pipeline restricts or transcodes the character set of the text they process. `should-separate-ui-logic-and-data` passes: the Apple `MarkdownRenderer` only walks parsed block/run structure into `NSAttributedString`, delegating syntax highlighting to an injected `CodeHighlighter`; the web pipeline's parsing (`remark-parse`/`remark-gfm`), sanitization (`rehype-sanitize`), and highlighting (Shiki) are separate composed stages in `process-markdown.ts`. `must-unit-test-business-logic` passes: `MarkdownRendererTests.swift` (Apple) and `process-markdown.test.ts` (web) each exercise this component's rendering pipeline directly.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | Fixed Autolinks overview line: only Web restricts href scheme via rehype-sanitize; Apple has no protocol allowlist and copies run.link verbatim (javascript:/file:/custom schemes render live). |
 | 1.2.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename all requirements to subject-only kebab-case and update every citation; tag Apple-only/Web-only behavior throughout (extended attributes, tab-separated cells, inline-style embedding, NSStrikethroughStyle) with the other platform's equivalent; reconcile the highlighter-failure and silent-logging contradictions with the web error pane; reformat Design Decisions to Decision/Rationale/Approved; add a Compliance table; document how images, raw HTML, hard breaks and autolinks are handled; expand Conformance Test Vectors to cover every requirement and edge case, splitting the folded inline-formatting vector |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Replace review markers on the Compose and WinUI 3 Platform Notes bullets with concrete translation guidance |

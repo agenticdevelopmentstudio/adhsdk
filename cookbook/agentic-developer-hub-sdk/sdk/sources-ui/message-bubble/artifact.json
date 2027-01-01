@@ -4,11 +4,11 @@
     "id": "46e0a509-8eac-460a-b24a-d39a8b71b02c",
     "title": "Message Bubble",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "de832463a10e0fda",
+  "synced": "9cccc58e293c5945",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

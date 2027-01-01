@@ -4,11 +4,11 @@
     "id": "6c034a7a-3a43-4da6-bc1a-0cbc39f32cc4",
     "title": "Registry Profile",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a86b6fe5887d4ce1",
+  "synced": "5732f7c820f8fc9e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

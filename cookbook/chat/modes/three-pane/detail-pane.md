@@ -2,11 +2,11 @@
 id: 292f17e2-1df8-4126-a26c-4160e8e88708
 title: "Detail Pane"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -250,19 +250,20 @@ Not applicable: the pane performs no logging. The source declares no subsystem a
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | failed | Accessibility |
-| [adc.check.performance.image-optimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/433c7317-4c29-5100-8524-ef3e34ac5588) | failed | Performance |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | failed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
+| must-optimize-images ([adc.guideline.implementing.ui.data-display](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/704fef7e-0e8d-480c-8019-cf84b5fd851b)) | failed | Performance |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
 
-`semantic-markup` fails because the pane is built entirely from `div` elements: the "Details" header and the topic title are `div`s rather than heading elements, and the root carries no landmark role (see **header-semantics**). `image-optimization` fails because each `<img>` is rendered with only `src` and `alt` — no `loading`, `decoding`, `width`, or `height` attributes — so images load eagerly and reserve no layout space. `string-externalization` fails because "Details" and "Links" are literal English strings with no localization key, catalog, or translation hook (see Localization, **literal-ui-strings**). `separation-of-concerns` passes because `DetailPane.tsx` only renders the `TopicData` it is handed — no data fetching, backend calls, or business rules live in the component. `unit-test-coverage` passes: `DetailPane.test.tsx` tests the component directly and covers all of detail-001 through detail-021. `keyboard-navigable` fails because a hidden pane's links stay focusable and announced, a WCAG 2.1 SC 2.4.3 (Focus Order) failure (see Accessibility: **Focus across visibility transitions**).
+`should-follow-wai-aria-authoring-practices` fails because the pane is built entirely from `div` elements: the "Details" header and the topic title are `div`s rather than heading elements, and the root carries no landmark role (see **header-semantics**). `must-optimize-images` fails because each `<img>` is rendered with only `src` and `alt` — no `loading`, `decoding`, `width`, or `height` attributes — so images load eagerly and reserve no layout space. `should-store-in-platform-resource-files` fails because "Details" and "Links" are literal English strings with no localization key, catalog, or translation hook (see Localization, **literal-ui-strings**). `should-separate-ui-logic-and-data` passes because `DetailPane.tsx` only renders the `TopicData` it is handed — no data fetching, backend calls, or business rules live in the component. `must-unit-test-business-logic` passes: `DetailPane.test.tsx` tests the component directly and covers all of detail-001 through detail-021. `must-support-keyboard-and-switch-control` fails because a hidden pane's links stay focusable and announced, a WCAG 2.1 SC 2.4.3 (Focus Order) failure (see Accessibility: **Focus across visibility transitions**).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Rewrote literal-ui-strings and focus-untouched as current-behavior statements, narrowed content-mounted-when-hidden, closed the visibility Design Decision, used TopicData, fixed the description edge case, marked unit-test-coverage partial, and added a failed keyboard-navigable check. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | Filled missing 1.0.0 history date; Compliance best-practices rows added (prior fixer did the VID work). |
 | 1.2.0 | 2026-09-22 | Mike Fullerton | Lint pass: corrected the Overview's visibility-ownership claim; downgraded the literal-strings and semantic-markup gaps to documented SHOULDs instead of frozen MUSTs; resolved the display:none/visibility:hidden contradiction between Design Decisions and Accessibility; added a Topic/TopicLink/TopicImage type reference; added a no-topic connector-anchor requirement plus edge case; renamed every requirement to subject-only kebab-case and moved no-analytics/no-logging into Behavioral Requirements; reformatted Design Decisions to Decision/Rationale/Approved; added references and depends-on/related links; rewrote Appearance platform-neutrally and relocated the `pc-*` classes to the React/Web note; replaced the deprecated Compose `ClickableText` recommendation; added missing test vectors for topic-prop, ref-forwarding, and connector-anchor; dropped contradictory trailing "Not applicable" lines from Accessibility Options and Privacy; and rebuilt Compliance against real catalog checks |

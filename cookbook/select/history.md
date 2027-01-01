@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-11-14 | Mike Fullerton | Controls Select links its hint through aria-describedby; select-017 now tested |
 | 1.3.2 | 2026-09-25 | Mike Fullerton | Scoped wrapper-classname/select-011/Configuration className row and Platform Notes to the aws-field vs apt-token divergence. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: partial). |
 | 1.3.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

@@ -2,11 +2,11 @@
 id: f46b9323-7954-4f66-a476-970fcc9db372
 title: "MobileAccountViewController"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -243,16 +243,17 @@ Not applicable: the source logs nothing.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | platform-compliance |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | internationalization |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | platform-compliance |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | internationalization |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | accessibility |
 
-The screen separates concerns well: visibility rules sit in the shared `AccountDisplay` and the account performs sign-in, restore and sign-out, so the controller only maps display to rows and forwards taps. Unit coverage is partial: the tests cover restoring, signed out, signed in, busy, message footer and the login and signup actions, but not the disabled-control gating, the missing signup URL, or Logout selection. The screen uses a native table, list content configuration, activity indicator and system colors. Visible strings are hardcoded literals, so the no-hardcoded-strings check fails. Screen reader support is partial: stable accessibility identifiers exist, but no labels or traits are set beyond the system defaults.
+The screen separates concerns well: visibility rules sit in the shared `AccountDisplay` and the account performs sign-in, restore and sign-out, so the controller only maps display to rows and forwards taps. Unit coverage is partial: the tests cover restoring, signed out, signed in, busy, message footer and the login and signup actions, but not the disabled-control gating, the missing signup URL, or Logout selection. The screen uses a native table, list content configuration, activity indicator and system colors. Visible strings are hardcoded literals, so the must-make-user-facing-strings-localizable check fails. Screen reader support is partial: stable accessibility identifiers exist, but no labels or traits are set beyond the system defaults.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Linked AccountDisplay and Account in depends-on and the overview, split the open-URL requirement into MUST injection and MUST default, made identifier bullets MUST, noted the debt repayment trigger, the Increase Contrast cross-reference, the render count in vector 011, untested vectors and the row-count invariant. |

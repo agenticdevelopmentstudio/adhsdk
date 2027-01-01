@@ -2,11 +2,11 @@
 id: e268fe4f-8e83-4189-b1d2-105cd177308c
 title: "Clip"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -190,16 +190,16 @@ Not applicable: The component does not emit log events.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-keyboard-navigable and reduced-motion are partial: the motion-allowed state autoplays and loops with no controls, so there is no pause mechanism (WCAG 2.2.2 Pause, Stop, Hide, Level A, in addition to 2.3.3), and a reduced-motion user can see playback begin before hydration. The other rows rest on the source: the `aria-label` attribute carries the accessible name (screen-reader-support, semantic-markup), the native `<video>` element's keyboard-operable controls when `controls` is shown (keyboard-navigable), the `usePrefersReducedMotion` hook driving `autoPlay`/`loop`/`controls` (reduced-motion), and the unmodified pass-through of the `label` string to `aria-label` (unicode-support); native control sizing is the browser's own and is not verified by the source (touch-target-size). separation-of-concerns passes because the reduced-motion subscription (`usePrefersReducedMotion`, `subscribe`, `getSnapshot`) is factored out of `Clip.tsx` into its own hook, leaving the component itself a thin wrapper over a `<video>`, and unit-test-coverage passes because `clip.test.tsx` exercises both the motion-fine and reduced-motion branches and the force-pause effect with meaningful assertions.
+must-support-keyboard-and-switch-control and must-respect-reduced-motion are partial: the motion-allowed state autoplays and loops with no controls, so there is no pause mechanism (WCAG 2.2.2 Pause, Stop, Hide, Level A, in addition to 2.3.3), and a reduced-motion user can see playback begin before hydration. The other rows rest on the source: the `aria-label` attribute carries the accessible name (must-fully-support-screen-readers, should-follow-wai-aria-authoring-practices), the native `<video>` element's keyboard-operable controls when `controls` is shown (must-support-keyboard-and-switch-control), the `usePrefersReducedMotion` hook driving `autoPlay`/`loop`/`controls` (must-respect-reduced-motion), and the unmodified pass-through of the `label` string to `aria-label` (must-support-full-unicode); native control sizing is the browser's own and is not verified by the source (must-size-targets-for-accurate-input). should-separate-ui-logic-and-data passes because the reduced-motion subscription (`usePrefersReducedMotion`, `subscribe`, `getSnapshot`) is factored out of `Clip.tsx` into its own hook, leaving the component itself a thin wrapper over a `<video>`, and must-unit-test-business-logic passes because `clip.test.tsx` exercises both the motion-fine and reduced-motion branches and the force-pause effect with meaningful assertions.
 
 ## Change History
 
@@ -209,3 +209,4 @@ keyboard-navigable and reduced-motion are partial: the motion-allowed state auto
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: corrected the video role and tap-target claims, fixed nonexistent/misused platform APIs, resolved the AppKit/UIKit mute contradiction, merged duplicate requirements and renamed all requirements to subject-only kebab-case, reformatted Design Decisions, rebuilt Compliance as a linked table, merged duplicate States rows, corrected the reduced-motion-reversal edge case, added SSR-hydration and reverse-transition test vectors, fixed the webm and preference-change test vectors, stated the caller's localization obligation, and populated tags/references/related |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint pass: split respond-to-preference-changes into pause-on-motion-reduced and no-resume-on-motion-allowed, reduced respect-reduced-motion to a pointer, restated test vectors as DOM state, corrected the server-snapshot rationale and recorded the pre-hydration autoplay and missing pause control (WCAG 2.2.2, keyboard-navigable and reduced-motion now partial), and reordered and corrected the platform notes. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

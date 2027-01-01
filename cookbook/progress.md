@@ -2,11 +2,11 @@
 id: b3a92adc-a28e-4a33-8120-c33f8f0abdf6
 title: "Progress"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -339,21 +339,21 @@ without a variant explosion.
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`separation-of-concerns` passes for both components: `progress.tsx` (UI) and
+`should-separate-ui-logic-and-data` passes for both components: `progress.tsx` (UI) and
 `Progress.tsx` (Controls) each take only display props (`value`/`max` or
 `indeterminate`) and render markup, with no data fetching or business logic.
-`unit-test-coverage` is `partial`: both components are now rendered directly (`progress.test.tsx` in `ui` covers T1-T8 and T10-T13; `Progress.test.tsx` in `controls` covers T14-T20), 19 of 20 vectors. T9 is skipped: the reduce-motion override comes from `accessibility.css`'s cascade, which jsdom does not load or resolve.
+`must-unit-test-business-logic` is `partial`: both components are now rendered directly (`progress.test.tsx` in `ui` covers T1-T8 and T10-T13; `Progress.test.tsx` in `controls` covers T14-T20), 19 of 20 vectors. T9 is skipped: the reduce-motion override comes from `accessibility.css`'s cascade, which jsdom does not load or resolve.
 
-`semantic-markup` is `partial`: the UI bar passes, but the Controls bar's `label` is not associated with its `progressbar` and a consumer cannot name it. `semantic-markup` and `reduced-motion` rest on `progress.tsx` (UI): the
+`should-follow-wai-aria-authoring-practices` is `partial`: the UI bar passes, but the Controls bar's `label` is not associated with its `progressbar` and a consumer cannot name it. `should-follow-wai-aria-authoring-practices` and `must-respect-reduced-motion` rest on `progress.tsx` (UI): the
 `role="progressbar"` + `aria-valuemin`/`aria-valuemax`/`aria-valuenow` attributes, and
 the class-based (non-inline, non-`!important`) `transition`/`duration` utility that lets
-the shared `accessibility.css` reduce-motion rule zero its duration. `contrast-ratio` is
+the shared `accessibility.css` reduce-motion rule zero its duration. `must-meet-wcag-aa-contrast` is
 `partial`: `apt-gold`/`apt-surface-2` resolve per-theme through `--color-primary`/
 `--color-surface-container-high`, and while the always-on `adh.css` base resolves them
 to `#c4a35a`/`#1c1c24` (a measured ~7.0:1), at least one shipped theme (Monokai,
@@ -367,6 +367,7 @@ shipped theme. This check does not apply to the Controls component, which has no
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Tagged UI-only States rows and the first Appearance block, marked semantic-markup partial, added three Controls design decisions, stated that a consumer cannot name the Controls bar, set the indeterminate default to false, replaced the untestable clamp wording, documented NaN for Controls and T10 as a known defect, and specified a linear style for SwiftUI indeterminate. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | Split UI/Controls coverage, indeterminate mode, Monokai contrast, NaN clamp; restored 1.0.0 row. |
 | 1.2.0 | 2026-09-22 | Mike Fullerton | Lint pass: corrected the Reduce Motion/Increase Contrast claims and cited the measured contrast ratio; fixed the SwiftUI/Compose/AppKit/WinUI 3 platform notes to use each platform's native progress control and API correctly; documented the unclamped non-finite `value` edge case; raised the accessible-name guidance from SHOULD to MUST; rebuilt the Compliance table with canonical linked checks; reformatted Design Decisions to the Decision/Rationale/Approved form; added `progress-modal` to `related`; fixed the States/T5 transform string mismatch; added test vectors for reduce motion, non-finite input, and the tailwind-merge fill override; corrected the 1.1.0 Change History entry's wording and author; scoped the measured contrast ratio to the default token pairing and made re-tinted contrast a consumer responsibility; added a requirement (and test vector) that a color-only status tint be paired with text or `aria-valuetext`; mapped each non-web platform's clamping and rounding onto the shared clamp/round/valuenow requirements. |

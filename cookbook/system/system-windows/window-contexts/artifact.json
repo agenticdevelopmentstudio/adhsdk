@@ -4,11 +4,11 @@
     "id": "aaf56f9b-896b-4f74-9e18-1ef4116270a9",
     "title": "Window Contexts",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f9020ece1cdeca8e",
+  "synced": "70b5256a5e2b0b1d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

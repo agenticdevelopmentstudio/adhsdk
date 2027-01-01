@@ -4,11 +4,11 @@
     "id": "da441eaa-795d-4447-99b1-356186855921",
     "title": "Transfer Ownership Section",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "139b4277d63791cc",
+  "synced": "5a9050ed5ef3bdef",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "d8f2a4c1-9e5b-4a2f-b8c9-e7f3a2d5c1b6",
     "title": "Markdown Document Editor",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "15f38b7b6d8c8969",
+  "synced": "0530770aedeae929",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

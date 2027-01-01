@@ -4,11 +4,11 @@
     "id": "e5b8e26f-2869-4a09-8d8e-0bb68ece805d",
     "title": "Connector Registry",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f9d000b6724ad2dd",
+  "synced": "4bbaa9c5d9717ee1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

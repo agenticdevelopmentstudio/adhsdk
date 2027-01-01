@@ -4,11 +4,11 @@
     "id": "fd1f8d3c-6110-4687-a715-c8fa7c7caa5b",
     "title": "Built-In Themes Native Adjustments",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9cee87efe1bbb8b4",
+  "synced": "2419b5ea536c199f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

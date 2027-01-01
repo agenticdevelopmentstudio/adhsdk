@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.4.0 | 2026-12-08 | Mike Fullerton | Window visibility: a registered window that names a visible key gets a read-write <window> visible application property served by the router, and show/hide commands share one base over the window's own present and close; showing never activates the app; containedElementSpecifier for elements held by another scriptable object (applescript-read-write phase 5); quit names ScriptQuitCommand, which terminates as the Quit menu item does and stops a running modal session with .abort first (phase 10) |
 | 1.3.1 | 2026-12-08 | Mike Fullerton | The macOS framework's commands moved to MainActorScriptCommandBase, which declares no Sendable; MainActorScriptCommand and its subclasses are unchanged, and the two share one main-actor bridge (a restated @unchecked Sendable had failed Release builds depending on file order). A command whose feature the host has not registered reports an error |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | Composed dictionary from per-feature fragments (compose_sdef.py, scripting_features.py, ComposedScriptingDictionary), ScriptingAppDelegate routing, the element registry and Standard Suite commands, the coverage check and the AX audit with the identifier and menu-identifier rules; vectors scripting-018..042 and new edge cases |

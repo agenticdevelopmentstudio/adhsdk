@@ -4,11 +4,11 @@
     "id": "28c73b3b-5614-4ec7-bf99-60a64aa77350",
     "title": "Document Load Script",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c7124c16040a3235",
+  "synced": "72a553817a42e0fe",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

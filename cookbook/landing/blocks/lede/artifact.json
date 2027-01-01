@@ -4,11 +4,11 @@
     "id": "811cc18f-e33a-42bb-bd2d-dfc3dc21bc77",
     "title": "Lede",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "75b40ab773b8e273",
+  "synced": "2aff12f37ea8238c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

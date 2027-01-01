@@ -2,11 +2,11 @@
 id: f8e3d2a1-4c9b-4d7e-8f2b-a5c3e7b1d4f6
 title: "Registry Mark"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -214,22 +214,23 @@ Not applicable: the component does not emit debug or error logs.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | failed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | failed | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | failed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | failed | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The `passed` statuses rest on the native `<a>`/`aria-hidden`/`aria-label` markup in `RegistryMark.tsx` and on it defining no strings of its own; screen-reader-support and keyboard-navigable are partial because the popover is not associated with the link through `aria-describedby`, and the source has no way to dismiss the hover/focus popover (for example with Escape); the `failed` and `partial` statuses rest on the companion `registry-mark.css`, whose hover/focus bloom and popover transitions are not gated behind `prefers-reduced-motion`, whose `.pc-rm-tip` text is fixed at `11px` (not scalable), and whose tip/star colors depend on the host-supplied `currentColor`, so contrast cannot be verified in isolation. `RegistryMark.tsx` renders SVG geometry over props with no business logic or data access (separation-of-concerns passed); `RegistryMark.test.tsx` directly exercises the link/label, the tip popover content, the no-tip case, and the className/custom-property merge (unit-test-coverage passed).
+The `passed` statuses rest on the native `<a>`/`aria-hidden`/`aria-label` markup in `RegistryMark.tsx` and on it defining no strings of its own; must-fully-support-screen-readers and must-support-keyboard-and-switch-control are partial because the popover is not associated with the link through `aria-describedby`, and the source has no way to dismiss the hover/focus popover (for example with Escape); the `failed` and `partial` statuses rest on the companion `registry-mark.css`, whose hover/focus bloom and popover transitions are not gated behind `prefers-reduced-motion`, whose `.pc-rm-tip` text is fixed at `11px` (not scalable), and whose tip/star colors depend on the host-supplied `currentColor`, so contrast cannot be verified in isolation. `RegistryMark.tsx` renders SVG geometry over props with no business logic or data access (should-separate-ui-logic-and-data passed); `RegistryMark.test.tsx` directly exercises the link/label, the tip popover content, the no-tip case, and the className/custom-property merge (must-unit-test-business-logic passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint fixes: added the tip-sibling-of-link requirement and vector, moved the two host obligations under a host-integration heading, replaced copied SVG paths in vectors with the AT_GLYPH and STAR constants, added JetBrains Mono and OFL references, explained the --pc-rm-adh-gold variable, recorded reduced-motion and fixed-text-size debt as Decisions, corrected the touch-target unit and default, downgraded screen-reader-support and keyboard-navigable to partial, and renamed the React/Web note. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case; promoted the stable-tip, clip-safe-placement, and popover-focus obligations out of Edge Cases into named Behavioral Requirements; reworked Design Decisions into Decision/Rationale/Approved form and added a single-sourced-path-data decision with a grounded rationale for not using `@adh-sdk/popover`; fixed Platform Notes so every port draws from the same path data instead of a system font; corrected States and Accessibility Options to match the companion CSS's actual hover/focus/motion behavior; rebuilt Compliance with real catalog checks; inlined exact path data in the glyph/star vectors and reworded the anchor and memoization vectors to assert observable outcomes; added `depends-on`/`related` cross-references; defined ADH gold and AI star on first use; unquoted `modified`. |

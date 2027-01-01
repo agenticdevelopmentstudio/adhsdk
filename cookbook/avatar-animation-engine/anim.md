@@ -2,11 +2,11 @@
 id: a7c91832-4059-4e06-b8c6-e8c727567c66
 title: "Avatar Engine Anim"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -584,18 +584,18 @@ communicated only through a thrown `AnimError`/`Error`, never a log line.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | partial | Reliability |
-| [adc.check.artifact-formatting.ingredient-formatting.if-behavioral-requirements](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/192770a1-b6b6-5782-bc29-251a8a941272) | passed | Artifact Formatting |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | partial | Reliability |
+| if-behavioral-requirements ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
 
-`explicit-error-handling` is partial: `setMood`/`play`/`applyPose` raise a
+`should-return-typed-errors` is partial: `setMood`/`play`/`applyPose` raise a
 catchable, byte-identical-message error on both platforms for the two
 validated failure paths, but an unreachable/loader-guaranteed branch traps
 the process on Apple (`preconditionFailure`/`try!`) instead of raising a
 catchable error the way the TypeScript mirror does — see Design Decisions.
-`graceful-degradation` is partial for the same asymmetry, mirrored: a
+`must-degrade-gracefully` is partial for the same asymmetry, mirrored: a
 malformed `promote` input degrades safely to a skipped step on both
 platforms, but the loader-guaranteed-unreachable branches degrade
 identically only on the web side; on Apple they end the process instead.
@@ -608,3 +608,4 @@ identically only on the web side; on Apple they end the process instead.
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | unknown-timeline-rejected now cancels the running timeline before throwing; stir-branch-selection uses a seeded Bernoulli draw on branch.probability, not a predicate; vector 8 corrected to reflect the idle ladder taking over after the waking window, not waking.to. Converted the Conformance Test Vectors section from a numbered list into a pipe table, mapping each of the 10 existing vectors to its Behavioral Requirement name(s), and added `macos`/`ios` to the frontmatter `platforms` list. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Added the runtime dependency and link, listed the closed predicate and amplitude vocabulary from source, listed ReflexDeps, corrected the .NET FailFast claim, added SwiftUI and Compose platform notes with standard labels, linked Accessibility Options, used requirement fragments, moved the gaze marker into Reflexes and added a seeded determinism vector. |
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

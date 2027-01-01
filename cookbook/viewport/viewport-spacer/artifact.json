@@ -4,11 +4,11 @@
     "id": "556f7dbf-2a14-4e97-aaa2-0954c7488e6f",
     "title": "ViewportSpacer",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "aacae6c7e909f330",
+  "synced": "437308cbb5d3e41a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

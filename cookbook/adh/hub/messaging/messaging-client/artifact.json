@@ -4,11 +4,11 @@
     "id": "b976c0d2-084c-4a47-928a-14e33983077f",
     "title": "Messaging Client",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c9c9b0dd2bcd1100",
+  "synced": "6084f3986ca089bc",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

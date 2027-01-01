@@ -4,11 +4,11 @@
     "id": "53a37583-e86d-41ca-8dd2-8394ba530091",
     "title": "Shot",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "09ca99143f7857fd",
+  "synced": "863a23ff07601ec2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

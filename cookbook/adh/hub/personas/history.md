@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.9.0 | 2026-12-31 | Mike Fullerton | The service select shows somebody else's connection and says when it is no longer used |
 | 1.8.0 | 2026-12-31 | Mike Fullerton | A persona's interests are listed, edited and removed with the workspace named; the documents of an organization's persona open in the hub |
 | 1.7.0 | 2026-12-31 | Mike Fullerton | Whoever runs a persona, and whoever controls it without administering it, sees which abilities it holds and is offered no switch for them (tenant isolation 22.5(a)). |

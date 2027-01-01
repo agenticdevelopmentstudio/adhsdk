@@ -2,11 +2,11 @@
 id: 6ea605aa-9248-46d4-9532-82185388749b
 title: "Markdown Preview"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -212,22 +212,23 @@ Not applicable: the component emits no logs.
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | failed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best-practices |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | failed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best-practices |
 
-Statuses rest on the source as documented above: the theme palette is applied as CSS custom properties whose actual color values live in `markdown-reading-palette` ([adhsdk.ingredient.markdown.components.markdown-reading-palette](cookbook:ee901ea5-cf3e-4276-8367-0693911bc02e)), outside this component, grounding `contrast-ratio` as partial; the Accessibility section's aria-live/aria-busy loading announcement and role="alert" error announcement ground `screen-reader-support` as partial, since the empty-state transition has no live-region marking; the Retry button's delegation to `Button`'s own recipe ([adhsdk.ingredient.ui.components.actions.button](cookbook:f3c25236-d72f-4a7b-839a-b7f335b3acd0)) grounds `keyboard-navigable` as passed and `touch-target-size` as failed (size="sm" with no `--adh-button-min-height` override, per that recipe's own default); `MarkdownRenderer`'s semantic HTML output and this component's own `role="alert"`/`aria-live`/`aria-busy` attributes ground `semantic-markup` as passed; and the Localization section's six hardcoded strings with no i18n framework integrated ground both internationalization checks as failed. `separation-of-concerns` passes: this component owns only fetch/state-machine logic, delegating URL construction inputs to the injected `SearchSource`, content rendering to `MarkdownRenderer`, and error/retry chrome to `Button`, each an independent module. `unit-test-coverage` passes: `MarkdownPreview.test.tsx` covers all nineteen conformance vectors (mp-001 to mp-019) with a mocked `fetch`, `MarkdownRenderer` and `AbortSignal.timeout`. Security, Privacy and Data, and User Safety are omitted: the component collects no user data, performs no logging, and does not itself render links (see Privacy and Logging above).
+Statuses rest on the source as documented above: the theme palette is applied as CSS custom properties whose actual color values live in `markdown-reading-palette` ([adhsdk.ingredient.markdown.components.markdown-reading-palette](cookbook:ee901ea5-cf3e-4276-8367-0693911bc02e)), outside this component, grounding `must-meet-wcag-aa-contrast` as partial; the Accessibility section's aria-live/aria-busy loading announcement and role="alert" error announcement ground `must-fully-support-screen-readers` as partial, since the empty-state transition has no live-region marking; the Retry button's delegation to `Button`'s own recipe ([adhsdk.ingredient.ui.components.actions.button](cookbook:f3c25236-d72f-4a7b-839a-b7f335b3acd0)) grounds `must-support-keyboard-and-switch-control` as passed and `must-size-targets-for-accurate-input` as failed (size="sm" with no `--adh-button-min-height` override, per that recipe's own default); `MarkdownRenderer`'s semantic HTML output and this component's own `role="alert"`/`aria-live`/`aria-busy` attributes ground `should-follow-wai-aria-authoring-practices` as passed; and the Localization section's six hardcoded strings with no i18n framework integrated ground both internationalization checks as failed. `should-separate-ui-logic-and-data` passes: this component owns only fetch/state-machine logic, delegating URL construction inputs to the injected `SearchSource`, content rendering to `MarkdownRenderer`, and error/retry chrome to `Button`, each an independent module. `must-unit-test-business-logic` passes: `MarkdownPreview.test.tsx` covers all nineteen conformance vectors (mp-001 to mp-019) with a mocked `fetch`, `MarkdownRenderer` and `AbortSignal.timeout`. Security, Privacy and Data, and User Safety are omitted: the component collects no user data, performs no logging, and does not itself render links (see Privacy and Logging above).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Aligned abort-on-change with the five refetch triggers, restated the edge cases as observable outcomes, corrected the abort rationale, dropped the unsupported contrast claims, marked the string keys as proposed, recorded the fixed reading theme as a limitation, renamed the React/Web note, and added concrete encoding, refetch, unmount, missing-content and default-timeout vectors. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Fixed content-url default: endpoints.content defaults to DEFAULT_CONTENT_ENDPOINT (/public/users/:slug/papers/:route), not /:slug/:route; updated Configuration and edge case. |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case, restated React-internal mechanics as observable behavior and moved them into the TypeScript Platform Note, corrected wrong SwiftUI/AppKit-UIKit/WinUI 3 API names, fixed the States/Accessibility role and tap-target claims, deduplicated the timeout test vectors, made the non-JSON edge case deterministic, cited markdown-renderer and markdown-viewer for the previously unsourced claims, reformatted Design Decisions to the three-line form, rebuilt Compliance as a linked table with partial/failed statuses backed by evidence, added tags/depends-on/related, and assigned Localization string keys |

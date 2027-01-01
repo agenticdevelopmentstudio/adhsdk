@@ -15,9 +15,9 @@ tags:
 depends-on:
   - 059c2877-d705-4ff4-b649-554fdafcfaaa
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
-version: 5.0.1
+version: 5.0.2
 created: 2026-11-23
-modified: 2026-12-06
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -205,8 +205,8 @@ Not applicable: the panes log nothing.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
 
 The code is written. The panes hold no data rules (those are in the support client), and each pane has tests beside it. Both checks stay partial: no coverage figure has been measured, and the ingredient has not been confirmed check by check against the code.
 
@@ -214,6 +214,7 @@ The code is written. The panes hold no data rules (those are in the support clie
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 5.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 5.0.1 | 2026-12-06 | Mike Fullerton | Operator grant and log routes are the legacy /api/system/support-grants and /api/system/support-access, read through @adh-sdk/adh-admin-api |
 | 5.0.0 | 2026-12-06 | Mike Fullerton | The settings-tab requirement covers the sections allowlist: a list without Support access makes no account grants read, and its fallback is the first listed topic when the default is not listed. |
 | 4.0.0 | 2026-12-05 | Mike Fullerton | The admin site's old addresses and ?tab= links redirect to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |

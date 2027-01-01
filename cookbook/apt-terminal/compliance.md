@@ -1,33 +1,33 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | partial | Security |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | partial | Security |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | failed | Reliability |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | partial | Security |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | partial | Security |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | failed | Reliability |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
 
-`separation-of-concerns` is passed: configuration, authentication, request
+`should-separate-ui-logic-and-data` is passed: configuration, authentication, request
 building, resource commands, and CLI dispatch each live in their own module
 (see Overview), and no module reaches into another's file or HTTP state.
-`unit-test-coverage` is partial: the seven test modules (`test_auth.py`,
+`must-unit-test-business-logic` is partial: the seven test modules (`test_auth.py`,
 `test_auth_commands.py`, `test_cli.py`, `test_config.py`, `test_crud.py`,
 `test_public.py`, `test_resources.py`) cover the great majority of this
 contract, but `whoami()`'s 401-retry-then-fail branch, `config.py`'s
 missing-file and malformed-file `load()` branches, and `save()`'s
 omit-when-`None` serialization are not exercised by any given test (each is
-called out individually above). `secure-storage` is partial: `save()` creates
+called out individually above). `must-use-platform-secure-storage` is partial: `save()` creates
 and tightens the config file to `0o600` on every write
 (`test_save_sets_0600`), but the tokens live in that plain TOML file rather
-than the operating system's credential store. `input-sanitization` is
+than the operating system's credential store. `should-validate-sanitize-escape-in-order` is
 passed: `build_body` rejects unknown fields and validates enum values against
-the model's declared choices before any request is sent. `secure-transport`
+the model's declared choices before any request is sent. `must-require-tls-1-2-minimum`
 is partial: neither `client_factory()` nor `public_client()` enforces
 `https://` on `base_url`, so an overridden base URL may be plain HTTP.
-`timeout-handling` is failed: neither client passes a `timeout=` argument
-(see no-request-timeout). `explicit-error-handling` is partial: every
+`must-leave-consistent-state-on-timeout` is failed: neither client passes a `timeout=` argument
+(see no-request-timeout). `should-return-typed-errors` is partial: every
 authenticated and public request path raises a named, message-bearing
 `AptError` subtype with a distinct exit code, but `logout()`'s server-side
 revoke failure is swallowed with no signal to the caller — the open question

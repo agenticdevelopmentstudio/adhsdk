@@ -4,11 +4,11 @@
     "id": "cfb09ec6-c38f-474a-bd79-be8f67ab523c",
     "title": "Chat Coordinator Projection",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f9c3be1845853793",
+  "synced": "9788fac56e1ea86d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

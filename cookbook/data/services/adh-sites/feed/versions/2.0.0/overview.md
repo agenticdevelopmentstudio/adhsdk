@@ -1,0 +1,9 @@
+
+`feed.ts` in `@adh-sdk/data/adh-sites` is one site's live feed: the site and its document, its data keys, its log tails and its file URLs, loaded once and kept current by the site's event stream (the backend's `lib/sites/siteStreamWatch.ts`). A renderer reads it through `useSiteFeed(target)`; a non-React caller uses `subscribeToSiteFeed` and `readSiteFeed`.
+
+The feed is module-scoped and shared per target. The first subscriber to a key loads the site and opens the stream; the last one to leave closes it, so two components on one site cost one stream. Changes land in a working copy at once and are published to subscribers after a 150 ms coalescing window, so a burst of events settles into one render.
+
+The first load is two reads, the site and its data. The feed is `ready` as soon as both are in, so a page can paint; the log tails and the file list load after it and set `logsLoaded` and `filesLoaded`. A manager's feed reads the site and data through an injected `SiteFeedCache` (in the hub, the toolkit query client under `adhSitesKeys.site` and `adhSitesKeys.data`), so a list's hover prefetch or the Data topic's read serves the first paint and the site is read once. With no stream available the feed polls.
+
+The reads it makes (`fetchSite`, `fetchSiteData`, `fetchSiteLogStreams`, `fetchSiteLogLines`, `fetchSiteFiles`, `siteBasePath`, `siteReadIsAuthed`) are in `site-client.ts`, and the wire shapes (`AdhSiteRecord`, `AdhSiteLogLine`, `AdhSiteDataResponse`, `AdhSiteTarget`, the `AdhSiteStream*` payloads, `ADH_SITE_STREAM_EVENTS`, `ADH_SITE_STREAM_CLOSING_EVENTS`) are in `wire.ts`; the manager-side calls are the sibling [adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a). The stream transport `connectSse` (`../stream`) opens the stream, reopens it and drives the poll; this ingredient names only what it asks of it.
+

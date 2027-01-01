@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Downgraded screen-reader-support and unit-test-coverage to partial with reasons; added requirements and vectors for initialQuery, className, match, Escape, selection, footer and click behavior; fixed vector 011, platform-note order and paths, WinUI guidance, Appearance values and the Empty state name. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

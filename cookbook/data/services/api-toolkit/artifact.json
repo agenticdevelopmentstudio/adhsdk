@@ -4,11 +4,11 @@
     "id": "7add8e4b-922e-4518-aa45-79bf56cdf8bc",
     "title": "API Toolkit",
     "type": "ingredient",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-12-03",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "42374f61a70d7d56",
+  "synced": "b9584fc7cdc764c1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

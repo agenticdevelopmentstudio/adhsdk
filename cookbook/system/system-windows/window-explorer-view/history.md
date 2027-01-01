@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.2.2 | 2026-11-15 | Mike Fullerton | Conformance test file added (WindowExplorerViewConformanceTests.swift, 0 of 34 vectors testable, all 34 skipped with a reason: view-internal logic with no seam); unit-test-coverage stays failed. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Cited separation-of-concerns and unit-test-coverage in Compliance |

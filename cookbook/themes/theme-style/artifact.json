@@ -4,11 +4,11 @@
     "id": "54b48020-df78-4b41-853c-268ad0ea6b84",
     "title": "Theme Style",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3bcf77f70e844165",
+  "synced": "9046e6d8c69aeec0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

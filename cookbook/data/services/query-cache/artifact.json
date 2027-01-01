@@ -4,11 +4,11 @@
     "id": "0fcd16c1-a8da-4184-b63f-97b68ed6378d",
     "title": "Query Cache",
     "type": "ingredient",
-    "version": "1.7.0",
+    "version": "1.7.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-03",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9c6863420f2c62b8",
+  "synced": "53af01b811ca4a99",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

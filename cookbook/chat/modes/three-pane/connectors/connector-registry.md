@@ -2,11 +2,11 @@
 id: e5b8e26f-2869-4a09-8d8e-0bb68ece805d
 title: "Connector Registry"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -160,11 +160,11 @@ Not applicable: The source code contains no logging statements or diagnostic out
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`separation-of-concerns` passes: `ConnectorRegistry.tsx` cleanly layers its concerns — the `RegistrySnapshot`/`RegistryHandle` types, the `ConnectorRegistryProvider` (owning the `Map`/listener `Set`/snapshot refs and the `register`/`snapshot`/`subscribe` methods), and three hooks that each add one thing on top (`useConnectorRegistry` requires a provider, `useConnectorRegistryOptional` tolerates its absence, and `useRegistrySnapshot` composes the required hook with `useSyncExternalStore`) — with no component doing double duty. `explicit-error-handling` passes: the one error path in the module, a missing provider, is handled deliberately rather than left to throw an unhelpful `null`-access error — `useConnectorRegistry` throws a descriptive `Error` naming `ConnectorRegistryProvider`, and `useConnectorRegistryOptional` exists specifically so call sites that cannot guarantee a provider get `null` instead of a thrown exception. `unit-test-coverage` fails: `ConnectorRegistry.test.tsx` contains exactly one test, and despite being named "registers and unregisters anchors by id" it never calls an unregister function — it only renders a provider with two anchors and asserts `snapshot().has(id)` for both. None of `idempotent-reregister`, `replace-on-conflict`, `update-registry-on-change`'s notification count, `stable-snapshot-identity`, `throw-without-provider`, `provide-optional-hook`, `provide-snapshot-hook`, or any Edge Case is exercised by an automated test — of the fourteen Conformance Test Vectors above, only a fragment of registry-001 is actually automated.
+`should-separate-ui-logic-and-data` passes: `ConnectorRegistry.tsx` cleanly layers its concerns — the `RegistrySnapshot`/`RegistryHandle` types, the `ConnectorRegistryProvider` (owning the `Map`/listener `Set`/snapshot refs and the `register`/`snapshot`/`subscribe` methods), and three hooks that each add one thing on top (`useConnectorRegistry` requires a provider, `useConnectorRegistryOptional` tolerates its absence, and `useRegistrySnapshot` composes the required hook with `useSyncExternalStore`) — with no component doing double duty. `should-return-typed-errors` passes: the one error path in the module, a missing provider, is handled deliberately rather than left to throw an unhelpful `null`-access error — `useConnectorRegistry` throws a descriptive `Error` naming `ConnectorRegistryProvider`, and `useConnectorRegistryOptional` exists specifically so call sites that cannot guarantee a provider get `null` instead of a thrown exception. `must-unit-test-business-logic` fails: `ConnectorRegistry.test.tsx` contains exactly one test, and despite being named "registers and unregisters anchors by id" it never calls an unregister function — it only renders a provider with two anchors and asserts `snapshot().has(id)` for both. None of `idempotent-reregister`, `replace-on-conflict`, `update-registry-on-change`'s notification count, `stable-snapshot-identity`, `throw-without-provider`, `provide-optional-hook`, `provide-snapshot-hook`, or any Edge Case is exercised by an automated test — of the fourteen Conformance Test Vectors above, only a fragment of registry-001 is actually automated.
 
 ## Change History
 
@@ -174,3 +174,4 @@ Not applicable: The source code contains no logging statements or diagnostic out
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case, added stable-snapshot-identity and replace-on-conflict requirements with test vectors, corrected the snapshot-immutability and subscribe-on-add claims, made requirements platform-neutral and moved hook names into Platform Notes, corrected the SwiftUI/Compose/AppKit/WinUI notes to match per-subtree scoping, reformatted Design Decisions, dropped the inapplicable Compliance section, tightened test-vector precision and added edge-case vectors, and expanded the Overview |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Restored a genuine Compliance section (separation-of-concerns/explicit-error-handling passed, unit-test-coverage failed: only one shallow test exists). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Made stale-unregister-noop, unsubscribe-during-notify and snapshot-liveness named requirements, made unregister idempotent, added vector 015, moved web details into Platform Notes, explained how SwiftUI and Compose meet the sync requirements, reworded the summary and linked connector-svg as related. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

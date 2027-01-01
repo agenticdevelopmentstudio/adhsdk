@@ -4,11 +4,11 @@
     "id": "633ab7e7-828e-4e7d-b2dc-9ba189536b6e",
     "title": "Send Invitation Modal",
     "type": "recipe",
-    "version": "1.3.3",
+    "version": "1.3.4",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ff961839f18db692",
+  "synced": "879dc749e3c9bfc8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

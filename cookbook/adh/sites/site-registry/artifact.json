@@ -4,11 +4,11 @@
     "id": "9069ccf9-0357-4311-9671-91ee2793adae",
     "title": "Site Registry",
     "type": "ingredient",
-    "version": "6.0.0",
+    "version": "6.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-07",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c6eb86b28b35b14f",
+  "synced": "3b4de0d67210c65e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

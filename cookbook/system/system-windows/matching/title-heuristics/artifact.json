@@ -4,11 +4,11 @@
     "id": "77dbd38e-9acd-4053-ba54-738b45101f6b",
     "title": "Window Matching Heuristics",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-date": ""
   },
   "names_hosts": "A test vector uses a real window title containing `Claude` as input to the Warp heuristic.",
-  "synced": "c53f097c19f38d15",
+  "synced": "5b2ea0b803639023",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

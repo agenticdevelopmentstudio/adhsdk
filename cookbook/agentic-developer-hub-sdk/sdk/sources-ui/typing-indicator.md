@@ -2,11 +2,11 @@
 id: 7d2b41f0-63aa-47d1-94f8-19a06caedc6a
 title: "Typing Indicator"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -309,30 +309,30 @@ Not applicable: The component does not emit log messages. Platform-specific logg
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | failed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.locale-aware-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c87ff1f1-9d77-5167-b0c4-f13f2aae5acb) | failed | Internationalization |
-| [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | partial | Internationalization |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | partial | Internationalization |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | failed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-format-with-locale-apis ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-tolerate-text-expansion ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | partial | Internationalization |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
 Rationale, one line per check:
 
-- semantic-markup (passed): the `aria-live="polite"` region in `TypingIndicator.tsx` is updated only on phase and utterance changes.
-- reduced-motion (failed): no reduced-motion check wraps the dot-pulse timers, the phase-driven glyph timer, or web's colorful hue cycle, in any of the three sources.
-- string-externalization, no-hardcoded-strings, locale-aware-formatting (failed): the `"…"`, `"for"` and `"s"` strings and the fixed `"for {n}s"` elapsed-time template are literals in `TypingIndicator.tsx`, `ThinkingIndicatorView.swift` and `MobileThinkingIndicatorView.swift`.
-- text-expansion-tolerance (partial): the tail-truncating layout on web and AppKit/UIKit tolerates overflow without crashing but is not verified against a 200% expansion target.
-- dynamic-type-support, contrast-ratio (partial): the semantic-palette caption font and the random `colorful` hue are not checked against Dynamic Type or the active theme's contrast at render time.
-- rtl-layout-support (partial): the glyph-then-word layout order is fixed and none of the three sources adapts it for RTL locales.
-- unicode-support (passed): Swift `String`/`NSAttributedString` and JavaScript strings are full-Unicode-capable.
-- separation-of-concerns (partial): the native views delegate the phase state machine to `ThinkingPhase.Machine` and word selection to `ShuffleBag`, but `TypingIndicator.tsx` implements timers, word-bag draws and the elapsed-time calculation inline inside `ThinkingStatus`.
-- unit-test-coverage (passed): `TypingIndicator.test.tsx`, `ThinkingIndicatorViewTests.swift` and `MobileThinkingIndicatorViewTests.swift` exercise this component's behavior.
+- should-follow-wai-aria-authoring-practices (passed): the `aria-live="polite"` region in `TypingIndicator.tsx` is updated only on phase and utterance changes.
+- must-respect-reduced-motion (failed): no reduced-motion check wraps the dot-pulse timers, the phase-driven glyph timer, or web's colorful hue cycle, in any of the three sources.
+- should-store-in-platform-resource-files, must-make-user-facing-strings-localizable, must-format-with-locale-apis (failed): the `"…"`, `"for"` and `"s"` strings and the fixed `"for {n}s"` elapsed-time template are literals in `TypingIndicator.tsx`, `ThinkingIndicatorView.swift` and `MobileThinkingIndicatorView.swift`.
+- must-tolerate-text-expansion (partial): the tail-truncating layout on web and AppKit/UIKit tolerates overflow without crashing but is not verified against a 200% expansion target.
+- should-use-dynamic-type-throughout, must-meet-wcag-aa-contrast (partial): the semantic-palette caption font and the random `colorful` hue are not checked against Dynamic Type or the active theme's contrast at render time.
+- must-support-rtl-languages (partial): the glyph-then-word layout order is fixed and none of the three sources adapts it for RTL locales.
+- must-support-full-unicode (passed): Swift `String`/`NSAttributedString` and JavaScript strings are full-Unicode-capable.
+- should-separate-ui-logic-and-data (partial): the native views delegate the phase state machine to `ThinkingPhase.Machine` and word selection to `ShuffleBag`, but `TypingIndicator.tsx` implements timers, word-bag draws and the elapsed-time calculation inline inside `ThinkingStatus`.
+- must-unit-test-business-logic (passed): `TypingIndicator.test.tsx`, `ThinkingIndicatorViewTests.swift` and `MobileThinkingIndicatorViewTests.swift` exercise this component's behavior.
 ## Change History
 
 | Version | Date | Author | Summary |
@@ -341,3 +341,4 @@ Rationale, one line per check:
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case; resolved the announce-on-word-rotation contradiction and the utterance-vs-settled-line conflict; deduplicated the empty-word-bag and empty-frame-array restatements; replaced the "Not applicable" Compliance and Localization claims with grounded content; documented colorful mode's contrast limitation; corrected the web source path and non-existent SwiftUI/Compose/WinUI 3 API names in Platform Notes; reformatted Design Decisions to Decision/Rationale/Approved; split the Configuration table by platform; added `related` and `references` entries; added test vectors for utterance-over-done, tint, frame/word intervals, word-bag rebuild suppression, theme-palette fallback, and idle-phrase-without-words. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Scoped utterance-survives-turn-end MUSTs and colorful 1s-cycle MUST to web; documented actual macOS/iOS divergence (utterance drop, single-draw hue, dots never hidden) in reqs/states/vectors (ti-001/ti-010/ti-017). Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Scoped colorful, tint and idle-phrase requirements to web and macOS, promoted four edge cases to named requirements with vectors ti-024 and ti-025, defined the tint shape, named per-platform announcement priority, recorded the Apple utterance divergence as a pending Design Decision, and corrected the accessibility-options, platform-note and compliance wording. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

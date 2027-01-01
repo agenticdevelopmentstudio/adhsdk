@@ -2,11 +2,11 @@
 id: f6d46f16-65a6-4d19-80c7-1fc8b4d323fd
 title: "Mobile Chat"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-09-25
+modified: 2027-01-01
 author: Mike Fullerton
 summary: "Full-screen chat surface with scrolling transcript, thinking indicator, and single-line composer for mobile devices."
 platforms:
@@ -226,18 +226,18 @@ Not applicable: this source does not call any logging API. No `Logger`/`os.log` 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | failed | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | failed | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on the source shown: Return-key submission and tap-to-send both work but no other keyboard path exists, so keyboard navigation is partial; close/send buttons are system-default sized, so touch-target-size passes; surface and divider colors come from semantic palette tokens whose contrast is set by the theme system rather than verified in this component, so contrast-ratio is partial; the open/close animations run unconditionally with no reduced-motion check, so reduced-motion fails; the placeholder and default close label are hardcoded rather than externalized, so both internationalization checks fail; the component collects no more than the session already holds, so data-minimization passes; and the composer validates non-empty input but delegates message-content rendering and sanitization to `MobileMessageBubbleView`/`Transcript`, so input-sanitization is partial; web delegates session/state logic to `useChatSession` and iOS delegates business logic to the injected `ChatViewModel`, with both sources owning only UI construction and wiring (separation-of-concerns: passed), and `MobileChat.test.tsx` and `MobileChatViewControllerTests.swift` both meaningfully exercise construction, transcript rebuild, and send/receive flows (unit-test-coverage: passed).
+Statuses rest on the source shown: Return-key submission and tap-to-send both work but no other keyboard path exists, so keyboard navigation is partial; close/send buttons are system-default sized, so must-size-targets-for-accurate-input passes; surface and divider colors come from semantic palette tokens whose contrast is set by the theme system rather than verified in this component, so must-meet-wcag-aa-contrast is partial; the open/close animations run unconditionally with no reduced-motion check, so must-respect-reduced-motion fails; the placeholder and default close label are hardcoded rather than externalized, so both internationalization checks fail; the component collects no more than the session already holds, so should-collect-only-what-is-needed passes; and the composer validates non-empty input but delegates message-content rendering and sanitization to `MobileMessageBubbleView`/`Transcript`, so should-validate-sanitize-escape-in-order is partial; web delegates session/state logic to `useChatSession` and iOS delegates business logic to the injected `ChatViewModel`, with both sources owning only UI construction and wiring (should-separate-ui-logic-and-data: passed), and `MobileChat.test.tsx` and `MobileChatViewControllerTests.swift` both meaningfully exercise construction, transcript rebuild, and send/receive flows (must-unit-test-business-logic: passed).
 
 ## Change History
 
@@ -246,3 +246,4 @@ Statuses rest on the source shown: Return-key submission and tap-to-send both wo
 | 1.0.0 | 2026-09-22 | Claude Haiku 4.5 | Initial creation from web and iOS sources |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case and moved UIKit-only theme/open-state details out of Behavioral Requirements into Platform Notes; reformatted Design Decisions to Decision/Rationale/Approved and resolved the opaque "Task 8" reference; rewrote Compliance with linked, one-word-category checks; corrected unverified Reduce Motion, Analytics, and Logging claims to match what the source actually does; wrote real Configuration and Localization sections in place of "Not applicable"; fixed the auto-scroll threshold wording, split its test vector, and gave bubble-width a single basis with per-platform units; corrected the Compose, WinUI 3, SwiftUI, and AppKit/UIKit platform notes; added missing test vectors for theme reapplication, whitespace-only Return, rapid-fire sends, and resize/rotation, and gave vector 016 concrete input |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

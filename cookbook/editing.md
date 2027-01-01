@@ -2,11 +2,11 @@
 id: 72243a76-93f2-412b-985d-719511fcd19c
 title: "Content Editing"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -886,16 +886,16 @@ Server-Component-safe entry into a client-only one with no compiler error
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
-| [adc.check.privacy-and-data.data-retention-policy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0c9cc813-244a-5dc1-8914-fd4710bb4943) | passed | Privacy and Data |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
+| must-define-retention-period ([adc.guideline.implementing.data.data-retention-and-deletion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6d8ae093-8610-468b-932a-be2fb19eb260)) | passed | Privacy and Data |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`explicit-error-handling` passes: every asynchronous write the container
+`should-return-typed-errors` passes: every asynchronous write the container
 performs itself — `onSave`, the repair write, and the repair pass's own
 "still invalid after repair" case — is caught and surfaced, either as a
 rendered `role="alert"` message or as a logged-and-shown repair failure;
@@ -904,23 +904,23 @@ concerns` passes: the container owns draft state, validation, layout
 coverage and the repair decision, but delegates persistence to the caller's
 `onSave`/`onRepair`, control rendering to `@adh-sdk/ui`, and
 the navigation guard/alert chrome to an injected `EditingHost`.
-`unit-test-coverage` passes: every conformance vector is asserted, and the package's own test files exercise
+`must-unit-test-business-logic` passes: every conformance vector is asserted, and the package's own test files exercise
 validation, sections, the repair plan, the container's save/cancel/re-
 seeding/layout-fault paths, nesting/rollup, every control kind, the guard
 integration and the full repair UX flow in detail, plus a dedicated
 compile-time suite for the generic contract, which `type-enforcement.test.ts` now runs
 through the real TypeScript compiler so vitest asserts it too. `useDirtyDraft`'s own
 equality semantics are tested in the `ui` package rather than duplicated
-here. `graceful-degradation` passes: a layout
+here. `must-degrade-gracefully` passes: a layout
 fault renders as a visible alert and the pane continues rendering rather
 than throwing; an unlisted `select` value is shown rather than crashing or
-silently substituting the first option. `fault-tolerance` passes: a
+silently substituting the first option. `should-fail-gracefully-in-production-loudly-in-debug` passes: a
 `repair()` that produces another invalid value is caught before any write
 is attempted, and a rejected repair write leaves the pane in a working,
-retryable state rather than a stuck one. `data-minimization` and
-`data-retention-policy` pass: the container adds no storage or retention of
+retryable state rather than a stuck one. `should-collect-only-what-is-needed` and
+`must-define-retention-period` pass: the container adds no storage or retention of
 its own beyond the mounted component's lifetime, as detailed under Privacy
-above. `string-externalization` fails: every user-facing string this
+above. `should-store-in-platform-resource-files` fails: every user-facing string this
 package produces — `"Required."`, the unlisted-choice and layout-fault
 messages, the three repair-flow alert titles and their description — is a
 hardcoded English literal with no localization key or i18n library
@@ -930,6 +930,7 @@ involved, as detailed under Localization above; the accepted exception is record
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Fixed the unlisted-choice typo, logging timing, readOnly/required/Appearance contradictions, WinUI and SwiftUI notes, Localization boilerplate, three MUST rewrites, a guard-transport requirement with vector 058 remapped, fourteen new vectors, the compliance rationale and the edge-case label; added a string-externalization decision. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Repair-prompt Design Decision corrected: non-dismissible means Escape/backdrop/close are ignored, not routed to confirm; Change History 1.0.0 row's blank Date/Author filled per K14d (history-table finding, authorized exception). |
 | 1.0.0 | 2026-09-23 | Mike Fullerton | Initial creation |

@@ -2,11 +2,11 @@
 id: 79098ad4-9f25-402b-86a5-0b4ffb9a5258
 title: "Workspace Bootstrap"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-12-03
-modified: 2026-12-03
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -296,20 +296,21 @@ Not applicable: the source makes no log call.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.access-patterns.timeout-configuration](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dc15eb62-a72c-5b09-b9e7-c1bed983f499) | failed | Access Patterns |
-| [adc.check.access-patterns.retry-with-backoff](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bcb17bfe-d2d6-53f3-b2af-06b7eea3da61) | failed | Access Patterns |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | partial | Security |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-set-connection-and-read-timeouts ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | failed | Access Patterns |
+| should-back-off-with-full-jitter ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | failed | Access Patterns |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | partial | Security |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
 
-`separation-of-concerns` passes: the module holds only the wire types, the pure mapping and the one fetch; transport, case mapping and the feature and catalog row mappers come from `http`, `v1-case` and `ecosystems/ecosystem-features`, and the cache keys it must agree with are built in the hook modules. `unit-test-coverage` is partial: `workspace-bootstrap.test.ts` covers the request path, the full mapping, the null cases and the key builders, but no test asserts the `canManage` default, an empty array versus `null`, omitted ecosystem ids, or an error status. `explicit-error-handling` is partial: failures reach the caller through the rejected promise, but a malformed body surfaces as a bare `TypeError` rather than a described error. `timeout-configuration` and `retry-with-backoff` fail: the component sets neither, and the request layer it calls is not part of this component's sources. `secure-transport` is partial: the component sends an authenticated GET on a relative `/api` path and leaves scheme and certificate handling to the shared request layer. `data-minimization` passes: the component reads one route and keeps nothing.
+`should-separate-ui-logic-and-data` passes: the module holds only the wire types, the pure mapping and the one fetch; transport, case mapping and the feature and catalog row mappers come from `http`, `v1-case` and `ecosystems/ecosystem-features`, and the cache keys it must agree with are built in the hook modules. `must-unit-test-business-logic` is partial: `workspace-bootstrap.test.ts` covers the request path, the full mapping, the null cases and the key builders, but no test asserts the `canManage` default, an empty array versus `null`, omitted ecosystem ids, or an error status. `should-return-typed-errors` is partial: failures reach the caller through the rejected promise, but a malformed body surfaces as a bare `TypeError` rather than a described error. `must-set-connection-and-read-timeouts` and `should-back-off-with-full-jitter` fail: the component sets neither, and the request layer it calls is not part of this component's sources. `must-require-tls-1-2-minimum` is partial: the component sends an authenticated GET on a relative `/api` path and leaves scheme and certificate handling to the shared request layer. `should-collect-only-what-is-needed` passes: the component reads one route and keeps nothing.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-12-03 | Mike Fullerton | writeWorkspaceBootstrap (the seed without its session check, also filing the answer under its slug's bootstrap key); the server read fetchWorkspaceBootstrapWire on @adh-sdk/data/server (never throws, raw wire); WorkspaceServerSeed (server write into the render's client, same-subject HydrationBoundary in the browser, session hint, useServerSeedWorkspaces); vectors 027-039. Review fixes: the browser never keys by the session hint, and useServerSeedWorkspaces answers null once the stored subject is no longer the seed's (vector 040); fetchWorkspaceBootstrapWire checks the body's shape with the exported isWorkspaceBootstrapWire and answers null for a wrong one, and a seed whose wire does not map renders its children bare (vectors 041-042); writeWorkspaceBootstrap takes an optional requestedSlug and the server seed passes its slug, so an answer that resolved to another slug is also filed where the page's hooks read (vectors 043-044); WorkspaceServerSeed declares its ReactElement return type. server-entry-no-client-modules allows rendering a client component, the one reach the boundary checker now permits. Its end-to-end flow (a server-seeded workspace page) is covered by the hub's Playwright suite, not here: no adhsdk app mounts the seed. |
 | 1.2.0 | 2026-12-03 | Mike Fullerton | The ecosystem ids are expandable in the spec; the wire types say V1Id and the mapping reads them through v1Id |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | Seed and start: HOME_WORKSPACE (~home), seedWorkspaceBootstrap writes each field into the key its hook reads (fresher entries kept, nulls seed nothing), startWorkspaceBootstrap shares one request on the toolkit client, files a ~home answer under its resolved slug and never throws; an answer for a session that has since changed (tenant or token subject) seeds and caches nothing; vectors 016-026. |

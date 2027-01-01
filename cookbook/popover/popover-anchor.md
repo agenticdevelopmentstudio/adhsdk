@@ -2,11 +2,11 @@
 id: c130d5d5-2ac4-4a15-a13a-9127ddad6ca1
 title: "Popover Anchor"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -153,15 +153,16 @@ Not applicable: PopoverAnchor is an internal layout component with no user-visib
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-Accessibility checks are not listed because the anchor has no interactive element of its own; keyboard operability belongs to the composed trigger and panel (see [adhsdk.ingredient.popover](cookbook:c61a220c-b63e-4dcd-a12b-715de20f7b5d)). `PopoverAnchor.tsx` is nothing but a positioning `<div>` with no business logic (separation-of-concerns passed), and `PopoverAnchor.test.tsx` covers nine of the eleven conformance vectors (unit-test-coverage partial). anchor-009 and anchor-011 are skipped because they depend on layout and hit-testing, which jsdom does not provide.
+Accessibility checks are not listed because the anchor has no interactive element of its own; keyboard operability belongs to the composed trigger and panel (see [adhsdk.ingredient.popover](cookbook:c61a220c-b63e-4dcd-a12b-715de20f7b5d)). `PopoverAnchor.tsx` is nothing but a positioning `<div>` with no business logic (should-separate-ui-logic-and-data passed), and `PopoverAnchor.test.tsx` covers nine of the eleven conformance vectors (must-unit-test-business-logic partial). anchor-009 and anchor-011 are skipped because they depend on layout and hit-testing, which jsdom does not provide.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Made preserve-hover-across-elements conditional on panel-in-anchor-flow, promoted leave-per-exit to a named requirement, trimmed repeated overview and edge-case text, stated that position: relative comes from the package stylesheet, dropped the inapplicable keyboard-navigable row, and gave anchor-001 a concrete assertion and WinUI 3 a single container. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | panel-in-anchor-flow now keys on DOM-descendant hit-testing (bridging elements allowed) instead of banning any visual gap; added anchor-011 bridge test vector. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename `must-*` requirements to subject-only kebab-case everywhere they're cited; add `panel-in-anchor-flow` requirement plus offset/portal edge cases and test vectors documenting the close-delay technique's limits; add a missing-callback and a repeated-cycle test vector; populate Configuration as a props table; cite `PopoverAnchor.tsx` in the React/Web note and in frontmatter `references`; fix wrong SwiftUI/Compose/UIKit platform APIs; reformat Design Decisions to Decision/Rationale/Approved and ground the `onMouseLeave`-over-`onPointerLeave` choice in `useHoverPopoverGroup`'s contract; populate Compliance as a table (`keyboard-navigable`); add the Popover recipe to `related`; align `created`/`modified` date format; reword `summary` and Overview |

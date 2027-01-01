@@ -2,11 +2,11 @@
 id: 6edbc7b8-b533-4cca-b62d-74b92ce3f650
 title: "Hub Sync Transport"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-13
-modified: 2026-12-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -164,16 +164,17 @@ Not applicable: the transport logs nothing; the engine reports failures as `Sync
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
 
-Vectors 001-009 each have a named test in `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubSyncTests/ADHSyncTransportTests.swift` (the HubSync test bundle); vectors 010-014 have no test yet, so unit-test-coverage is partial. Every error is mapped explicitly.
+Vectors 001-009 each have a named test in `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubSyncTests/ADHSyncTransportTests.swift` (the HubSync test bundle); vectors 010-014 have no test yet, so must-unit-test-business-logic is partial. Every error is mapped explicitly.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-12-04 | Mike Fullerton | The transport's tests moved to the HubSync test bundle when HubMail left for adhintegrations |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Split map-unknown from map-coding, stated cancellation precedence and the no-Date wire types, added a persistent-decode-failure edge case, tightened vector 008, added five vectors, fixed the Overview link label, Compose and WinUI mappings, source location and Compliance category and test path. |
 | 1.0.0 | 2026-11-13 | Mike Fullerton | Initial creation |

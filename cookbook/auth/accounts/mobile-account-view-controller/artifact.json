@@ -4,11 +4,11 @@
     "id": "f46b9323-7954-4f66-a476-970fcc9db372",
     "title": "MobileAccountViewController",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "10f063be0a856530",
+  "synced": "b91d539f8cc27e56",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

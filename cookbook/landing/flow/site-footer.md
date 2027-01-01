@@ -2,11 +2,11 @@
 id: d80699f9-1020-4f8a-85ce-f6406e765631
 title: "Site Footer"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -167,17 +167,18 @@ Not applicable: component has no internal operations, async behavior, or error s
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`semantic-markup` passes because the component always renders a real `<footer>` element, which carries the correct implicit `contentinfo` landmark role when mounted as a sibling of the `Flow` container, outside `<main class="lp-flow">` (see **mount-outside-flow** and **Accessibility**). `contrast-ratio` is partial. With the fallback values in `packages/web/packages/landing/src/css/flow.css` it passes: the body text `#a0a0a0` on `#101010` has a contrast ratio of about 7.3:1 and the link text `#ededed` on `#101010` about 16.3:1, both above the 4.5:1 AA minimum. It stays partial because a host can override `--lp-ground`, `--lp-ink-dim` and `--lp-ink`, and the source neither computes nor verifies the contrast of those values. `separation-of-concerns` passes because `SiteFooter.tsx` is pure presentation, wrapping its children with no business logic. `unit-test-coverage` is partial: `flow-conformance.test.tsx` renders the component for site-footer-001 to site-footer-007; site-footer-008 to site-footer-014 are skipped because they assert computed styles, hover or the accessibility tree and need a real browser.
+`should-follow-wai-aria-authoring-practices` passes because the component always renders a real `<footer>` element, which carries the correct implicit `contentinfo` landmark role when mounted as a sibling of the `Flow` container, outside `<main class="lp-flow">` (see **mount-outside-flow** and **Accessibility**). `must-meet-wcag-aa-contrast` is partial. With the fallback values in `packages/web/packages/landing/src/css/flow.css` it passes: the body text `#a0a0a0` on `#101010` has a contrast ratio of about 7.3:1 and the link text `#ededed` on `#101010` about 16.3:1, both above the 4.5:1 AA minimum. It stays partial because a host can override `--lp-ground`, `--lp-ink-dim` and `--lp-ink`, and the source neither computes nor verifies the contrast of those values. `should-separate-ui-logic-and-data` passes because `SiteFooter.tsx` is pure presentation, wrapping its children with no business logic. `must-unit-test-business-logic` is partial: `flow-conformance.test.tsx` renders the component for site-footer-001 to site-footer-007; site-footer-008 to site-footer-014 are skipped because they assert computed styles, hover or the accessibility tree and need a real browser.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Made accept-custom-class a MUST, added the mount-outside-flow requirement and vectors for hover, letter-spacing and placement, restated computed-style vectors as real-browser px values, linked Wrap, Band and Flow, computed default contrast ratios, and added landmark notes for every platform. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Fixed landmark bullet to require SiteFooter be a Flow sibling; corrected dock-clearance double-pay decision. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: partial). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case; rewrote Appearance and Design Decisions from `flow.css` to correct the padding/background/border/font/dock-clearance claims and cite the source; added requirements and test vectors for the descendant link and small styling and for the footer's own chrome and dock clearance; narrowed the whitespace-only className edge case and merge-classes requirement to falsy-value filtering only; folded the untested duplicate-class claim out of the test vectors and added vectors for the Wrap child, className="", and dock-clearance padding; added a landmark-exposure note requiring direct page-level placement; reformatted Design Decisions into Decision/Rationale/Approved records; corrected the WinUI 3, SwiftUI, and AppKit/UIKit platform notes; rebuilt Compliance as a linked passed/partial table; added tags, depends-on, and related |

@@ -4,11 +4,11 @@
     "id": "56388aa3-bc75-4d0a-830b-222f39750a9d",
     "title": "Options Dialog View Controller",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "486a54e0e78da711",
+  "synced": "84e92f342bee668b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

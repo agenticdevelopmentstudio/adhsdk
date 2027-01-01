@@ -2,11 +2,11 @@
 id: bd101720-9fd3-4978-a0aa-7671e301e64b
 title: "Avatar Engine"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -432,27 +432,27 @@ appears anywhere in `Engine.swift`, `Environment.swift`, `engine.ts`, or
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | passed | Accessibility |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | partial | Reliability |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | passed | Accessibility |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Reliability |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
 
-`reduced-motion` is passed: `Reflexes`/`reflexes.ts` gate ambient loop
+`must-respect-reduced-motion` is passed: `Reflexes`/`reflexes.ts` gate ambient loop
 re-arming on the environment's predicate, tested on both platforms.
-`explicit-error-handling` is passed: `setMood` and `play` validate before
+`should-return-typed-errors` is passed: `setMood` and `play` validate before
 committing and raise a named, message-bearing error rather than failing
-silently or corrupting state. `unit-test-coverage` is passed:
+silently or corrupting state. `must-unit-test-business-logic` is passed:
 `EngineTests.swift` and `engine.test.ts` cover construction,
 determinism, frame-rate independence, every command, and the shared-PRNG and
-reduced-motion contracts. `fault-tolerance` is partial: the `Scheduler` this
+reduced-motion contracts. `should-fail-gracefully-in-production-loudly-in-debug` is partial: the `Scheduler` this
 engine ticks first every frame tolerates a non-monotonic `now` and bounds its
 catch-up loop, but the saying-list-emptiness path is fatal and uncatchable on
 Apple rather than degrading gracefully (see the corresponding Design
-Decision). `input-sanitization` is passed: `setMood` and `play` both check
+Decision). `should-validate-sanitize-escape-in-order` is passed: `setMood` and `play` both check
 their string argument against the loader-approved mood/timeline sets before
-any state mutation. `separation-of-concerns` is passed: `Engine.swift`/
+any state mutation. `should-separate-ui-logic-and-data` is passed: `Engine.swift`/
 `engine.ts` hold only the tick/state-machine orchestration and
 `Environment.swift`/`env.ts` hold only the injected reduced-motion
 predicate (the environment deliberately exposes no clock), with no rendering code in either file — the render path lives
@@ -462,6 +462,7 @@ entirely in the sibling render ingredients.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Linked the anim ingredient in depends-on and the overview, corrected the separation-of-concerns rationale and the matchMedia note, replaced recipe wording and provenance phrases, rewrote the two divergence requirements as testable behavior, and added seven vectors. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Un-hard-wrapped four adhsdk:// recipe URIs split across code-span line breaks; renamed config-exposure/saying-emptiness-divergence requirement names to kebab-case; reduced-motion-gating corrected to describe re-arm/mood-effect-restart when the predicate later returns false. Added best-practices compliance rows (separation-of-concerns: passed). |
 | 1.0.0 | 2026-09-23 | Mike Fullerton | Initial creation |

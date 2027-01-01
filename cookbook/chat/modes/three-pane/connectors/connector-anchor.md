@@ -2,11 +2,11 @@
 id: 8d76adce-493b-4e44-9b15-826c4899d3cd
 title: "ConnectorAnchor"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -169,16 +169,17 @@ Not applicable: The source code contains no logging statements.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The status rests on the source setting `aria-hidden="true"` on the rendered `<span>` and using no other ARIA roles, states, or properties, which is correct markup for a non-interactive layout anchor hidden from assistive technologies. separation-of-concerns passes because `ConnectorAnchor.tsx` delegates all registration behavior to the injected `ConnectorRegistry` contract and its own effect is minimal ref-registration wiring, and unit-test-coverage passes because `ConnectorRegistry.test.tsx` directly renders `ConnectorAnchor` and exercises registration, re-registration on id change, and unregistration on unmount with meaningful assertions.
+The status rests on the source setting `aria-hidden="true"` on the rendered `<span>` and using no other ARIA roles, states, or properties, which is correct markup for a non-interactive layout anchor hidden from assistive technologies. should-separate-ui-logic-and-data passes because `ConnectorAnchor.tsx` delegates all registration behavior to the injected `ConnectorRegistry` contract and its own effect is minimal ref-registration wiring, and must-unit-test-business-logic passes because `ConnectorRegistry.test.tsx` directly renders `ConnectorAnchor` and exercises registration, re-registration on id change, and unregistration on unmount with meaningful assertions.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Defined duplicate and empty id behavior, added re-register-on-registry-change, fixed className edge cases and vectors, removed singleton and OnApplyTemplate guidance, made native platforms register the view itself, and dropped the duplicate related link. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case; defined the registry contract and made unregister-on-unmount unconditional; reworded the null-return rationale to optional-provider tolerance; reformatted Design Decisions into Decision/Rationale/Approved blocks; added tags and registry-ingredient cross-references; added a Compliance table; replaced untestable vectors, added missing unregister/re-register vectors, and corrected vector-011's reversed outcome; fixed the Compose, AppKit/UIKit, and WinUI 3 platform notes; rewrote the rapid-id-change edge case to describe synchronous cleanup; generalized the Overview wording away from "three-pane". |

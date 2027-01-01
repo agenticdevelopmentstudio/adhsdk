@@ -4,11 +4,11 @@
     "id": "11f7a665-60e9-42df-853c-fe4de3af0fd8",
     "title": "Markdown Store",
     "type": "ingredient",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-21",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -43,7 +43,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a72c5497cd1ca58e",
+  "synced": "68f0b8acba47b573",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

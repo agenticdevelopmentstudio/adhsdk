@@ -2,11 +2,11 @@
 id: 8c5e2f9b-7d3a-4a1c-b8e4-9f2d1c5a7b3e
 title: "Contact"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -144,20 +144,21 @@ Not applicable: This component does not perform any logging.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on `Contact.tsx` rendering a native `<a>` element with no ARIA overrides and no hardcoded user-facing strings (title, children, mail.label, and colophon are all caller-supplied props), which gives it a native accessible name and keyboard behavior only when the caller satisfies **link-label** (screen-reader-support is `partial` because the component does not enforce it); `contrast-ratio` is `partial` because `css/blocks.css` defines the link and colophon colors through CSS custom properties whose real computed contrast cannot be confirmed from source. separation-of-concerns passes because `Contact.tsx` is pure presentation that composes `Closer` and appends a mailto link and optional colophon over its props with no logic of its own, and unit-test-coverage is `passed`: `blocks-contact.test.tsx` covers every vector contact-001 to contact-013 with a passing test.
+Statuses rest on `Contact.tsx` rendering a native `<a>` element with no ARIA overrides and no hardcoded user-facing strings (title, children, mail.label, and colophon are all caller-supplied props), which gives it a native accessible name and keyboard behavior only when the caller satisfies **link-label** (must-fully-support-screen-readers is `partial` because the component does not enforce it); `must-meet-wcag-aa-contrast` is `partial` because `css/blocks.css` defines the link and colophon colors through CSS custom properties whose real computed contrast cannot be confirmed from source. should-separate-ui-logic-and-data passes because `Contact.tsx` is pure presentation that composes `Closer` and appends a mailto link and optional colophon over its props with no logic of its own, and must-unit-test-business-logic is `passed`: `blocks-contact.test.tsx` covers every vector contact-001 to contact-013 with a passing test.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint pass: recast link-label and mailto-scheme as caller-contract MUSTs, named the root div and the className pass-through, gave exact custom properties for the States, added null colophon and null label vectors, marked screen-reader-support and unit-test-coverage partial, and put the Closer cross-references in prose form. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: correct the States table to the real `.lp-contact a.lp-mail` / `:hover` selectors and drop the unsupported visited/focus/active rows, rename requirements to subject-only kebab-case, state that the mail link and colophon are appended to Closer's children after the caller's `children` in that order and fix contact-004 to match, strengthen colophon rendering to a MUST, require both `lp-closer` and `lp-contact` on the composed element with a compound-selector test vector, add `mail.label` non-empty and `mail.href` mailto-scheme requirements with test vectors, reformat Design Decisions into Decision/Rationale/Approved form and move the compound-selector MUST into Behavioral Requirements, add a Compliance table, rewrite Platform Notes so each platform composes its own Closer port and replace the deprecated Compose `ClickableText`, add `Closer` to `depends-on`, and drop the quoted `modified` date. |

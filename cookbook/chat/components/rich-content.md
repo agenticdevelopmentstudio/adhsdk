@@ -2,11 +2,11 @@
 id: e6c9f895-888f-4984-8fe1-ba86cc855613
 title: "Rich Content"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -207,15 +207,15 @@ Not applicable: This component does not emit log messages. Errors in URL parsing
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.privacy-and-data.third-party-disclosure](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/036c9768-1c60-543d-b692-4adb3d3c884f) | partial | Privacy & Data |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-disclose-third-party-sharing ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | partial | Privacy & Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Security is partial because the allowlist governs only the written scheme: relative hrefs and malformed-but-parseable strings such as `ht!tp://invalid` pass through (see the Edge Cases and the last Design Decision). The Accessibility statuses rest on the native `<a>`/`<img>` elements shown in `RichContent.tsx`, which need no extra ARIA or keyboard wiring. The Privacy & Data status is partial because loading an image from an arbitrary `src` is standard, undisclosed browser behavior the component does not gate (see **Image-fetch exposure** under Privacy). The security-critical `safeHref()` scheme allowlist is a standalone, independently testable function rather than logic tangled into the JSX (separation-of-concerns passed); `RichContent.test.tsx` directly exercises both the image-gating behavior and the `safeHref` protocol allowlist, including the `javascript:` rejection (unit-test-coverage passed); it covers vectors rich-content-002, 004, 010, 011 and 012.
+Security is partial because the allowlist governs only the written scheme: relative hrefs and malformed-but-parseable strings such as `ht!tp://invalid` pass through (see the Edge Cases and the last Design Decision). The Accessibility statuses rest on the native `<a>`/`<img>` elements shown in `RichContent.tsx`, which need no extra ARIA or keyboard wiring. The Privacy & Data status is partial because loading an image from an arbitrary `src` is standard, undisclosed browser behavior the component does not gate (see **Image-fetch exposure** under Privacy). The security-critical `safeHref()` scheme allowlist is a standalone, independently testable function rather than logic tangled into the JSX (should-separate-ui-logic-and-data passed); `RichContent.test.tsx` directly exercises both the image-gating behavior and the `safeHref` protocol allowlist, including the `javascript:` rejection (must-unit-test-business-logic passed); it covers vectors rich-content-002, 004, 010, 011 and 012.
 
 ## Change History
 
@@ -225,3 +225,4 @@ Security is partial because the allowlist governs only the written scheme: relat
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case; added a Data Model section; corrected the prompt-injection and lazy-load overview claims; resolved the image-error layout-shift contradiction and standardized on `display: none`; fixed the relative-URL and alt-text-trust edge cases and the unlabeled-unsafe-link accessibility claim; rescoped the touch-target and focus-indicator accessibility bullets; corrected the SwiftUI, AppKit/UIKit, Compose, and WinUI 3 platform notes; reformatted Design Decisions into the Decision/Rationale/Approved form; replaced the Compliance table with real catalog checks; added test vectors for relative, vbscript, mixed-case, and whitespace-prefixed URLs, an empty array, and concurrent load/error events; added external references and a related cross-reference to message-bubble |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Fixed TV-006/malformed-url-handling to match safeHref(); moved Data Model after Compliance. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Clarified the allowlist scope and relative-URL behavior, recorded the malformed-URL acceptance as a Design Decision, promoted edge-case MUSTs to named requirements with three new vectors, fixed the Compose note, moved Data Model above Design Decisions, and corrected compliance, analytics, privacy and overview wording. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

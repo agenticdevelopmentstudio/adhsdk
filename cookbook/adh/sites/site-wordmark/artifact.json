@@ -4,11 +4,11 @@
     "id": "21cbbc1c-38a0-4e7a-8ca0-06e2f29429f5",
     "title": "Site Wordmark",
     "type": "ingredient",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a5efec403ace90aa",
+  "synced": "b31070cc42a170c1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

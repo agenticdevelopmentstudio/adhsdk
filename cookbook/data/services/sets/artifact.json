@@ -4,11 +4,11 @@
     "id": "a273158e-3129-4e69-ab08-a651235303e0",
     "title": "Sets Client",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-22",
-    "modified": "2026-11-22",
+    "modified": "2027-01-01",
     "author": "mfullerton",
     "copyright": "2026 mfullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "01b8bf60cc89b1a5",
+  "synced": "9b2d66d45fb083f6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

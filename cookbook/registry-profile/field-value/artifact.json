@@ -4,11 +4,11 @@
     "id": "6579e030-0455-453c-81cf-177dae3dd82e",
     "title": "Field Value",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e9eff08466eea905",
+  "synced": "c39c1e902ec55f31",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

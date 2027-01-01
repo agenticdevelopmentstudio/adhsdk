@@ -2,11 +2,11 @@
 id: 28581588-68f5-465d-8e8e-3aaaaef00560
 title: "Teams"
 type: ingredient
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -455,46 +455,46 @@ has (file header: "The caller resolves the id with
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.access-patterns.api-design-conventions](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b6745c95-4ef2-5ab4-8791-00ffc1d7b82d) | partial | access-patterns |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | failed | reliability |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | partial | reliability |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | internationalization |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | passed | security |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | security |
-| [adc.check.security.server-side-authorization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/90e085e3-5112-5c02-9c10-4a2e324eeca1) | passed | security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| should-use-consistent-rest ([adc.guideline.implementing.networking.api-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49399746-a81f-4163-8b07-0cfa11d87c2e)) | partial | access-patterns |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | failed | reliability |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | partial | reliability |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | internationalization |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | passed | security |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | security |
+| should-enforce-all-access-control-server-side ([adc.guideline.implementing.security.authorization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2609037a-fb89-4b49-88b0-7e4295e5d6f6)) | passed | security |
 
 Every logic component in this cookbook is held to at least
-`separation-of-concerns` and `unit-test-coverage`. **`separation-of-concerns`**
+`should-separate-ui-logic-and-data` and `must-unit-test-business-logic`. **`should-separate-ui-logic-and-data`**
 passes: `teams.ts` owns the `Team` route stem, `team-members.ts` owns the
 membership route stem, and `wire.ts` is a type-only file the other two read
-— no file reaches into another's internals. **`unit-test-coverage`** is
+— no file reaches into another's internals. **`must-unit-test-business-logic`** is
 `passed`: `teams.test.ts` exercises `toTeam` and `validateTeamIdentifier`,
 and `conformance-vectors.test.ts` covers every one of the 16 conformance
-vectors across `teamsApi` and `teamMembersApi` with a passing test. **`api-design-conventions`** is `partial`: the domain does
+vectors across `teamsApi` and `teamMembersApi` with a passing test. **`should-use-consistent-rest`** is `partial`: the domain does
 not follow one uniform client shape end to end — `teamsApi` maps through a
 `wire.ts` row and a `toX` mapper and translates a 409 to a friendly message
 on write, while `teamMembersApi` declares its type directly with no mapper
 and no friendly-message translation on a duplicate-member 409 (see Design
 Decisions for why the divergence is deliberate; the asymmetry itself is
-real, not invented). **`idempotent-operations`** is `failed`, honestly:
+real, not invented). **`should-make-operations-safe-to-repeat`** is `failed`, honestly:
 neither `teamsApi.create`/`update` nor `teamMembersApi.add`/`addPersona` is
 idempotent — a retry of a write that already succeeded server-side (e.g.
 after a dropped response) hits a 409 conflict rather than transparently
 returning the existing row, unlike the idempotent-per-triple pattern the
 sibling `hub-domain-projects` recipe documents for `artifacts.link`.
-**`error-recovery`** is `partial`: `teamsApi.get`'s 404 recovers to a
+**`should-retry-transient-failures`** is `partial`: `teamsApi.get`'s 404 recovers to a
 documented `null`, but (a) that recovery is over-broad — see
 team-get-swallows-any-error-as-not-found — and (b) no method on either
-client retries or backs off a transient failure. **`no-hardcoded-strings`**
+client retries or backs off a transient failure. **`must-make-user-facing-strings-localizable`**
 is `failed`: `validateTeamIdentifier`'s two messages and the
 `rethrowConflict` friendly-conflict message are fixed English literals with
-no i18n key anywhere in these files (see Localization). **`secure-transport`**
+no i18n key anywhere in these files (see Localization). **`must-require-tls-1-2-minimum`**
 passes: every call goes through `authedJson`/`authedRequest`'s Bearer-token
 client, and this domain attaches no credential or cookie of its own.
-**`secure-log-output`** passes because there is no logging at all in this
-domain (see Logging). **`server-side-authorization`** passes: this domain
+**`must-not-log-pii`** passes because there is no logging at all in this
+domain (see Logging). **`should-enforce-all-access-control-server-side`** passes: this domain
 never attempts its own authorization check — team owner/admin scope and
 the persona `may_act` `'team'` grant are both enforced entirely by the
 backend, and this client only surfaces the resulting 403/404 (file headers
@@ -504,6 +504,7 @@ of both `teams.ts` and `team-members.ts`).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (conformance-vectors.test.ts, 16 of 16 vectors); unit-test-coverage now passed. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolve open-question markers against the code; restate unimplemented behavior as current behavior with pending Decisions. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to adh/hub/. |

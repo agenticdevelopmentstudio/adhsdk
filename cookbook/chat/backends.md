@@ -2,11 +2,11 @@
 id: 91891cc2-3511-4d00-888a-1ff7585c0b64
 title: "Chat Coordinator Backends"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-29
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -875,16 +875,16 @@ which `InboundEvent` kinds are "really" status.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.artifact-formatting.ingredient-formatting.if-behavioral-requirements](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/192770a1-b6b6-5782-bc29-251a8a941272) | passed | Artifact Formatting |
-| [adc.check.artifact-formatting.ingredient-formatting.if-test-vectors](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/91ba975a-1f6a-5a85-8652-26e76cf324f4) | passed | Artifact Formatting |
-| [adc.check.artifact-formatting.ingredient-formatting.if-platform-notes](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/90c2d8c2-cf79-5465-bffd-54f9fb1453bc) | passed | Artifact Formatting |
-| [adc.check.artifact-formatting.ingredient-formatting.if-design-decisions](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f5b5cbe6-22e8-5954-a18d-0362ee387941) | passed | Artifact Formatting |
-| [adc.check.artifact-formatting.ingredient-formatting.if-change-history](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/14bf2d1d-875b-5e58-b43d-be492c9f941a) | passed | Artifact Formatting |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
+| if-behavioral-requirements ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| if-test-vectors ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| if-platform-notes ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| if-design-decisions ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| if-change-history ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
 
-`unit-test-coverage` is `passed`: every conformance vector ccb-001 to ccb-045 has a test whose title starts with its id, in `__tests__/FetchBackend.test.ts`, `__tests__/MockBackend.test.ts`, `__tests__/ShuffleBag.test.ts`, `backends/__tests__/personaChatConformance.test.ts` and `backends/__tests__/ChatBackendAdapter.test.ts` (the last covers the adapter's error and thrown-turn paths; `EventQueue` is exercised underneath every adapter test). `explicit-error-handling` is `partial`: `FetchBackend`'s reused,
+`must-unit-test-business-logic` is `passed`: every conformance vector ccb-001 to ccb-045 has a test whose title starts with its id, in `__tests__/FetchBackend.test.ts`, `__tests__/MockBackend.test.ts`, `__tests__/ShuffleBag.test.ts`, `backends/__tests__/personaChatConformance.test.ts` and `backends/__tests__/ChatBackendAdapter.test.ts` (the last covers the adapter's error and thrown-turn paths; `EventQueue` is exercised underneath every adapter test). `should-return-typed-errors` is `partial`: `FetchBackend`'s reused,
 single-field `AbortController` (**fetchbackend-single-controller-field**) leaves the
 concurrent-direct-use case under Edge Cases unresolved by the source rather than explicitly
 handled.
@@ -898,3 +898,4 @@ handled.
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Fixed ccb-044 pipe escape, history/transport-failure/SSE edge cases; kebab-cased 4 req names. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Lint fixes: attributed the attachment, widget and destroyed errors to ChatBackendAdapter, corrected the ShuffleBag callers in the overview and a decision, gave event-queue-single-consumer an RFC keyword, merged the duplicate concurrency edge case into its marker, and made vectors ccb-007 and ccb-012 discriminating. |
 | 1.1.0 | 2026-11-29 | Mike Fullerton | PersonaChatBackend handles device_tool_call and device_delegate by a named case each that adds no transcript event and reports the waitingOnDevice status until the turn moves again, and ignores SSE comment blocks such as adh's : ping heartbeat; vector ccb-046. |
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

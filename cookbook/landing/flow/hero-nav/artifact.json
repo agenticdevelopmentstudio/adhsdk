@@ -4,11 +4,11 @@
     "id": "2f844d32-25e5-4140-b3b0-045d21728a6f",
     "title": "HeroNav",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "mfullerton",
     "copyright": "2026 mfullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "185eaebad437a032",
+  "synced": "f6fc276cbd7c3402",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

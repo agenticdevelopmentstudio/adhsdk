@@ -2,11 +2,11 @@
 id: ee901ea5-cf3e-4276-8367-0693911bc02e
 title: "Markdown Reading Palette"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -55,7 +55,7 @@ Not applicable: MarkdownReadingPalette is a static, non-interactive wrapper comp
 
 ## Accessibility
 
-MarkdownReadingPalette renders no interactive elements of its own, but it does set the foreground (`--mdv-text`) and background (`--mdv-bg`) colors that decide the contrast of everything rendered inside it (see **content-class**, **theme-palette-style**). The component renders whatever palette the themes registry supplies; the WCAG AA contrast obligation (4.5:1 for normal text between `--mdv-text` and `--mdv-bg`) belongs to the registry's palettes, specified in the markdown core ingredient ([adhsdk.ingredient.markdown.core](cookbook:9f938c20-ea6e-42d7-9ddf-9531a96e3ad0)). All four built-in themes clear it by a wide margin: dark ≈15.7:1, light ≈15.9:1, sepia ≈13.6:1, github ≈15.8:1. See [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) under Compliance. Accessibility of the markdown content itself (semantic HTML, ARIA) remains the responsibility of the markdown renderer (e.g., MarkdownRenderer), not this wrapper.
+MarkdownReadingPalette renders no interactive elements of its own, but it does set the foreground (`--mdv-text`) and background (`--mdv-bg`) colors that decide the contrast of everything rendered inside it (see **content-class**, **theme-palette-style**). The component renders whatever palette the themes registry supplies; the WCAG AA contrast obligation (4.5:1 for normal text between `--mdv-text` and `--mdv-bg`) belongs to the registry's palettes, specified in the markdown core ingredient ([adhsdk.ingredient.markdown.core](cookbook:9f938c20-ea6e-42d7-9ddf-9531a96e3ad0)). All four built-in themes clear it by a wide margin: dark ≈15.7:1, light ≈15.9:1, sepia ≈13.6:1, github ≈15.8:1. See `must-meet-wcag-aa-contrast` in [adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8) under Compliance. Accessibility of the markdown content itself (semantic HTML, ARIA) remains the responsibility of the markdown renderer (e.g., MarkdownRenderer), not this wrapper.
 
 ## Conformance Test Vectors
 
@@ -149,16 +149,17 @@ Not applicable: MarkdownReadingPalette has no operational logging. Error handlin
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`contrast-ratio` passes because it rests on the four built-in themes' `--mdv-text`/`--mdv-bg` pairs in `themes/palettes.ts`, each of which computes to at least a 13.5:1 WCAG contrast ratio; contrast for any theme added later is the themes registry's responsibility, not this wrapper's runtime behavior. `separation-of-concerns` passes because the component is a pure presentation wrapper that delegates theme lookup to `getThemeById` from `../themes/registry`, with no business logic of its own; `unit-test-coverage` passes because `markdownReadingPalette.test.tsx` covers palette-001 to palette-011.
+`must-meet-wcag-aa-contrast` passes because it rests on the four built-in themes' `--mdv-text`/`--mdv-bg` pairs in `themes/palettes.ts`, each of which computes to at least a 13.5:1 WCAG contrast ratio; contrast for any theme added later is the themes registry's responsibility, not this wrapper's runtime behavior. `should-separate-ui-logic-and-data` passes because the component is a pure presentation wrapper that delegates theme lookup to `getThemeById` from `../themes/registry`, with no business logic of its own; `must-unit-test-business-logic` passes because `markdownReadingPalette.test.tsx` covers palette-001 to palette-011.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Corrected depends-on, MUST levels, class merge wording and the fallback and contrast ownership; folded a decision. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only names; corrected the invalid-theme-id edge case and design decision 5 to match `getThemeById`'s actual no-throw fallback; removed the unsupported dynamic-theme-switching claim from design decision 4; generalized design decision 1's app reference; reformatted Design Decisions to Decision/Rationale/Approved; rewrote Compliance with a real linked check; rewrote Appearance and Accessibility to describe the static class and the theme's contrast requirement; made the server-safe test vector concrete; rephrased the whitespace-className edge case around the component's own output; relabeled Platform Notes to React/Web and fixed the WinUI 3 equivalent of `data-mdv-theme`; added markdown-renderer to related; unquoted the modified date; added test vectors for null children, invalid theme id, and whitespace className |

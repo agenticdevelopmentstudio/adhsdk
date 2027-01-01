@@ -2,7 +2,7 @@
 id: 2c8b4572-3851-4111-97d6-a42792fb7150
 title: "Status Server Monitor Live Types"
 type: ingredient
-version: 1.0.4
+version: 1.0.5
 status: review
 language: en
 created: 2026-09-24
@@ -170,12 +170,13 @@ Not applicable: the source contains no log call of any kind — it declares data
 | must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Reliability |
 | should-emit-health-metrics ([adc.guideline.implementing.observability.logging](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0f0c1da3-1c53-417b-890d-0259d7513c65)) | passed | Reliability |
 
-`should-separate-ui-logic-and-data` passes because this file declares only the `/api/live` wire shapes, with no DB import and no bridge to the route or SSE fan-out logic that builds or delivers a value of this shape — building belongs to `routes/reads.ts`'s `buildLiveSnapshot`, delivery belongs to `live/live-events.ts` (`status-server-live` recipe), and this file imports neither. `must-unit-test-business-logic` passes: `live-types.ts` has no function to unit-test, so `test/live-types.int.test.ts` carries one test per conformance vector (001-010) against `GET /live`, the route that builds a value of this shape; `reads.int.test.ts` covers the same fields too. `must-detect-corrupt-data` passes because every field in every interface this file declares is non-optional (**all-fields-required**), so a value that omits a field fails structural typing at compile time rather than silently propagating a partial `LiveSnapshot` to a consumer. `should-emit-health-metrics` passes because `LiveSnapshot` itself is a should-emit-health-metrics surface: `lastCycleAt`, `probeIntervalMs`, and `monitorVersion` exist specifically so a long-running monitor process's staleness and running version are observable from the snapshot it produces, per **last-cycle-at-is-data-freshness-clock**, **last-cycle-at-distinct-from-health-clock**, and **probe-interval-ms-scales-staleness**.
+`should-separate-ui-logic-and-data` passes because this file declares only the `/api/live` wire shapes, with no DB import and no bridge to the route or SSE fan-out logic that builds or delivers a value of this shape — building belongs to `routes/reads.ts`'s `buildLiveSnapshot`, delivery belongs to `live/live-events.ts` (`status-server-live` recipe), and this file imports neither. `must-unit-test-business-logic` passes: `live-types.ts` has no function to unit-test, so `test/live-types.int.test.ts` carries one test per conformance vector (001-010) against `GET /live`, the route that builds a value of this shape; `reads.int.test.ts` covers the same fields too. `must-detect-corrupt-data` passes because every field in every interface this file declares is non-optional (**all-fields-required**), so a value that omits a field fails structural typing at compile time rather than silently propagating a partial `LiveSnapshot` to a consumer. `should-emit-health-metrics` passes because `LiveSnapshot` itself is a health-observability surface: `lastCycleAt`, `probeIntervalMs`, and `monitorVersion` exist specifically so a long-running monitor process's staleness and running version are observable from the snapshot it produces, per **last-cycle-at-is-data-freshness-clock**, **last-cycle-at-distinct-from-health-clock**, and **probe-interval-ms-scales-staleness**.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2027-01-01 | Mike Fullerton | Compliance prose: two words wrongly changed to rule names are put back |
 | 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (live-types.int.test.ts, 10 of 10 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |

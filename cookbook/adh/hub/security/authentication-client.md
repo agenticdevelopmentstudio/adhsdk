@@ -2,11 +2,11 @@
 id: 65fbb2b1-ca41-499f-ac03-7ecc0e206dcc
 title: "Authentication Client"
 type: ingredient
-version: 1.2.0
+version: 1.2.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -584,38 +584,39 @@ into the other rail's pattern.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | partial | Privacy and Data |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | partial | Privacy and Data |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`secure-storage` passes: no plaintext secret is ever written to disk, `UserDefaults`, or the Keychain by
+`must-use-platform-secure-storage` passes: no plaintext secret is ever written to disk, `UserDefaults`, or the Keychain by
 this component — `revealedSecrets` is transient, in-memory, and actively self-expiring
-(`security-secret-not-persisted`). `input-sanitization` is `partial`: the fields whose shape actually
+(`security-secret-not-persisted`). `should-validate-sanitize-escape-in-order` is `partial`: the fields whose shape actually
 matters downstream are validated (`Slug.pattern` on storage-token names, the 36-character row-id bound,
 the required-field checks on every create/add form), but free-text fields like a group's or token's
 `description` and a member's `memberId` are only trimmed, not pattern- or length-checked, leaving that
-enforcement to the server. `explicit-error-handling` passes: every throwing path surfaces only
+enforcement to the server. `should-return-typed-errors` passes: every throwing path surfaces only
 `HubError`, with the one intentional, documented divergence in `StorageTokensRail`'s create path
-(covered above) rather than a silently swallowed exception. `no-hardcoded-strings` fails outright — see
-Localization; there is no localization mechanism anywhere in these five files. `data-minimization` is
+(covered above) rather than a silently swallowed exception. `must-make-user-facing-strings-localizable` fails outright — see
+Localization; there is no localization mechanism anywhere in these five files. `should-collect-only-what-is-needed` is
 `partial`: `revealedSecrets` can hold more than one plaintext secret at once (every token created in a
 session without its detail ever being opened keeps accumulating), and neither `ApiTokenCreated` nor
 `StorageTokenCreated` carries a redaction safeguard against being logged or printed whole (the
-Disclosure safeguard under Privacy). `idempotent-operations` passes for the one operation named that way in the
+Disclosure safeguard under Privacy). `should-make-operations-safe-to-repeat` passes for the one operation named that way in the
 source: `upsertGrant(groupID:_:)` — calling it twice with the same `target`/`crud` body produces the
 same end state each time, by design (`AccessGrantUpsert` is explicitly an upsert, not an append).
 
-`separation-of-concerns` passes: `ApiTokensRail`, `AccessListsTopic`, and `AuthenticationModule` build navigation levels and form specifications over injected data-source protocols and hold no networking or persistence of their own (`AuthenticationModels.swift` and the topic files import only `Foundation` and `AgenticDeveloperHubSDKHTDV`). `unit-test-coverage` passes: `AuthenticationModuleTests.swift` covers the root level, the about notice, the API-tokens level, create-spec scope building and reveal, scope-helper legacy handling, catalogue-unavailable disabling of create, token detail and revoke, the shared storage section, and unknown paths; `AccessListsTopicTests.swift` covers listing, create validation and conflict, group, settings, members, and grants levels, the protected everyone group, and unknown paths.
+`should-separate-ui-logic-and-data` passes: `ApiTokensRail`, `AccessListsTopic`, and `AuthenticationModule` build navigation levels and form specifications over injected data-source protocols and hold no networking or persistence of their own (`AuthenticationModels.swift` and the topic files import only `Foundation` and `AgenticDeveloperHubSDKHTDV`). `must-unit-test-business-logic` passes: `AuthenticationModuleTests.swift` covers the root level, the about notice, the API-tokens level, create-spec scope building and reveal, scope-helper legacy handling, catalogue-unavailable disabling of create, token detail and revoke, the shared storage section, and unknown paths; `AccessListsTopicTests.swift` covers listing, create validation and conflict, group, settings, members, and grants levels, the protected everyone group, and unknown paths.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Restate negative requirements as MUST NOT prohibitions; add separation-of-concerns and unit-test-coverage compliance. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to adh/hub/security/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

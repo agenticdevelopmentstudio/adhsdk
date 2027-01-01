@@ -248,22 +248,13 @@ behaviour, which both paths agree on.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [rf-frontmatter-complete](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-frontmatter-complete) | passed | Artifact Formatting |
-| [rf-type-field](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-type-field) | passed | Artifact Formatting |
-| [rf-title-heading](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-title-heading) | passed | Artifact Formatting |
-| [rf-overview](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-overview) | passed | Artifact Formatting |
-| [rf-ingredients](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-ingredients) | partial | Artifact Formatting |
-| [rf-integration-requirements](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-integration-requirements) | passed | Artifact Formatting |
-| [rf-layout](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-layout) | passed | Artifact Formatting |
-| [rf-shared-state](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-shared-state) | passed | Artifact Formatting |
-| [rf-integration-test-vectors](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-integration-test-vectors) | passed | Artifact Formatting |
-| [rf-edge-cases](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-edge-cases) | passed | Artifact Formatting |
-| [rf-platform-notes](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-platform-notes) | passed | Artifact Formatting |
-| [rf-design-decisions](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-design-decisions) | passed | Artifact Formatting |
-| [rf-compliance](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-compliance) | passed | Artifact Formatting |
-| [rf-change-history](agenticdevelopercookbook://compliance/artifact-formatting/recipe-formatting#rf-change-history) | passed | Artifact Formatting |
+| must-include-required-frontmatter-fields ([adc.guideline.cookbook.recipe-quality.template-conformance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e48a04d7-c479-427d-9d8e-fe9e9b990c77)) | passed | Artifact Formatting |
+| must-use-recognized-type ([adc.guideline.cookbook.recipe-quality.template-conformance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e48a04d7-c479-427d-9d8e-fe9e9b990c77)) | passed | Artifact Formatting |
+| must-match-title-to-heading ([adc.guideline.cookbook.recipe-quality.template-conformance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e48a04d7-c479-427d-9d8e-fe9e9b990c77)) | passed | Artifact Formatting |
+| must-contain-template-sections-in-order ([adc.guideline.cookbook.recipe-quality.template-conformance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e48a04d7-c479-427d-9d8e-fe9e9b990c77)) | partial | Artifact Formatting |
+| must-end-with-change-history ([adc.guideline.cookbook.recipe-quality.template-conformance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e48a04d7-c479-427d-9d8e-fe9e9b990c77)) | passed | Artifact Formatting |
 
-`rf-ingredients` is **partial**: the check requires every ingredient to resolve
+`must-contain-template-sections-in-order` is **partial**: the check requires every ingredient to resolve
 under `agenticdevelopercookbook://ingredients/`, and the coordinator currently
 lives in this repo under `adhsdk://`. It resolves when the
 artifacts move to the cookbook.

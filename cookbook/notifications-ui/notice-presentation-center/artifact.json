@@ -4,11 +4,11 @@
     "id": "60c78e98-6078-4935-860b-c9fe9527b291",
     "title": "Notice Presentation Center",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-09",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7046aa67a4cbd2ac",
+  "synced": "5a52cc46f2efac44",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

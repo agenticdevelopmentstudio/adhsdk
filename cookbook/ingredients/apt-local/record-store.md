@@ -18,10 +18,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 1df62015-cd2e-4039-b720-f8cccbc0f795
-version: 3.0.0
+version: 3.0.1
 status: draft
 created: 2026-12-31
-modified: 2026-12-31
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 ---
@@ -363,15 +363,16 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | best-practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | best-practices |
 
 Assessed against `records.py`, `records_schema.py` and `legacy_records.py` in `packages/local/src/apt_local/`. Separation of concerns passes: the functions, the statements that create the tables, and the adopting of the earlier tables are three modules, and the store reads no table but its own three. Unit-test coverage passes: the `test_records_*.py` and `test_legacy_records_*.py` suites hold each requirement and edge case with `unittest`, on a new database and on a fixture in narratives' shape, with foreign-key enforcement on and off, and pass under Python 3.9 and 3.13. Explicit error handling passes: what adopting cannot carry over whole is refused with `RecordTablesError`, naming what it found, before adopting writes anything; content that cannot be encoded as UTF-8 raises `UnicodeEncodeError` before a write; and every other failure is SQLite's own error, raised inside the caller's transaction, which the caller ends, or inside the migration's, where what the helper does and what reaches the caller are as the SQLite helper recipe's failure-rolls-back says.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 3.0.0 | 2026-12-31 | Mike Fullerton | What a failed adopt leaves and what reaches the caller point to the SQLite helper recipe's failure-rolls-back; a refusal says only that adopting writes nothing before it. |
 | 2.0.0 | 2026-12-31 | Mike Fullerton | Adopting counts a version's bytes inside SQLite, refuses a non-UTF-8 database, and lets an index on records go only when its definition is narratives' |
 | 1.1.0 | 2026-12-31 | Mike Fullerton | Adopting the earlier tables: what becomes of each column of narratives' records, record_versions and record_links |

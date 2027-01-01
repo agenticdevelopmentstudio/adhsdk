@@ -4,11 +4,11 @@
     "id": "fed0a111-253c-427b-89c0-14f729657a7d",
     "title": "SearchView",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ea7e05bdd8f8ca26",
+  "synced": "cbe2bf16759da9dc",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

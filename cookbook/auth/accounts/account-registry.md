@@ -2,11 +2,11 @@
 id: 98226063-be5d-4fa8-a980-02227df3418b
 title: "Account Registry"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -199,17 +199,18 @@ Not applicable: `AccountRegistry` makes no log calls, and a duplicate add or unk
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | best-practices |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | reliability |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | passed | performance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | best-practices |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | reliability |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | performance |
 
-The registry does one job, holding an ordered list, and leaves sign-in, rendering and storage to `Account` and the UI (separation-of-concerns). All 13 vectors are covered by tests in `AccountsTests.swift` and `AccountRegistryConformanceTests.swift` (unit-test-coverage). A duplicate add is idempotent by design (idempotent-operations). Neither operation does blocking work, so the main actor is not held (main-thread-freedom). Error handling is partial: duplicate and unknown ids are deliberate silent no-ops that the caller cannot tell from success except through `onChange`, and nothing is logged.
+The registry does one job, holding an ordered list, and leaves sign-in, rendering and storage to `Account` and the UI (should-separate-ui-logic-and-data). All 13 vectors are covered by tests in `AccountsTests.swift` and `AccountRegistryConformanceTests.swift` (must-unit-test-business-logic). A duplicate add is idempotent by design (should-make-operations-safe-to-repeat). Neither operation does blocking work, so the main actor is not held (must-not-block-main-thread). Error handling is partial: duplicate and unknown ids are deliberate silent no-ops that the caller cannot tell from success except through `onChange`, and nothing is logged.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (AccountRegistryConformanceTests.swift, 8 new vectors; AccountsTests.swift names now carry V1-V5; 13 of 13 vectors); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Corrected spec claims against AccountRegistry source and tightened requirements and vectors. |

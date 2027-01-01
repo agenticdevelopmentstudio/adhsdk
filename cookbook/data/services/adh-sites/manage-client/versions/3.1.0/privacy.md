@@ -1,0 +1,6 @@
+
+- **Data collected**: None. The client collects nothing of its own; a file a manager uploads is sent where the manager chose to put it.
+- **Storage**: The reads are held in memory in the toolkit's react-query cache, keyed by tenant; nothing is written to storage by this client.
+- **Transmission**: Every call but the signed-out owner list and the server metadata read is an authenticated request to the backend's Sites routes, through `authedJson`, `authedRequest` or, for the upload, `authedUpload`; every call but the upload is made with `cache: "no-store"` so no response is kept by the browser's HTTP cache. The upload's PUT carries the bearer to the hub's upload route, so a file's bytes pass through the hub's `/api` proxy to the backend, which stores them; nothing is sent to a storage origin from the browser. A listed file carries no URL: its bytes are read by `id` from the content route, with the bearer unless the site is public and active. The signed-out owner list goes through `publicJson` with no bearer, and the server metadata read calls the backend from the server with no credential, so neither carries any identity.
+- **Retention**: Not applicable. Deleting a site, a data document or a file is the backend's act; the client only asks for it.
+

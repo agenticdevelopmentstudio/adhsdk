@@ -2,11 +2,11 @@
 id: 93e8b186-b7a6-41c5-90a8-21b67a47ef72
 title: "Site Header"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -197,13 +197,13 @@ Not applicable: SiteHeader does not emit logs.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on `SiteHeader.tsx` rendering a semantic `<header>` element, a `<nav>` element with an `aria-label` (defaulting to `'Site'`), and real `<a>` anchors for every navigation link — native landmarks and native anchors are screen-reader-discoverable and keyboard-focusable without additional ARIA. `separation-of-concerns` passes because `SiteHeader` composes the existing `NavChrome` for the drawer/burger behavior and only adds its own bar/wordmark/action layout, rather than reimplementing navigation chrome. `unit-test-coverage` passes because `site-header.test.tsx` imports `SiteHeader` directly and asserts on brand/nav/action rendering, the `bar='nav'`/`'drawer'` variants (including that no inline link row renders under `bar="drawer"`), and on the text of the `flow.css` rules that centre the wordmark and hide the action below the breakpoint and keep the bar from being fixed. It does not evaluate media queries in a browser, so the breakpoint behavior itself is covered by the real-browser vectors only.
+Statuses rest on `SiteHeader.tsx` rendering a semantic `<header>` element, a `<nav>` element with an `aria-label` (defaulting to `'Site'`), and real `<a>` anchors for every navigation link — native landmarks and native anchors are screen-reader-discoverable and keyboard-focusable without additional ARIA. `should-separate-ui-logic-and-data` passes because `SiteHeader` composes the existing `NavChrome` for the drawer/burger behavior and only adds its own bar/wordmark/action layout, rather than reimplementing navigation chrome. `must-unit-test-business-logic` passes because `site-header.test.tsx` imports `SiteHeader` directly and asserts on brand/nav/action rendering, the `bar='nav'`/`'drawer'` variants (including that no inline link row renders under `bar="drawer"`), and on the text of the `flow.css` rules that centre the wordmark and hide the action below the breakpoint and keep the bar from being fixed. It does not evaluate media queries in a browser, so the breakpoint behavior itself is covered by the real-browser vectors only.
 
 ## Change History
 
@@ -213,3 +213,4 @@ Statuses rest on `SiteHeader.tsx` rendering a semantic `<header>` element, a `<n
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case; merged the two drawer-mounting requirements and split bar-links rendering from visibility; fixed the remount-direction contradiction and vector 007 to match; reworded real-anchors and Design Decision 5 to match the CSS-hiding behavior; defined the breakpoint once and referenced it by name elsewhere; dropped source-code citations from Edge Cases; split test vector 009 and added missing `links` inputs and breakpoint coverage; replaced Compliance with an accessibility table; converted Design Decisions to Decision/Rationale/Approved form and genericized Design Decision 1; corrected the Compose, AppKit/UIKit, WinUI, and SwiftUI platform notes and removed the web-embedding options; added `tags` and a `depends-on` entry for NavChrome; fixed `hide-bar-nav`'s RFC 2119 casing. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Corrected nav alignment/link-styling/Increase-Contrast per flow.css (right-packed, colored links). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Corrected the link-rotor claim to crawler-only discoverability, added action-visible-at-breakpoint, brand-centered-below-breakpoint and pass-through-props requirements, added vectors for render-brand, edge cases and navLabel, merged vectors 004 and 009a, and tightened vector 006. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

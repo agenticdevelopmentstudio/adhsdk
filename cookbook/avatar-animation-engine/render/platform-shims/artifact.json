@@ -4,11 +4,11 @@
     "id": "39f26055-c002-40fe-81e2-74c0f9c9311d",
     "title": "Avatar Engine Render",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a72743a6b304699f",
+  "synced": "40c5171dcd4774ce",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

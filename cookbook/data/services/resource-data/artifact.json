@@ -4,11 +4,11 @@
     "id": "ec6e6ca5-8780-4ce2-8b3a-087adc50ed35",
     "title": "Resource Data",
     "type": "ingredient",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-03",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -56,7 +56,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "45133a4163e82b1b",
+  "synced": "7276b86b6c322d13",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

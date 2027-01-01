@@ -2,11 +2,11 @@
 id: 0a627830-a764-4f44-8300-faf4279089a1
 title: "SEO Metadata"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -399,22 +399,22 @@ without remembering this file exists.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
 
-`separation-of-concerns` passes: `metadata.ts` contains zero DOM, fetch, or rendering
+`should-separate-ui-logic-and-data` passes: `metadata.ts` contains zero DOM, fetch, or rendering
 code — only `import type` reaches into `next`, and the one value that needs the live
 request (the serving hostname) is passed IN by the caller rather than read here, per the
-module's own top-of-file comment. `unit-test-coverage` passes:
+module's own top-of-file comment. `must-unit-test-business-logic` passes:
 `seoMetadata.test.ts` covers all nineteen vectors (`site-registry-seo-001` through
 `site-registry-seo-019`) with one passing test each, including the `siteRobots`
 and `siteSitemap` operations and both branches of the `NOINDEX_BUILD` robots gate.
-`explicit-error-handling` passes: the module has no `try`/`catch` and no thrown
+`should-return-typed-errors` passes: the module has no `try`/`catch` and no thrown
 or caught exception; its only optional-unwrapping (`site?.prodHost ?? …`) is a
 deliberate, documented default for an unresolved `SiteId`, not a swallowed error.
-`no-hardcoded-strings` is `partial`: `seo.title`/`seo.description` are caller-supplied,
+`must-make-user-facing-strings-localizable` is `partial`: `seo.title`/`seo.description` are caller-supplied,
 not hardcoded, but `openGraph.locale` (`'en_US'`) and the `'Agentic Developer Hub'`
 fallback brand are hardcoded English strings with no localization path, as detailed
 under Localization above.
@@ -423,6 +423,7 @@ under Localization above.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (seoMetadata.test.ts, 19 of 19 vectors); unit-test-coverage now passed. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to adh/sites/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

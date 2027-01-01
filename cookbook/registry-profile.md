@@ -2,11 +2,11 @@
 id: 6c034a7a-3a43-4da6-bc1a-0cbc39f32cc4
 title: "Registry Profile"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -278,19 +278,19 @@ Not applicable: RegistryProfile does not emit logging. The host application is r
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-These statuses rest on `RegistryProfile.tsx`: it sets `href` on every link from `entry.links[*].url` with `rel="noopener noreferrer nofollow"` and `target="_blank"` but no scheme check (input-sanitization partial, see **Link URL scheme is not restricted** above); it renders semantic `<article>`, `<header>`, `<dl>`/`<dt>`/`<dd>`, and `<nav aria-label="Elsewhere">` elements with a decorative empty `alt` on the photo and text-or-fallback labels on every link (screen-reader-support, keyboard-navigable, semantic-markup all passed); it applies no inline color or font size of its own, leaving contrast and dynamic type up to CSS classes this file does not define (both partial); and it hardcodes "Category", "Location", "Languages", "Elsewhere", and the `AUDIENCE_NOTE` marker strings as English literals rather than reading them from a resource file (string-externalization and no-hardcoded-strings both failed), while every other string the component displays (`displayName`, `summary`, `category`, `locationText`, `languages`, `keywords`) is passed through untouched (unicode-support passed). Field rendering is delegated to `FieldValue`, and the image-URL resolver is a small overridable default rather than embedded fetch logic (separation-of-concerns passed); `RegistryProfile.test.tsx` directly exercises every field, the audience marker, the contact slot, image resolution (default map, missing id, host override), and services rendering (unit-test-coverage passed).
+These statuses rest on `RegistryProfile.tsx`: it sets `href` on every link from `entry.links[*].url` with `rel="noopener noreferrer nofollow"` and `target="_blank"` but no scheme check (should-validate-sanitize-escape-in-order partial, see **Link URL scheme is not restricted** above); it renders semantic `<article>`, `<header>`, `<dl>`/`<dt>`/`<dd>`, and `<nav aria-label="Elsewhere">` elements with a decorative empty `alt` on the photo and text-or-fallback labels on every link (must-fully-support-screen-readers, must-support-keyboard-and-switch-control, should-follow-wai-aria-authoring-practices all passed); it applies no inline color or font size of its own, leaving contrast and dynamic type up to CSS classes this file does not define (both partial); and it hardcodes "Category", "Location", "Languages", "Elsewhere", and the `AUDIENCE_NOTE` marker strings as English literals rather than reading them from a resource file (should-store-in-platform-resource-files and must-make-user-facing-strings-localizable both failed), while every other string the component displays (`displayName`, `summary`, `category`, `locationText`, `languages`, `keywords`) is passed through untouched (must-support-full-unicode passed). Field rendering is delegated to `FieldValue`, and the image-URL resolver is a small overridable default rather than embedded fetch logic (should-separate-ui-logic-and-data passed); `RegistryProfile.test.tsx` directly exercises every field, the audience marker, the contact slot, image resolution (default map, missing id, host override), and services rendering (must-unit-test-business-logic passed).
 
 ## Change History
 
@@ -300,3 +300,4 @@ These statuses rest on `RegistryProfile.tsx`: it sets `href` on every link from 
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed every requirement to subject-only kebab-case (dropped `must-`/`must-not-` prefixes) and fixed the backwards `omit-marker-for-public-fields` wording; restated the default-resolver requirement to describe the `entry.imageUrls` fallback rather than a resolver return contract; clarified that empty `services` rendering is delegated to `ServiceList`; corrected the false "metadata list omitted when empty" claim (the `<dl>` container always renders) and promoted it, plus the fields-empty and no-truncation edge cases, to named requirements; removed the incorrect claim that a missing photo and an unresolvable photo render distinguishably; documented the unrestricted link URL scheme as an edge case; added a Design Decision for the fixed `<h1>` heading level; added `depends-on`/`related` links to the field-value and service-list recipes and linked them inline; unquoted `modified` to match `created`; replaced the "Not applicable" Compliance section with a real Check/Status/Category table; reformatted Design Decisions into Decision/Rationale/Approved triplets; added missing test vectors (service-list, default-resolver, accept-null-from-resolver, links-empty, location-absent, fields-empty, no-truncation, metadata-list-unconditional) and sharpened profile-020 into a concrete assertion; fixed the SwiftUI, Compose, AppKit/UIKit, and WinUI 3 platform notes to reference real APIs and added AppKit-specific guidance; and corrected Localization to state the strings are hardcoded literals, not read from a resource system. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Added a props and data-model table, four test vectors, deferred headingLevel and labels decisions, native-port localization and URL-scheme guidance, a satisfied Differentiate Without Color row, and removed the duplicated related list and the unnamed edge-case MUSTs. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

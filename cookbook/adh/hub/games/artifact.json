@@ -4,11 +4,11 @@
     "id": "5d44b127-7701-4d3f-8d34-fe50084e52b7",
     "title": "Hub Domain: Games",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -41,7 +41,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "283518c80e262064",
+  "synced": "10738b1226e251db",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

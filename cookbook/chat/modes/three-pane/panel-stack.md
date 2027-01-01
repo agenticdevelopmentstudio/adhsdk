@@ -2,11 +2,11 @@
 id: 4c3c4287-95bd-47f5-9a07-2382e0db523b
 title: "PanelStack"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -153,16 +153,17 @@ Not applicable: Component has no lifecycle events, errors, or state transitions 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The root `div` renders with only a class name and no ARIA role or landmark; the stack is a layout wrapper that delegates content semantics to its children and takes no role by design (see Design Decisions), so `semantic-markup` is scored passed; `PanelStack.tsx` only maps `visibleTopicIndexes` to `DetailPane` children with no state or data logic of its own (separation-of-concerns: passed), and `PanelStack.test.tsx` renders the component and asserts the rendered panel order matches `visibleTopicIndexes` (unit-test-coverage: passed).
+The root `div` renders with only a class name and no ARIA role or landmark; the stack is a layout wrapper that delegates content semantics to its children and takes no role by design (see Design Decisions), so `should-follow-wai-aria-authoring-practices` is scored passed; `PanelStack.tsx` only maps `visibleTopicIndexes` to `DetailPane` children with no state or data logic of its own (should-separate-ui-logic-and-data: passed), and `PanelStack.test.tsx` renders the component and asserts the rendered panel order matches `visibleTopicIndexes` (must-unit-test-business-logic: passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Made distinct indexes a documented precondition, merged the missing-topic edge cases, added vectors 010 to 012, recorded the no-role decision and scored semantic-markup passed, made forward-ref mechanism-neutral, and fixed the SwiftUI and Compose notes. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case everywhere they're cited, added the DetailPane dependency and linked TopicData to its definition, resolved the duplicate-indexes/use-message-index-as-key conflict and the vertical-layout/no-direct-styles wording, clarified the always-true visible prop, added the negative/non-integer index edge case, rewrote test vector 005 as an observable behavioral check and added one for visible state, corrected the SwiftUI/AppKit-UIKit/WinUI 3 platform notes, reformatted Design Decisions into Decision/Rationale/Approved form, and replaced the placeholder Compliance row with an applicable accessibility check |

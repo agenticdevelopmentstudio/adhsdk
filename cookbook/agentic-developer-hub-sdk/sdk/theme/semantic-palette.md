@@ -2,11 +2,11 @@
 id: 1f80f43d-5aa4-42cf-bc3e-fb742662b615
 title: "SemanticPalette"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-12-10
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -260,19 +260,20 @@ Not applicable: the source makes no log calls; every failure mode is a documente
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | best-practices |
-| [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | performance |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | pass | accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | best-practices |
+| [adc.guideline.implementing.networking.caching](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3416a359-e01c-40b2-8876-4a8634d4395e) | passed | performance |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | pass | accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | internationalization |
 
-Separation of concerns is partial: the file keeps color math in `RGBAColor+Theme.swift` and the palette is a pure value, but it also carries chart hue lists, the reader text scale and three project-window colors beside the role table. Unit-test coverage is partial: `SemanticPaletteTests`, `SemanticPaletteRolesTests`, `SemanticPaletteScaleTests`, `ChatRoleDerivationTests` and `IdleStatusInkTests` cover overrides, ANSI mapping, text contrast floors, chart and identity lists, scaling and the thinking inks, but no test asserts the exact blend fractions, the `card` and `selectionEdge` derivations, the `chartSeriesColors` fallback to the five semantic colors, `projectPaneBackdrop` or `projectPaneOutline` in this suite, or compounding of repeated `scaled(by:)` calls. Explicit error handling passes because nothing can fail; each gap has a documented fallback. Caching strategy passes because roles are resolved once per instance, with the reason stated in the source. Contrast ratio passes: the derivation floors for secondary, tertiary and placeholder text (3.0, 2.0 and 1.6) are below WCAG AA's 4.5, and the contrast pass then raises secondary and tertiary text to 4.5 on every text surface and placeholder text to 4.5 on the control background (`ThemeContrastTests` holds every built-in theme to it, with and without Increase Contrast), while `onAccentText` and `selectionText` are chosen for best contrast and the tests assert 4.5 for them. No-hardcoded-strings passes because the file has no user-facing string.
+Separation of concerns is partial: the file keeps color math in `RGBAColor+Theme.swift` and the palette is a pure value, but it also carries chart hue lists, the reader text scale and three project-window colors beside the role table. Unit-test coverage is partial: `SemanticPaletteTests`, `SemanticPaletteRolesTests`, `SemanticPaletteScaleTests`, `ChatRoleDerivationTests` and `IdleStatusInkTests` cover overrides, ANSI mapping, text contrast floors, chart and identity lists, scaling and the thinking inks, but no test asserts the exact blend fractions, the `card` and `selectionEdge` derivations, the `chartSeriesColors` fallback to the five semantic colors, `projectPaneBackdrop` or `projectPaneOutline` in this suite, or compounding of repeated `scaled(by:)` calls. Explicit error handling passes because nothing can fail; each gap has a documented fallback. Caching strategy passes because roles are resolved once per instance, with the reason stated in the source. Contrast ratio passes: the derivation floors for secondary, tertiary and placeholder text (3.0, 2.0 and 1.6) are below WCAG AA's 4.5, and the contrast pass then raises secondary and tertiary text to 4.5 on every text surface and placeholder text to 4.5 on the control background (`ThemeContrastTests` holds every built-in theme to it, with and without Increase Contrast), while `onAccentText` and `selectionText` are chosen for best contrast and the tests assert 4.5 for them. must-make-user-facing-strings-localizable passes because the file has no user-facing string.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-12-10 | Mike Fullerton | ThemeContrast holds every palette to WCAG AA (4.5 text, 3.0 graphics), raises text to 7.0 under Increase Contrast with text on fills at 4.5, and offers .unadjusted for the conformance vectors (Phase 10). The contrast pass holds placeholderText to 4.5:1 on controlBackground at the standard level too, so a field's placeholder meets WCAG AA in every theme, and tertiaryText to 4.5:1 on every text surface, since it carries information. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (SemanticPaletteVectorTests.swift, the 8 untested vectors; 21 of 21 covered with existing suites); unit-test-coverage now passed. Type check not run (NOMODULE). |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Set author and copyright, added depends-on, related and WCAG reference, marked chains-use-derived-parents and uncapped compounding as pending open questions, anchored rationales to declarations, rewrote three requirements as testable, added the accessibility contrast check, marked untested vectors, and split vector 014. |

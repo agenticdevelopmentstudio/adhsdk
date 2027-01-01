@@ -1,23 +1,23 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | partial | Reliability |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | partial | Reliability |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | partial | Reliability |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`explicit-error-handling` is partial: an unmixable color pair degrades
+`should-return-typed-errors` is partial: an unmixable color pair degrades
 explicitly to a snap (handled), but an unknown ease name and a malformed
 same-kind path both crash/throw uncaught rather than surfacing a catchable,
 documented error (see **tween-ease-resolution-fails-closed** and the
-malformed-path edge case). `graceful-degradation` is partial for the same
+malformed-path edge case). `must-degrade-gracefully` is partial for the same
 reason, mirrored: recognized-but-unmixable color/path pairs degrade to a snap,
 but an unrecognized ease name or malformed path grammar does not degrade —
-it fails hard. `fault-tolerance` is partial because the Scheduler's
+it fails hard. `should-fail-gracefully-in-production-loudly-in-debug` is partial because the Scheduler's
 1000-iteration catch-up guard protects both platforms equally, but the
 one-shot stale-time clamp that bounds a long-stopped reflex chain's replay
-exists only on Apple (see the corresponding Design Decision). `unit-test-coverage`
+exists only on Apple (see the corresponding Design Decision). `must-unit-test-business-logic`
 is partial: the web suite (`conformance.test.ts`, one test per vector, covering
 `Channels` too) passes 31 of 32 vectors; aer-032 (`ChannelValue` JSON codec) is
 Apple-only and skipped on the web.

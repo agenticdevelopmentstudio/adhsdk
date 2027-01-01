@@ -4,11 +4,11 @@
     "id": "d9dfd305-be0d-4770-9db8-43a35218c8b7",
     "title": "Hub Client Transport",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "982e8a878de37245",
+  "synced": "0ccab81eb14dd212",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

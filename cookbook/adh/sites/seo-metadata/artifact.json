@@ -4,11 +4,11 @@
     "id": "0a627830-a764-4f44-8300-faf4279089a1",
     "title": "SEO Metadata",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "59d80d9cd795a773",
+  "synced": "e9a5cb2f26db2b36",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

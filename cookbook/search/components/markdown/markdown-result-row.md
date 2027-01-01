@@ -2,11 +2,11 @@
 id: abd8ebe3-468d-4dda-8da2-cb00a97ae84c
 title: "Markdown Result Row"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -246,24 +246,25 @@ Not applicable: Component does not emit log messages. Logging of search result i
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.locale-aware-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c87ff1f1-9d77-5167-b0c4-f13f2aae5acb) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-format-with-locale-apis ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-Statuses rest on the source: roving tabindex is fully implemented and exercised by test vectors (keyboard-navigable: passed); the button's accessible name is verbose because an `<h3>`, badge, and tags sit inside it, the 24px touch-target overlay is smaller than platform touch minimums (44×44pt/48×48dp), the focus ring's opacity-based color hasn't been verified against a 3:1 non-text contrast requirement, the selected border color is the only selection indicator (a WCAG 1.4.1 gap recorded under Accessibility, counted in the `contrast-ratio` partial), and Tailwind's rem-based text sizing only partially matches OS-level Dynamic Type behavior (all: partial); `formatDate` hardcodes the `'en-US'` locale and the labels ("Untitled", "by", "Updated", "View paper") are hardcoded English strings rather than externalized resources (both: failed); date formatting, highlighting, and per-kind rendering live in separate `lib`/`registry` modules rather than inline in the component (separation-of-concerns: passed), while `MarkdownResultRow.test.tsx` covers 32 of the 35 vectors and skips mrr-029, mrr-030 and mrr-033, which need real CSS layout or pseudo-element hit testing that jsdom lacks (unit-test-coverage: partial).
+Statuses rest on the source: roving tabindex is fully implemented and exercised by test vectors (must-support-keyboard-and-switch-control: passed); the button's accessible name is verbose because an `<h3>`, badge, and tags sit inside it, the 24px touch-target overlay is smaller than platform touch minimums (44×44pt/48×48dp), the focus ring's opacity-based color hasn't been verified against a 3:1 non-text contrast requirement, the selected border color is the only selection indicator (a WCAG 1.4.1 gap recorded under Accessibility, counted in the `must-meet-wcag-aa-contrast` partial), and Tailwind's rem-based text sizing only partially matches OS-level Dynamic Type behavior (all: partial); `formatDate` hardcodes the `'en-US'` locale and the labels ("Untitled", "by", "Updated", "View paper") are hardcoded English strings rather than externalized resources (both: failed); date formatting, highlighting, and per-kind rendering live in separate `lib`/`registry` modules rather than inline in the component (should-separate-ui-logic-and-data: passed), while `MarkdownResultRow.test.tsx` covers 32 of the 35 vectors and skips mrr-029, mrr-030 and mrr-033, which need real CSS layout or pseudo-element hit testing that jsdom lacks (must-unit-test-business-logic: partial).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Rewrote Accessibility Options to match the color-only selection gap, stated requirements and appearance in semantic tokens with the apt-* mapping in the React/Web note, added the missing MUST on the author fallback, corrected the long-category edge case to the source's no-wrap behavior, made the localization strings placeholder templates, and made the radius vector testable and added false/undefined tabindex vectors. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case and split snippet highlighting into its own requirement; tightened tag/author/date/touch-target/corner-radius wording to observable, testable outcomes; replaced Compliance with a real check table; reformatted Design Decisions and added one for the aria-pressed choice; corrected accessibility-role, WCAG-reference, and platform-notes inaccuracies; resolved the title/snippet overflow and roving-tabindex edge-case contradictions; fixed Localization keys; documented component inputs; linked the Badge recipe. |

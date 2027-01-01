@@ -4,11 +4,11 @@
     "id": "07388a5c-901d-4cf3-b818-bf52c180be08",
     "title": "Permissions Panel View",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b488947257c3d5e7",
+  "synced": "79283462e34a8349",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: d9dfd305-be0d-4770-9db8-43a35218c8b7
 title: "Hub Client Transport"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -464,33 +464,33 @@ subsystem or category is defined by this source.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | partial | Reliability |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | partial | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | partial | Reliability |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | partial | Security |
 
-`separation-of-concerns` passes: `APITransport` (the value type),
+`should-separate-ui-logic-and-data` passes: `APITransport` (the value type),
 `DaemonContract` (the daemon's contract and constants), and
 `TransportResolver` (the decision actor) each own exactly one responsibility,
-and none reaches into another's internals. `explicit-error-handling` is
+and none reaches into another's internals. `should-return-typed-errors` is
 partial: the production probe folds every failure mode (refused connection,
 DNS failure, timeout, non-200) into the same `false`/`.direct` outcome with
 no distinguishable error surfaced to the caller (see
-probe-failure-collapses-to-false). `unit-test-coverage` is partial: all three
+probe-failure-collapses-to-false). `must-unit-test-business-logic` is partial: all three
 files are covered directly by `TransportResolverTests.swift`,
 `DaemonTransportTests.swift`, and `DirectTransportTests.swift`, including
 both hermetic (injected probe) and semi-hermetic (`MockDaemonServer`,
 `StubURLProtocol`) paths, but no test covers daemon-session-is-ephemeral,
 the production probe's configuration, `default-probe-timeout` (a refused
 connection never reaches the timeout), non-200 responses, the
-port-validation open question or the concurrent-resolve open question. `fault-tolerance` passes: Direct is a documented,
+port-validation open question or the concurrent-resolve open question. `should-fail-gracefully-in-production-loudly-in-debug` passes: Direct is a documented,
 guaranteed fallback, and a daemon probe failure never blocks `ADHClient`
-construction. `graceful-degradation` is partial: the daemon-down path
+construction. `must-degrade-gracefully` is partial: the daemon-down path
 degrades cleanly to Direct, but the concurrent-`resolve()` race and the
 unvalidated `port` crash (both under Edge Cases) are unresolved, undegraded
-failure modes. `secure-transport` is partial: the Direct path is always
+failure modes. `must-require-tls-1-2-minimum` is partial: the Direct path is always
 HTTPS, but the Daemon path is plain HTTP — acceptable only because it is
 restricted to `127.0.0.1` loopback traffic that never leaves the device (see
 Privacy), a distinction this check does not itself encode.
@@ -503,3 +503,4 @@ Privacy), a distinction this check does not itself encode.
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Removed 8 agenticdeveloperhub product-name mentions (private-scope leak, D_2) via code-identifier rephrasing; hct-022 corrected to reflect that a refused loopback connection fails immediately and does not exercise probeTimeout. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Compliance unit-test-coverage set to partial with the untested requirements named, the open-questions design decision and duplicated edge-case prose removed, the two normative edge cases promoted to named requirements, vectors hct-023 to hct-026 added, WinUI note told to mirror the Swift race behaviour, source paths dropped from the body, and related and references filled in. |
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

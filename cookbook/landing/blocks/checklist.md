@@ -2,11 +2,11 @@
 id: 5182f5ec-186b-4605-8c40-ea70a49262c2
 title: "Checklist"
 type: ingredient
-version: 1.1.3
+version: 1.1.4
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -157,13 +157,13 @@ Not applicable: Checklist does not perform any logging. Subsystem-level logging 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`dynamic-type-support` and `semantic-markup` pass because the component sizes text in `rem` units and renders through native `h3` / `ul` / `li` / `span` elements (`Checklist.tsx`, `css/blocks.css`); `contrast-ratio` is `partial` because the actual computed contrast depends on the host's `--lp-ink-dim` / `--lp-accent` token values, which the source does not fix. separation-of-concerns passes because `Checklist.tsx` is pure presentation over its `groups` prop with no logic beyond a length check, and unit-test-coverage passes because `blocks-argument.test.tsx`'s `Checklist` suite exercises grouping, the `soon` modifier, and the empty-group case with meaningful assertions.
+`should-use-dynamic-type-throughout` and `should-follow-wai-aria-authoring-practices` pass because the component sizes text in `rem` units and renders through native `h3` / `ul` / `li` / `span` elements (`Checklist.tsx`, `css/blocks.css`); `must-meet-wcag-aa-contrast` is `partial` because the actual computed contrast depends on the host's `--lp-ink-dim` / `--lp-accent` token values, which the source does not fix. should-separate-ui-logic-and-data passes because `Checklist.tsx` is pure presentation over its `groups` prop with no logic beyond a length check, and must-unit-test-business-logic passes because `blocks-argument.test.tsx`'s `Checklist` suite exercises grouping, the `soon` modifier, and the empty-group case with meaningful assertions.
 
 ## Change History
 
@@ -174,3 +174,4 @@ Not applicable: Checklist does not perform any logging. Subsystem-level logging 
 | 1.1.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.3 | 2026-11-14 | Mike Fullerton | Applied checklist lint findings: fixed-columns and mark-glyph requirements, stable-group-order moved to Edge Cases and checklist-009 made testable, empty-groups vector, fixed h3 recorded as a decision, full paths, semantic-markup partial. |
+| 1.1.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

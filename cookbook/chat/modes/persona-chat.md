@@ -2,11 +2,11 @@
 id: 447d0e33-c66e-4bf9-8511-e7823bdbcf9b
 title: "Persona Chat"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -171,10 +171,10 @@ Not applicable: The source code contains no logging; debugging and diagnostic ou
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`PersonaChat.tsx` is a pure mode-keyed dispatch switch with no business logic and renders no markup of its own (separation-of-concerns: passed); accessibility checks are not listed because they belong to the routed child layouts. `src/__tests__/PersonaChat.test.tsx` renders `PersonaChat` against mocked child layouts and covers all 23 conformance vectors (unit-test-coverage: passed).
+`PersonaChat.tsx` is a pure mode-keyed dispatch switch with no business logic and renders no markup of its own (should-separate-ui-logic-and-data: passed); accessibility checks are not listed because they belong to the routed child layouts. `src/__tests__/PersonaChat.test.tsx` renders `PersonaChat` against mocked child layouts and covers all 23 conformance vectors (must-unit-test-business-logic: passed).
 
 ## Change History
 
@@ -184,3 +184,4 @@ Not applicable: The source code contains no logging; debugging and diagnostic ou
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename requirements to subject-only kebab-case everywhere they're cited; scope className/sizing/open/onClose forwarding rules to the modes that actually accept them and add the missing conformance vectors (mobile className, mobile sizing, non-mobile open/onClose, invalid mode); reword the invalid-mode edge case and Design Decision to state what the type system already enforces instead of an unverified "signals a configuration error" claim; replace the Compliance table's non-catalog rows with a real accessibility check; reformat Design Decisions into the three-line Decision/Rationale/Approved form; correct the SwiftUI, WinUI 3, and AppKit/UIKit platform notes; populate depends-on/related with the three composed layout recipes and the persona-chat coordinator ingredient; and align modified-date quoting with the other recipes |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: partial). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Described PersonaChat as forwarding only, trimmed the compliance evidence to PersonaChat itself and dropped the accessibility row, promoted the SHOULD forwarding rules to MUST, added named drop-mobile-only-props, no-prop-validation and mode-change-remounts requirements with vectors and an edge case, and renamed the Web platform note to React/Web. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

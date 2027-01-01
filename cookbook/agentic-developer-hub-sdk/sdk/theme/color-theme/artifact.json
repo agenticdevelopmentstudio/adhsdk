@@ -4,11 +4,11 @@
     "id": "932449c9-b57f-4e2c-992a-1e27584742b6",
     "title": "ColorTheme",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7cfd8e43294355b8",
+  "synced": "8e9bbc8f449f07d4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

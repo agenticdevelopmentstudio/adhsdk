@@ -2,11 +2,11 @@
 id: f361ebe1-69b9-4089-8079-94f4b26a37d3
 title: "Conditional"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -135,11 +135,11 @@ Not applicable: Conditional does not emit log messages.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The `passed` status of semantic-markup rests on the component's fragment-based render (`<>{when ? children : fallback}</>`), which adds no wrapper node and therefore preserves whatever ARIA roles and semantic structure the rendered branch already has. separation-of-concerns passes because `Conditional.tsx` renders via a single ternary inside a fragment with no state or business logic of its own, and unit-test-coverage is `passed` because `Conditional.test.tsx` holds one passing test for each of conformance-test-vectors conditional-001 through conditional-009.
+The `passed` status of should-follow-wai-aria-authoring-practices rests on the component's fragment-based render (`<>{when ? children : fallback}</>`), which adds no wrapper node and therefore preserves whatever ARIA roles and semantic structure the rendered branch already has. should-separate-ui-logic-and-data passes because `Conditional.tsx` renders via a single ternary inside a fragment with no state or business logic of its own, and must-unit-test-business-logic is `passed` because `Conditional.test.tsx` holds one passing test for each of conformance-test-vectors conditional-001 through conditional-009.
 
 ## Change History
 
@@ -149,4 +149,5 @@ The `passed` status of semantic-markup rests on the component's fragment-based r
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: fixed Kotlin reserved-keyword note, added inactive-branch-not-mounted requirement, promoted edge-case MUSTs to named requirements with vectors, neutralized Overview/no-wrapper-element wording, corrected WinUI 3 and AppKit/UIKit platform notes, cited reference implementation, reformatted Design Decisions, added Compliance table |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Scoped inactive-branch-not-mounted requirement/edge case/Platform Note to same-type-vs-different-type reconciliation reality. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Made the inactive-branch and falsy-children requirements platform-neutral and accurate, added a same-type toggle vector, keyed the array and used a different-type fallback in vectors, named x:Load for WinUI 3, marked unit-test-coverage partial, and removed the implementation path from the Platform Note. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 

@@ -2,11 +2,11 @@
 id: f8cbc576-a5ef-4e8c-90a0-7d0712b24b72
 title: "FlowHero"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -204,20 +204,21 @@ Not applicable: FlowHero does not perform logging.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| must-tolerate-text-expansion ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`semantic-markup` and `no-hardcoded-strings` rest on `FlowHero.tsx` rendering `<div>`/`<h1>`/`<p>` with every string passed through as a ReactNode prop, not a literal in source; `text-expansion-tolerance` rests on `flow.css` sizing the headline/sub/meta with `rem`/`ch`/`clamp()`, `text-wrap: balance`/`pretty`, and no truncation or overflow rule; `dynamic-type-support` is `partial` because the CSS uses relative (`rem`) units, which scale with a browser's font-size setting, but the source shows no explicit platform Dynamic Type integration; `contrast-ratio` is `partial` because the actual foreground/background pairing comes from host-supplied `--lp-ink*`/`--lp-hero-wash` tokens the source cannot verify. `separation-of-concerns` is `passed` because the component is pure layout over props with no business logic; `unit-test-coverage` is `passed` because `flow-conformance.test.tsx` covers every vector, flow-hero-001 to 016, including the `null`/`""` gating, the element order, the `id` prop and the second `Wrap`.
+`should-follow-wai-aria-authoring-practices` and `must-make-user-facing-strings-localizable` rest on `FlowHero.tsx` rendering `<div>`/`<h1>`/`<p>` with every string passed through as a ReactNode prop, not a literal in source; `must-tolerate-text-expansion` rests on `flow.css` sizing the headline/sub/meta with `rem`/`ch`/`clamp()`, `text-wrap: balance`/`pretty`, and no truncation or overflow rule; `should-use-dynamic-type-throughout` is `partial` because the CSS uses relative (`rem`) units, which scale with a browser's font-size setting, but the source shows no explicit platform Dynamic Type integration; `must-meet-wcag-aa-contrast` is `partial` because the actual foreground/background pairing comes from host-supplied `--lp-ink*`/`--lp-hero-wash` tokens the source cannot verify. `should-separate-ui-logic-and-data` is `passed` because the component is pure layout over props with no business logic; `must-unit-test-business-logic` is `passed` because `flow-conformance.test.tsx` covers every vector, flow-hero-001 to 016, including the `null`/`""` gating, the element order, the `id` prop and the second `Wrap`.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Renamed requirements by subject and merged the provided/undefined pairs, moved the bare-Btn rule to an actions-bare-btn host requirement, made the uppercase opt-out and undefined gating canonical in Design Decisions, specified omitted mark with a vector, added a base fixture, fixed the WinUI 3 note, linked Wrap and Bleed, and downgraded unit-test-coverage to partial. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case everywhere they're cited; corrected the null/empty-string suppression contradiction (only `undefined` hides a section) in Design Decisions and Edge Cases; corrected the uppercase-meta opt-out mechanism (child-element override, not the component's own `<p>`); verified the Reduce Motion claim against `flow.css` and corrected it (component has no motion of its own); linked the no-section-element decision to [adhsdk.ingredient.landing.hero](cookbook:fae23662-e69b-4472-9c7d-049feadf1211); populated `related` with Wrap/Btn/Bleed/Cta/Hero; replaced the made-up compliance checks with catalog-linked accessibility and internationalization checks plus a sourcing sentence; reformatted Design Decisions to Decision/Rationale/Approved; renamed the Platform Notes bullet to React/Web and corrected WinUI/SwiftUI/Compose/AppKit-UIKit heading-semantics APIs; named the hero background's CSS custom property; added `render-order` and `single-per-page` requirements with a matching test vector; added null/empty-string test vectors and fixed vector 011's self-contradictory input; replaced app-specific test-vector copy with `{{placeholder}}` tokens; added a locale-sensitivity note for the meta uppercase transform; fixed an unescaped `\|` breaking the Configuration table |

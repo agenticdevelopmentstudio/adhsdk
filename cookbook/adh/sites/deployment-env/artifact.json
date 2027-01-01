@@ -4,11 +4,11 @@
     "id": "8d05d4b2-06a8-44db-816a-ce839836fd71",
     "title": "Deployment Environment",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bd17fc00c67600bd",
+  "synced": "a581c70b5a665d1d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

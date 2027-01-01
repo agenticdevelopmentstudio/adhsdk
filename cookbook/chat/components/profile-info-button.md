@@ -2,11 +2,11 @@
 id: 995da39d-685d-4e28-a572-e6425eace958
 title: "ProfileInfoButton"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -228,17 +228,18 @@ Not applicable: the component writes no log output.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`screen-reader-support`, `keyboard-navigable` and `semantic-markup` pass because the root is a native anchor with an `href`, an `aria-label`, and an `aria-hidden` glyph. `touch-target-size` is partial because the visible circle is 22px by default and the source adds no larger hit area. `separation-of-concerns` passes because the component holds only markup and a class name, and all styling lives in a separate opt-in stylesheet. `unit-test-coverage` is partial because `ProfileInfoButton.test.tsx` covers vectors 001 to 007, 012 and 014, while 008 to 011 (placement, size, theme tokens, hover and focus highlight) and 013 (overflow clipping) are skipped: they depend on real layout, `var()` resolution and pseudo-class styling that jsdom does not provide.
+`must-fully-support-screen-readers`, `must-support-keyboard-and-switch-control` and `should-follow-wai-aria-authoring-practices` pass because the root is a native anchor with an `href`, an `aria-label`, and an `aria-hidden` glyph. `must-size-targets-for-accurate-input` is partial because the visible circle is 22px by default and the source adds no larger hit area. `should-separate-ui-logic-and-data` passes because the component holds only markup and a class name, and all styling lives in a separate opt-in stylesheet. `must-unit-test-business-logic` is partial because `ProfileInfoButton.test.tsx` covers vectors 001 to 007, 012 and 014, while 008 to 011 (placement, size, theme tokens, hover and focus highlight) and 013 (overflow clipping) are skipped: they depend on real layout, `var()` resolution and pseudo-class styling that jsdom does not provide.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (ProfileInfoButton.test.tsx, 14 of 14 vectors, 5 skipped for jsdom limits); unit-test-coverage now partial. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

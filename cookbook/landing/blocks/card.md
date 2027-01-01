@@ -2,11 +2,11 @@
 id: 01947259-4883-44e1-a047-6b4e463cb422
 title: "Landing Card"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -166,18 +166,19 @@ Not applicable: Component performs no operations that warrant logging.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Card.tsx renders semantic HTML (`<h3>`, `<span>`, `<div>`) with no ARIA misuse; text scaling and color contrast are delegated entirely to the `lp-card` and `lp-card__kicker` CSS classes, which this source file does not define, so those two statuses cannot be verified from the component itself. `separation-of-concerns` passes because the component is pure presentation over its `kicker`/`title`/`children` props with no business logic; `unit-test-coverage` passes on `blocks-frame.test.tsx`'s `Cards` suite, which exercises the title/kicker rendering directly, including the kicker-omitted case.
+Card.tsx renders semantic HTML (`<h3>`, `<span>`, `<div>`) with no ARIA misuse; text scaling and color contrast are delegated entirely to the `lp-card` and `lp-card__kicker` CSS classes, which this source file does not define, so those two statuses cannot be verified from the component itself. `should-separate-ui-logic-and-data` passes because the component is pure presentation over its `kicker`/`title`/`children` props with no business logic; `must-unit-test-business-logic` passes on `blocks-frame.test.tsx`'s `Cards` suite, which exercises the title/kicker rendering directly, including the kicker-omitted case.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Applied card lint findings: nullish kicker contract stated everywhere, allow-interactive-content requirement, exact vectors and new kicker vectors, platform notes reordered, related link, unit-test-coverage downgraded to partial. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case, promoted nullish title/children handling to named requirements with test vectors, reworded the heading-level MUST so it no longer asks the consumer for behavior the component doesn't expose, reformatted Design Decisions to Decision/Rationale/Approved, replaced Compliance with an accessibility checks table, fixed WinUI 3's hardcoded font styles and added native heading traits across platforms, corrected the AppKit label API and two inaccurate edge-case descriptions, and added tags |

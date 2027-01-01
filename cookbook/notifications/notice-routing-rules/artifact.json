@@ -4,11 +4,11 @@
     "id": "9370e517-b633-4c33-bee2-56dd9690869d",
     "title": "Notice Routing Rules",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b24394e9be9ccf47",
+  "synced": "08841d7ded54a9d6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

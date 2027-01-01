@@ -4,11 +4,11 @@
     "id": "c68fdd3a-092a-4718-b16e-4cc7a0037edd",
     "title": "Notes Client",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "687d5aad8fdb3132",
+  "synced": "d9ef0b164e0a3a1d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

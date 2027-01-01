@@ -4,11 +4,11 @@
     "id": "fcd4bf3d-445d-4f01-99a2-ba6f71ce087b",
     "title": "System Windows Engine",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d03a54ebcb2efdd9",
+  "synced": "2ffad4862d2ab096",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

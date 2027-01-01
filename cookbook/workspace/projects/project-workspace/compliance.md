@@ -29,7 +29,7 @@ at all (the pending decision on stored-tabs-load-failure-signal).
 must-degrade-gracefully passes because every failure path here degrades to a
 safe, documented default — `nil`, `[]`, or the previous cache value — rather
 than crashing or propagating. must-restore-state-after-interruption is partial for the same reason
-should-return-typed-errors is: `initialTabs()` is this project's must-restore-state-after-interruption
+should-return-typed-errors is: `initialTabs()` is this project's state-recovery
 path after a restart, and a transient `loadTabs` failure on that path is
 currently indistinguishable from a project that never saved anything, so
 recovery silently resets to one default tab instead of surfacing the

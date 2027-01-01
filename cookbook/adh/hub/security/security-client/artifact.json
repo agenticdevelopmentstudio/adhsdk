@@ -4,11 +4,11 @@
     "id": "19839612-1fd1-44c5-8659-674c264240be",
     "title": "Security Client",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-31",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c254f5d70ba2b610",
+  "synced": "af075125ae08b5a5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "355a8f54-aee5-45cd-a28d-12c3b7a3085c",
     "title": "Sync Engine",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-29",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f94242408ff77e3e",
+  "synced": "21629facc550549c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

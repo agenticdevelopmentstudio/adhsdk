@@ -4,11 +4,11 @@
     "id": "519d4419-8f80-478d-aa08-912b66bbe5cf",
     "title": "Hub Domain Applications",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c55fcbc8b12a8001",
+  "synced": "0fc155251e2fa99f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

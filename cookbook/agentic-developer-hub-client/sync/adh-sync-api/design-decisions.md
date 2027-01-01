@@ -40,7 +40,7 @@
   **Rationale**: `ADHSyncAPITests` substitutes `StubURLProtocol` rather
   than a real host, which requires an overridable `baseURL`; the type's
   own default (`DaemonContract.backendURL`) is `https`. Enforcing TLS
-  inside `ADHSyncAPI` would duplicate what [secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) already
+  inside `ADHSyncAPI` would duplicate what `must-require-tls-1-2-minimum` in [adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af) already
   expects of any production caller while blocking the test seam this type
   is built around.
   **Approved**: pending

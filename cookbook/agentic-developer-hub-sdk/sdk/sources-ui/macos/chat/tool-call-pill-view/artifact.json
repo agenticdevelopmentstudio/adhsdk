@@ -4,11 +4,11 @@
     "id": "e5165b31-6a06-4d79-8fb8-98ba491623b1",
     "title": "Tool Call Pill View",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "75e53ac2084506d2",
+  "synced": "66cd92cc8a007e5e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

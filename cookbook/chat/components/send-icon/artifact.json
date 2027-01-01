@@ -4,11 +4,11 @@
     "id": "4a2dcdee-4d2a-4f3f-a3a5-d243ec2b799b",
     "title": "SendIcon",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4b1a5abcc6ec1eec",
+  "synced": "73fdf067aa30922a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

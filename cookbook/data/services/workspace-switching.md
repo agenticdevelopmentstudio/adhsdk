@@ -2,11 +2,11 @@
 id: 14a8624d-5527-47e5-9513-1727910a5f47
 title: "Workspace Switching"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-12-03
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -426,38 +426,39 @@ choice."
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | partial | Security |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | partial | Security |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes: `workspace-rows.ts` holds only pure row
+`should-separate-ui-logic-and-data` passes: `workspace-rows.ts` holds only pure row
 helpers, `use-workspaces.ts` only the every-row read state and its
 subscription, and `use-workspace-preference.ts` only the preference read
 state; the client, keys, storage and endpoints stay in Resource Data.
-`unit-test-coverage` passes: `use-workspaces.test.tsx`,
+`must-unit-test-business-logic` passes: `use-workspaces.test.tsx`,
 `workspace-rows.test.ts` and `use-workspace-preference.test.tsx` hold a test
-for every vector above. `explicit-error-handling` passes: a failed every-row
+for every vector above. `should-return-typed-errors` passes: a failed every-row
 read reaches the caller on the query result, a failed preference read
 settles the state, and the one swallowed failure (the preference write) is a
-documented decision. `graceful-degradation` passes: the preference shows the
+documented decision. `must-degrade-gracefully` passes: the preference shows the
 browser-cache seed before and without the server row, and the label helper
-never yields an empty name. `idempotent-operations` passes: recording the
+never yields an empty name. `should-make-operations-safe-to-repeat` passes: recording the
 same slug twice leaves the same caches and server row, and one announcement
 is one invalidation per client however many readers are mounted.
-`secure-storage` is partial: the preferred slug sits in plaintext browser
-storage; it is not a credential. `data-minimization` passes: only slug,
-name and type are read. `no-hardcoded-strings` fails: the two label
+`must-use-platform-secure-storage` is partial: the preferred slug sits in plaintext browser
+storage; it is not a credential. `should-collect-only-what-is-needed` passes: only slug,
+name and type are read. `must-make-user-facing-strings-localizable` fails: the two label
 fallbacks are English literals with no catalog (see Localization).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | The every-row read state binds useToolkitQueryClient, so a server render reads the rows a workspace server seed wrote; vector 016. |
 | 1.0.1 | 2026-12-03 | Mike Fullerton | The preference row's identity and loader are Resource Data's (workspace-prefs.ts); useWorkspacePreference and /home's route import them. |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial recipe: the every-row read state, the workspace preference read state and the row helpers moved from the hub. |

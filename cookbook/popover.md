@@ -2,11 +2,11 @@
 id: c61a220c-b63e-4dcd-a12b-715de20f7b5d
 title: "Popover"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -234,19 +234,20 @@ Not applicable: No logging behavior is specified in the source implementation.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-The full-featured variant satisfies these checks through Base UI's `dialog` role, non-modal focus handling (return-focus-on-close), and automatic `aria-expanded`, but its colors come from `apt-*` tokens whose actual contrast values the source does not define; the lightweight variant has no ARIA role, no focus management, and no keyboard path to its hover trigger. Because this ingredient covers both variants, each check is only partly satisfied overall. Both `Popover.tsx` and `popover.tsx` are pure presentation with no business logic or data access (separation-of-concerns passed), but the tests cover them only in part (unit-test-coverage partial): `Popover.test.tsx` and `popover.test.tsx` render both variants and cover 31 of 36 vectors. Skipped: popover-013 and popover-029 (the pixel gap needs real layout), popover-021 and popover-022 (Tab order and focus-out dismissal need a real browser), and popover-035 (a property of each consumer, not of the component). The placement and alignment vectors (popover-005 to popover-008, popover-014 to popover-016) assert the resolved `data-side`/`data-align` rather than measured geometry, and the arrow rotations (popover-031 to popover-034) assert the per-side rule on the element, since jsdom resolves no layout or cascade.
+The full-featured variant satisfies these checks through Base UI's `dialog` role, non-modal focus handling (return-focus-on-close), and automatic `aria-expanded`, but its colors come from `apt-*` tokens whose actual contrast values the source does not define; the lightweight variant has no ARIA role, no focus management, and no keyboard path to its hover trigger. Because this ingredient covers both variants, each check is only partly satisfied overall. Both `Popover.tsx` and `popover.tsx` are pure presentation with no business logic or data access (should-separate-ui-logic-and-data passed), but the tests cover them only in part (must-unit-test-business-logic partial): `Popover.test.tsx` and `popover.test.tsx` render both variants and cover 31 of 36 vectors. Skipped: popover-013 and popover-029 (the pixel gap needs real layout), popover-021 and popover-022 (Tab order and focus-out dismissal need a real browser), and popover-035 (a property of each consumer, not of the component). The placement and alignment vectors (popover-005 to popover-008, popover-014 to popover-016) assert the resolved `data-side`/`data-align` rather than measured geometry, and the arrow rotations (popover-031 to popover-034) assert the per-side rule on the element, since jsdom resolves no layout or cascade.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Corrected the always-mounted and arrow rationales, added outside-press, trigger-toggle, non-modal, arrow-orientation and supplementary-content requirements with eleven new test vectors, kebab-cased edge cases, grounded the lightweight anchor and hook, and told Apple platforms to use the native arrow. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | return-focus-on-close and popover-022 corrected: focus-out (Tab past last panel element) does not return focus to the trigger, only Escape/outside-press do; added Edge Case and popover-022 expected result. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: partial). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: tag requirements, configuration, and platform notes by variant (full-featured vs. lightweight); rename requirements to subject-only kebab-case; correct hide-on-close and focus behavior to match Base UI defaults (non-modal, `keepMounted={false}`); fix SwiftUI/Compose/UIKit/WinUI 3 platform APIs; add `onOpenChange`/`defaultOpen` configuration; reformat Design Decisions to Decision/Rationale/Approved; populate Compliance as a table; add related recipes and Base UI references; move Tailwind class names into the React/Web platform note; split ambiguous test vectors by variant |

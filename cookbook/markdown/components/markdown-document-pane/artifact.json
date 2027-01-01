@@ -4,11 +4,11 @@
     "id": "46a9c075-098d-46bd-9b62-e3afeb9bd577",
     "title": "Markdown Document Pane",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "152d57e5983f125a",
+  "synced": "d7d86e192fb81dd4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

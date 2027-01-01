@@ -2,11 +2,11 @@
 id: 6ddafe05-a417-498d-90b1-00f69c89f7ac
 title: "Theme Data"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -228,10 +228,10 @@ Not applicable: the module logs nothing. The generator prints one completion lin
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
-| [adc.check.best-practices.post-generation-verification](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/55f00387-840c-508a-a01b-38b1f5091e9d) | passed | best-practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | best-practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | best-practices |
+| [adc.guideline.testing.post-generation-verification](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/563aebde-52bf-4011-8907-ecc473fd942c) | passed | best-practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | best-practices |
 
 The generated module keeps one concern: it holds stylesheet text and nothing else, while reading, import inlining and writing sit in three small scripts and the choice of theme sits in the manifest, so separation of concerns passes. `src/__tests__/buildThemeData.test.ts` covers all fifteen vectors against the generator scripts and the shipped stylesheets, so unit-test coverage passes. `src/__tests__/themeDataInSync.test.ts` re-renders the file through the same `renderThemeData` the generator uses and compares it with the file on disk, so post-generation verification passes. The inliner reports a self-import clearly, but a missing import target surfaces as a raw file system error and a duplicate export name is not detected, so explicit error handling is partial.
 
@@ -239,6 +239,7 @@ The generated module keeps one concern: it holds stylesheet text and nothing els
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (buildThemeData.test.ts, 15 of 15 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Replaced hard-coded counts with rules, named the sync test and the build, dev and lint hooks, added the self-import no-output rule, a byte-for-byte vector and a collision Design Decision, reworded the outside-directory edge case and linked appearance, manifest and theme-style. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | A sync test compares the generated file with a fresh render; the render moved to scripts/theme-data.mjs |

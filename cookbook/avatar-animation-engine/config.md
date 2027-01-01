@@ -2,11 +2,11 @@
 id: d3e1f776-8ad1-431f-9485-386ac285a039
 title: "Avatar Engine Config"
 type: ingredient
-version: 1.0.4
+version: 1.0.5
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -605,12 +605,12 @@ happens, it simply answers it inconsistently with
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Reliability |
 
-`separation-of-concerns` is passed: the loader lives in its own `Config` module on both platforms (`Sources/Config/` alongside the sibling `Anim`, `Math`, `Path`, `Render`, `Runtime`, and `Scene` modules on Apple; `src/config/` on web), and it is a pure function with no view, window, or per-frame rendering concern of its own. `unit-test-coverage` is partial: `conformance.test.ts` covers vectors 1 to 19 on the web loader (alongside `load.test.ts`), and `ConfigTests.swift` covers the Apple loader for most of them, but vector 20 (Apple raw-file read errors passing through unwrapped) has no test, since it is Swift-only and the web suite cannot reach it. `explicit-error-handling` is passed: every rejection surfaces as a typed, attributable error (`ConfigError` on Apple, a prefixed `Error` on web) naming the offending file, key, or reference, and a rejection MUST NOT return a partial `CharacterConfig` — nothing is silently swallowed. `data-integrity` is partial: the loader validates roughly sixty distinct invariants across the six files (references, pair shapes, value types, path syntax), but this ingredient itself flags an unresolved gap (`points-count`) under Behavioral Requirements → Rig and channels — neither loader validates that a shape's `points` array has a count consistent with its declared path-builder kind — so a geometrically-malformed but structurally-present `points` array is accepted at load with undefined downstream behavior.
+`should-separate-ui-logic-and-data` is passed: the loader lives in its own `Config` module on both platforms (`Sources/Config/` alongside the sibling `Anim`, `Math`, `Path`, `Render`, `Runtime`, and `Scene` modules on Apple; `src/config/` on web), and it is a pure function with no view, window, or per-frame rendering concern of its own. `must-unit-test-business-logic` is partial: `conformance.test.ts` covers vectors 1 to 19 on the web loader (alongside `load.test.ts`), and `ConfigTests.swift` covers the Apple loader for most of them, but vector 20 (Apple raw-file read errors passing through unwrapped) has no test, since it is Swift-only and the web suite cannot reach it. `should-return-typed-errors` is passed: every rejection surfaces as a typed, attributable error (`ConfigError` on Apple, a prefixed `Error` on web) naming the offending file, key, or reference, and a rejection MUST NOT return a partial `CharacterConfig` — nothing is silently swallowed. `must-detect-corrupt-data` is partial: the loader validates roughly sixty distinct invariants across the six files (references, pair shapes, value types, path syntax), but this ingredient itself flags an unresolved gap (`points-count`) under Behavioral Requirements → Rig and channels — neither loader validates that a shape's `points` array has a count consistent with its declared path-builder kind — so a geometrically-malformed but structurally-present `points` array is accepted at load with undefined downstream behavior.
 
 ## Change History
 
@@ -621,3 +621,4 @@ happens, it simply answers it inconsistently with
 | 1.0.2 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.0.3 | 2026-09-25 | Mike Fullerton | Corrected promote-step-shape (promote field, not family diff), rest-value-derivation (.ink/.family/.shape conditional, no .scale rest), group-member/group-expansion (.scale flattening), predicate-resolution (suppressedIn is moods not a predicate; select is numeric), and pair-fields/idle-fidget field names (idleFidget.durationRange, per-step durationRange). Reworded a Design Decisions rationale sentence that spelled out "NEEDS REVIEW" as prose (word-wrapped across a line break), which was tripping the marker checker; verified the points-count NEEDS REVIEW marker itself already matches the required one-line bullet form and the gap it documents is real (`requireShapeFields` checks field presence only, not count validity), so left it unchanged. |
 | 1.0.4 | 2026-11-14 | Mike Fullerton | Removed the category, shortened the summary, linked anim in related, replaced recipe wording, dropped the fault-tolerance row, downgraded unit-test-coverage to partial, moved the points-count marker under Rig and channels, restated promotion and load-is-pure, listed every predicate gate, inlined the damping fixture, cited exact test names and added five vectors. |
+| 1.0.5 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

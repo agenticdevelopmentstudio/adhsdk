@@ -4,11 +4,11 @@
     "id": "54413e61-d82d-4526-b496-5daf917ce877",
     "title": "Window Activation",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-15",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1a04fae5dda1338d",
+  "synced": "eb0ff0a90ba7b1eb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

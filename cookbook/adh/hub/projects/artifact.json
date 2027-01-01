@@ -4,11 +4,11 @@
     "id": "6263d5af-d0c7-456b-903a-762581ae5dbb",
     "title": "Projects",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -59,7 +59,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "645553edaf99dd3e",
+  "synced": "18c422d5d6bbb9ba",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

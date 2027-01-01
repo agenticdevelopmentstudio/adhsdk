@@ -4,11 +4,11 @@
     "id": "9c1e6915-44ec-435e-a159-57b80b455698",
     "title": "Window Options Dialog",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3c149e954a0b0310",
+  "synced": "44a0e8cde8a83e6d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

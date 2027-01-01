@@ -4,7 +4,7 @@
     "id": "33086772-2d36-49f5-8e1d-725163d7ce8f",
     "title": "Project Workspace",
     "type": "ingredient",
-    "version": "1.3.2",
+    "version": "1.3.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -57,7 +57,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f93ea0d163197019",
+  "synced": "162687cefd644db1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

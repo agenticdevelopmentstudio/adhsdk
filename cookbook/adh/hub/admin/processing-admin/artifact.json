@@ -4,11 +4,11 @@
     "id": "d3ba2e4e-bfce-4876-a05b-4ad7db88b34d",
     "title": "Processing Admin",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "draft",
     "language": "en",
     "created": "2026-11-23",
-    "modified": "2026-12-06",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2b9abc0edd949a60",
+  "synced": "9177eaf51109e517",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

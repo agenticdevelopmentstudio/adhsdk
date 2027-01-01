@@ -4,11 +4,11 @@
     "id": "96e5e0cf-79a9-4873-9745-03442849b2fd",
     "title": "Orb Row",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -27,7 +27,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f3d4c2d42787289d",
+  "synced": "2bbd6ada039eef49",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 57e33900-ca06-474e-abb1-d904c27a6336
 title: "Log Panel"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-21
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -277,23 +277,24 @@ Not applicable: The component does not emit logs or diagnostic output.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | failed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | failed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | partial | Internationalization |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on the source: interactive cells have no ARIA label or role beyond the styling-only `lp-cell--interactive` class and the inconsistently-supported `title` attribute, and no keyboard handling exists at all (screen-reader-support, keyboard-navigable); the root container carries `row`/`columnheader`/`cell`/`rowgroup` roles but no enclosing `table`/`grid` role (semantic-markup); text color and tap-target sizing are delegated to consumer-supplied CSS variables and stylesheets, which the source cannot verify (contrast-ratio, touch-target-size, dynamic-type-support); and the default `emptyMessage` string `'(no events)'` is hardcoded in English, though it is overridable via the `emptyMessage` prop (no-hardcoded-strings, string-externalization). `separation-of-concerns` passes because `LogPanel.tsx`'s `cellStyle()` is presentation-only formatting logic (mapping column config to CSS classes) that stays inside the one rendering component, with no data fetching or infrastructure code mixed in. `unit-test-coverage` passes because `__tests__/LogPanel.test.tsx` exercises the component with meaningful assertions.
+Statuses rest on the source: interactive cells have no ARIA label or role beyond the styling-only `lp-cell--interactive` class and the inconsistently-supported `title` attribute, and no keyboard handling exists at all (must-fully-support-screen-readers, must-support-keyboard-and-switch-control); the root container carries `row`/`columnheader`/`cell`/`rowgroup` roles but no enclosing `table`/`grid` role (should-follow-wai-aria-authoring-practices); text color and tap-target sizing are delegated to consumer-supplied CSS variables and stylesheets, which the source cannot verify (must-meet-wcag-aa-contrast, must-size-targets-for-accurate-input, should-use-dynamic-type-throughout); and the default `emptyMessage` string `'(no events)'` is hardcoded in English, though it is overridable via the `emptyMessage` prop (must-make-user-facing-strings-localizable, should-store-in-platform-resource-files). `should-separate-ui-logic-and-data` passes because `LogPanel.tsx`'s `cellStyle()` is presentation-only formatting logic (mapping column config to CSS classes) that stays inside the one rendering component, with no data fetching or infrastructure code mixed in. `must-unit-test-business-logic` passes because `__tests__/LogPanel.test.tsx` exercises the component with meaningful assertions.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-11-21 | Mike Fullerton | Turning followTail back on snaps to the bottom on that render (pin reset in a layout effect); the follow effect is keyed on the visible slice so it keeps following past maxLines. |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Stated the color fallbacks and listed LogLevel values; tightened show-interactive-indicator and apply-cell-text-alignment; aligned the stop-event-propagation decision; fixed the ARIA, hover-state and tap-target contradictions; added 13 test vectors. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | String/undefined cells now correctly show defaultLevel/Mono apply; history reordered; Compliance added. |

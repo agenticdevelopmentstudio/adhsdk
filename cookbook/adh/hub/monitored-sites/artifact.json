@@ -4,11 +4,11 @@
     "id": "a3e87176-5845-43ff-9041-af53437d605d",
     "title": "Monitored Sites",
     "type": "ingredient",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -41,7 +41,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "6a4019ba1c5bd695",
+  "synced": "e46105ae3656add9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

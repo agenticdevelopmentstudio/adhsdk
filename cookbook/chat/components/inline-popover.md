@@ -2,11 +2,11 @@
 id: a7e2f9d1-4c8a-4b9e-8f3d-2c5b7e1a9d4f
 title: "Inline Disclosure"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -194,20 +194,21 @@ Not applicable: Component does not perform logging.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | failed | Accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | failed | Security |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | failed | Security |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The toggle is a native `button` (keyboard-navigable: passed), but `aria-hidden` on the root hides the button itself when closed and the fixed `aria-label="Toggle details"` never incorporates the visible title (semantic-markup: failed; screen-reader-support: partial); `href={link.url}` is passed to the anchor with no scheme check, so a `javascript:` URL would execute (input-sanitization: failed); and the hardcoded `aria-label="Toggle details"` string is not externalized even though `data.title`/`data.description`/`data.links` are caller-supplied and already externalizable (string-externalization: partial). `separation-of-concerns` passes because the component holds only its own open/closed toggle state and renders `data` as-is, with no data access or business rule of its own; `unit-test-coverage` passes because `InlinePopover.test.tsx` covers all 18 conformance vectors.
+The toggle is a native `button` (must-support-keyboard-and-switch-control: passed), but `aria-hidden` on the root hides the button itself when closed and the fixed `aria-label="Toggle details"` never incorporates the visible title (should-follow-wai-aria-authoring-practices: failed; must-fully-support-screen-readers: partial); `href={link.url}` is passed to the anchor with no scheme check, so a `javascript:` URL would execute (should-validate-sanitize-escape-in-order: failed); and the hardcoded `aria-label="Toggle details"` string is not externalized even though `data.title`/`data.description`/`data.links` are caller-supplied and already externalizable (should-store-in-platform-resource-files: partial). `should-separate-ui-logic-and-data` passes because the component holds only its own open/closed toggle state and renders `data` as-is, with no data access or business rule of its own; `must-unit-test-business-logic` passes because `InlinePopover.test.tsx` covers all 18 conformance vectors.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint fixes: removed unsupported performance and UX-pattern claims, recorded the accessibility costs in the native-controls decision, rewrote Localization to match the hardcoded aria-label, reworded the empty-data edge cases against the declared type, linked the popover package, named LocalUriHandler for Compose, reordered Platform Notes, and added toggle-button and arrow vectors. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Corrected Configuration table + Conformance vectors (006-013) so example data matches PopoverData's required title/label instead of implying they're optional. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed to Inline Disclosure and cross-linked the Popover recipe; reworded the defaultOpen decision as uncontrolled-only; reformatted Design Decisions and Compliance to convention; renamed requirements to subject-only kebab-case; deduplicated aria-hidden vectors and added keyboard-activation and default-open-omitted vectors; corrected Platform Notes API names and pointed to native disclosure controls (DisclosureGroup, Expander, AppKit disclosure-bezel NSButton); fixed the Configuration null/undefined mismatch; documented the root aria-hidden/label-in-name accessibility gaps and the always-rendered body; added missing references and set author |

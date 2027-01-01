@@ -4,11 +4,11 @@
     "id": "292f17e2-1df8-4126-a26c-4160e8e88708",
     "title": "Detail Pane",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3afeeb1180609519",
+  "synced": "fd97a1e2708ba726",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "550f00f7-bfb2-415e-9b15-bd5dce015500",
     "title": "Alert & Dialog System",
     "type": "recipe",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "267d537a40bd5dab",
+  "synced": "1bd0b74570874f38",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

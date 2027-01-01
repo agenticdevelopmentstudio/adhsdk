@@ -4,11 +4,11 @@
     "id": "0ab38622-b4a9-424c-89e2-5d27073680c7",
     "title": "Window Discovery",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-15",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b76be32613199664",
+  "synced": "1c327946e03ac842",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

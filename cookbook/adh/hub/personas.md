@@ -2,11 +2,11 @@
 id: 4af83bb1-0178-462a-b0fc-ae009b63133f
 title: "Personas"
 type: ingredient
-version: 1.9.0
+version: 1.9.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-31
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -789,17 +789,17 @@ implementations disagree about whether a persona demos at all.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.security.server-side-authorization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/90e085e3-5112-5c02-9c10-4a2e324eeca1) | passed | Security |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | partial | Access Patterns |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.access-patterns.pagination-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e29ce31a-67cb-5690-b2ca-b1065ccdaf1a) | partial | Access Patterns |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-enforce-all-access-control-server-side ([adc.guideline.implementing.security.authorization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2609037a-fb89-4b49-88b0-7e4295e5d6f6)) | passed | Security |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | partial | Access Patterns |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| must-paginate-collection-endpoints ([adc.guideline.implementing.networking.pagination](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49acdf9f-e4cb-4492-a620-809438eefb37)) | partial | Access Patterns |
 
-`separation-of-concerns` passes: `PersonasDataSource`/`PersonasModels` hold no UI code and
+`should-separate-ui-logic-and-data` passes: `PersonasDataSource`/`PersonasModels` hold no UI code and
 `PersonasModule` holds no transport code (it depends on the injected data source); the web's
 `wire.ts`/`fields.ts`/`chat-status.ts`/`canned.ts` are pure data/logic modules with, per their own
-top comments, zero React or network code. `unit-test-coverage` is `partial`: `PersonasModule` is
+top comments, zero React or network code. `must-unit-test-business-logic` is `partial`: `PersonasModule` is
 thoroughly covered by `PersonasModuleTests.swift`, and `canned.ts`/`chat-status.ts`/
 `demo-preview.ts`/`fields.ts`/`personas.ts`/`special-interests.ts` each have a matching
 `__tests__/*.test.ts` file — but `persona-abilities.ts`, `persona-user-tools.ts`, and `wire.ts`
@@ -814,17 +814,17 @@ editor's availability filter, switched-off current model and save-keeps-model (`
 describe "PersonaEditor model availability"). Six have no test yet, so this surface is
 untested: `services.setModelAvailability` (request, returned service, and failure status), the
 `ModelInfo` `available`/`offered` defaults, including the bare-string read, whose nearest existing
-test asserts neither flag, and the editor's disabled model select. `server-side-authorization` passes: every grant
+test asserts neither flag, and the editor's disabled model select. `should-enforce-all-access-control-server-side` passes: every grant
 surface (`personaMayActApi`, `personaToolsApi`, `personaUserToolsApi`, `personaApprovalsApi`)
 defers the actual authorization decision to the server and the client contains no local
 permission check; `interestDocumentsApi`'s act-as-persona header is likewise checked by the
-server's bucket ACL, not the client. `error-response-handling` is `partial`: `PersonasModule`
+server's bucket ACL, not the client. `must-handle-documented-error-codes` is `partial`: `PersonasModule`
 documents and tests one specific case (`HubError.notFound` on `child(for:)` becomes `.empty`),
 but every other failure — on both platforms — propagates as a generic wrapped/thrown error with
-no further per-status-code handling in these sources. `graceful-degradation` passes: unsupported
+no further per-status-code handling in these sources. `must-degrade-gracefully` passes: unsupported
 facets render a documented, tested notice (`FormDetails.unavailableMessage`) rather than a broken
 form or a crash, and `canDemoChat`/`parseChatStatus`/`resolveChatStatus` are all documented as
-never throwing on malformed input, degrading to `false`/empty/default instead. `pagination-support`
+never throwing on malformed input, degrading to `false`/empty/default instead. `must-paginate-collection-endpoints`
 is `partial`: `interestDocumentsApi.list` reads every page of the /v1 list, and `api.templates` fetches
 one explicit, documented max-size page (`pageSize=100`).
 
@@ -832,6 +832,7 @@ one explicit, documented max-size page (`pageSize=100`).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.9.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.9.0 | 2026-12-31 | Mike Fullerton | The service select shows somebody else's connection and says when it is no longer used |
 | 1.8.0 | 2026-12-31 | Mike Fullerton | A persona's interests are listed, edited and removed with the workspace named; the documents of an organization's persona open in the hub |
 | 1.7.0 | 2026-12-31 | Mike Fullerton | Whoever runs a persona, and whoever controls it without administering it, sees which abilities it holds and is offered no switch for them (tenant isolation 22.5(a)). |

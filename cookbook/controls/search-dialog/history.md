@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-11-14 | Mike Fullerton | Enter now selects the highlighted row in grouped render order; search-dialog-034 passes and the divergence edge case is restated. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Highlight (grouped) vs Enter (ranked) index divergence documented; selectedIndex resets to 0, not -1. |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

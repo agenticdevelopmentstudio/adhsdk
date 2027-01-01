@@ -4,11 +4,11 @@
     "id": "5fdf4ce9-cb7e-4490-a6d6-066690ef07ca",
     "title": "AI Settings",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-23",
-    "modified": "2026-12-03",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "74c895c1ee379206",
+  "synced": "aabd3a179594c07b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
