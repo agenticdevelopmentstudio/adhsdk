@@ -1,0 +1,48 @@
+import AgenticDeveloperHubSDKSemanticSearch
+import Foundation
+
+/// The `semantic-search` command, whole: arguments, protocol and operations.
+/// The process around it (stdin, stdout, stderr, exiting, loading the real
+/// model) is the caller's, so an executable, a native tool and a test run the
+/// same code. Spec: `cookbook/ingredients/semantic-search/search-command`.
+public enum SearchCommand {
+    /// Loads the embedding model from a bundle directory.
+    public typealias EmbedderFactory = @Sendable (URL) async throws -> any TextEmbedder
+
+    /// Runs the command once.
+    ///
+    /// - Parameters:
+    ///   - arguments: the command line without the program's own name.
+    ///   - input: stdin's lines. Read only by an operation that takes input,
+    ///     so pass a sequence that reads as it goes.
+    ///   - program: the name `--version` prints.
+    ///   - version: the version `--version` prints.
+    ///   - output: receives each stdout line, without its newline.
+    ///   - errorOutput: receives each stderr line, without its newline.
+    ///   - makeEmbedder: loads the model `--model` names.
+    /// - Returns: the status the process exits with.
+    public static func run(
+        arguments: [String], input: some Sequence<String>, program: String, version: String,
+        output: (String) -> Void, errorOutput: (String) -> Void, makeEmbedder: EmbedderFactory
+    ) async -> SearchExitStatus {
+        do throws(SearchCommandFailure) {
+            switch arguments.first {
+            case "--version":
+                output("\(program) \(version)")
+            case "status":
+                let flags = try SearchArguments(flags: arguments.dropFirst())
+                try await StatusOperation.run(flags, output: output, makeEmbedder: makeEmbedder)
+            case "index", "search":
+                throw SearchCommandFailure(.badInput, "this version does not have '\(arguments[0])'")
+            case let unknown?:
+                throw SearchCommandFailure(.badInput, "unknown operation '\(unknown)'")
+            case nil:
+                throw SearchCommandFailure(.badInput, "no operation given")
+            }
+            return .success
+        } catch {
+            errorOutput(JSONLine.error(error.reason))
+            return error.status
+        }
+    }
+}

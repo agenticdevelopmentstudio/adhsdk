@@ -824,6 +824,48 @@ targets:
       - package: GRDB
         product: GRDB
 
+  # The `semantic-search` command, whole: arguments, JSON-lines protocol and
+  # operations behind one entry function. The executable around it is
+  # ../SemanticSearchCommand. macOS only: it is a command line.
+  AgenticDeveloperHubSDKSemanticSearchCLI:
+    type: framework
+    platform: macOS
+    templates:
+      - SwiftLint
+    sources:
+      - SemanticSearchCLI
+    dependencies:
+      - target: AgenticDeveloperHubSDKSemanticSearchStore
+      - target: AgenticDeveloperHubSDKSemanticSearch
+      - target: AgenticDeveloperHubSDKDatabase
+      - package: GRDB
+        product: GRDB
+
+  AgenticDeveloperHubSDKSemanticSearchCLITests:
+    type: bundle.unit-test
+    platform: macOS
+    templates:
+      - SwiftLint
+    sources:
+      - Tests/AgenticDeveloperHubSDKSemanticSearchCLITests
+      # The engine tests' stand-in for the model.
+      - Tests/AgenticDeveloperHubSDKSemanticSearchStoreTests/FakeEmbedder.swift
+    dependencies:
+      - target: AgenticDeveloperHubSDKSemanticSearchCLI
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDKSemanticSearchStore
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDKSemanticSearch
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDKDatabase
+        embed: true
+        codeSign: true
+      - package: GRDB
+        product: GRDB
+
   AgenticDeveloperHubSDKSyncGRDBTests:
     type: bundle.unit-test
     platform: macOS
@@ -2132,6 +2174,7 @@ aggregateTargets:
       - AgenticDeveloperHubSDKHubSync
       - AgenticDeveloperHubSDKSemanticSearch
       - AgenticDeveloperHubSDKSemanticSearchStore
+      - AgenticDeveloperHubSDKSemanticSearchCLI
       - AgenticDeveloperHubSDKMarkdown-macOS
       - AgenticDeveloperHubSDKHTDV-macOS
       - AgenticDeveloperHubSDKHubAuth-macOS
@@ -2222,6 +2265,8 @@ aggregateTargets:
       - AgenticDeveloperHubSDKSemanticSearchTests
       - AgenticDeveloperHubSDKSemanticSearchStore
       - AgenticDeveloperHubSDKSemanticSearchStoreTests
+      - AgenticDeveloperHubSDKSemanticSearchCLI
+      - AgenticDeveloperHubSDKSemanticSearchCLITests
       - AgenticDeveloperHubSDKMarkdown-macOS
       - AgenticDeveloperHubSDKMarkdownTests
       - AgenticDeveloperHubSDKHTDV-macOS
@@ -2290,6 +2335,7 @@ schemes:
         - AgenticDeveloperHubSDKHubSyncTests
         - AgenticDeveloperHubSDKSemanticSearchTests
         - AgenticDeveloperHubSDKSemanticSearchStoreTests
+        - AgenticDeveloperHubSDKSemanticSearchCLITests
         - AgenticDeveloperHubSDKMarkdownTests
         - AgenticDeveloperHubSDKHTDVTests
         - AgenticDeveloperHubSDKHubTests
@@ -2457,6 +2503,23 @@ schemes:
       config: Debug
       targets:
         - AgenticDeveloperHubSDKSemanticSearchStoreTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  AgenticDeveloperHubSDKSemanticSearchCLI:
+    build:
+      targets:
+        AgenticDeveloperHubSDKSemanticSearchCLI: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - AgenticDeveloperHubSDKSemanticSearchCLITests
     profile:
       config: Release
     analyze:

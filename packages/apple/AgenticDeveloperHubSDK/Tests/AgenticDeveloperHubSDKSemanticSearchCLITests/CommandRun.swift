@@ -1,0 +1,48 @@
+import AgenticDeveloperHubSDKSemanticSearchCLI
+import Foundation
+import Testing
+
+/// What one run of the command wrote and returned.
+struct CommandRun {
+    let status: SearchExitStatus
+    let output: [String]
+    let errorOutput: [String]
+
+    /// Runs the whole command in this process, with a fake embedder unless
+    /// the test gives a factory of its own.
+    init(
+        _ arguments: [String], input: some Sequence<String> = [],
+        makeEmbedder: @escaping SearchCommand.EmbedderFactory = { _ in FakeEmbedder() }
+    ) async {
+        var output: [String] = []
+        var errorOutput: [String] = []
+        status = await SearchCommand.run(
+            arguments: arguments, input: input, program: "a-program", version: "1.2.3",
+            output: { output.append($0) }, errorOutput: { errorOutput.append($0) }, makeEmbedder: makeEmbedder)
+        self.output = output
+        self.errorOutput = errorOutput
+    }
+
+    /// The one stdout line, as JSON. A null is `NSNull`, a missing key nil.
+    func answer() throws -> [String: Any] {
+        try #require(output.count == 1)
+        return try Self.object(output[0])
+    }
+
+    /// The reason of the one error event, after checking that it is the only
+    /// thing the run wrote.
+    func onlyErrorReason() throws -> String {
+        #expect(output.isEmpty)
+        try #require(errorOutput.count == 1)
+        let event = try Self.object(errorOutput[0])
+        #expect(event.keys.sorted() == ["event", "reason"])
+        #expect(event["event"] as? String == "error")
+        let reason = try #require(event["reason"] as? String)
+        #expect(!reason.isEmpty)
+        return reason
+    }
+
+    private static func object(_ line: String) throws -> [String: Any] {
+        try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+    }
+}

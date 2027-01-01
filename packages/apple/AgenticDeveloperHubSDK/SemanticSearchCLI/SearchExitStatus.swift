@@ -1,0 +1,12 @@
+/// The process exit codes of the `semantic-search` command. A caller reads
+/// them as the class of a failure.
+public enum SearchExitStatus: Int32, Sendable {
+    /// The operation answered.
+    case success = 0
+    /// The command line cannot be used.
+    case badInput = 2
+    /// The embedding model cannot be loaded or used.
+    case model = 3
+    /// The database cannot be opened, read or written.
+    case database = 4
+}
