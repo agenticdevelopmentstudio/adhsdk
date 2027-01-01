@@ -91,7 +91,12 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-086 | switch-noop-current | The file names A while the item holds B's saved login: a switch to A, marked or not, with and without a profile | A installed after one renewal, B's record intact; `notMarked`; `noSavedProfile` |
 | engine-087 | switch-noop-current | A switch to the named account whose token is the saved one, was refreshed since, is changing, and cannot be read | `.alreadyCurrent` with no wait; after one wait; `changing`; `currentLoginUnknown` |
 | engine-088 | save-login-claim, mark-credential-change | A save over a login of the same name with another known uuid, then again after `forget` | `savedForAnotherAccount`, nothing written; saved unmarked |
-| engine-089 | auth-store-autosave-retry | Autosaves refused for an hour, then allowed; refused for another reason; switched off; a save the person asked for (`ClaudeAuthStoreAutosaveTests`) | Fewer than 20 tries with no change sent, then saved; not retried for the rest |
+| engine-089 | auth-store-autosave-retry | Autosaves refused for an hour, then allowed; autosave switched off; a save the person asked for (`ClaudeAuthStoreAutosaveTests`) | Fewer than 20 tries with no change sent, then saved; not retried for the rest |
+| engine-090 | auth-store-autosave-retry | The vault can't be read, from the first save or during the retries, and then can | Retried, the new reason shown with one change, then saved |
+| engine-091 | auth-store-autosave-retry | A logout by the store, one that fails, and one in a terminal, noticed or not | Ended with no error; still retried; ended with no error |
+| engine-092 | auth-store-no-retry-at-launch, auth-store-autosave-retry | A login not saved at launch; one saved another way during the retries and then forgotten | Not saved |
+| engine-093 | switch-holds-owner | The file names A and the item holds B's saved login: a switch to A and to C, with B's login refreshed during the renewal and during the install's wait | `changing`; B's new login still in the item, A's record without it, the renewal stored |
+| engine-094 | sync-live-login, unnamed-copy-dropped | A sync with an unnamed copy of the live login, the saved pair equal and older; the same key in the other keychain | The deleted record is named and left out of `applied(to:)`; the other stays |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 

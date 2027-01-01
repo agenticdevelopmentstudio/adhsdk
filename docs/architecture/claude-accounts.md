@@ -137,12 +137,20 @@ before they file the login or write over it.
   another account's.
 - A record that names nobody is deleted once the account's own record holds the
   same login, so that two records never share one single-use token. It stays when
-  it is the only copy.
+  it is the only copy. `syncLiveLogin` says which records it deleted
+  (`ClaudeLiveLoginSync`); a caller that goes on with the records it read takes
+  `applied(to:)` of them first.
 - A save never replaces the login of another account of the same name, one whose
   known uuid differs (`savedForAnotherAccount`).
-- `ClaudeAuthStore` tries an autosave refused with a `ClaudeLiveLoginError` again
-  from its two-second watcher: after 10 seconds, then twice as long each time up
-  to 10 minutes, until the login is saved or another one takes its place.
+- A login a switch has shown to be another account's stays that: if Claude Code's
+  item moves on from it before the install, the switch throws `.changing`. Nothing
+  would then show whose the new token is.
+- `ClaudeAuthStore` tries a failed autosave again from the watcher that runs every
+  three seconds: after 10 seconds, then twice as long each time up to 10 minutes,
+  whatever the failure. It ends when the login is saved, another one takes its
+  place, Claude Code is logged out or autosave is off. Another reason than the one
+  shown is shown once. A login that isn't saved when the app starts is left until
+  the next login, because it may have been forgotten on purpose.
 - A saved login that is newer is written into Claude Code's item only when both
   hold the same refresh token. That write dates from logins shared between Macs
   through iCloud Keychain, which are kept on one Mac now. With other tokens, a
