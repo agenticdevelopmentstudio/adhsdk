@@ -2829,18 +2829,18 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:8e634af9c1b9d6a1ccc3d5d29813bce88599bb5339071ddeb14e5897a651cf47",
+            "hash": "sha256:158a708937cea5ce594b1a76fa5930f307941c112217a500654612e4e86fbb6e",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "3.0.0"
           },
           "location": "packages/local/src/apt_local/records.py",
           "platform": "python"
         },
         {
           "conformance": {
-            "hash": "sha256:6289a2efb82aa6810d7c5a0be2f2d3966f23139a1e262e24e87905e5af1cb2da",
+            "hash": "sha256:15d9fce2619320bc4bafab3aaae9bc48942b22be3885388f5a0fe6a62768b108",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "3.0.0"
           },
           "location": "packages/local/src/apt_local/legacy_records.py",
           "platform": "python"
@@ -2849,7 +2849,7 @@
           "conformance": {
             "hash": "sha256:45be70738887717099883d4a4bd618b6e6a400597c9f432023a3ce3630834187",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "3.0.0"
           },
           "location": "packages/local/src/apt_local/records_schema.py",
           "platform": "python"
