@@ -3,7 +3,7 @@ title: "Search Client"
 type: ingredient
 language: en
 license: MIT
-summary: "apt_local.search: runs the semantic-search command from Python with its three streams drained at once, sends it the documents to index and relays its progress, returns what index and status print, and reports a failure as SearchUnavailable or SearchFailed with the command's own reason."
+summary: "apt_local.search: runs the semantic-search command from Python with its three streams drained at once, sends it the documents to index and relays its progress, sends it queries and checks that the answers are theirs, returns what each operation prints, and reports a failure as SearchUnavailable or SearchFailed with the command's own reason."
 platforms:
   - python
 tags:
@@ -17,7 +17,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 191a70ba-9be4-4367-8dd4-216bba6b6eea
-version: 1.1.0
+version: 1.2.0
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -33,7 +33,7 @@ Python access to the semantic-search command: one function per operation, each r
 
 `apt_local.search` (`packages/local/src/apt_local/search.py`) is the Python side of the command specified in `cookbook/ingredients/semantic-search/search-command`. That recipe owns the protocol, what each field means and the exit codes; this one says how Python runs the command and what it gives back or raises.
 
-It has the calls `index` and `status`. The `search` call is added when the command has that operation; until then the module has no such function.
+It has the calls `index`, `search` and `status`.
 
 Like the rest of `apt_local` it uses only the standard library and runs on Python 3.9 and later (the SQLite helper's recipe, `cookbook/ingredients/apt-local/sqlite-database`, states those rules for the package).
 
@@ -74,6 +74,15 @@ Like the rest of `apt_local` it uses only the standard library and runs on Pytho
 - **progress-interval**: With `progress_interval`, a number of seconds, the first event MUST be passed on at once, and a later one only when at least that many seconds have passed since the last call. An event that comes sooner is held back, in place of any held before it. When the command has ended and an event is still held, it MUST be passed on then, whatever the time and the exit status. With `None` every event is passed on as it comes.
 - **clock-replaceable**: The time MUST be read only from `clock`, a function that returns seconds, so a test sets the time.
 
+**Search**
+
+- **search-call**: `search(binary, db, queries, *, model=None, run=run_command)` MUST run `<binary> search --db <db>`, with `--model <model>` added only when `model` is given, and write each of `queries` to its stdin as one line of JSON, in the order given. A query is a `dict` in the shape of the command's query line; the module does not check it, and does not change it. Which queries need the model is the command's rule: with one of them and no `model`, the command refuses the run and the call raises `SearchFailed`.
+- **queries-read-first**: `queries` may be any iterable, and MUST be read as documents-read-first says of documents.
+- **no-queries**: With no query the call MUST return an empty list and start nothing; the command's path is not looked at.
+- **search-results**: The call MUST return a list with the command's result object for each query, as a `dict` with the query's `id` and its `hits`, in the order of `queries`.
+- **results-match-queries**: The call MUST raise `SearchFailed` when the ids on the result lines are not the queries' ids in the queries' order: one missing, one too many, one repeated, two exchanged or one that no query has. Ids are the same only when they hold the same code points.
+- **result-shape**: The call MUST raise `SearchFailed` when a result line is not an object with a string `id` and a list `hits`, or when a hit is not an object that holds every key of the command's hit.
+
 **Status**
 
 - **status-call**: `status(binary, db, *, model=None, ids=False, run=run_command)` MUST run `<binary> status --db <db>`, with `--model <model>` added only when `model` is given and `--ids` only when `ids` is true, and no stdin lines. It MUST return the printed object as a `dict`.
@@ -113,6 +122,12 @@ Not applicable: nothing here has a rendered surface.
 | search-client-015 | progress-interval | the last event passed on as it came; the command exits 4 with an event held | no second call for it; the held event, then `SearchFailed` |
 | search-client-016 | index-summary | exit 0 with nothing, text, a list, a number, an object without `added`, or two objects | `SearchFailed` |
 | search-client-017 | documents-read-first | documents that raise, or that JSON cannot hold | the exception; the command is not started |
+| search-client-018 | search-call, search-results | two queries, one with every key and one with non-ASCII text and a newline; `model` given and not | the arguments search-call gives; two lines, each the query as JSON; the results back in order |
+| search-client-019 | no-queries | an empty list; an empty generator; a command path with nothing there | `[]`; nothing started |
+| search-client-020 | results-match-queries | results exchanged, one missing, none, one too many, one repeated, an unknown id, an id in the other Unicode form | `SearchFailed` |
+| search-client-021 | result-shape | exit 0 with text, a list, an object without `id` or `hits`, `hits` that is an object, a hit without `entries` | `SearchFailed` |
+| search-client-022 | queries-read-first | a generator; queries that raise, or that JSON cannot hold | the results in its order; the exception, and the command is not started |
+| search-client-023 | reason-from-event | `search` that exits 3, 2, 4 and 1 | `SearchUnavailable`, and `SearchFailed` for the others, each with the reason |
 
 ## Edge Cases
 
@@ -131,7 +146,7 @@ Not applicable: nothing here has a rendered surface.
 | `on_progress` (`index`) | function | `None` | Called with `done` and `pending` as the command embeds. |
 | `progress_interval` (`index`) | seconds | `None` | The least time between two calls of `on_progress`; progress-interval gives the one exception. |
 | `clock` (`index`) | function | `time.monotonic` | What gives the time. |
-| `model` (`status`) | path | `None` | Passed to the command as `--model`. |
+| `model` (`search`, `status`) | path | `None` | Passed to the command as `--model`. |
 | `ids` (`status`) | `bool` | `False` | Ask for one entry per held document. |
 | `run` (every call) | runner | `run_command` | What starts the command. |
 
@@ -186,7 +201,8 @@ a compiled doc or skill shows those rows as a derived section here. -->
 - **The caller passes every path.** Where a consumer installs the command and keeps its database is the consumer's, and a module that looked for them would need a rule per consumer.
 - **Two error classes.** A caller can carry on without search when it is unavailable; a failure is a fault to report.
 - **One process per call.** No process is kept running between calls.
-- **The documents are read before the command starts.** `run_command` writes stdin on a thread of its own, and a generator that reads a SQLite connection cannot run on another thread than its connection's. It costs the memory of the whole input, which the command holds too.
+- **The ids are checked though the command promises them.** A caller pairs each result with its query by place, and a result paired with the wrong query would look like an answer.
+- **The documents and the queries are read before the command starts.** `run_command` writes stdin on a thread of its own, and a generator that reads a SQLite connection cannot run on another thread than its connection's. It costs the memory of the whole input, which the command holds too.
 
 ## Compliance
 
@@ -196,6 +212,7 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2027-01-01 | Mike Fullerton | Describes the search call and the check of its results |
 | 1.1.0 | 2027-01-01 | Mike Fullerton | Describes the index call and how its progress reaches the caller |
 | 1.0.1 | 2027-01-01 | Mike Fullerton | Says which line endings the runner's text pipes read |
 | 1.0.0 | 2027-01-01 | Mike Fullerton | Initial creation |

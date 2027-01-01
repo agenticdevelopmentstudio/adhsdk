@@ -4,7 +4,7 @@
 | `on_progress` (`index`) | function | `None` | Called with `done` and `pending` as the command embeds. |
 | `progress_interval` (`index`) | seconds | `None` | The least time between two calls of `on_progress`; progress-interval gives the one exception. |
 | `clock` (`index`) | function | `time.monotonic` | What gives the time. |
-| `model` (`status`) | path | `None` | Passed to the command as `--model`. |
+| `model` (`search`, `status`) | path | `None` | Passed to the command as `--model`. |
 | `ids` (`status`) | `bool` | `False` | Ask for one entry per held document. |
 | `run` (every call) | runner | `run_command` | What starts the command. |
 

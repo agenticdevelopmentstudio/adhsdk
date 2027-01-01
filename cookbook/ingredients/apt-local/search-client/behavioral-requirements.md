@@ -34,6 +34,15 @@
 - **progress-interval**: With `progress_interval`, a number of seconds, the first event MUST be passed on at once, and a later one only when at least that many seconds have passed since the last call. An event that comes sooner is held back, in place of any held before it. When the command has ended and an event is still held, it MUST be passed on then, whatever the time and the exit status. With `None` every event is passed on as it comes.
 - **clock-replaceable**: The time MUST be read only from `clock`, a function that returns seconds, so a test sets the time.
 
+**Search**
+
+- **search-call**: `search(binary, db, queries, *, model=None, run=run_command)` MUST run `<binary> search --db <db>`, with `--model <model>` added only when `model` is given, and write each of `queries` to its stdin as one line of JSON, in the order given. A query is a `dict` in the shape of the command's query line; the module does not check it, and does not change it. Which queries need the model is the command's rule: with one of them and no `model`, the command refuses the run and the call raises `SearchFailed`.
+- **queries-read-first**: `queries` may be any iterable, and MUST be read as documents-read-first says of documents.
+- **no-queries**: With no query the call MUST return an empty list and start nothing; the command's path is not looked at.
+- **search-results**: The call MUST return a list with the command's result object for each query, as a `dict` with the query's `id` and its `hits`, in the order of `queries`.
+- **results-match-queries**: The call MUST raise `SearchFailed` when the ids on the result lines are not the queries' ids in the queries' order: one missing, one too many, one repeated, two exchanged or one that no query has. Ids are the same only when they hold the same code points.
+- **result-shape**: The call MUST raise `SearchFailed` when a result line is not an object with a string `id` and a list `hits`, or when a hit is not an object that holds every key of the command's hit.
+
 **Status**
 
 - **status-call**: `status(binary, db, *, model=None, ids=False, run=run_command)` MUST run `<binary> status --db <db>`, with `--model <model>` added only when `model` is given and `--ids` only when `ids` is true, and no stdin lines. It MUST return the printed object as a `dict`.

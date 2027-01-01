@@ -18,4 +18,10 @@
 | search-client-015 | progress-interval | the last event passed on as it came; the command exits 4 with an event held | no second call for it; the held event, then `SearchFailed` |
 | search-client-016 | index-summary | exit 0 with nothing, text, a list, a number, an object without `added`, or two objects | `SearchFailed` |
 | search-client-017 | documents-read-first | documents that raise, or that JSON cannot hold | the exception; the command is not started |
+| search-client-018 | search-call, search-results | two queries, one with every key and one with non-ASCII text and a newline; `model` given and not | the arguments search-call gives; two lines, each the query as JSON; the results back in order |
+| search-client-019 | no-queries | an empty list; an empty generator; a command path with nothing there | `[]`; nothing started |
+| search-client-020 | results-match-queries | results exchanged, one missing, none, one too many, one repeated, an unknown id, an id in the other Unicode form | `SearchFailed` |
+| search-client-021 | result-shape | exit 0 with text, a list, an object without `id` or `hits`, `hits` that is an object, a hit without `entries` | `SearchFailed` |
+| search-client-022 | queries-read-first | a generator; queries that raise, or that JSON cannot hold | the results in its order; the exception, and the command is not started |
+| search-client-023 | reason-from-event | `search` that exits 3, 2, 4 and 1 | `SearchUnavailable`, and `SearchFailed` for the others, each with the reason |
 

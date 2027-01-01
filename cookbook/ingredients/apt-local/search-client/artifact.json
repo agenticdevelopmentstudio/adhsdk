@@ -5,7 +5,7 @@
     "type": "ingredient",
     "language": "en",
     "license": "MIT",
-    "summary": "apt_local.search: runs the semantic-search command from Python with its three streams drained at once, sends it the documents to index and relays its progress, returns what index and status print, and reports a failure as SearchUnavailable or SearchFailed with the command's own reason.",
+    "summary": "apt_local.search: runs the semantic-search command from Python with its three streams drained at once, sends it the documents to index and relays its progress, sends it queries and checks that the answers are theirs, returns what each operation prints, and reports a failure as SearchUnavailable or SearchFailed with the command's own reason.",
     "platforms": [
       "python"
     ],
@@ -21,14 +21,14 @@
     "approved-by": "",
     "approved-date": "",
     "id": "191a70ba-9be4-4367-8dd4-216bba6b6eea",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "status": "draft",
     "created": "2027-01-01",
     "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2027 Mike Fullerton"
   },
-  "synced": "90046c7ad78184e2",
+  "synced": "768655ecda107091",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

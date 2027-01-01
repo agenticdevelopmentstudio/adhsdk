@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "meta": {
+    "title": "Search Client",
+    "type": "ingredient",
+    "language": "en",
+    "license": "MIT",
+    "summary": "apt_local.search: runs the semantic-search command from Python with its three streams drained at once, sends it the documents to index and relays its progress, returns what index and status print, and reports a failure as SearchUnavailable or SearchFailed with the command's own reason.",
+    "platforms": [
+      "python"
+    ],
+    "tags": [
+      "semantic-search",
+      "subprocess",
+      "json-lines",
+      "python"
+    ],
+    "depends-on": [],
+    "related": [],
+    "references": [],
+    "approved-by": "",
+    "approved-date": "",
+    "id": "191a70ba-9be4-4367-8dd4-216bba6b6eea",
+    "version": "1.1.0",
+    "status": "draft",
+    "created": "2027-01-01",
+    "modified": "2027-01-01",
+    "author": "Mike Fullerton",
+    "copyright": "2027 Mike Fullerton"
+  },
+  "synced": "90046c7ad78184e2",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}
