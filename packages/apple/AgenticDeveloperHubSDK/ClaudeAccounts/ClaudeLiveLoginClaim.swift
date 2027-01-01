@@ -13,8 +13,8 @@ import Foundation
 /// The name is believed when a saved record of that account holds the login's
 /// token. Otherwise it is believed only when a second look, after a wait, finds
 /// the same account and the same login. That second look is for a login being
-/// written. It can't see a file that stays wrong for good while the item holds a
-/// token no record knows: only Anthropic could say whose that is.
+/// written. It can't see a wrong name that outlasts the wait while the item holds
+/// a token no record knows: only Anthropic could say whose that is.
 struct ClaudeLiveLoginClaim: Sendable {
 
     /// Claude Code's login, with the bytes it came from for a caller that will
@@ -30,7 +30,8 @@ struct ClaudeLiveLoginClaim: Sendable {
         case named
         /// Another account, whose record this is.
         case another(ClaudeSavedAccount)
-        /// No record holds the token, and the file goes on naming this account.
+        /// No record that names an account holds the token, and the file goes on
+        /// naming this one.
         case unrecorded
     }
 
@@ -107,7 +108,8 @@ struct ClaudeLiveLoginClaim: Sendable {
             identity.isEmpty ? $0.name == NSUserName() : $0.isLogin(of: identity)
         }
         if isNamed { return .named }
-        return holders.first.map(Owner.another) ?? .unrecorded
+        // A record saved while nobody was named says nothing about whose it is.
+        return holders.first { !$0.namesNoAccount }.map(Owner.another) ?? .unrecorded
     }
 
     /// The record to store before the item is written over: the named account's,
@@ -120,8 +122,7 @@ struct ClaudeLiveLoginClaim: Sendable {
     func recordToFile(among records: [ClaudeAccountKeychainStore.Located]) throws -> ClaudeSavedAccount? {
         if case .another(let holder) = owner {
             guard login.refreshToken.isEmpty || holder.oauth?.refreshToken == login.refreshToken else {
-                throw ClaudeLiveLoginError.anotherAccounts(
-                    holder: holder.name, named: profile.identity.displayName)
+                throw anotherAccounts(holder)
             }
             return nil
         }
@@ -130,6 +131,56 @@ struct ClaudeLiveLoginClaim: Sendable {
         guard let held = saved.oauth, held.isNewer(than: login) else { return saved.renewed(with: login) }
         guard case .named = owner else { throw ClaudeLiveLoginError.savedCopyNewer(saved.name) }
         return nil
+    }
+
+    /// The refusal of a login `holder`'s record holds.
+    func anotherAccounts(_ holder: ClaudeSavedAccount) -> ClaudeLiveLoginError {
+        .anotherAccounts(
+            holder: holder.name, named: profile.identity.displayName, canSwitch: holder.configAccount != nil)
+    }
+}
+
+extension ClaudeSavedAccount {
+    /// Whether this is a login saved while `~/.claude.json` named nobody: under
+    /// this Mac's user name, with no email and no uuid. It proves nothing about
+    /// whose login it holds.
+    var namesNoAccount: Bool {
+        kind == .oauth && identity.isEmpty && accountUUID.isEmpty && !name.contains("@")
+    }
+}
+
+extension ClaudeAccountVault {
+    /// Deletes each record that names no account and holds the login a record that
+    /// does name one also holds, and returns the rest. A refresh token is single
+    /// use, so the first of two copies to be refreshed would leave the other dead.
+    ///
+    /// Call it once the named record is stored. A copy that can't be deleted is
+    /// logged and left for the next time. One in an item under a bare name stays:
+    /// that item may hold a second record.
+    func droppingUnnamedCopies(
+        among records: [ClaudeAccountKeychainStore.Located]
+    ) async -> [ClaudeAccountKeychainStore.Located] {
+        let named = records.compactMap { $0.account.namesNoAccount ? nil : $0.account.oauth }
+        var kept: [ClaudeAccountKeychainStore.Located] = []
+        for record in records {
+            guard record.account.namesNoAccount, record.itemKey == record.account.itemKey,
+                  let copy = record.account.oauth,
+                  named.contains(where: { $0.sharesToken(with: copy) && !copy.isNewer(than: $0) })
+            else {
+                kept.append(record)
+                continue
+            }
+            do {
+                try await delete(record)
+            } catch {
+                ClaudeAccountEngine.logger.error("""
+                    accounts: couldn't delete \(record.itemKey, privacy: .public), a second copy of a login saved \
+                    under its account: \(error.localizedDescription, privacy: .public)
+                    """)
+                kept.append(record)
+            }
+        }
+        return kept
     }
 }
 

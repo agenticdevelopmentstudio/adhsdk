@@ -217,7 +217,7 @@ final class ClaudeMarkCommandTests: XCTestCase {
         _ = await token.transport.send(.init(operation: .saveToken, account: work, token: "another"))
         let login = UnattendedWorld(
             [FakeAccounts.login(work, uuid: "u-1", unattended: true)],
-            live: ClaudeLoginIdentity(email: work, uuid: "u-2"))
+            live: ClaudeLoginIdentity(email: work))
         _ = await login.transport.send(.init(operation: .saveLogin))
         login.live.become(
             ClaudeLoginIdentity(email: "home@x.com", uuid: "u-3"),

@@ -8,29 +8,38 @@ public enum ClaudeLiveLoginError: Error, LocalizedError, Equatable {
     /// `~/.claude.json` or Claude Code's item changed while they were read.
     case changing
     /// The item holds the login saved as `holder`, and the file names `named`,
-    /// or nobody when that is empty.
-    case anotherAccounts(holder: String, named: String)
+    /// or nobody when that is empty. `canSwitch` is false when `holder` was saved
+    /// without its profile, so a switch to it can't put the name right.
+    case anotherAccounts(holder: String, named: String, canSwitch: Bool = true)
     /// The item holds an earlier login than the one saved under this name, with
     /// nothing to show it is the same account's.
     case savedCopyNewer(String)
     /// The file names nobody, and another login is saved under this name.
     case nobodyNamed(String)
+    /// A login is saved under this name for another account, one with another
+    /// uuid. Saving would replace that account's only refresh token.
+    case savedForAnotherAccount(String)
 
     public var errorDescription: String? {
         switch self {
         case .changing:
             return "Claude Code was changing its login while it was being read, so its login was left "
                 + "as it was. Try again in a moment."
-        case .anotherAccounts(let holder, let named):
+        case .anotherAccounts(let holder, let named, let canSwitch):
             return "Claude Code holds the login saved as “\(holder)”, but ~/.claude.json names "
-                + (named.isEmpty ? "no account" : "“\(named)”")
-                + ", so nothing was saved. Switch to “\(holder)”, or log in with `claude`, then try again."
+                + (named.isEmpty ? "no account" : named == holder ? "another account of that name" : "“\(named)”")
+                + ", so nothing was saved. "
+                + (canSwitch ? "Switch to “\(holder)”, or log in with `claude`" : "Log in with `claude`")
+                + ", then try again."
         case .savedCopyNewer(let name):
             return "Claude Code holds an earlier login than the one saved as “\(name)”, and it may be another "
                 + "account's, so neither was replaced. Log in with `claude`, then try again."
         case .nobodyNamed(let name):
             return "~/.claude.json names no account, and another login is already saved as “\(name)”, so it "
                 + "was not replaced. Log in with `claude`, or forget “\(name)”, then try again."
+        case .savedForAnotherAccount(let name):
+            return "The login already saved as “\(name)” belongs to another account of that name, so it was not "
+                + "replaced. If you no longer need it, forget the saved login “\(name)”, then try again."
         }
     }
 }

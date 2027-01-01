@@ -14,11 +14,19 @@ public protocol ClaudeAccountVault: Sendable {
     func save(_ account: ClaudeSavedAccount) async throws -> ClaudeKeychainLocation
     /// Removes one saved credential.
     func delete(itemKey: String) async throws
+    /// Removes `record` from the place it was read from and nowhere else: an item
+    /// of the same key in iCloud Keychain may be another Mac's login. The default
+    /// is ``delete(itemKey:)``, for a vault with one place.
+    func delete(_ record: ClaudeAccountKeychainStore.Located) async throws
 }
 
 extension ClaudeAccountVault {
     public func contents() async throws -> ClaudeVaultContents {
         ClaudeVaultContents(records: try await all())
+    }
+
+    public func delete(_ record: ClaudeAccountKeychainStore.Located) async throws {
+        try await delete(itemKey: record.itemKey)
     }
 }
 
@@ -73,6 +81,11 @@ public struct ClaudeKeychainVault: ClaudeAccountVault {
 
     public func delete(itemKey: String) async throws {
         try await ClaudeAccountKeychainStore.delete(itemKey: itemKey)
+    }
+
+    public func delete(_ record: ClaudeAccountKeychainStore.Located) async throws {
+        try await ClaudeKeychain.delete(
+            service: ClaudeKeychain.savedAccountsService, account: record.itemKey, location: record.location)
     }
 }
 

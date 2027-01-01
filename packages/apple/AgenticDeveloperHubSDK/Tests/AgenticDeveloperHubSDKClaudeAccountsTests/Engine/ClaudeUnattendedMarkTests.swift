@@ -43,7 +43,8 @@ final class ClaudeUnattendedMarkTests: XCTestCase {
     }
 
     /// The mark is in the saved record alone: marking and unmarking through the
-    /// command leave the home folder and this program's preferences as they were.
+    /// command leave the home folder as it was. Preferences are a rule on the
+    /// sources (`ClaudeAccountsSourceRulesTests`).
     func testMarkingThroughTheCommandWritesNoFile() async throws {
         let world = UnattendedWorld([FakeAccounts.login("a@x.com"), FakeAccounts.setupToken("a@x.com")])
         for (command, mark) in [("mark", true), ("unmark", false)] {
@@ -248,7 +249,7 @@ final class ClaudeUnattendedMarkTests: XCTestCase {
 
     func testALoginShownToBeTheSameAccountsKeepsTheMarkAndAnyOtherClearsIt() async throws {
         for (saved, live, kept) in [
-            ("u-1", "u-1", true), ("u-1", "u-2", false), ("u-1", "", false), ("", "u-1", false), ("", "", false)
+            ("u-1", "u-1", true), ("u-1", "", false), ("", "u-1", false), ("", "", false)
         ] {
             let vault = FakeVault([FakeAccounts.login("a@x.com", uuid: saved, unattended: true)])
             let result = try await FakeAccounts.engine(vault: vault, live: liveAs("a@x.com", uuid: live))
@@ -256,6 +257,25 @@ final class ClaudeUnattendedMarkTests: XCTestCase {
             XCTAssertTrue(result.wasSaved)
             XCTAssertEqual(vault.account(login)?.unattended, kept, "saved \(saved), live \(live)")
         }
+    }
+
+    /// Two known uuids that differ are two accounts: the mark stays with the
+    /// credential it was given to, and the other one is refused, not stored under
+    /// it. A record with no login to lose is replaced, and its mark goes.
+    func testAnotherAccountsLoginNeverTakesOverAMark() async throws {
+        let marked = FakeAccounts.login("a@x.com", uuid: "u-1", unattended: true)
+        let vault = FakeVault([marked])
+        await assertThrows(ClaudeLiveLoginError.savedForAnotherAccount("a@x.com")) {
+            _ = try await FakeAccounts.engine(vault: vault, live: liveAs("a@x.com", uuid: "u-2")).saveLogin()
+        }
+        XCTAssertEqual(vault.saved, [marked])
+
+        var empty = marked
+        empty.oauth = nil
+        let bare = FakeVault([empty])
+        _ = try await FakeAccounts.engine(vault: bare, live: liveAs("a@x.com", uuid: "u-2")).saveLogin()
+        XCTAssertEqual(bare.account(login)?.oauth?.accessToken, "live")
+        XCTAssertEqual(bare.account(login)?.unattended, false)
     }
 
     // MARK: - What keeps it

@@ -604,7 +604,10 @@ public enum ClaudeAccountKeychainStore {
     ) async throws -> Located? {
         guard let seen = savedLogin(for: identity, in: located), let item = try await access.source.item()
         else { return nil }
-        if seen.account.oauth == item.login { return seen }
+        if seen.account.oauth == item.login {
+            _ = await access.vault.droppingUnnamedCopies(among: located)
+            return seen
+        }
         let contents = try await access.vault.contents()
         if let failure = contents.failure {
             logger.error("""
@@ -631,11 +634,13 @@ public enum ClaudeAccountKeychainStore {
         let claim = try await ClaudeLiveLoginClaim(
             on: item, naming: identity, among: records, from: access.source, waitsForAnother: false)
         if case .another(let holder) = claim.owner {
-            throw ClaudeLiveLoginError.anotherAccounts(holder: holder.name, named: identity.displayName)
+            throw claim.anotherAccounts(holder)
         }
         if let account = try claim.recordToFile(among: records) {
             let location = try await access.vault.save(account)
-            return Located(account: account, location: location, itemKey: account.itemKey)
+            let filed = Located(account: account, location: location, itemKey: account.itemKey)
+            _ = await access.vault.droppingUnnamedCopies(among: records.replacing(filed))
+            return filed
         }
         guard let saved = savedLogin(for: identity, in: records), let held = saved.account.oauth else { return nil }
         if held.isNewer(than: claim.login), held.refreshToken == claim.login.refreshToken {
@@ -706,7 +711,11 @@ public enum ClaudeAccountKeychainStore {
             guard !outgoing.isEmpty else { throw ClaudeLiveLoginError.changing }
             let claim = try await ClaudeLiveLoginClaim(
                 on: .init(login: live, bytes: original), naming: outgoing, among: located, from: access.source)
-            if let account = try claim.recordToFile(among: located) { try await access.vault.save(account) }
+            if let account = try claim.recordToFile(among: located) {
+                let location = try await access.vault.save(account)
+                _ = await access.vault.droppingUnnamedCopies(among: located.replacing(
+                    .init(account: account, location: location, itemKey: account.itemKey)))
+            }
             original = claim.item.bytes
         }
         var blob = try ClaudeCredentialBlob(data: original)
@@ -718,6 +727,15 @@ public enum ClaudeAccountKeychainStore {
             try? await access.replaceItem(original)
             throw error
         }
+    }
+}
+
+extension [ClaudeAccountKeychainStore.Located] {
+    /// These records with `stored` in place of the one of its name and kind, or
+    /// added when there was none.
+    func replacing(_ stored: Element) -> Self {
+        contains { $0.account.itemKey == stored.account.itemKey }
+            ? map { $0.account.itemKey == stored.account.itemKey ? stored : $0 } : self + [stored]
     }
 }
 
