@@ -185,7 +185,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/SemanticSearchCommand/` | planned |
+| macos | `packages/apple/SemanticSearchCommand/` | confirmed (1.0.1) |
 
 ## Design Decisions
 

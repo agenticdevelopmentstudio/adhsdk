@@ -194,7 +194,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| python | `packages/local/src/apt_local/search.py` | planned |
+| python | `packages/local/src/apt_local/search.py` | confirmed (1.2.0) |
 
 ## Design Decisions
 

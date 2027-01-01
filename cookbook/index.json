@@ -2332,7 +2332,9 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:f351a85ddd0709f716ed3ce8c180e017a8aea9c9824a636e41afe0b37cb32ffe",
+            "state": "confirmed",
+            "version": "1.2.0"
           },
           "location": "packages/local/src/apt_local/search.py",
           "platform": "python"
@@ -5811,7 +5813,9 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:36ee42b16082ce8726508138466002cc7f3f2e4ad14eb485f8c64a0ade7b4234",
+            "state": "confirmed",
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/",
           "platform": "macos"
@@ -21783,7 +21787,9 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:eac855b5227dc8953ff4f83ecfff94e3568a99594e9ade14327f6441a7b952bf",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/apple/SemanticSearchCommand/",
           "platform": "macos"
