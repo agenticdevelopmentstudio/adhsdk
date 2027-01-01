@@ -11237,9 +11237,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:589c9fd588ed82fd8959c2f66c14d0ca281842b579e706394fd8dcf547138227",
+            "hash": "sha256:8af2cf34e8ec3cafe5db241b604fb37a198bbae66986cf9edcb41e4f492474d3",
             "state": "confirmed",
-            "version": "5.0.0"
+            "version": "6.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/",
           "platform": "apple"
