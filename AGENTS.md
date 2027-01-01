@@ -106,6 +106,8 @@ use.
 - Apple toolkit code review checklist →
   [`docs/project/toolkit-checklist.md`](docs/project/toolkit-checklist.md)
 - Web platform docs (adoption, migration, Next.js consumer) → [`docs/web/`](docs/web/)
+- Local Python package (`apt_local`: SQLite helper and record store), its
+  design and decisions → [`docs/architecture/apt-local.md`](docs/architecture/apt-local.md)
 
 ## Build entry points
 

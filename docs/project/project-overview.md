@@ -52,7 +52,7 @@ adhsdk/
 
 `docs/planning/planning.md` (milestones), `docs/planning/merge-adhsdk.md` (the merge), `docs/planning/ports/`, and point-in-time records under `docs/archive/`.
 
-Also: [`docs/architecture/session-daemon-core.md`](../architecture/session-daemon-core.md) (the `Database/Daemon/` tier shared by Stenographer's and the Kitchen's daemons; merged and in the code, with its own tests).
+Also: [`docs/architecture/session-daemon-core.md`](../architecture/session-daemon-core.md) (the `Database/Daemon/` tier shared by Stenographer's and the Kitchen's daemons; merged and in the code, with its own tests) and [`docs/architecture/apt-local.md`](../architecture/apt-local.md) (the `apt_local` SQLite helper and record store: their design decisions, and how adopting narratives' record tables works).
 
 The session-daemon tier, all inside `packages/apple/AgenticDeveloperHubSDK`:
 
