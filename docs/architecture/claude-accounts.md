@@ -169,8 +169,9 @@ before they file the login or write over it.
   For two minutes after a change of login, "logged out" doesn't end it either,
   because `/login` can write the name before the login. Another reason than the
   one shown is shown once. A reload, such as opening the accounts panel, leaves the
-  reason in place while a retry waits. A login that isn't saved when the app starts is left
-  until the next login, because it may have been forgotten on purpose.
+  reason in place while a retry waits, except while Claude Code is logged out, which
+  is no error: the reason comes back with the login. A login that isn't saved when the
+  app starts is left until the next login, because it may have been forgotten on purpose.
 - A saved login that is newer is written into Claude Code's item only when both
   hold the same refresh token. That write dates from logins shared between Macs
   through iCloud Keychain, which are kept on one Mac now. With other tokens, a

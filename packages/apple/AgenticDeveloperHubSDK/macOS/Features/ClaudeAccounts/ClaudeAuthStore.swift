@@ -186,15 +186,17 @@ public final class ClaudeAuthStore {
         let isLoggedIn = error is ClaudeLiveLoginError ? true : await machine.isLoggedIn()
         // A logout or another login may have ended this retry meanwhile.
         guard autosaveRetry == retry else { return }
-        if isLoggedIn == false, !retry.isLanding(at: now) {
-            autosaveRetry = nil
-            await reload()
+        if isLoggedIn == false {
+            let isLanding = retry.isLanding(at: now)
+            autosaveRetry = isLanding ? retry.postponed(from: now, after: error, showing: retry.shown) : nil
+            // No login is nothing to report: the reload takes an earlier reason away.
+            if !isLanding || lastError != nil { await reload() }
             return
         }
-        // No login yet is nothing to report.
-        let reason = isLoggedIn == false ? retry.shown : error.localizedDescription
+        let reason = error.localizedDescription
         autosaveRetry = retry.postponed(from: now, after: error, showing: reason)
-        guard reason != retry.shown else { return }
+        // None on screen means that a logout took it away.
+        guard reason != retry.shown || lastError == nil else { return }
         lastError = reason
         changes.send()
     }
@@ -271,8 +273,8 @@ public final class ClaudeAuthStore {
         let isLanding = autosaveRetry?.isLanding(at: Date()) ?? false
         if listing.currentLoginIsSaved || (isLoggedOut && !isLanding) { autosaveRetry = nil }
         // Opening the accounts panel reloads, and a login still waiting to be
-        // saved is what the user has to read there.
-        if lastError == nil { lastError = autosaveRetry?.shown }
+        // saved is what the user has to read there. Logged out, there is none.
+        if lastError == nil, !isLoggedOut { lastError = autosaveRetry?.shown }
         lastConfigWrite = machine.configModified()
         noticeIdentity(machine.identity())
         // The saved account matching the login, not the login's email: the two

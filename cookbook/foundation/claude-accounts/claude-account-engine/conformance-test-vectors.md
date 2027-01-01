@@ -104,6 +104,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-099 | auth-store-login-state | A stand-in for `claude` that prints each answer with exit 0 and 1, prints nothing, prints no such field, hangs, and is missing | Logged in; logged out; could not be told for the rest |
 | engine-100 | auth-store-autosave-retry | The file goes from B to A while the item holds B's saved login, and A's login lands at once and after 90 seconds, with and without another failure or a save the person asks for in between | `anotherAccounts(holder: B, named: A)`; saved under A by the next retry, which ends them |
 | engine-101 | auth-store-autosave-retry | Reloads while a refused autosave waits, one of them with a read that fails; then the login is saved, or Claude Code is logged out | The refusal after each, and the read's failure while it lasts; no error |
+| engine-102 | auth-store-retry-end, auth-store-autosave-retry | Within two minutes of a change of login, a refused autosave waits and `claude` is logged out in a terminal, noticed by a reload or by a retry; then it is logged in again, first with the same refusal and then with the login (`testARefusalIsNotShownWhileClaudeCodeIsLoggedOut`) | No error while logged out, and still retried; the refusal again; saved |
 
 Vectors are for accounts with one saved record unless the row says otherwise.
 

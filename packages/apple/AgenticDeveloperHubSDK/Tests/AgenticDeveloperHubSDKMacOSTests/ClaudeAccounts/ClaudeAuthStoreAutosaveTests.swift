@@ -145,6 +145,39 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
         }
     }
 
+    /// A logout in a terminal in those two minutes may be the login still on its way,
+    /// so the retries go on, but a refusal from before it is over. It comes back with
+    /// the login it is about.
+    func testARefusalIsNotShownWhileClaudeCodeIsLoggedOut() async {
+        for isNoticedByAReload in [true, false] {
+            session.isLoggedIn = true
+            let mac = refusing(), host = Host()
+            let store = await storeSeeingAChange(on: mac, host: host)
+            let refusal = ClaudeLiveLoginError.anotherAccounts(holder: bob, named: ann).localizedDescription
+            await store.reload()
+            XCTAssertEqual(store.lastError, refusal)
+
+            session.isLoggedIn = false
+            mac.logOut()
+            if isNoticedByAReload {
+                await store.reload()
+                XCTAssertNil(store.lastError)
+            }
+            _ = await tick(store, from: 0, to: 20)
+            XCTAssertNil(store.lastError, "noticed by a reload: \(isNoticedByAReload)")
+            XCTAssertNotNil(store.autosaveRetry)
+
+            session.isLoggedIn = true
+            mac.hold(pair("b"))
+            _ = await tick(store, from: 23, to: 80)
+            XCTAssertEqual(store.lastError, refusal)
+            mac.hold(pair("a"))
+            _ = await tick(store, from: 83, to: 140)
+            XCTAssertEqual(mac.saved(ann), pair("a"))
+            XCTAssertNil(store.lastError)
+        }
+    }
+
     /// The two minutes are the login's, whoever asks for a save meanwhile.
     func testASaveAskedForWhileALoginIsLandingLeavesItItsTime() async {
         let mac = refusing(), host = Host()
