@@ -98,6 +98,22 @@ final class ClaudeAccountEngineLockingTests: XCTestCase {
         XCTAssertEqual(fix.lock.timesTaken, 2)
     }
 
+    func testSwitchToANameWithOnlyASetupTokenWritesNothing() async throws {
+        for requiringMark in [false, true] {
+            let token = FakeAccounts.setupToken("c@x.com", unattended: true)
+            let fix = fixture([FakeAccounts.login("a@x.com"), token])
+            do {
+                try await fix.engine.switchTo(account: "c@x.com", requiringMark: requiringMark)
+                XCTFail("a setup token is never a login to switch to")
+            } catch ClaudeAuthStoreError.noSavedLogin(let name) {
+                XCTAssertEqual(name, "c@x.com")
+            }
+            XCTAssertEqual(fix.log.all, ["lock", "read", "unlock"], "nothing was refreshed, written or switched")
+            XCTAssertEqual(fix.live.switchCount, 0)
+            XCTAssertEqual(fix.vault.account(token.itemKey), token)
+        }
+    }
+
     /// Runs `operation` while another holder has the lock: nothing is read or
     /// written until the holder lets go, then it runs under the lock.
     private func assertWaitsForTheLock(

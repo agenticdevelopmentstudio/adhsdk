@@ -213,6 +213,23 @@ final class ClaudeWhichTests: XCTestCase {
         }
     }
 
+    /// The store no longer holds the token this process was given, so only what
+    /// the start left behind names the account.
+    func testPlainWhichNamesAStartedLoginRefreshedSince() async {
+        let vault = FakeVault([FakeAccounts.login("me@work.example")])
+        let started = ClaudeStartedAs(token: "an-earlier-token", account: "me@work.example")
+        let named = await run(
+            ["which"], vault: vault, terminal: WhichTerminal(pinnedToken: "an-earlier-token", startedAs: started))
+        XCTAssertEqual(named.code, 0)
+        XCTAssertEqual(named.stdout, "👈 this terminal: me@work.example\n")
+        assertHoldsNoToken(named, "an-earlier-token")
+
+        // Another token in the same shell is not given that name.
+        let other = await run(
+            ["which"], vault: vault, terminal: WhichTerminal(pinnedToken: "another-token", startedAs: started))
+        XCTAssertEqual(other.stdout, "👈 this terminal: a token no saved account recognizes\n")
+    }
+
     // MARK: - Harness
 
     private typealias Ran = (code: Int32, stdout: String, stderr: String)
