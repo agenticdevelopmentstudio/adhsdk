@@ -7,14 +7,17 @@ import Foundation
 /// file the code under test would write in the owner's home lands here. A path
 /// some type worked out before that keeps its value, so nothing built this way
 /// proves that code leaves the real home alone.
+///
+/// Preferences are not in it. The test runner's belong to every test bundle on
+/// the Mac, so another run changes them in the middle of this one. That the
+/// account code writes none is a rule on its sources
+/// (`ClaudeAccountsSourceRulesTests.testTheAccountCodeUsesNoPreferences`).
 enum TemporaryHome {
     static let settings = ".claude/settings.json"
 
     struct Snapshot: Equatable {
         /// Each file's contents, by its path in the home folder.
         let files: [String: Data]
-        /// The preferences this process has stored, as text.
-        let preferences: String
     }
 
     /// The home folder before `body` and after it.
@@ -49,8 +52,6 @@ enum TemporaryHome {
             guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
             files[path] = try Data(contentsOf: file)
         }
-        let domain = Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName
-        return Snapshot(
-            files: files, preferences: "\(UserDefaults.standard.persistentDomain(forName: domain) ?? [:])")
+        return Snapshot(files: files)
     }
 }

@@ -117,6 +117,38 @@ final class ClaudeAccountsSourceRulesTests: XCTestCase {
         }
     }
 
+    // MARK: - Preferences
+
+    /// Every way to reach a preference from Swift, by what it is called.
+    static func preferenceUses(in source: String) -> [String] {
+        ["UserDefaults", "CFPreferences", "@AppStorage", "NSUbiquitousKeyValueStore"].filter(source.contains)
+    }
+
+    /// The engine, the command and the foundation framework's account sources
+    /// keep nothing in preferences: a mark or an account there could be changed
+    /// by any program, and would outlive the keychain item it is about.
+    func testTheAccountCodeUsesNoPreferences() throws {
+        for directory in [
+            "ClaudeAccounts", "ClaudeAccountsCLI", "SDK/Sources/ClaudeAccounts", "SDK/Sources/ClaudeAuth"
+        ] {
+            let files = swiftFiles(under: Self.sdk.appendingPathComponent(directory, isDirectory: true))
+            XCTAssertFalse(files.isEmpty, "nothing to scan in \(directory)")
+            for file in files {
+                XCTAssertEqual(Self.preferenceUses(in: try read(file)), [], file.lastPathComponent)
+            }
+        }
+    }
+
+    func testEachWayToAPreferenceIsFound() {
+        for line in [
+            "UserDefaults.standard.set(true, forKey: key)", "let store = UserDefaults(suiteName: name)",
+            "CFPreferencesSetAppValue(key, value, app)", "@AppStorage(\"mark\") var mark = false",
+            "NSUbiquitousKeyValueStore.default.set(mark, forKey: key)"
+        ] {
+            XCTAssertEqual(Self.preferenceUses(in: line).count, 1, line)
+        }
+    }
+
     // MARK: - ClaudeAuthStore
 
     func testAuthStoreHasNoSecItemCall() throws {
