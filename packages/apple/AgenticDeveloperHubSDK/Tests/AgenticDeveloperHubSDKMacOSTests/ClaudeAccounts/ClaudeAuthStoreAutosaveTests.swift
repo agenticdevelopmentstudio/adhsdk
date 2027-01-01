@@ -4,8 +4,9 @@ import AgenticDeveloperHubSDK
 import Combine
 import XCTest
 
-/// An autosave the engine refused, because it could not tell whose login Claude
-/// Code holds, is tried again: until it is saved, the next switch overwrites it.
+/// An autosave that failed, most often because the engine could not tell whose
+/// login Claude Code holds, is tried again: until it is saved, the next switch
+/// overwrites it.
 @MainActor
 final class ClaudeAuthStoreAutosaveTests: XCTestCase {
     private let ann = "a@x.com", bob = "b@x.com"
@@ -18,6 +19,26 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
     }
 
     private struct Locked: Error {}
+
+    /// What `claude auth` answers.
+    private final class Session: @unchecked Sendable {
+        private let lock = NSLock()
+        private var loggedIn = true, failure: (any Error)?
+        var isLoggedIn: Bool {
+            get { lock.withLock { loggedIn } }
+            set { lock.withLock { loggedIn = newValue } }
+        }
+        var logoutFailure: (any Error)? {
+            get { lock.withLock { failure } }
+            set { lock.withLock { failure = newValue } }
+        }
+        func logOut() throws {
+            if let logoutFailure { throw logoutFailure }
+            isLoggedIn = false
+        }
+    }
+
+    private let session = Session()
 
     private func pair(_ token: String) -> ClaudeOAuthCredential {
         ClaudeOAuthCredential(
@@ -35,10 +56,12 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
     }
 
     private func store(on mac: FakeMachine, host: Host) -> ClaudeAuthStore {
+        let session = session
         let store = ClaudeAuthStore(
             engine: mac.engine,
             machine: ClaudeAuthMachine(
-                identity: { FakeMachine.identity(mac.file) }, configModified: { nil }, isLoggedIn: { true }))
+                identity: { FakeMachine.identity(mac.file) }, configModified: { nil },
+                isLoggedIn: { session.isLoggedIn }, logOut: { try session.logOut() }))
         store.prepare(delegate: host)
         return store
     }
@@ -89,13 +112,107 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
         watching.cancel()
     }
 
-    func testOnlyARefusalAboutWhoseTheLoginIsIsTriedAgain() async {
+    /// A busy lock or a keychain that can't be read is over sooner than a login in
+    /// doubt is, whether it comes first or in the middle.
+    func testAnyOtherFailureIsTriedAgainToo() async {
+        for comesFirst in [true, false] {
+            let mac = refusing(), host = Host()
+            if comesFirst { mac.vault.failure = Locked() }
+            let store = store(on: mac, host: host)
+            _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+            mac.vault.failure = Locked()
+            let failed = await tick(store, from: 0, to: 60)
+            XCTAssertGreaterThan(failed, 0)
+
+            mac.vault.failure = nil
+            mac.hold(pair("a"))
+            _ = await tick(store, from: 63, to: 300)
+            XCTAssertEqual(mac.saved(ann), pair("a"))
+            XCTAssertNil(store.lastError)
+        }
+    }
+
+    func testARetryThatFailsForAnotherReasonShowsItOnce() async {
         let mac = refusing(), host = Host()
-        mac.vault.failure = Locked()
         let store = store(on: mac, host: host)
         _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+        let first = store.lastError
+        var changes = 0
+        let watching = store.changes.sink { changes += 1 }
+
+        mac.vault.failure = Locked()
+        let attempts = await tick(store, from: 0, to: 600)
+        XCTAssertGreaterThan(attempts, 2)
+        XCTAssertEqual(store.lastError, Locked().localizedDescription)
+        XCTAssertNotEqual(store.lastError, first)
+        XCTAssertEqual(changes, 1)
+        watching.cancel()
+    }
+
+    func testALogoutEndsTheRetries() async {
+        let mac = refusing(), host = Host()
+        let store = store(on: mac, host: host)
+        _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+        let isOut = await store.logout()
+        XCTAssertTrue(isOut)
+        // Logged in again as the same account, which the file doesn't show.
+        session.isLoggedIn = true
+        await store.reload()
         let attempts = await tick(store, from: 0, to: 600)
         XCTAssertEqual(attempts, 0)
+        XCTAssertNil(store.lastError)
+    }
+
+    func testALogoutThatFailsLeavesTheRetryWaiting() async {
+        let mac = refusing(), host = Host()
+        let store = store(on: mac, host: host)
+        _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+        session.logoutFailure = Locked()
+        _ = await store.logout()
+        let attempts = await tick(store, from: 0, to: 60)
+        XCTAssertGreaterThan(attempts, 0)
+    }
+
+    /// The file goes on naming the account after `claude auth logout`.
+    func testALogoutInATerminalEndsTheRetriesWithNoError() async {
+        for isNoticed in [true, false] {
+            session.isLoggedIn = true
+            let mac = refusing(), host = Host()
+            let store = store(on: mac, host: host)
+            _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+            session.isLoggedIn = false
+            mac.logOut()
+            if isNoticed { await store.reload() }
+            let attempts = await tick(store, from: 0, to: 600)
+            XCTAssertEqual(attempts, isNoticed ? 0 : 1)
+            XCTAssertNil(store.lastError)
+            XCTAssertFalse(store.isLoggedIn)
+        }
+    }
+
+    /// Nothing says whether a login that isn't saved at launch was forgotten on
+    /// purpose, so it isn't saved until the next login.
+    func testALoginThatIsNotSavedAtLaunchIsLeftAlone() async {
+        let mac = FakeMachine(names: ann, holds: pair("a"), saved: []), host = Host()
+        let store = store(on: mac, host: host)
+        await store.reload()
+        let attempts = await tick(store, from: 0, to: 600)
+        XCTAssertEqual(attempts, 0)
+        XCTAssertNil(mac.saved(ann))
+    }
+
+    func testALoginSavedAnotherWayAndThenForgottenIsNotSavedAgain() async throws {
+        let mac = refusing(), host = Host()
+        let store = store(on: mac, host: host)
+        _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+        mac.hold(pair("a"))
+        _ = try await mac.engine.saveLogin()
+        await store.reload()
+        let record = try XCTUnwrap(store.listing.accounts.first { $0.name == ann })
+        let isForgotten = await store.forget(record)
+        XCTAssertTrue(isForgotten)
+        _ = await tick(store, from: 0, to: 600)
+        XCTAssertNil(mac.saved(ann))
     }
 
     func testARetryStopsWhenAutosaveIsTurnedOffOrTheLoginIsSaved() async {
