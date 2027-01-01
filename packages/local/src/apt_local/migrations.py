@@ -245,10 +245,9 @@ def apply_migrations(
     the list, and ``MigrationTransactionError`` when the connection already
     has a transaction open, and when a migration returned and the helper's
     release of its savepoint then failed with an ``Exception`` (with the
-    release's error as its cause; the message says only that the release
-    failed, that this attempt recorded nothing and that anything already
-    committed is not undone, and makes no claim about whether the migration
-    committed; when the rollback after it fails too with the transaction
+    release's error as its cause: an error about the failed release, whose
+    message is as the SQLite helper recipe's migration-must-not-commit rule
+    says; when the rollback after it fails too with the transaction
     still open, it is the error described above). An exception from the
     release that is not an ``Exception`` (``KeyboardInterrupt``,
     ``SystemExit``) reaches the caller as itself, after the rollback, unless
@@ -425,11 +424,8 @@ def _release_failed(namespace: str, number: int) -> MigrationTransactionError:
     """The error for a migration that returned when the helper's release of
     its savepoint then failed.
 
-    It states only what the helper observed and does: the release failed,
-    perhaps because the savepoint was gone, perhaps with it still there. It
-    makes no claim about whether the migration committed, and promises
-    nothing about what the rollback leaves (under a caller's
-    ``journal_mode=OFF`` SQLite's rollback is undefined).
+    What its message says is as the SQLite helper recipe's
+    migration-must-not-commit rule says.
     """
     return MigrationTransactionError(
         f"migration {number} of namespace {namespace!r} returned, and the helper's "

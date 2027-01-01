@@ -56,11 +56,11 @@ that raises reaches the caller as its own exception, whatever it did first
 short of closing the connection, unless the helper's rollback after it fails
 (below). One that returns after committing, rolling back, running
 `executescript` or releasing the helper's savepoint makes the helper's release
-of that savepoint fail, and the caller gets `MigrationTransactionError` saying
-only that the release failed, that this attempt recorded nothing, and that
-anything already committed is not undone, unless the rollback after it fails
-too. A migration that removes the helper's savepoint and then opens a savepoint
-of the same name again is not detected: the release then succeeds, and what
+of that savepoint fail, and the caller gets a `MigrationTransactionError` about
+the failed release, whose message is as the SQLite helper recipe's
+migration-must-not-commit rule says, unless the rollback after it fails too. A
+migration that removes the helper's savepoint and then opens a savepoint of the
+same name again is not detected: the release then succeeds, and what
 follows is undefined (the SQLite helper recipe's migration-must-not-commit
 rule). One that closes the connection gets the closed connection's
 `sqlite3.ProgrammingError` instead of its own exception or the helper's error.
