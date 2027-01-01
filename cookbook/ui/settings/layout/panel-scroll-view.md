@@ -2,11 +2,11 @@
 id: 45b6d470-4e58-4035-b1c7-e65dbe7716b9
 title: "Panel Scroll View"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-12-07
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -432,21 +432,22 @@ unavailable, any call is rejected by the compiler rather than reaching the
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
 
-`keyboard-navigable` passes because the component overrides no
+`must-support-keyboard-and-switch-control` passes because the component overrides no
 keyboard-handling behavior of the platform's default; keyboard scrolling
 and screen-reader navigation are both provided, unmodified, by the
 inherited scroll-container behavior (see Accessibility).
 
-Separation-of-concerns is passed: `PanelScrollView` is only the scroll host, pinning its flipped document's width to the viewport and leaving all content to the panels it hosts. Unit-test-coverage is failed: no test in the repository's test targets references `PanelScrollView`.
+should-separate-ui-logic-and-data is passed: `PanelScrollView` is only the scroll host, pinning its flipped document's width to the viewport and leaving all content to the panels it hosts. must-unit-test-business-logic is failed: no test in the repository's test targets references `PanelScrollView`.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.2 | 2026-12-07 | Claude Opus 5.5 | content-width-matches-viewport: the width also follows the viewport's own size changes, not only a re-tile (a narrowed pane scrolled sideways in Rooster's LLM Providers and Agent panels) |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.3.0 | 2026-11-18 | Mike Fullerton | Content width is a value fed from the viewport at layout, preferred at just below the default-high strength, never a constraint to the viewport: a required equal-width constraint let a wide row (a popup beside two buttons) widen the viewport and move the split's divider. Wider content now scrolls sideways. |

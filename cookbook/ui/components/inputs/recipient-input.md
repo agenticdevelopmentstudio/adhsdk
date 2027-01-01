@@ -2,11 +2,11 @@
 id: d9ad192e-a642-46a2-8b25-b8aac9d9f441
 title: "RecipientInput"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-06-26
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -248,27 +248,28 @@ Not applicable: RecipientInput is a presentational component that does not emit 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy & Data |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | passed | Privacy & Data |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy & Data |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy & Data |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on `recipient-input.tsx`: `role="group"`/`aria-label`/`aria-invalid` plus native `<button>` remove controls (keyboard-navigable and semantic-markup passed; screen-reader-support partial because no live region announces a chip being added, rejected or removed); color-only semantic tokens whose resolved contrast isn't visible from this file, and a remove button with no explicit hit-area sizing (contrast-ratio, touch-target-size partial); regex format validation with no injection-specific handling beyond React's default text escaping (input-sanitization partial); a fully consumer-controlled `value` prop with no internal persistence or logging (data-minimization, no-pii-in-logs passed); five strings (`Remove {value}` and the four placeholder/empty-state strings) hardcoded directly in the component (string-externalization, no-hardcoded-strings failed); an unfiltered native `<input>` accepting any Unicode text (unicode-support passed); and default flexbox wrapping with no explicit RTL handling or testing (rtl-layout-support partial). The `EMAIL_RE`/`PHONE_RE` validation, comma-tokenizing, and case-insensitive dedup logic all live inline in the component body rather than a separate module (separation-of-concerns partial); `recipientInput.test.tsx` covers T1 to T28 with passing tests, T28 in both fused and separate mode (`unit-test-coverage` passed).
+Statuses rest on `recipient-input.tsx`: `role="group"`/`aria-label`/`aria-invalid` plus native `<button>` remove controls (must-support-keyboard-and-switch-control and should-follow-wai-aria-authoring-practices passed; must-fully-support-screen-readers partial because no live region announces a chip being added, rejected or removed); color-only semantic tokens whose resolved contrast isn't visible from this file, and a remove button with no explicit hit-area sizing (must-meet-wcag-aa-contrast, must-size-targets-for-accurate-input partial); regex format validation with no injection-specific handling beyond React's default text escaping (should-validate-sanitize-escape-in-order partial); a fully consumer-controlled `value` prop with no internal persistence or logging (should-collect-only-what-is-needed, must-not-log-pii passed); five strings (`Remove {value}` and the four placeholder/empty-state strings) hardcoded directly in the component (should-store-in-platform-resource-files, must-make-user-facing-strings-localizable failed); an unfiltered native `<input>` accepting any Unicode text (must-support-full-unicode passed); and default flexbox wrapping with no explicit RTL handling or testing (must-support-rtl-languages partial). The `EMAIL_RE`/`PHONE_RE` validation, comma-tokenizing, and case-insensitive dedup logic all live inline in the component body rather than a separate module (should-separate-ui-logic-and-data partial); `recipientInput.test.tsx` covers T1 to T28 with passing tests, T28 in both fused and separate mode (`must-unit-test-business-logic` passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.0 | 2026-11-14 | Mike Fullerton | Fused mode now defaults its placeholder from kind, as configuration and T28 say; T28 tested in both modes and unit-test-coverage passes. |
 | 1.3.1 | 2026-09-25 | Mike Fullerton | Fixed locale note: source uses invariant lowercase; ports must match it, not go locale-aware. Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.3.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename all requirements to subject-only kebab-case and fix "MUST not" to "MUST NOT"; lead Platform Notes native bullets with each platform's real token control and cut each bullet to one real layout choice; clarify that separate-mode chips stay removable unless `readOnly` is set and that inline-input rules apply to the separate `Input`; add paste/duplicate-batch, input-mode-text, valid-email, readOnly/disabled onChange, duplicate-chip-removal, and keyboard-removal test vectors; document the phone-validation punctuation-only looseness, the disabled-state keyboard-removal caveat, and that a rejected duplicate still clears the input; rewrite Localization as linked `#localization/<key>` entries and Accessibility Options to state the real Differentiate Without Color gap instead of "not applicable"; reformat Design Decisions into Decision/Rationale/Approved triples, note the locale-sensitivity of the email dedup casing transform, and point both layout modes at the shared `fieldShellClass` token instead of duplicated class strings; rewrite Appearance/States as semantic tokens with the Tailwind classes moved into the React/Web platform note; rewrite Compliance as linked checks under canonical categories. |

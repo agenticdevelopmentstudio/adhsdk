@@ -9,3 +9,4 @@
 | 1.3.1 | 2026-09-24 | Mike Fullerton | Renamed `may-scope-autofill-with-a-form` to the subject-only `autofill-form-scope`. |
 | 1.3.2 | 2026-09-25 | Mike Fullerton | Reshaped Design Decisions into `**Decision**`/`**Rationale**`/`**Approved**` line triples. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.3.3 | 2026-11-14 | Mike Fullerton | Made the focus-ring and filter-row wording match source, made asForm a MUST, removed consumer-specific names, added placeholder, keydown and landmark requirements with vectors T13-T15, strengthened T3 and aligned Compose notes. |
+| 1.3.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

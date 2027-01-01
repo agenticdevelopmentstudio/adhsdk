@@ -4,11 +4,11 @@
     "id": "ca0fb28f-7f22-4fde-a291-ecfde846f5c3",
     "title": "Pagination",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-07-03",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "6f342be8494f4fa7",
+  "synced": "113babd876c89651",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

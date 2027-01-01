@@ -1,0 +1,3 @@
+
+A toggle button group for managing CRUD (Create, Read, Update, Delete) permissions. The component renders four independent toggle buttons, one for each permission type. When a parent permission context is provided, capabilities forbidden by the parent are rendered disabled and visually suppressed, preventing child permissions from exceeding parent permissions. The component emits permission changes via callback; a parent-blocked capability cannot be toggled (see **blocked-toggle-no-op**), and nothing it emits exceeds the parent, whatever `value` had (see **emits-within-parent**). The `Crud` type is an object with four boolean keys in the canonical order `create`, `read`, `update`, `delete`, which fixes the button order C, R, U, D.
+

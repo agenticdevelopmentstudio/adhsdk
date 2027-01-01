@@ -2,11 +2,11 @@
 id: 4b1a3eb0-0a8a-4059-b2ac-824013072bd5
 title: "Panel View"
 type: ingredient
-version: 1.2.4
+version: 1.2.5
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -457,18 +457,18 @@ Not applicable: the source contains no logging call.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | Platform Compliance |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | Platform Compliance |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
 
-`native-controls-preference` passes because the component is built
-entirely from native platform views and stack containers. `screen-reader-support`
+`should-search-sdk-before-custom-control` passes because the component is built
+entirely from native platform views and stack containers. `must-fully-support-screen-readers`
 passes because the component is a transparent layout container with no
 label or control of its own for a screen reader to need; each hosted
 child manages its own accessibility per its own recipe.
 
-Separation-of-concerns is passed: `PanelView` only stacks `GroupView` cards vertically with the group-spacing and panel-inset layout tokens and observes the theme for its own paint, with no knowledge of what the cards contain. Unit-test-coverage is failed: no test in the repository's test targets references `PanelView`.
+should-separate-ui-logic-and-data is passed: `PanelView` only stacks `GroupView` cards vertically with the group-spacing and panel-inset layout tokens and observes the theme for its own paint, with no knowledge of what the cards contain. must-unit-test-business-logic is failed: no test in the repository's test targets references `PanelView`.
 
 ## Change History
 
@@ -482,3 +482,4 @@ Separation-of-concerns is passed: `PanelView` only stacks `GroupView` cards vert
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.3 | 2026-11-18 | Mike Fullerton | Tabs: `addTabs(_:identifier:)` and `showTab(_:)`. |
 | 1.2.4 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.2.5 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

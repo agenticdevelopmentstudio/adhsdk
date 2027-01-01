@@ -4,11 +4,11 @@
     "id": "ff445185-2322-4c94-ad9d-3ad27a50677d",
     "title": "App Tabs",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e399cadb290d528a",
+  "synced": "d242ec00614c6f79",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "81b8d777-f5c2-4a9a-8d5f-bbddf6e4e094",
     "title": "Markdown Spell Check",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "be459b4b2e057add",
+  "synced": "1ad8658c11fc2323",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.4.2 | 2026-10-04 | Mike Fullerton | Matches its type's shape: required fields, title heading, and only the type's own sections. |
 | 1.4.1 | 2026-10-04 | Mike Fullerton | Legacy recipe citations restored to the legacy recipes' own adhsdk://recipes/ domains; the adhsdk://recipes/ form named nothing. |
 | 1.4.0 | 2026-10-04 | Mike Fullerton | Added the lock-form-when-read-only and gate-save-on-dirty-on-edit requirements with vectors T21-T24 to match the code; filled Reference Implementations; added separation-of-concerns and unit-test-coverage compliance rows. |

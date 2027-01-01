@@ -2,11 +2,11 @@
 id: 3b602118-9299-483b-bf4d-62c9d525833d
 title: "Window Frame Manager"
 type: ingredient
-version: 1.2.0
+version: 1.2.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -698,24 +698,25 @@ calls and storage failures are not logged.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | failed | Best Practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | Reliability |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.state-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6e64e2f2-28ad-55d5-a8ed-cee075366674) | passed | Reliability |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | Performance |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | passed | Performance |
-| [adc.check.privacy-and-data.data-retention-policy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0c9cc813-244a-5dc1-8914-fd4710bb4943) | passed | Privacy and Data |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | passed | Privacy and Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | failed | Best Practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Reliability |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| must-restore-state-after-interruption ([adc.guideline.implementing.ui.state-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0935bc69-88a9-483e-a3c9-38447d880f45)) | passed | Reliability |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| [adc.guideline.implementing.networking.caching](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3416a359-e01c-40b2-8876-4a8634d4395e) | passed | Performance |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
+| must-define-retention-period ([adc.guideline.implementing.data.data-retention-and-deletion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6d8ae093-8610-468b-932a-be2fb19eb260)) | passed | Privacy and Data |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
 
-separation-of-concerns passes because frame math (`FrameCalculator`), screen matching (`ScreenMatcher`), screen enumeration (`ScreenProvider`), persistence (`WindowStateStorage`) and screen-set bookkeeping (`ScreenManager`) each sit behind their own type, and the math is pure. unit-test-coverage is partial: `FrameCalculatorTests.swift`, `ScreenMatcherTests.swift` and `WindowManagerSimulatedRelaunchTests.swift` cover the math, matching tiers, same-set, resolution-change, new-set, re-dock, oversize, migration and decode paths, but not placement pruning, `resetAllFrames`, visibility gating or the reclamp path. explicit-error-handling fails because storage load and encode failures vanish without a log or return value (the open question on storage-failure-signal). data-integrity is partial for the same reason: an undecodable blob is silently replaced by the next save. graceful-degradation passes because missing specs, missing screens and malformed state all fall back to a centered or default frame instead of failing. state-recovery passes because placements are reloaded per launch and legacy state is migrated. idempotent-operations passes because restoring or saving an unchanged window on unchanged screens rewrites identical placements, and the screen-change handler skips frames that did not change. caching-strategy passes because the write-through cache has a single documented writer and is cleared on every reset. main-thread-freedom passes because all main-actor work is bounded by the window, screen and placement counts and the hot save path avoids a storage read and decode after the first. data-retention-policy passes because placements age out with their screen sets and can be cleared on demand. no-pii-in-logs passes because log lines carry only window ids and set ids.
+should-separate-ui-logic-and-data passes because frame math (`FrameCalculator`), screen matching (`ScreenMatcher`), screen enumeration (`ScreenProvider`), persistence (`WindowStateStorage`) and screen-set bookkeeping (`ScreenManager`) each sit behind their own type, and the math is pure. must-unit-test-business-logic is partial: `FrameCalculatorTests.swift`, `ScreenMatcherTests.swift` and `WindowManagerSimulatedRelaunchTests.swift` cover the math, matching tiers, same-set, resolution-change, new-set, re-dock, oversize, migration and decode paths, but not placement pruning, `resetAllFrames`, visibility gating or the reclamp path. should-return-typed-errors fails because storage load and encode failures vanish without a log or return value (the open question on storage-failure-signal). must-detect-corrupt-data is partial for the same reason: an undecodable blob is silently replaced by the next save. must-degrade-gracefully passes because missing specs, missing screens and malformed state all fall back to a centered or default frame instead of failing. must-restore-state-after-interruption passes because placements are reloaded per launch and legacy state is migrated. should-make-operations-safe-to-repeat passes because restoring or saving an unchanged window on unchanged screens rewrites identical placements, and the screen-change handler skips frames that did not change. caching passes because the write-through cache has a single documented writer and is cleared on every reset. must-not-block-main-thread passes because all main-actor work is bounded by the window, screen and placement counts and the hot save path avoids a storage read and decode after the first. must-define-retention-period passes because placements age out with their screen sets and can be cleared on demand. must-not-log-pii passes because log lines carry only window ids and set ids.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the storage-failure-signal marker as current behavior (UserDefaults/settings-store backends absorb codec failures) with a pending Design Decision. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/windows/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

@@ -2,11 +2,11 @@
 id: ea565474-df7a-42bd-9613-5dd0cd861911
 title: "Card"
 type: ingredient
-version: 1.2.5
+version: 1.2.6
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -199,19 +199,20 @@ Not applicable: Card does not perform logging; it is a presentational component 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The source sets no explicit ARIA role or heading semantics for the UI Card family's `CardTitle`, leaving any heading role or accessible name to the caller to add (semantic-markup: partial), and expresses color and type only as unresolved `apt-*` tokens or Tailwind classes whose rendered contrast and text scaling cannot be confirmed from source alone (contrast-ratio, dynamic-type-support: partial); the source file defines no single string literal, so all visible text passes through as caller-supplied props/children (no-hardcoded-strings: passed). Best-practices statuses rest on the UI `Card` family being pure presentation over `className`/props with no embedded logic (separation-of-concerns: passed), and on `card.test.tsx` in the `ui` package covering all 26 vectors against this `card.tsx` (unit-test-coverage: passed).
+The source sets no explicit ARIA role or heading semantics for the UI Card family's `CardTitle`, leaving any heading role or accessible name to the caller to add (should-follow-wai-aria-authoring-practices: partial), and expresses color and type only as unresolved `apt-*` tokens or Tailwind classes whose rendered contrast and text scaling cannot be confirmed from source alone (must-meet-wcag-aa-contrast, should-use-dynamic-type-throughout: partial); the source file defines no single string literal, so all visible text passes through as caller-supplied props/children (must-make-user-facing-strings-localizable: passed). Best-practices statuses rest on the UI `Card` family being pure presentation over `className`/props with no embedded logic (should-separate-ui-logic-and-data: passed), and on `card.test.tsx` in the `ui` package covering all 26 vectors against this `card.tsx` (must-unit-test-business-logic: passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.6 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.5 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.2.4 | 2026-11-14 | Mike Fullerton | Added card, header and footer layout requirements with vectors, corrected merge-classname-prop to caller-wins with an override vector, folded always-renders-default-div into render-div-root, renamed title-font-weight to title-typography, trimmed Appearance duplication, recorded a heading-semantics decision for native ports, and added footer and header layout to the platform notes. |
 | 1.2.3 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |

@@ -4,11 +4,11 @@
     "id": "ef7191ff-63a9-442a-b6d0-f8452a0aa1d6",
     "title": "Document Navigation Tree",
     "type": "ingredient",
-    "version": "1.1.3",
+    "version": "1.1.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "46b0b9e6e2e12b9d",
+  "synced": "5c17bbcc79beb79e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

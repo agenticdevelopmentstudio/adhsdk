@@ -4,11 +4,11 @@
     "id": "7f84a93a-013e-452f-a963-7ffb4808dd5c",
     "title": "TextBubble",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-07-03",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b6caaac0c55a8f0e",
+  "synced": "5799e12453851435",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.2 | 2026-12-09 | Mike Fullerton | Text size scales the theme's type (TextSize.scale to ThemeManager.textScale); ThemeManager() follows Increase Contrast from its convenience init (Phase 10). |
 | 1.2.1 | 2026-11-13 | Mike Fullerton | Broad rule selectors for synthesized code-theme rules; corrupt kept token colours are ignored; scope-less default colours skip entries that do not state one. |
 | 1.2.0 | 2026-11-13 | Mike Fullerton | Kept VS Code tokenColors on the theme; syntax-role TextMate scopes and default styles; code theme for the TextMate highlighter. |

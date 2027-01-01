@@ -2,11 +2,11 @@
 id: 0f5b7167-b375-4f44-977b-566f720a453d
 title: "Input"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -185,19 +185,20 @@ Not applicable: Input component does not perform logging. Debug logging for inpu
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`keyboard-navigable` passes because the source renders a native HTML `<input>`, which is keyboard-operable by default with no custom key handling to verify. `screen-reader-support`, `contrast-ratio`, and `touch-target-size` are `partial`: the source itself provides no accessible name (an external `<label>` is required), its M3 color tokens are resolved outside this file so contrast can't be confirmed here, and its fixed 36px height meets the WCAG 2.5.8 minimum but not Android's or iOS's native minimums. `separation-of-concerns` passes because the component is a thin themed wrapper over the native `<input>` with no business logic beyond the `autoComplete`-precedence guard; `unit-test-coverage` is `passed`: `packages/web/packages/ui/src/__tests__/input.test.tsx` has one passing test per vector (input-001 to input-018), and `autofill.test.tsx` adds depth on the autofill opt-out. Style vectors assert the Tailwind class tokens on the element, since jsdom computes no layout.
+`must-support-keyboard-and-switch-control` passes because the source renders a native HTML `<input>`, which is keyboard-operable by default with no custom key handling to verify. `must-fully-support-screen-readers`, `must-meet-wcag-aa-contrast`, and `must-size-targets-for-accurate-input` are `partial`: the source itself provides no accessible name (an external `<label>` is required), its M3 color tokens are resolved outside this file so contrast can't be confirmed here, and its fixed 36px height meets the WCAG 2.5.8 minimum but not Android's or iOS's native minimums. `should-separate-ui-logic-and-data` passes because the component is a thin themed wrapper over the native `<input>` with no business logic beyond the `autoComplete`-precedence guard; `must-unit-test-business-logic` is `passed`: `packages/web/packages/ui/src/__tests__/input.test.tsx` has one passing test per vector (input-001 to input-018), and `autofill.test.tsx` adds depth on the autofill opt-out. Style vectors assert the Tailwind class tokens on the element, since jsdom computes no layout.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Downgrades unit-test-coverage to partial with the test path, promotes the disabled-precedence, external-label and invalid-state MUSTs to named requirements, adds invalid-non-color-signal and motion-reduce-transition SHOULDs, renames dom-prop-forwarding, restates the autofill edge cases as outcomes, renames state rows to match vector fragments, reorders platform notes, corrects the Compose, iOS and WinUI notes, adds vectors input-014 to input-018, and fixes the overview and weight wording. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.2.0 | 2026-09-22 | Mike Fullerton | Lint pass: rewrote Behavioral Requirements as platform-neutral behavior and moved implementation detail (spread operator, `cn()`, `fieldShellClass`, Tailwind classes) into the React/Web note; renamed requirements to subject-only kebab-case and updated all citations, including the Conformance Test Vectors' state rows; listed the exact autofill opt-out attributes; corrected the `cn()` attribution (`clsx` + `tailwind-merge`) and cut the unsupported Deep Linking claim; corrected the tap-target minimum, the focus/invalid "inner shadow" (actually an outer ring), and the color-only Differentiate-Without-Color claim; corrected Design Decisions 1 and 2 against source and reformatted all five to Decision/Rationale/Approved; clarified the Reduce Motion transition; corrected the WinUI, SwiftUI, and Compose Platform Notes and added invalid-state and no-token-autofill parity across all native platforms; replaced Compliance's blanket "Not applicable" with a table of applicable checks |

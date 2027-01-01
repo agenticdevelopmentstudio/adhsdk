@@ -8,3 +8,4 @@
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/layout/composable-tabs/. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added unit-test-coverage (failed) compliance row. Added the confines-to-ui-thread requirement and vector. |
 | 1.3.0 | 2026-11-16 | Mike Fullerton | Tabs panel gains a Use Global Setting button and help topic. |
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

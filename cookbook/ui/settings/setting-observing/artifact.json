@@ -4,11 +4,11 @@
     "id": "64c9047d-53a2-4912-8817-2f35372e505f",
     "title": "Setting Observing",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c0e6dc2045e40255",
+  "synced": "51e4fa96225a240c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "ea565474-df7a-42bd-9613-5dd0cd861911",
     "title": "Card",
     "type": "ingredient",
-    "version": "1.2.5",
+    "version": "1.2.6",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1a48a8d19dc5e31b",
+  "synced": "fc318f122dd84471",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

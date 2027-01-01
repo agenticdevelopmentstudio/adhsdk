@@ -4,11 +4,11 @@
     "id": "14f9fe6b-6841-46fd-9cc5-a5839376b3e4",
     "title": "Callout",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-01",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "259c34916764fd7f",
+  "synced": "319f26ba7a9e5b0b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

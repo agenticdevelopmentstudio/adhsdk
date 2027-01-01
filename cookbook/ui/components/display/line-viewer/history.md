@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.4.1 | 2026-11-16 | Mike Fullerton | Final review: word-emphasis budget, selection kept across reloads, non-ancestor rebase rows; reword field newlines, row heights, Move Up/Down; selectRows; merge view cap |
 | 1.4.0 | 2026-11-15 | Mike Fullerton | A right-click with a `menuProvider` set selects the clicked row when it is outside the selection and returns the provider's menu; `clearSelection()`; vectors 018-019 |
 | 1.3.0 | 2026-11-13 | Mike Fullerton | Long rows index their runs once and each frame touches only the runs under the slice or drawn glyphs; the cache limits are soft and the cache is trimmed back to them when a frame ends. |

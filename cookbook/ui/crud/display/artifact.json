@@ -4,11 +4,11 @@
     "id": "c459ad9a-fa81-45ea-a5f4-50c45d566622",
     "title": "CrudDisplay",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c8dcfef18aef90f9",
+  "synced": "8afbbc3a935ba37e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

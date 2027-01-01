@@ -2,11 +2,11 @@
 id: 2ad7c681-6a9e-43ae-a9d9-b448939d3455
 title: "InfoPanel"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -292,23 +292,23 @@ panel owning that behavior.
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | Platform Compliance |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | passed | Platform Compliance |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`platform-theming` is `passed`: the source styles exclusively with `apt-*`
+`must-support-platform-theming` is `passed`: the source styles exclusively with `apt-*`
 theme tokens (no raw hex, no `!important`), which theme correctly in light and
-dark. `semantic-markup` is `partial`: the `<section>` gets a computed
+dark. `should-follow-wai-aria-authoring-practices` is `partial`: the `<section>` gets a computed
 `aria-label` and the leading icon is `aria-hidden`, but the source leaves the
 region unnamed for a non-string `title` with no `ariaLabel` (see
-**label-region**). `keyboard-navigable` is `partial`: the scroll body is a
+**label-region**). `must-support-keyboard-and-switch-control` is `partial`: the scroll body is a
 real `overflow-y-auto` container, but the source adds no `tabIndex` to it, so
 keyboard reachability depends on focusable content the host renders inside.
-`separation-of-concerns` is `passed`: the component is pure presentation over
+`should-separate-ui-logic-and-data` is `passed`: the component is pure presentation over
 its header/body slot props, with only the trivial `aria-label` precedence
-computed inline. `unit-test-coverage` is `partial`: `infoPanel.test.tsx` has a test for every
+computed inline. `must-unit-test-business-logic` is `partial`: `infoPanel.test.tsx` has a test for every
 conformance vector except **T6** (shared-header-height alignment) and **T8**
 (fill-and-scroll-on-scroll), which are skipped because jsdom has no real layout
 or scrolling; both need Playwright/E2E.
@@ -322,3 +322,4 @@ or scrolling; both need Playwright/E2E.
 | 1.3.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename requirements to subject-only kebab-case everywhere they're cited; resolve the label-region contradiction with Edge Cases and state the aria-label precedence, with new test vectors T15-T18; correct the keyboard-scrollable overclaim; write a Logging statement distinct from Analytics; reformat Design Decisions and Compliance to the canonical forms; fix WinUI 3's Grid/MinHeight, the SwiftUI/AppKit min-height wording, AppKit-vs-UIKit padding APIs, and Compose's scroll-gated fillMaxHeight; mark T6/T8 as Playwright/E2E and reword T5 behaviorally; rewrite Appearance in neutral terms and move Tailwind classes into the React/Web note; drop the unsupported "manages layout state" phrase from Privacy. |
 | 1.3.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: partial). |
 | 1.3.2 | 2026-11-14 | Mike Fullerton | Documented the full accessible-name order, added decorative-icon and style-precedence requirements with vectors T19-T22, stated that content past maxHeight in card mode is unreachable, shortened the summary, and fixed the WinUI 3 and AppKit notes. |
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

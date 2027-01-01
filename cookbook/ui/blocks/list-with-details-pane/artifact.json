@@ -4,11 +4,11 @@
     "id": "6acd3c5f-7bb5-4d6d-8c8d-141e1909cf73",
     "title": "ListWithDetailsPane",
     "type": "recipe",
-    "version": "2.2.2",
+    "version": "2.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4bab0b789b05ba94",
+  "synced": "99916e99ac03de16",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

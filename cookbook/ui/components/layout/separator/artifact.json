@@ -4,11 +4,11 @@
     "id": "da56ecc7-18f6-412e-9368-3beb29309d8d",
     "title": "Separator",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3f332df25ff4d995",
+  "synced": "d38a4acd4f12457c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

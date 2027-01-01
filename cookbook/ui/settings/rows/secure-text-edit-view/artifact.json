@@ -4,11 +4,11 @@
     "id": "2e0bf51e-905d-476d-9c0c-48465174ba59",
     "title": "Secure Text Edit View",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-19",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "46fdb14a2b002241",
+  "synced": "b76d9b325cce827b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 86aedf2f-b353-4770-a6dd-9e29b3d9b76a
 title: "Selection Actions"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -231,16 +231,16 @@ Not applicable: Selection Actions does not emit logs. Logging of action invocati
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | failed | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | failed | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The `passed` accessibility statuses rest on the standard `<button>` elements, the `role="separator"`/`aria-orientation="vertical"` divider markup in `selection-actions.tsx`, and the delegation of modal focus handling to AlertModal (its own recipe); `touch-target-size` and `no-hardcoded-strings` are `failed` because the source renders `sm`-sized buttons without opting into Button's `--adh-button-min-height`/`--adh-button-min-width` floor, and hardcodes "Delete", "Cancel", and "Delete selected?" with no override besides `deleteConfirm.title`/`description`. `separation-of-concerns` passes: the component owns only action rendering and the confirm/cancel flow's open state, delegating the modal itself to `AlertModal`. `unit-test-coverage` is passed: `selectionActions.test.tsx` has one test per conformance vector, selection-actions-001 to 024, all passing, covering the action buttons and their variants, the divider, the Delete button, the confirmation modal's title, labels, destructive style and close behavior, the selection argument after a change, duplicate ids and the missing description.
+The `passed` accessibility statuses rest on the standard `<button>` elements, the `role="separator"`/`aria-orientation="vertical"` divider markup in `selection-actions.tsx`, and the delegation of modal focus handling to AlertModal (its own recipe); `must-size-targets-for-accurate-input` and `must-make-user-facing-strings-localizable` are `failed` because the source renders `sm`-sized buttons without opting into Button's `--adh-button-min-height`/`--adh-button-min-width` floor, and hardcodes "Delete", "Cancel", and "Delete selected?" with no override besides `deleteConfirm.title`/`description`. `should-separate-ui-logic-and-data` passes: the component owns only action rendering and the confirm/cancel flow's open state, delegating the modal itself to `AlertModal`. `must-unit-test-business-logic` is passed: `selectionActions.test.tsx` has one test per conformance vector, selection-actions-001 to 024, all passing, covering the action buttons and their variants, the divider, the Delete button, the confirmation modal's title, labels, destructive style and close behavior, the selection argument after a change, duplicate ids and the missing description.
 
 ## Change History
 
@@ -250,3 +250,4 @@ The `passed` accessibility statuses rest on the standard `<button>` elements, th
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case and updated every citation; added requirements for the confirm modal's destructive styling, confirm/cancel button labels, closing on confirm, and the onDelete selection argument; replaced the impossible "modal already visible" edge case with a duplicate-action-id edge case and vector; populated depends-on, related, and references; moved web-only Appearance details into the React/Web platform note; corrected the SwiftUI, Compose, AppKit/UIKit, and WinUI 3 platform notes to real APIs; rewrote Localization to list the component's unoverridable hardcoded strings instead of "Not applicable"; dropped the "stateless" claim from Feature Flags; reformatted Design Decisions into Decision/Rationale/Approved form; and rebuilt Compliance as a linked table reflecting that touch-target-size and no-hardcoded-strings fail. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added missing duplicate-action-ids requirement; K20c dangling ref now resolves. |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Restated ondelete-selection-argument as a documented hazard, marked unit-test-coverage partial with the untested vectors, split the duplicate-id caller rule into Configuration, added a ListAction table, stated the missing default description and toolbar ownership, marked two analytics events unobservable, and fixed the WinUI 3 and Compose bindings. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

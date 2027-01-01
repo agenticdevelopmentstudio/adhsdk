@@ -4,11 +4,11 @@
     "id": "faa2c3f3-1ff7-45fb-b6da-efed3cc1d451",
     "title": "Hierarchical Topic Detail View",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -48,7 +48,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "67d66231879abb40",
+  "synced": "f2f9e10e34d01aba",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

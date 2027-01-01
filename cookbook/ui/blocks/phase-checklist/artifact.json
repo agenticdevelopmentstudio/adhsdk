@@ -4,11 +4,11 @@
     "id": "8b6eb57b-458b-4901-9591-01736f0e4153",
     "title": "PhaseChecklist",
     "type": "recipe",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-11-21",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0120296aaa87abee",
+  "synced": "1d68330ee5595905",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

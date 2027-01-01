@@ -4,11 +4,11 @@
     "id": "169da1b6-2a22-4fec-9f01-8118e5242bd5",
     "title": "ReactionBar",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-08-08",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "cf9c581292889ef0",
+  "synced": "3880a77f9e52931b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

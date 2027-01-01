@@ -2,11 +2,11 @@
 id: 3013c968-1210-4506-a63b-e0e679b5874c
 title: "KeyValueList"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-02
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -207,15 +207,16 @@ Not applicable: the source contains no logging calls.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
 
-`separation-of-concerns` passes: the component only maps `items` to a `dl` grid and holds no data shaping; the renderer's `key-value` adapter does that, and class merging is delegated to `cn()` from `../lib/utils`. `unit-test-coverage` is partial: `site-elements-a.test.tsx` has one KeyValueList test, which covers the element structure, the pair count and the muted key class, while the grid template, gaps, value classes, empty list and rich-content cases are untested. `semantic-markup` passes because the list uses native `dl`, `dt` and `dd` elements. `contrast-ratio` is partial because the source fixes the token names but not their resolved colors, so the ratio cannot be confirmed from this file; see the open question on `text-contrast`.
+`should-separate-ui-logic-and-data` passes: the component only maps `items` to a `dl` grid and holds no data shaping; the renderer's `key-value` adapter does that, and class merging is delegated to `cn()` from `../lib/utils`. `must-unit-test-business-logic` is partial: `site-elements-a.test.tsx` has one KeyValueList test, which covers the element structure, the pair count and the muted key class, while the grid template, gaps, value classes, empty list and rich-content cases are untested. `should-follow-wai-aria-authoring-practices` passes because the list uses native `dl`, `dt` and `dd` elements. `must-meet-wcag-aa-contrast` is partial because the source fixes the token names but not their resolved colors, so the ratio cannot be confirmed from this file; see the open question on `text-contrast`.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.1 | 2026-12-02 | Mike Fullerton | kv-001's sample value names no model |

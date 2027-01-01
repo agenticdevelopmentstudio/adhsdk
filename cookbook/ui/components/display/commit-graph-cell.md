@@ -2,11 +2,11 @@
 id: 595f1a5e-0f92-49c5-a980-af6f809be932
 title: "Commit Graph Cell"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-11-13
-modified: 2026-11-13
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -147,12 +147,13 @@ Not applicable: The cell logs nothing.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
 
-`separation-of-concerns` passes because the cell draws a row it does not compute: lane assignment is the layout's.
+`should-separate-ui-logic-and-data` passes because the cell draws a row it does not compute: lane assignment is the layout's.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.0 | 2026-11-13 | Mike Fullerton | Initial creation |

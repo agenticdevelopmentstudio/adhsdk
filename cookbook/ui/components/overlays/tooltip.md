@@ -2,11 +2,11 @@
 id: a17a8253-0be8-4646-a76a-6941b1af3528
 title: "Tooltip"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -191,21 +191,22 @@ Not applicable: The component does not emit any structured logs; debugging relie
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | partial | Internationalization |
-| [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | partial | Internationalization |
+| must-tolerate-text-expansion ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-The Escape, content-hover, pointer-leave, single-open and viewport-flip guarantees are inherited from Base UI and are assumed, not verified by a test. Screen-reader, keyboard, and semantic-markup statuses rest on Base UI's built-in `role="tooltip"`/`aria-describedby` wiring and this wrapper's hover/focus triggers documented above; contrast and RTL are marked partial because the source confirms the design tokens and the Positioner's logical placement but not the rendered contrast values or `dir="rtl"` behavior directly; text-expansion is passed on the wrapping behavior confirmed in **very-long-text-wraps**; the four exports are themed pass-throughs of base-ui's `Tooltip` primitives with no logic of their own (separation-of-concerns passed), and `packages/web/packages/ui/src/__tests__/tooltip.test.tsx` covers 16 of the 20 vectors; tooltip-005, tooltip-006, tooltip-012 and tooltip-018 are skipped because jsdom has no layout geometry (placement, alignment, the hover bridge onto the content, and viewport flipping), so unit-test-coverage is partial.
+The Escape, content-hover, pointer-leave, single-open and viewport-flip guarantees are inherited from Base UI and are assumed, not verified by a test. Screen-reader, keyboard, and should-follow-wai-aria-authoring-practices statuses rest on Base UI's built-in `role="tooltip"`/`aria-describedby` wiring and this wrapper's hover/focus triggers documented above; contrast and RTL are marked partial because the source confirms the design tokens and the Positioner's logical placement but not the rendered contrast values or `dir="rtl"` behavior directly; text-expansion is passed on the wrapping behavior confirmed in **very-long-text-wraps**; the four exports are themed pass-throughs of base-ui's `Tooltip` primitives with no logic of their own (should-separate-ui-logic-and-data passed), and `packages/web/packages/ui/src/__tests__/tooltip.test.tsx` covers 16 of the 20 vectors; tooltip-005, tooltip-006, tooltip-012 and tooltip-018 are skipped because jsdom has no layout geometry (placement, alignment, the hover bridge onto the content, and viewport flipping), so must-unit-test-business-logic is partial.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Restated Positioner and Base UI wording as component outcomes, made the arrow and disabled-trigger rules testable, fixed the WinUI 3 delay note, moved the arrow radius into Appearance, and marked inherited Base UI guarantees as assumed. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Narrowed frontmatter platforms to typescript/web, matching the component's single web source. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename requirements to subject-only kebab-case; restate must-use-portal/must-support-custom-className as outcomes and move their React specifics into the React/Web platform note; rewrite non-web Platform Notes around each platform's native tooltip API and correct unsupported/inaccurate claims (SwiftUI, Compose, WinUI 3, 200ms default); add dismiss/hover-persist requirements and test vectors plus an RTL test vector; rewrite edge cases as RFC 2119 requirements with vectors; resolve the z-index and arrow-size contradictions; reformat Design Decisions to the three-line form; normalize the Compliance table and fix frontmatter platforms/related drift |

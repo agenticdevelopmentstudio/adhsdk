@@ -4,11 +4,11 @@
     "id": "9f93e781-d196-438c-82f7-25c89f90a0b2",
     "title": "Busy Overlay View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ef38c73f15ffff29",
+  "synced": "e06779011dac83ef",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

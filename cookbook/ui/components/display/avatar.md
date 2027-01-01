@@ -2,11 +2,11 @@
 id: e3a2394d-d0d0-4495-bde4-59197f9d7866
 title: "Avatar"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-16
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -250,20 +250,21 @@ AppKit `AvatarView` logs failed loads, non-2xx answers and undecodable bytes at 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | partial | Internationalization |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-tolerate-text-expansion ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`unicode-support` passes because `AvatarFallback` forwards `children` unprocessed with no string manipulation of its own. `dynamic-type-support`, `contrast-ratio`, and `semantic-markup` are partial because sizing, color, and font scaling are defined externally in `packages/web/packages/ui/src/styles/components.css`, and ARIA semantics are owned by Base UI's `Avatar.Root`/`Image`/`Fallback` — none of which this wrapper's source can confirm. `text-expansion-tolerance` is partial because the wrapper imposes no width constraint of its own on fallback text, but the source also cannot show whether a caller-constrained layout truncates expanded text. Best-practices statuses rest on the wrapper being pure presentation delegating entirely to Base UI's `Avatar.Root`/`Image`/`Fallback` with no logic of its own (separation-of-concerns: passed), and on `packages/web/packages/ui/src/__tests__/avatar.test.tsx`, which covers every vector avatar-001 to avatar-012 with a passing test (image vectors mock `window.Image`) (unit-test-coverage: passed).
+`must-support-full-unicode` passes because `AvatarFallback` forwards `children` unprocessed with no string manipulation of its own. `should-use-dynamic-type-throughout`, `must-meet-wcag-aa-contrast`, and `should-follow-wai-aria-authoring-practices` are partial because sizing, color, and font scaling are defined externally in `packages/web/packages/ui/src/styles/components.css`, and ARIA semantics are owned by Base UI's `Avatar.Root`/`Image`/`Fallback` — none of which this wrapper's source can confirm. `must-tolerate-text-expansion` is partial because the wrapper imposes no width constraint of its own on fallback text, but the source also cannot show whether a caller-constrained layout truncates expanded text. Best-practices statuses rest on the wrapper being pure presentation delegating entirely to Base UI's `Avatar.Root`/`Image`/`Fallback` with no logic of its own (should-separate-ui-logic-and-data: passed), and on `packages/web/packages/ui/src/__tests__/avatar.test.tsx`, which covers every vector avatar-001 to avatar-012 with a passing test (image vectors mock `window.Image`) (must-unit-test-business-logic: passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-11-16 | Mike Fullerton | Added the AppKit AvatarView (moved from Accounts, made public): AvatarContent input, initials rule, no fetch without an imageURL, retry on show, seed-hashed lane colour, configurable side; initials sized at side x 0.4 in black or white by WCAG contrast against the lane; one PersonInitials rule shared with AccountUser and HubUser; Foundation-only AvatarContent; web-only statements scoped to the web part. |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Kept the class-name stability rule only in the first Design Decision, used full repository paths, reformatted Design Decisions and Accessibility labels, removed Base UI's error string, downgraded unit-test-coverage to partial and added vectors avatar-009 to avatar-012 with a window.Image mocking note. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | avatar-003/006 vectors and the no-props Edge Case corrected: AvatarFallback/AvatarImage throw outside <Avatar> (Base UI AvatarRootContext), so vectors now nest them inside <Avatar>. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |

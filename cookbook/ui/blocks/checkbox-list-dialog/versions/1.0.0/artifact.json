@@ -1,0 +1,57 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "a00ae32f-afca-48d0-82f0-f9d7b963509b",
+    "title": "CheckboxListDialog",
+    "type": "recipe",
+    "version": "1.0.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-14",
+    "modified": "2026-12-14",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "A dialog that asks which of a list of things to choose: a checkbox row per thing with a label, an optional detail and note, Cancel and a host-named confirm, the checked ids handed back, and the toggles forgotten on close.",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "dialog",
+      "modal",
+      "checkbox",
+      "list"
+    ],
+    "ingredients": [
+      "972be0d0-a9f5-45cd-a23b-c8329410b3d1",
+      "a105b6cf-307d-4156-8b73-468f627f3c9b",
+      "f3c25236-d72f-4a7b-839a-b7f335b3acd0",
+      "c9e70ad4-89c9-4c44-a2d6-a64da32a64af"
+    ],
+    "depends-on": [],
+    "related": [
+      "550f00f7-bfb2-415e-9b15-bd5dce015500",
+      "3dadb531-590c-421d-910b-7b1363b54a6d",
+      "fe16d4e0-8d92-4c13-a273-2abadb1707c2"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "14f350ef005d4184",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "ingredients", "heading": "Ingredients"},
+    {"part": "integration-requirements", "heading": "Integration Requirements"},
+    {"part": "layout", "heading": "Layout"},
+    {"part": "shared-state", "heading": "Shared State"},
+    {"part": "integration-test-vectors", "heading": "Integration Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

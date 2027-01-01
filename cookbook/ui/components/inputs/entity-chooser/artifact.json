@@ -4,11 +4,11 @@
     "id": "79f7ed30-3193-49bc-856b-d7dd01303baa",
     "title": "EntityChooser",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "13fdd26df60ac715",
+  "synced": "347146e2d8affb35",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

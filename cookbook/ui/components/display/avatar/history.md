@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-11-16 | Mike Fullerton | Added the AppKit AvatarView (moved from Accounts, made public): AvatarContent input, initials rule, no fetch without an imageURL, retry on show, seed-hashed lane colour, configurable side; initials sized at side x 0.4 in black or white by WCAG contrast against the lane; one PersonInitials rule shared with AccountUser and HubUser; Foundation-only AvatarContent; web-only statements scoped to the web part. |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Kept the class-name stability rule only in the first Design Decision, used full repository paths, reformatted Design Decisions and Accessibility labels, removed Base UI's error string, downgraded unit-test-coverage to partial and added vectors avatar-009 to avatar-012 with a window.Image mocking note. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | avatar-003/006 vectors and the no-props Edge Case corrected: AvatarFallback/AvatarImage throw outside <Avatar> (Base UI AvatarRootContext), so vectors now nest them inside <Avatar>. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |

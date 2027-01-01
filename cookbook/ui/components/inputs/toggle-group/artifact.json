@@ -4,11 +4,11 @@
     "id": "dffc1431-7386-4acf-94bc-6043c5c7eebc",
     "title": "ToggleGroup",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-07-03",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f8963f9a2f979e30",
+  "synced": "e25a4e189c0379de",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "5f9e0c63-382d-4803-bd50-a8fb90ea9e4d",
     "title": "Line Viewer",
     "type": "ingredient",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-13",
-    "modified": "2026-11-16",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b24b6ff93c8593ad",
+  "synced": "37a0884fed4bb212",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

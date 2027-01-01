@@ -4,11 +4,11 @@
     "id": "3dc693ab-28e4-4624-9b2d-8dc81f81e037",
     "title": "CRUD Record Form",
     "type": "recipe",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "status": "review",
     "language": "en",
     "created": "2026-07-03",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c5e5262813d927a2",
+  "synced": "130f6dec03dc57fe",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

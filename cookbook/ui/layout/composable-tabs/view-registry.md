@@ -2,11 +2,11 @@
 id: 52e34f70-c3d8-4ec6-a753-d9d3cea11789
 title: "Composable Tabs View Registry"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -485,23 +485,23 @@ Both messages interpolate the view id's raw value, logged as public data.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
 
-`screen-reader-support` passes because the placeholder's only text, "Pane N", is
+`must-fully-support-screen-readers` passes because the placeholder's only text, "Pane N", is
 also its default AppKit accessibility label, with nothing shown that the
-label omits. `contrast-ratio` is `partial` for the reason given in
+label omits. `must-meet-wcag-aa-contrast` is `partial` for the reason given in
 Accessibility > Contrast: the actual color values behind
 `chartSeriesNSColors` and `.primaryText` are chosen per theme, outside this
 file, so the pairing cannot be confirmed to pass or shown to fail from this
-source alone. `no-hardcoded-strings`
+source alone. `must-make-user-facing-strings-localizable`
 fails because `PlaceholderPaneViewController`'s title is the literal
 `"Pane \(paneNumber)"`, with no localization mechanism, per Localization.
 
-`separation-of-concerns` passes because `ComposableTabsViewRegistry` only holds view descriptors and vends pane content on request, leaving what each view does to its provider and arrangement to the controller. `unit-test-coverage` is `partial`: no test file targets the registry itself, but `ProjectPaneContentTests.swift`, `ComposableTabsPaneHostTests.swift`, `ProjectDrawerTests.swift` and others register and resolve views through it.
+`should-separate-ui-logic-and-data` passes because `ComposableTabsViewRegistry` only holds view descriptors and vends pane content on request, leaving what each view does to its provider and arrangement to the controller. `must-unit-test-business-logic` is `partial`: no test file targets the registry itself, but `ProjectPaneContentTests.swift`, `ComposableTabsPaneHostTests.swift`, `ProjectDrawerTests.swift` and others register and resolve views through it.
 
 ## Change History
 
@@ -514,3 +514,4 @@ fails because `PlaceholderPaneViewController`'s title is the literal
 | 1.1.3 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/layout/composable-tabs/. |
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Resolved the contrast NEEDS REVIEW marker as current behavior (no contrast check) with a vector and a pending decision; added separation-of-concerns (passed) and unit-test-coverage (partial) compliance rows. Added the confines-to-ui-thread requirement and vector. |
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

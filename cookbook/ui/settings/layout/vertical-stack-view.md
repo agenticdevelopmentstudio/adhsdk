@@ -2,11 +2,11 @@
 id: 765b853f-36a2-4e4f-b8aa-2cd15714a67f
 title: "Vertical Stack View"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -348,12 +348,12 @@ deliberate.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | passed | Accessibility |
-| [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | passed | Accessibility |
+| must-tolerate-text-expansion ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
 
-Notes: separation-of-concerns passes trivially because `VerticalStackView`, like its horizontal sibling, contains no business logic — it only wraps and pins an `NSStackView` and forwards one method call. unit-test-coverage fails because no test file exists for this type (`git ls-files` under this repo shows no `VerticalStackViewTests.swift` or equivalent). dynamic-type-support passes because the component sets no min/max size of its own and is sized entirely by its arranged subviews' intrinsic content size (see Appearance), so a child's text growing under a larger system font size is never fought or clipped by this container. text-expansion-tolerance passes for the same reason: the flush-pinned, unconstrained-size layout accommodates a translated child label expanding without truncation or overflow at this container's own level.
+Notes: should-separate-ui-logic-and-data passes trivially because `VerticalStackView`, like its horizontal sibling, contains no business logic — it only wraps and pins an `NSStackView` and forwards one method call. must-unit-test-business-logic fails because no test file exists for this type (`git ls-files` under this repo shows no `VerticalStackViewTests.swift` or equivalent). should-use-dynamic-type-throughout passes because the component sets no min/max size of its own and is sized entirely by its arranged subviews' intrinsic content size (see Appearance), so a child's text growing under a larger system font size is never fought or clipped by this container. must-tolerate-text-expansion passes for the same reason: the flush-pinned, unconstrained-size layout accommodates a translated child label expanding without truncation or overflow at this container's own level.
 
 ## Change History
 
@@ -366,3 +366,4 @@ Notes: separation-of-concerns passes trivially because `VerticalStackView`, like
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/settings/layout/. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Fixed stale requirement-ID prose |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

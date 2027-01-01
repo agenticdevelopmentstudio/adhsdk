@@ -2,11 +2,11 @@
 id: 054522c7-53c8-45e4-9003-8c317a93b674
 title: "Document Identity Field"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -242,18 +242,18 @@ Not applicable: No logging is implemented in the source code.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | partial | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`passed` rests on the ARIA wiring and relative font units visible in `document-identity-field.tsx` (`aria-live`, `aria-labelledby`, `aria-describedby`, and the relative units `text-[0.8rem]`/`text-xs`); `contrast-ratio` and `touch-target-size` are `partial` because those values are inherited from the tone tokens and the `Input` component rather than verified in this file; the internationalization statuses rest on the `STATUS_TEXT` map in the same source, which externalizes `titleLabel`/`slugLabel` as props but hardcodes the status text itself. `separation-of-concerns` passes because the debounce/stale-verdict logic lives in the exported `useSlugAvailability` hook, not in the `DocumentIdentityField` component itself. `unit-test-coverage` passes because `documentIdentityField.test.tsx` imports and exercises both `DocumentIdentityField` and `useSlugAvailability` directly, including `#requirements/slug-follows-title` and stale-verdict behavior.
+`passed` rests on the ARIA wiring and relative font units visible in `document-identity-field.tsx` (`aria-live`, `aria-labelledby`, `aria-describedby`, and the relative units `text-[0.8rem]`/`text-xs`); `must-meet-wcag-aa-contrast` and `must-size-targets-for-accurate-input` are `partial` because those values are inherited from the tone tokens and the `Input` component rather than verified in this file; the internationalization statuses rest on the `STATUS_TEXT` map in the same source, which externalizes `titleLabel`/`slugLabel` as props but hardcodes the status text itself. `should-separate-ui-logic-and-data` passes because the debounce/stale-verdict logic lives in the exported `useSlugAvailability` hook, not in the `DocumentIdentityField` component itself. `must-unit-test-business-logic` passes because `documentIdentityField.test.tsx` imports and exercises both `DocumentIdentityField` and `useSlugAvailability` directly, including `#requirements/slug-follows-title` and stale-verdict behavior.
 
 ## Change History
 
@@ -263,3 +263,4 @@ Not applicable: No logging is implemented in the source code.
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case everywhere they are cited; corrected platform-notes API errors in SwiftUI, Compose, UIKit, AppKit, and WinUI 3; fixed test-vector inaccuracies and added vectors for className, custom labels, idle verdict, and aria-describedby; reformatted Design Decisions to the three-line convention form; corrected compliance check names and statuses and added internationalization checks; clarified the differing title/slug labelling techniques and the non-focusable status message; attributed debounce/stale-verdict/throw behavior in Edge Cases to `useSlugAvailability` rather than the component; corrected the localization claim about status-text props; expressed Appearance in platform-neutral terms with the web values as a reference implementation; added `depends-on` entries for `field` and `input`. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Logging section: replaced invented Subsystem/table with Not applicable (no logging in source). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Specified the useSlugAvailability hook with five requirements, configuration rows and vectors, recorded the hardcoded status text as a Design Decision, linked Field and Input, clarified idle/reason and empty-status states, fixed the WinUI layout note and touch-target text, and added eleven test vectors. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

@@ -4,11 +4,11 @@
     "id": "fcb8a0a4-2446-46f9-99bb-49b0317529d4",
     "title": "HelpEnabled",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a7a5d462088d7c35",
+  "synced": "3a93b558e7cb38bb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

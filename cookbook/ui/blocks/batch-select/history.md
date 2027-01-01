@@ -6,3 +6,4 @@
 | 1.1.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: removed source line-number citations. |
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.3 | 2026-11-14 | Mike Fullerton | Lint fixes: added the Button dependency, initial-state and stable-reference requirements, split Configuration into hook options and button props, corrected Localization and the AppKit/UIKit note, added vectors 023-025 and fixed vectors 008, 010, 019, 021, 022. |
+| 1.1.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

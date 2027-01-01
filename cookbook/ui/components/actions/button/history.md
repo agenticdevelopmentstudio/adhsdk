@@ -9,3 +9,4 @@
 | 1.4.1 | 2026-09-25 | Mike Fullerton | Linked to button-pressable.md as pointer-contract owner; provenance note no longer a stale hedge. |
 | 1.4.2 | 2026-11-14 | Mike Fullerton | Replaced the copied pointer-tracking requirements with a citation of button-pressable, added named requirements and vectors T23-T26 for the disabled, explicit-size SVG, zero-floor and window-pointercancel cases, spelled out the invalid-state tokens, rewrote T20, documented Reduce Motion and the runtime result of an unknown variant, and said ingredient instead of recipe. |
 | 1.4.3 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.4.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

@@ -2,11 +2,11 @@
 id: 8ce108f2-b64b-4e01-8dbb-94ef3397b46a
 title: "Hierarchical Detail View"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -164,15 +164,15 @@ Not applicable: Hierarchical Detail View is a routing and context component with
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.artifact-formatting.ingredient-formatting.if-frontmatter-complete](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/083aeeb8-a2fa-5fbc-a3e6-82df9a653872) | passed | Artifact Formatting |
-| [adc.check.artifact-formatting.ingredient-formatting.if-behavioral-requirements](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/192770a1-b6b6-5782-bc29-251a8a941272) | passed | Artifact Formatting |
-| [adc.check.artifact-formatting.ingredient-formatting.if-test-vectors](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/91ba975a-1f6a-5a85-8652-26e76cf324f4) | passed | Artifact Formatting |
-| [adc.check.artifact-formatting.ingredient-formatting.if-design-decisions](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f5b5cbe6-22e8-5954-a18d-0362ee387941) | passed | Artifact Formatting |
-| [adc.check.artifact-formatting.ingredient-formatting.if-change-history](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/14bf2d1d-875b-5e58-b43d-be492c9f941a) | passed | Artifact Formatting |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| if-frontmatter-complete ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| if-behavioral-requirements ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| if-test-vectors ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| if-design-decisions ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| if-change-history ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on this ingredient itself: all required frontmatter fields are present, the Behavioral Requirements use RFC 2119 keywords with subject-only kebab-case names, the Conformance Test Vectors table maps every requirement to at least one ID, Design Decisions follow the Decision/Rationale/Approved format, and the file ends with a Change History table. `separation-of-concerns` passes because `hierarchical-detail-view.tsx` is a thin switch that only picks between `HierarchicalTopicDetail` and `HierarchicalMenuDetail`, with no business logic of its own beyond that dispatch; `unit-test-coverage` passes because `hierarchicalDetailView.test.tsx` covers hdv-001 through hdv-011.
+Statuses rest on this ingredient itself: all required frontmatter fields are present, the Behavioral Requirements use RFC 2119 keywords with subject-only kebab-case names, the Conformance Test Vectors table maps every requirement to at least one ID, Design Decisions follow the Decision/Rationale/Approved format, and the file ends with a Change History table. `should-separate-ui-logic-and-data` passes because `hierarchical-detail-view.tsx` is a thin switch that only picks between `HierarchicalTopicDetail` and `HierarchicalMenuDetail`, with no business logic of its own beyond that dispatch; `must-unit-test-business-logic` passes because `hierarchicalDetailView.test.tsx` covers hdv-001 through hdv-011.
 
 ## Change History
 
@@ -182,3 +182,4 @@ Statuses rest on this ingredient itself: all required frontmatter fields are pre
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only kebab-case; resolved the autoHideTopics filter/pass-through contradiction between must-ignore-cascade-only-props and must-preserve-other-props; added a temporary-router design decision; reformatted design decisions to Decision/Rationale/Approved; replaced the compliance table with real Artifact Formatting checks; added depends-on references to the menu-detail and topic-detail ingredients; added two conformance test vectors; templated the feature-flag key; fixed the AppKit/UIKit platform note to avoid hidden global state; unquoted frontmatter dates |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Corrected superset-prop-compatibility edge case and Configuration prop-type paragraph: HMD lacks surfaceScope, is not a true superset of HTDV props (bucket-14_2). Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Merged cascade-only-props into preserve-other-props, stopped the router from requiring behavior of HierarchicalTopicDetail, recorded the naming and silent-fallback decisions, made Feature Flags not applicable, linked HierarchicalTopicDetail, corrected platform notes, and added hdv-011 plus a test-gap blocker note. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

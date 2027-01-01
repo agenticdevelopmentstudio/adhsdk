@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Corrected cycle depth (A in a two-row cycle is depth 0, B depth 1), stated the ancestorIds edge behavior, renamed allow-shrinking-toggle to prevent-toggle-shrink, made toggle requirements platform-neutral, recorded accepted accessibility and localization debt, specified the 0.25rem gap and shortened the summary. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

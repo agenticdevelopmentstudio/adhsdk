@@ -4,11 +4,11 @@
     "id": "3b602118-9299-483b-bf4d-62c9d525833d",
     "title": "Window Frame Manager",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "29cee835dce7b77b",
+  "synced": "598de4d42fd8f22f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

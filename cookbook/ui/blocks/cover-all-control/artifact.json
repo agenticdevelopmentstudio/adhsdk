@@ -4,11 +4,11 @@
     "id": "54f9d317-9ec0-485e-b916-6c8bf2216873",
     "title": "Cover All Control",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3d944346ce344618",
+  "synced": "39b04df153b78770",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

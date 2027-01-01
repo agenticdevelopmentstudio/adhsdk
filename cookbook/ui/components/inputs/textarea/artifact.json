@@ -4,11 +4,11 @@
     "id": "1e323e69-44d2-4a15-a11e-22a68e8e6a8c",
     "title": "Textarea",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "efad2140a311eaf5",
+  "synced": "ae60a716f7c7874c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

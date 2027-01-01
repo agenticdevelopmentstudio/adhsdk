@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Renamed the component a blocking overlay, added no-retry-after-recovery and contain-focus gap requirements with failing vectors, rewrote elapsedMs vectors as fake-timer steps, and unified the card width. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Corrected hide-immediately-on-recovery/overlay-004/two edge cases/Design Decision 1 to reflect the async passive-effect hide, not synchronous. Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: failed). |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

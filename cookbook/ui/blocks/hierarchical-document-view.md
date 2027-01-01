@@ -2,11 +2,11 @@
 id: b7a4e24c-3dfe-4a33-b5bc-88736e520d90
 title: "Hierarchical Document View"
 type: ingredient
-version: 1.7.2
+version: 1.7.3
 status: review
 language: en
 created: 2026-07-29
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -961,42 +961,43 @@ render tracing would not already show.
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.artifact-formatting.ingredient-formatting.if-frontmatter-complete](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/083aeeb8-a2fa-5fbc-a3e6-82df9a653872) | passed | Artifact Formatting |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| if-frontmatter-complete ([adc.guideline.cookbook.authoring.ingredient-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2c5ee8e0-9da5-4b44-9f87-51962abe76ab)) | passed | Artifact Formatting |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
 Statuses rest on `hierarchical-document-view.tsx` and the components it composes:
 frontmatter carries every required field; the breadcrumb `nav`, `dl` metadata,
 real anchors in the outline, `type="button"` collapse controls, and the single
-non-duplicated landmark ground `semantic-markup` as passed; `aria-expanded` /
+non-duplicated landmark ground `should-follow-wai-aria-authoring-practices` as passed; `aria-expanded` /
 `aria-controls` on the view-source and collapse controls, `aria-hidden` on the
 chevron and scrim, the IDREF that only exists while its referent does, and the
-drawer's removal from the DOM when closed ground `screen-reader-support` as
-partial; native buttons, links and anchors throughout ground `keyboard-navigable`
+drawer's removal from the DOM when closed ground `must-fully-support-screen-readers` as
+partial; native buttons, links and anchors throughout ground `must-support-keyboard-and-switch-control`
 as partial — both stop short of passed because the web drawer has no rule for
 moving focus into it, trapping focus, or closing on Escape (the host's trigger owns
 Escape), although the SwiftUI, Compose and UIKit notes expect focus to move into
-the modal; the flat `--color-*` token family grounds `contrast-ratio` as
+the modal; the flat `--color-*` token family grounds `must-meet-wcag-aa-contrast` as
 partial, since the source cannot show computed contrast values; the view-source
 panel renders raw text while `DocArticle`'s HTML path is documented as
-trusted-input only rather than type-enforced, grounding `input-sanitization` as
+trusted-input only rather than type-enforced, grounding `should-validate-sanitize-escape-in-order` as
 partial; and the single recursive tree component, the injected `LinkComponent`
 (no `next/link` coupling), and the one collapse state hoisted above both the
-drawer and the column ground `separation-of-concerns` as passed; and
+drawer and the column ground `should-separate-ui-logic-and-data` as passed; and
 `hierarchicalDocumentView.test.tsx`'s direct exercise of both
 `HierarchicalDocumentView` and `DocPage` — slot order, the nav/rail's unwrapped
 sticky column, class merging, prop forwarding, and their nesting together —
-grounds `unit-test-coverage` as passed.
+grounds `must-unit-test-business-logic` as passed.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.7.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.7.2 | 2026-11-14 | Mike Fullerton | Recorded the header-offset and reduced-motion exceptions as Design Decisions, downgraded screen-reader-support and keyboard-navigable to partial for the missing drawer focus rules, reordered platform notes, scoped the byte-match exceptions to visual deltas, fixed analytics, localization and accessibility-options claims, added honour-trigger-label, export-class-contracts and merge-host-classname with remapped vectors, and added T73. |
 | 1.7.1 | 2026-09-25 | Mike Fullerton | Removed the stray unpaired trailing ``` fence after the Change History table (D_7). Added the Deep Linking, Localization, Accessibility Options, Feature Flags, Analytics and Privacy sections, and reshaped Design Decisions into `**Decision**`/`**Rationale**`/`**Approved**` line triples. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.7.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed every requirement to subject-only kebab-case with no `must-`/`should-` prefix everywhere it is cited; corrected the unwrapped-slot rationale to name the sticky containing block rather than the scrolling ancestor; reworded the `render-no-landmark` requirement from an ambiguous "neither... MUST" to "each frame MUST NOT", and named the components `spread-host-attributes` covers; added an `**Approved**: pending` line to every Design Decision; reformatted Compliance into a linked table of real catalog checks with `passed`/`partial` statuses and a grounding sentence; rewrote Platform Notes to the convention's five bullets (SwiftUI, Compose, React/Web, AppKit / UIKit, WinUI 3) with real SwiftUI/Compose guidance and an added AppKit/UIKit bullet, and fixed WinUI 3's top-level-only expander control, `Visibility` binding, `{ThemeResource ...}` syntax, and back-button/breadcrumb coordination; shortened the frontmatter summary to one line; gave T62 and T31 their missing/corrected inputs and requirement mapping. |

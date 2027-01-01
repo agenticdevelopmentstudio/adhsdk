@@ -2,11 +2,11 @@
 id: da56ecc7-18f6-412e-9368-3beb29309d8d
 title: "Separator"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -152,11 +152,11 @@ Not applicable: The Separator component has no logging behavior.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`separator.tsx` sets `role="separator"` and keeps `aria-orientation` synced to the `orientation` prop on every render, which is correct ARIA usage for a non-interactive separator. The other Accessibility checks (screen-reader-support, keyboard-navigable, touch-target-size, focus-management) do not apply because the component has no interactive functionality, and dynamic-type-support/contrast-ratio do not apply because it renders no text. `separation-of-concerns` passes because `separator.tsx` is pure presentation with no business logic, and `unit-test-coverage` passes: `separator.test.tsx` covers all five vectors.
+`separator.tsx` sets `role="separator"` and keeps `aria-orientation` synced to the `orientation` prop on every render, which is correct ARIA usage for a non-interactive separator. The other Accessibility checks (screen-reader-support, keyboard-navigable, touch-target-size, focus-management) do not apply because the component has no interactive functionality, and dynamic-type-support/contrast-ratio do not apply because it renders no text. `should-separate-ui-logic-and-data` passes because `separator.tsx` is pure presentation with no business logic, and `must-unit-test-business-logic` passes: `separator.test.tsx` covers all five vectors.
 
 ## Change History
 
@@ -166,3 +166,4 @@ Not applicable: The Separator component has no logging behavior.
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: cross-link divider recipe and explain the difference; neutralize and rename Behavioral Requirements off must-/should- prefixes with citations updated everywhere; reformat Design Decisions into Decision/Rationale/Approved; convert Compliance to a check table; correct shrink behavior (shrink-0 means it does not shrink) and rename the background bullet to a semantic token; ground the invalid-orientation edge case in actual source/CSS behavior instead of leaving it undefined; fix SwiftUI accessibility trait, AppKit background/accessibility guidance, WinUI AccessibilityView value, and Compose color token in Platform Notes |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added a fifth Conformance Test Vector row covering an unrecognized `orientation` value. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint findings applied: a named orientation-values requirement, orientation-sync scoped to supported values and separator-005 repointed, semantic-role made platform-conditional with corrected SwiftUI, UIKit, AppKit and WinUI notes, hairline and thickness wording, and a Design Decision recording the missing-test debt. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

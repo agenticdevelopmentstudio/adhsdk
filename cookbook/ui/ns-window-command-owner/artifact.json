@@ -4,11 +4,11 @@
     "id": "8cae34a7-d513-4851-bb97-8b8f63679b6e",
     "title": "NSWindow Command Owner",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e372db795530f18e",
+  "synced": "ce72c13d7fe30e8a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

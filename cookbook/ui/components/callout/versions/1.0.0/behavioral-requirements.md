@@ -1,0 +1,32 @@
+
+- **renders-div**: The component MUST render a `div` as its root element.
+- **marks-slot**: The component MUST set `data-slot="callout"` on the root element.
+- **marks-tone**: The component MUST set `data-tone` on the root element to the resolved tone.
+- **default-info**: With no `tone`, the component MUST use the `info` tone.
+- **info-tone**: The `info` tone MUST use `apt-blue` for the left edge, a 10% `apt-blue` tint as background, and an `apt-blue` icon colored `text-apt-blue`.
+- **success-tone**: The `success` tone MUST use `apt-green` for the left edge, a 10% `apt-green` tint as background, and an `apt-green` icon.
+- **warning-tone**: The `warning` tone MUST use `apt-orange` for the left edge, a 10% `apt-orange` tint as background, and an `apt-orange` icon.
+- **info-icon**: The `info` tone MUST show the `Info` icon from `lucide-react`.
+- **success-icon**: The `success` tone MUST show the `CircleCheck` icon from `lucide-react`.
+- **warning-icon**: The `warning` tone MUST show the `TriangleAlert` icon from `lucide-react`.
+- **icon-hidden**: The icon MUST be marked `aria-hidden`.
+- **icon-leading**: The icon MUST be rendered before the text column.
+- **renders-title**: When `title` is truthy, the component MUST render it in a `div` with `data-slot="callout-title"`.
+- **title-weight**: The title MUST be set in `font-medium` weight in `apt-text`.
+- **omits-empty-title**: When `title` is falsy (absent, empty string, `0`, `false`, `null`), the component MUST NOT render the title element.
+- **renders-body**: When `children` is truthy, the component MUST render it in a `div` with `data-slot="callout-body"`.
+- **omits-empty-body**: When `children` is falsy, the component MUST NOT render the body element.
+- **title-before-body**: The title element MUST precede the body element.
+- **hairline-border**: The component MUST draw a border on all sides in `apt-border`, with the left edge `3px` wide in the tone color.
+- **rounded-corners**: The component MUST round its corners with `rounded-lg`.
+- **row-layout**: The component MUST lay out as `flex` with items aligned to the start and a `gap-2.5` gap between icon and text column.
+- **padding**: The component MUST pad its content `px-3.5` horizontally and `py-2.5` vertically.
+- **base-type**: The component MUST set its text to `text-sm` in `apt-text`.
+- **icon-sizing**: The icon MUST be `size-3.5`, offset `mt-0.5`, and MUST NOT shrink (`shrink-0`).
+- **text-column-fills**: The text column MUST take the remaining width (`flex-1`) and MUST allow shrinking below its content width (`min-w-0`).
+- **merges-classname**: The component MUST pass `className` through `cn()` after the variant classes so a consumer class is merged with them.
+- **exports-variants**: The module MUST export `calloutVariants` alongside `Callout`.
+- **exports-tone-type**: The module MUST export the `CalloutTone` type as the union `"info" | "success" | "warning"`.
+- **no-role**: The component MUST NOT set a `role` or `aria-live` attribute of its own.
+- **no-extra-props**: The component MUST NOT forward props other than `tone`, `title`, `children` and `className` to the root element.
+

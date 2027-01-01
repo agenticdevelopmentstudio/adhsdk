@@ -4,11 +4,11 @@
     "id": "81db83fc-b30c-4ba3-b4d5-572dc8b4e335",
     "title": "Button Bar",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-12-03",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "cf104da15e52ea96",
+  "synced": "ac83877b1674cccc",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

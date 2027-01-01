@@ -1,25 +1,25 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | failed | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | failed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | failed | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | failed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
 Statuses rest on the source's DOM output:
 
-- semantic-markup: passed. Native `<button>` elements, `role="group"` and `aria-pressed` give correct roles and states with no custom ARIA.
-- keyboard-navigable: partial. Buttons are focusable and activate on Space or Enter, but the source sets no custom focus style (the native focus ring applies) and no requirement guarantees a visible focus indicator.
-- screen-reader-support: partial. Accessible names are single letters.
-- contrast-ratio: partial. Color-token contrast values are set by the design system, which this recipe cannot fully verify.
-- touch-target-size: failed. The fixed 28×28px button size is below the 44×44pt minimum.
-- reduced-motion: failed. `transition-colors` is applied unconditionally with no `prefers-reduced-motion` check.
-- string-externalization, no-hardcoded-strings: failed. The `title` and `aria-label` strings are hardcoded English literals with no localization mechanism.
-- separation-of-concerns: partial. The parent check (`if (parent && !parent[key]) return`) is computed inline inside the `toggle()` handler rather than in an extracted helper.
-- unit-test-coverage: passed. `permissionToggles.test.tsx` asserts on value reflection, toggle emission, parent-forbidden blocking and `disabled` behavior.
+- should-follow-wai-aria-authoring-practices: passed. Native `<button>` elements, `role="group"` and `aria-pressed` give correct roles and states with no custom ARIA.
+- must-support-keyboard-and-switch-control: partial. Buttons are focusable and activate on Space or Enter, but the source sets no custom focus style (the native focus ring applies) and no requirement guarantees a visible focus indicator.
+- must-fully-support-screen-readers: partial. Accessible names are single letters.
+- must-meet-wcag-aa-contrast: partial. Color-token contrast values are set by the design system, which this recipe cannot fully verify.
+- must-size-targets-for-accurate-input: failed. The fixed 28×28px button size is below the 44×44pt minimum.
+- must-respect-reduced-motion: failed. `transition-colors` is applied unconditionally with no `prefers-reduced-motion` check.
+- should-store-in-platform-resource-files, must-make-user-facing-strings-localizable: failed. The `title` and `aria-label` strings are hardcoded English literals with no localization mechanism.
+- should-separate-ui-logic-and-data: partial. The parent check (`if (parent && !parent[key]) return`) is computed inline inside the `toggle()` handler rather than in an extracted helper.
+- must-unit-test-business-logic: passed. `permissionToggles.test.tsx` asserts on value reflection, toggle emission, parent-forbidden blocking and `disabled` behavior.

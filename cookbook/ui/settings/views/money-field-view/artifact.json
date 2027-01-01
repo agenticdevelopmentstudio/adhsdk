@@ -4,11 +4,11 @@
     "id": "00136aa1-b327-4765-932a-f11af12f09c9",
     "title": "Money Field View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "865ccb7234066a7b",
+  "synced": "e7008446ad9a6e9c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "b118c7bc-e163-40f0-bcc8-eb079e835794",
     "title": "MarkdownEditor",
     "type": "recipe",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "16a093e320668384",
+  "synced": "93c9a0bf59e46b1c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

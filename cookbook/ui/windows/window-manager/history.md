@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.2 | 2026-12-09 | Mike Fullerton | NSRecentDocumentsLimit goes through a RecentDocumentsLimitWriting; under a test home it is set in the registration domain, never in the owner's defaults (Phase 10). |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Logging subsystem and example identifiers renamed off agentic-cookbook. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the reopen-open-failure and storage-codec-failure markers as current behavior (empty open-recent handler, try?-absorbed codec failures) with two pending Design Decisions. |

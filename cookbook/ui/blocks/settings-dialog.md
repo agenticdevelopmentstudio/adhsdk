@@ -22,10 +22,10 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 3dadb531-590c-421d-910b-7b1363b54a6d
-version: 1.1.2
+version: 1.1.3
 language: en
 created: 2026-12-03
-modified: 2026-12-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -211,17 +211,18 @@ section controls) and the theme's section-list row style.
 ## Compliance
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | Platform Compliance |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | passed | Platform Compliance |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-Measured against `RecordSettingsDialog` in `packages/web/packages/ui/src/blocks/record-settings-dialog.tsx`, with the shared header help, size and footer error from `dialog-chrome.tsx`. `separation-of-concerns` passes: the block owns the frame, the section list, the footer and the exit guard, while the draft, each section's markers and the save belong to the host. `unit-test-coverage` is partial: no adh-sites code hosts the block any more, so it is covered by its own tests only: `packages/web/packages/ui/src/__tests__/recordSettingsDialog.test.tsx` (the section's fields locked while it saves, unlocked after) and, in a browser, `packages/web/packages/ui/e2e/dialog-blocks.spec.ts` (opens, edits, saves with the fields locked and closes; a dirty Cancel's Stay and Discard; a clean Cancel closing at once). The title, sections and markers have no test of their own. `platform-theming` passes: every colour is an `apt-*` token class. `focus-management` passes: the dialog rides the shared `Dialog` primitive, the section list is a labelled `nav` whose rows carry `aria-current`, and each marker is an image with an accessible name, never colour alone. `no-hardcoded-strings` fails: "Cancel", "Save", "Saving…", "Sections" and the marker names are English literals with no translation call.
+Measured against `RecordSettingsDialog` in `packages/web/packages/ui/src/blocks/record-settings-dialog.tsx`, with the shared header help, size and footer error from `dialog-chrome.tsx`. `should-separate-ui-logic-and-data` passes: the block owns the frame, the section list, the footer and the exit guard, while the draft, each section's markers and the save belong to the host. `must-unit-test-business-logic` is partial: no adh-sites code hosts the block any more, so it is covered by its own tests only: `packages/web/packages/ui/src/__tests__/recordSettingsDialog.test.tsx` (the section's fields locked while it saves, unlocked after) and, in a browser, `packages/web/packages/ui/e2e/dialog-blocks.spec.ts` (opens, edits, saves with the fields locked and closes; a dirty Cancel's Stay and Discard; a clean Cancel closing at once). The title, sections and markers have no test of their own. `must-support-platform-theming` passes: every colour is an `apt-*` token class. `must-trap-focus-in-modals` passes: the dialog rides the shared `Dialog` primitive, the section list is a labelled `nav` whose rows carry `aria-current`, and each marker is an image with an accessible name, never colour alone. `must-make-user-facing-strings-localizable` fails: "Cancel", "Save", "Saving…", "Sections" and the marker names are English literals with no translation call.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-12-14 | Mike Fullerton | Coverage repointed at the block's own tests (recordSettingsDialog.test.tsx, e2e dialog-blocks.spec.ts): adh-sites no longer hosts it (adh-sites-ux-fixes phase 6 review) |
 | 1.1.1 | 2026-12-14 | Mike Fullerton | dialog-chrome gains a larger size constant beside the unchanged fixed one; this dialog keeps the fixed size |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | First implementation: RecordSettingsDialog in @adh-sdk/ui/blocks (with dialog-chrome); compliance measured against it |

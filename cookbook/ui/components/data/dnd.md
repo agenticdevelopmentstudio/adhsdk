@@ -2,11 +2,11 @@
 id: d8f2a1c3-9e4b-4a7b-8c6d-2f9a1e5b3c7d
 title: "Drag-and-Drop"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -237,17 +237,17 @@ Not applicable: No logging subsystem is built into the component. Errors (e.g., 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | failed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | failed | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | failed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | failed | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on the source directly: the keyboard sensor, `aria-live` Announcements, and dnd-kit's `role`/`tabIndex`/`aria-label` attributes back the passed and partial accessibility checks (partial on keyboard-navigable because DragItem's `keyboard` prop defaults to false and needs a host-provided alternative path); the grip's `h-6 w-4` dimensions and its reliance on dnd-kit's own CSS transitions with no `prefers-reduced-motion` handling back the two failed checks, and the `apt-gold/25` focus ring's self-admitted possible AA shortfall backs the partial contrast-ratio check; and the hardcoded English announcement sentences (`Picked up …`, `… is over …`, etc.) alongside the fully overridable item/zone/target names back the partial internationalization check. `separation-of-concerns` passes because sorting/dragging logic (`landsAfter`, `asHandleProps`, `useDragSensors`) is extracted into standalone helpers and hooks, leaving the exported components as thin, mostly stateless wrappers; `unit-test-coverage` passes because `dnd.test.tsx` imports `DragGrip`, `DragItem`, `DragSurface`, `DropTarget`, `SortableItem`, `SortableSurface`, and `SortableZone` directly and exercises them with meaningful assertions.
+Statuses rest on the source directly: the keyboard sensor, `aria-live` Announcements, and dnd-kit's `role`/`tabIndex`/`aria-label` attributes back the passed and partial accessibility checks (partial on must-support-keyboard-and-switch-control because DragItem's `keyboard` prop defaults to false and needs a host-provided alternative path); the grip's `h-6 w-4` dimensions and its reliance on dnd-kit's own CSS transitions with no `prefers-reduced-motion` handling back the two failed checks, and the `apt-gold/25` focus ring's self-admitted possible AA shortfall backs the partial must-meet-wcag-aa-contrast check; and the hardcoded English announcement sentences (`Picked up …`, `… is over …`, etc.) alongside the fully overridable item/zone/target names back the partial internationalization check. `should-separate-ui-logic-and-data` passes because sorting/dragging logic (`landsAfter`, `asHandleProps`, `useDragSensors`) is extracted into standalone helpers and hooks, leaving the exported components as thin, mostly stateless wrappers; `must-unit-test-business-logic` passes because `dnd.test.tsx` imports `DragGrip`, `DragItem`, `DragSurface`, `DropTarget`, `SortableItem`, `SortableSurface`, and `SortableZone` directly and exercises them with meaningful assertions.
 
 ## Change History
 
@@ -257,3 +257,4 @@ Statuses rest on the source directly: the keyboard sensor, `aria-live` Announcem
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only names; split drag-surface config into input and drop-payload requirements with typed shapes; moved dnd-kit implementation values (closestCorners, opacity 0.4, zIndex 20, touch-none) out of requirements into the React/Web platform note; corrected grip dimensions, appearance token roles, and touch-target status; rewrote Platform Notes to the five required bullets with accurate native APIs; converted Design Decisions to Decision/Rationale/Approved format; added Compliance and Localization tables; sharpened ambiguous test vectors and edge-case wording |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Added sortable-surface-config-input and sortable-drop-payload, raised the MAY and SHOULD requirements to MUST, moved dnd-kit and code specifics into the React/Web note, split the dropped announcement key, scoped the no-target edge case to SortableSurface, made vectors dnd-005, dnd-013 and dnd-016 observable, recorded reduced-motion as a Design Decision, and fixed the Compose announcement API. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

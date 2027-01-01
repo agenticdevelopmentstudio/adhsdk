@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Downgraded keyboard-navigable and screen-reader-support to partial, removed the not-a-decision focus Design Decision in favor of a named open gap, added the close-immediately-when-pristine requirement, tightened prevent-save-when-invalid and disable-save-when-pristine, added references and dependencies, and added vectors create-resource-031 to 034. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Renamed discard-closes-dialog to discard-invokes-onclose; T026 now reflects that the alert stays open unless the host unmounts; wrapped Promise<TResult> in a code span. |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

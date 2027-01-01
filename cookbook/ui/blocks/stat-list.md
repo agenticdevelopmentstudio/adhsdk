@@ -2,11 +2,11 @@
 id: 37b7b456-790f-4b2d-8f3a-a364016ce389
 title: "StatList"
 type: recipe
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -172,27 +172,28 @@ composed `StatusDot`; nothing flows back up.
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | partial | Platform Compliance |
-| [adc.check.artifact-formatting.recipe-formatting.rf-compliance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dbf80496-0968-5612-bcf7-16c1dbf60d5d) | passed | Artifact Formatting |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | partial | Platform Compliance |
+| must-contain-template-sections-in-order ([adc.guideline.cookbook.recipe-quality.template-conformance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e48a04d7-c479-427d-9d8e-fe9e9b990c77)) | passed | Artifact Formatting |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-The dot carries no `aria-label` and the label + trailing text are the accessible content, but the dot's tone is color-only, hence `partial` (screen-reader-support); `StatListRow`/`StatList` render a semantic `li`/`ul`
-when `as` requests one (semantic-markup); styling is expressed entirely through
+The dot carries no `aria-label` and the label + trailing text are the accessible content, but the dot's tone is color-only, hence `partial` (must-fully-support-screen-readers); `StatListRow`/`StatList` render a semantic `li`/`ul`
+when `as` requests one (should-follow-wai-aria-authoring-practices); styling is expressed entirely through
 `apt-*` token classes with no raw hex or `!important`, though the dark-mode/
 high-contrast wiring those tokens resolve to lives in the themes package rather
-than in this source, hence `partial` (platform-theming); and the section uses the Check/Status/Category table format with linked, catalog check ids
-(rf-compliance); `StatListRow`/`StatList` are pure presentation assembled from
-`StatusDot` and caller content with no business logic (separation-of-concerns
+than in this source, hence `partial` (must-support-platform-theming); and the section uses the Check/Status/Category table format with linked, catalog check ids
+(must-contain-template-sections-in-order); `StatListRow`/`StatList` are pure presentation assembled from
+`StatusDot` and caller content with no business logic (should-separate-ui-logic-and-data
 passed), and `statList.test.tsx` directly renders both and asserts on their DOM
-output (unit-test-coverage passed).
+output (must-unit-test-business-logic passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.2 | 2026-11-14 | Mike Fullerton | Lint pass: neutral layout wording with Tailwind classes moved to the React/Web note, trailing false/"" behavior stated with new vectors T13/T14, T2 given a 375px case, tone-is-color-only edge case with screen-reader-support downgraded to partial, rdid column, Design Decisions line triples, app-specific names removed. |
 | 1.3.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.3.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename requirements to subject-only kebab-case and add as-consistency; state truncation/stacking/divider behavior instead of literal Tailwind classes; add test vectors for default `div` roots, `StatListRow` attribute spreading, `trailing={0}`, and the `as` mismatch case; rework WinUI 3 Platform Notes onto a `Grid` layout and drop "Not applicable" from SwiftUI/Compose/AppKit-UIKit, adding trailing-visibility guidance to SwiftUI/Compose; link Compliance checks to the catalog with `passed`/`partial` status and reformat Design Decisions with `Approved` lines; trim the frontmatter summary; note that leaf components are recipes in this toolkit; record the domain scheme's move to `adhsdk` (commit c1d412c), which this version's frontmatter already carries. |

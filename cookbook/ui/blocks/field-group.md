@@ -2,11 +2,11 @@
 id: 781740e8-c83f-40a1-8215-43abfb8d8f56
 title: "FieldGroup"
 type: recipe
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -200,29 +200,30 @@ export function FieldGroup(props: FieldGroupProps): React.ReactElement
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | passed | Accessibility |
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | Platform Compliance |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | passed | Accessibility |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | passed | Platform Compliance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`semantic-markup` and `contrast-ratio` are partial because the source renders a
+`should-follow-wai-aria-authoring-practices` and `must-meet-wcag-aa-contrast` are partial because the source renders a
 correct `<h3>` heading and resolves every color through `apt-*` tokens, but the
 root `<section>` has no accessible name to be exposed as a landmark region, and
 the source does not state the tokens' resolved contrast values.
-`dynamic-type-support` is passed because the title uses `fieldCaptionClass`'s
+`should-use-dynamic-type-throughout` is passed because the title uses `fieldCaptionClass`'s
 `text-[0.7rem]`, a `rem`-based size that scales with the user's base font
-setting. `platform-theming` is passed because every color in the source
+setting. `must-support-platform-theming` is passed because every color in the source
 (`apt-border`, `apt-surface-2`) resolves through a theme token, with no raw hex
-and no `!important`. `separation-of-concerns` is passed because the component
+and no `!important`. `should-separate-ui-logic-and-data` is passed because the component
 is pure layout over `title`/`trailing`/`children` props with no business logic;
-`unit-test-coverage` is partial because `fieldGroup.test.tsx` covers T1 through T6, and T7 (the 375px wrap) is skipped since jsdom has no layout.
+`must-unit-test-business-logic` is partial because `fieldGroup.test.tsx` covers T1 through T6, and T7 (the 375px wrap) is skipped since jsdom has no layout.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.2 | 2026-11-14 | Mike Fullerton | Made render-title, stack-children and bordered-card platform-neutral with the 12px gap stated, named the Edge Cases bullets, renamed the ingredients column to rdid, dropped the duplicate related entry, and added a 375px responsive test vector (T7). |
 | 1.3.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.3.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename requirements to subject-only kebab-case everywhere they're cited; give SwiftUI/Compose/AppKit-UIKit real native grouping-container guidance in place of "Not applicable"; correct WinUI 3 spacing, title-row layout, and border-brush binding; reformat Design Decisions into Decision/Rationale/Approved blocks and add a decision documenting the fixed h3/assumed-h2-parent heading level; rebuild Compliance as linked, canonically-categorized catalog checks; sharpen the T1 and T3 test vector assertions; correct the React/Web note's "use client" rationale. |

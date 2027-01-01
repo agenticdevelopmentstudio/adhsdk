@@ -2,11 +2,11 @@
 id: a11f34ff-116c-47d6-bffa-edd0799cbcb2
 title: "Settings Split View"
 type: ingredient
-version: 1.4.2
+version: 1.4.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-12-09
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -703,31 +703,32 @@ tradeoff.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | accessibility |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | platform-compliance |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | accessibility |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | platform-compliance |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
 
 Statuses rest on: this file delegating row
 rendering to `PanelListViewController`, help chrome to `PanelHostView`, and
 scroll wrapping to `PanelScrollView` rather than reimplementing any of them
-(separation-of-concerns); the search field's arrow-key redirect and the
-unmodified standard `NSSplitViewController` tab order (keyboard-navigable);
-`native-controls-preference` resting on this file composing only stock
+(should-separate-ui-logic-and-data); the search field's arrow-key redirect and the
+unmodified standard `NSSplitViewController` tab order (must-support-keyboard-and-switch-control);
+`should-search-sdk-before-custom-control` resting on this file composing only stock
 `NSSplitViewController`/`NSSplitViewItem`/`NSSearchField` behavior with no
-custom-drawn chrome. `screen-reader-support` is `partial`: the search
+custom-drawn chrome. `must-fully-support-screen-readers` is `partial`: the search
 field's accessible description is the AppKit-default `placeholderString`,
 but that placeholder is the unlocalized `"Search"` literal documented under
 Localization, so a non-English VoiceOver user would hear an English word
 regardless of the app's language.
 
-`unit-test-coverage` is partial: `ThemedSplitViewOrientationTests.swift` builds `SplitViewController` and asserts its split view is side by side, and the collaborators it delegates to are tested separately (`SettingsSearchIndexTests.swift`, `SettingsNavigationHistoryTests.swift`), but panel add/remove, selection, the search redirect, help routing and sidebar autosave have no test of their own.
+`must-unit-test-business-logic` is partial: `ThemedSplitViewOrientationTests.swift` builds `SplitViewController` and asserts its split view is side by side, and the collaborators it delegates to are tested separately (`SettingsSearchIndexTests.swift`, `SettingsNavigationHistoryTests.swift`), but panel add/remove, selection, the search redirect, help routing and sidebar autosave have no test of their own.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.4.2 | 2026-12-09 | Mike Fullerton | Under a test home the split view's autosave name is cleared, so no frames go to the owner's defaults (Phase 10). |
 | 1.4.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.4.0 | 2026-11-18 | Mike Fullerton | The nested-detail floor counts every nested split at every depth (a split inside a split inside the window), and a nested split's layout change re-floors its enclosing split, so selecting a deeply nested section never pushes the root divider. |

@@ -4,11 +4,11 @@
     "id": "890b37b6-fbbe-4e65-a13a-bae923766daa",
     "title": "EventTimeline",
     "type": "recipe",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-11-21",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2419b9ba917fbc9a",
+  "synced": "1c04e8eb3fe5addf",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

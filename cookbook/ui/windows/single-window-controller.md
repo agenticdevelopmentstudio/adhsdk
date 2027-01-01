@@ -2,11 +2,11 @@
 id: 3f6268b8-410d-4d3c-979c-2a9f9f1534f3
 title: "Single-Instance Window"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-12-09
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -635,20 +635,20 @@ first; until then this recipe carries the debt rather than hiding it.
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | Platform Compliance |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | Platform Compliance |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
 Statuses rest on direct inspection of `SingleWindowController.swift`: native
 `NSWindow`/`NSPanel` construction with no custom-drawn chrome
-(native-controls-preference), an explicit accessibility identifier derived
-from `windowID` (screen-reader-support), and no-op repeats of
+(should-search-sdk-before-custom-control), an explicit accessibility identifier derived
+from `windowID` (must-fully-support-screen-readers), and no-op repeats of
 `fitWindow`/`showWindow`/`ensureCurrent` when nothing has changed
-(idempotent-operations).
+(should-make-operations-safe-to-repeat).
 
-`separation-of-concerns` is partial: frame persistence math lives in `WindowFrameManager`, lookup in `WindowRegistry` and window placement values in `WindowSpec`, but `SingleWindowController` itself still bundles window construction, restore and delegate wiring, content refit after a move, the HUD configuration and the singleton convenience in one class. `unit-test-coverage` is partial: `SingleWindowControllerTests.swift`, `SingleWindowControllerMoveRefitTests.swift`, `SingletonWindowControllerTests.swift` and `PerIDWindowControllerTests.swift` cover subclass configuration, lifecycle, centering, delegate timing, move refit and the singleton convenience, but nothing exercises the `HUDConfiguration` path (`configureAsHUD`).
+`should-separate-ui-logic-and-data` is partial: frame persistence math lives in `WindowFrameManager`, lookup in `WindowRegistry` and window placement values in `WindowSpec`, but `SingleWindowController` itself still bundles window construction, restore and delegate wiring, content refit after a move, the HUD configuration and the singleton convenience in one class. `must-unit-test-business-logic` is partial: `SingleWindowControllerTests.swift`, `SingleWindowControllerMoveRefitTests.swift`, `SingletonWindowControllerTests.swift` and `PerIDWindowControllerTests.swift` cover subclass configuration, lifecycle, centering, delegate timing, move refit and the singleton convenience, but nothing exercises the `HUDConfiguration` path (`configureAsHUD`).
 
 ## Change History
 
@@ -664,3 +664,4 @@ from `windowID` (screen-reader-support), and no-op repeats of
 | 1.2.3 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.3.0 | 2026-12-08 | Mike Fullerton | recalculates-key-view-loop: Tab order follows views swapped in after the window opens |
 | 1.3.1 | 2026-12-09 | Mike Fullerton | Under a test home the window frame autosave is not written to the owner's defaults (Phase 10). |
+| 1.3.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

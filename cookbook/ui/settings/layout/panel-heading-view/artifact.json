@@ -4,11 +4,11 @@
     "id": "9e21151e-dc58-49a2-be1e-4984529f4396",
     "title": "Panel Heading View",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "913c6d0b1e7f52ee",
+  "synced": "745f3a284b819ec5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

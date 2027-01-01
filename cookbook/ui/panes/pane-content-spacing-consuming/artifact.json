@@ -4,11 +4,11 @@
     "id": "bdd78ecf-0a90-4a3c-8731-df6999442776",
     "title": "Pane Content Spacing Consuming",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4216051d2370d638",
+  "synced": "05b11c53cfe6b0bb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

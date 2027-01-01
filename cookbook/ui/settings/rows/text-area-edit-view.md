@@ -2,11 +2,11 @@
 id: 8d944856-8dbe-4af8-8141-e44381500dc7
 title: "Text Area Edit View"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -571,32 +571,32 @@ Not applicable: the component performs no logging.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | platform-compliance |
-| [adc.check.platform-compliance.platform-design-language](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cbd07fee-ca18-58a8-bb2f-0f8a6b83ac1c) | passed | platform-compliance |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | accessibility |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | reliability |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | platform-compliance |
+| [adc.guideline.implementing.ui.platform-design-languages](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3741ed5e-0b67-48f2-b227-36ae152c0f4b) | passed | platform-compliance |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | accessibility |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`native-controls-preference` and `platform-design-language` pass because the
+`should-search-sdk-before-custom-control` and `platform-design-languages` pass because the
 row is built entirely from stock `NSTextView`, `NSScrollView`, and
-`NSStackView` controls with no custom-drawn chrome; `screen-reader-support`
+`NSStackView` controls with no custom-drawn chrome; `must-fully-support-screen-readers`
 passes on `textView.setAccessibilityLabel(viewModel.title)`
-(accessibility-label); `keyboard-navigable` is `partial` because `textView`
+(accessibility-label); `must-support-keyboard-and-switch-control` is `partial` because `textView`
 joins the window's ordinary Tab order but source never asserts or overrides
 how a keyboard user exits the editor once inside it (see Accessibility);
-`contrast-ratio` is `partial` because color values resolve to theme roles
+`must-meet-wcag-aa-contrast` is `partial` because color values resolve to theme roles
 whose actual contrast is the active `ColorTheme`'s responsibility, not
 something `TextAreaEditView.swift` computes (see Accessibility: Contrast);
-`idempotent-operations` passes on redundant-commit-guard making a repeated
-`commit()` with unchanged content a no-op; and `separation-of-concerns`
+`should-make-operations-safe-to-repeat` passes on redundant-commit-guard making a repeated
+`commit()` with unchanged content a no-op; and `should-separate-ui-logic-and-data`
 passes because the view only wires up `NSTextView`/`NSScrollView` UI, while
 `ComposableSettings.ViewModel<String>` and its `settingObserver`/
 `UserSetting<String>` own the data and persistence.
 
-`unit-test-coverage` is `partial` because `ConfigurationContributionPointTests.swift` builds a `TextAreaEditView` (the escape-hatch editor that validates on commit) and counts it in the panel hierarchy; there is no dedicated test file and neither the editor's text, commit nor theming behavior is asserted directly.
+`must-unit-test-business-logic` is `partial` because `ConfigurationContributionPointTests.swift` builds a `TextAreaEditView` (the escape-hatch editor that validates on commit) and counts it in the panel hierarchy; there is no dedicated test file and neither the editor's text, commit nor theming behavior is asserted directly.
 
 ## Change History
 
@@ -609,3 +609,4 @@ passes because the view only wires up `NSTextView`/`NSScrollView` UI, while
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/settings/rows/. |
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Resolved the minimum-contrast-ratio NEEDS REVIEW marker against the source: restated as current behavior (no contrast check in the component) and recorded the gap as a pending Design Decision; added separation-of-concerns/unit-test-coverage Compliance rows. |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
+| 1.3.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

@@ -4,11 +4,11 @@
     "id": "82715e42-2520-41f9-aeec-b3dc640dec67",
     "title": "ImageFigure",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-01",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c9f0c9cc55b75ca8",
+  "synced": "5fb8114893138f87",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

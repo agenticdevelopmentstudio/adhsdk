@@ -4,11 +4,11 @@
     "id": "a1d787e2-2e3f-4742-a30b-120a8607c518",
     "title": "Add Remove Footer View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "6d9c3a3e1f6f943b",
+  "synced": "18d72ab65699e8f2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

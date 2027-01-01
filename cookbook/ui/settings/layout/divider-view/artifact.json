@@ -4,11 +4,11 @@
     "id": "18ad68ea-187b-463d-9f5c-b855b9bc36a9",
     "title": "Divider View",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "75bc33557f1ffb19",
+  "synced": "0eef9c2a62af0389",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

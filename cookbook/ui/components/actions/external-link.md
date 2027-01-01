@@ -2,11 +2,11 @@
 id: b329d08b-9812-47d0-8094-516359d82d19
 title: "ExternalLink"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -247,34 +247,35 @@ Not applicable: ExternalLink is a presentational anchor with no lifecycle events
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | failed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | passed | Internationalization |
-| [adc.check.user-safety.safe-defaults](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dd43bec7-e292-559a-81e3-c0cf59156abe) | passed | User Safety |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | failed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | passed | Internationalization |
+| must-default-to-the-safest-option ([adc.principle.explicit-over-implicit](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e114c41c-d203-454c-bc7c-cc128f6ebadd)) | passed | User Safety |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
 The source shows a native `<a>` with an `aria-hidden` decorative glyph and an
-accessible name from `children` (screen-reader-support, semantic-markup); a
-plain anchor is natively keyboard-operable (keyboard-navigable); the always-on
+accessible name from `children` (must-fully-support-screen-readers, should-follow-wai-aria-authoring-practices); a
+plain anchor is natively keyboard-operable (must-support-keyboard-and-switch-control); the always-on
 `target="_blank"`/`rel="noopener noreferrer"` that a caller cannot override is
-the safest-configuration case `safe-defaults` describes; the fixed
+the safest-configuration case `must-default-to-the-safest-option` describes; the fixed
 `text-[11px]` does not scale with the user's text-size setting
-(dynamic-type-support); the `apt-blue`/`apt-gold` token values aren't visible
-from this source so the contrast ratio can't be confirmed (contrast-ratio);
+(should-use-dynamic-type-throughout); the `apt-blue`/`apt-gold` token values aren't visible
+from this source so the contrast ratio can't be confirmed (must-meet-wcag-aa-contrast);
 and the glyph span's `rtl:-scale-x-100` class mirrors the trailing glyph
-under a `dir="rtl"` ancestor (rtl-layout-support). `separation-of-concerns` passes: `external-link.tsx`
+under a `dir="rtl"` ancestor (must-support-rtl-languages). `should-separate-ui-logic-and-data` passes: `external-link.tsx`
 does nothing but forward props/classes onto a native `<a>` and enforce the
 safe-new-tab attributes, with no logic of its own to entangle with anything
-else. `unit-test-coverage` passes: `externalLink.test.tsx` covers T1-T10.
+else. `must-unit-test-business-logic` passes: `externalLink.test.tsx` covers T1-T10.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.2 | 2026-11-14 | Mike Fullerton | Moved web class literals out of the requirements into the React/Web note, made RTL glyph mirroring a named SHOULD with a vector, added references, and trimmed vector T6. |
 | 1.3.1 | 2026-09-25 | Mike Fullerton | Restored on-main 1.0.0 Change History row (authorized); added missing separation-of-concerns/unit-test-coverage Compliance rows. |
 | 1.3.0 | 2026-09-22 | Mike Fullerton | Lint pass: fix frontmatter summary quoting/length; add safe-attrs-not-overridable requirement and test vector, fix T3/T6 assertions, add focus-ring/default-deep-link-skin coverage vectors; give Localization an RTL glyph-mirroring rule and hint-text ownership, and Accessibility Options a real Dynamic Type/rem note; reformat Design Decisions to the three-line form; rebuild Compliance as catalog-linked checks; correct SwiftUI (openURL, accessibilityHidden, foregroundStyle), Compose (link role, clearAndSetSemantics), AppKit/UIKit (accessibilityLabel), and WinUI 3 (concrete glyph, AccessibilityView="Raw") Platform Notes; reword the 1.0.0 row to match the ingredient type. |

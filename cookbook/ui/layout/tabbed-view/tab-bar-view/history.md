@@ -13,3 +13,4 @@
 | 1.5.1 | 2026-12-09 | Mike Fullerton | A tab accepts first responder while the key loop is walked, so Tab reaches the tabs and their close buttons (Phase 10). |
 | 1.5.2 | 2026-12-11 | Mike Fullerton | A tab takes the focus from Tab only while full keyboard access is on; with it off Tab passes over the tabs, as it does any button (Phase 11). |
 | 1.5.3 | 2026-12-11 | Mike Fullerton | With full keyboard access off a tab is no valid key view, so the platform's own loop (a web page handing Tab on) passes over it too (Phase 11). |
+| 1.5.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

@@ -4,11 +4,11 @@
     "id": "0fc99299-f3ba-4883-ab08-9bd614da7900",
     "title": "Settings Alerts",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b8e53ebff7df269a",
+  "synced": "d3f1489ee076da68",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

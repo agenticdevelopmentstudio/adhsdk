@@ -4,11 +4,11 @@
     "id": "308464cf-899c-4296-97b8-844a00865bc4",
     "title": "Section Topics Panel",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e14e3286fa2ada18",
+  "synced": "095b36fc2f65fd3a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

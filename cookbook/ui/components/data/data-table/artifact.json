@@ -4,11 +4,11 @@
     "id": "d04eef56-2dbf-4148-964b-c095f242227f",
     "title": "DataTable",
     "type": "ingredient",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-12-03",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "25663ef6f771123a",
+  "synced": "4922470f59cee52a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

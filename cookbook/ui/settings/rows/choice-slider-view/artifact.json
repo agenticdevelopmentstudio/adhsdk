@@ -4,11 +4,11 @@
     "id": "aebda2fe-b953-4b3c-a65a-93d92c059fe1",
     "title": "Choice Slider View",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "38f2cc6ccdfe70a5",
+  "synced": "da00c2871065bd19",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

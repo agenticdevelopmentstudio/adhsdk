@@ -1,0 +1,31 @@
+
+- **ordered-list**: The component MUST render the steps as an ordered list, one list item per entry of `steps`, in the order given.
+- **no-reorder**: The component MUST NOT sort, deduplicate or filter `steps`; two steps with the same name each render their own item.
+- **step-name**: Each step's list item MUST contain the step's name as text after its mark.
+- **state-before-current**: A step whose index is less than `current` MUST be in the `done` state.
+- **state-at-current**: The step whose index equals `current` MUST be in the `current` state, or in the `failed` state when `failed` is true.
+- **state-after-current**: A step whose index is greater than `current` MUST be in the `todo` state.
+- **failed-scope**: The `failed` flag MUST affect only the step at index `current`; steps before it stay `done` and steps after it stay `todo`.
+- **none-started**: When `current` is -1, every step MUST be in the `todo` state and no step MUST carry `aria-current`.
+- **all-done**: When `current` equals the number of steps, every step MUST be in the `done` state and no step MUST carry `aria-current`.
+- **out-of-range-failed**: When `current` is outside the range 0 to the number of steps minus one, `failed` MUST have no visible effect, because no step is at index `current`.
+- **state-attribute**: Each step's list item MUST carry its state as a `data-state` attribute with one of the values `done`, `current`, `failed` or `todo`.
+- **mark-done**: A `done` step's mark MUST show the tick glyph.
+- **mark-failed**: A `failed` step's mark MUST show the cross glyph.
+- **mark-number**: A `current` or `todo` step's mark MUST show the step's one-based number (index plus one).
+- **current-marker**: A step in the `current` or `failed` state MUST carry `aria-current="step"`, and a step in the `done` or `todo` state MUST NOT.
+- **done-announcement**: A `done` step MUST include visually hidden text " (done)" after its name.
+- **failed-announcement**: A `failed` step MUST include visually hidden text " (failed)" after its name.
+- **mark-hidden**: The round mark MUST be hidden from assistive technology, so the tick, cross or number is not read aloud.
+- **connector-placement**: The component MUST render a connector before every step except the first, so N steps have N minus 1 connectors and a single step has none.
+- **connector-hidden**: Each connector MUST be hidden from assistive technology.
+- **connector-flex**: A connector MUST grow to fill free space in the row and MUST NOT shrink below 14px (`min-w-3.5`), with 8px of horizontal margin (`mx-2`) either side.
+- **row-wrap**: The row MUST wrap onto further lines when its steps do not fit, with 8px of vertical gap (`gap-y-2`) between lines.
+- **name-no-wrap**: A step's mark and name MUST stay together on one line (`whitespace-nowrap`); a long name moves to the next row of the track rather than breaking inside the step.
+- **mark-colours**: A `done` mark MUST use a green outline and glyph; a `current` mark MUST use a filled gold circle with bold text in the page background colour; a `failed` mark MUST use a filled red circle with bold text in the page background colour; a `todo` mark MUST use a border-colour outline only.
+- **label-colours**: A step's name MUST be muted for `done`, gold for `current`, red for `failed` and dim for `todo`.
+- **class-merge**: The component MUST append a host-supplied `className` to the list's own classes.
+- **slot-marker**: The list MUST carry `data-slot="step-track"`.
+- **stateless**: The component MUST render only from its props and MUST NOT hold state, so a changed `current` or `failed` takes effect on the next render.
+- **helper-pure**: `stepTrackState` MUST be pure and MUST default `failed` to false.
+

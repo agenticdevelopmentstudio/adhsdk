@@ -4,11 +4,11 @@
     "id": "db6178e1-c613-4358-a0b4-8c6f5bfaaff9",
     "title": "UserCard",
     "type": "ingredient",
-    "version": "1.3.2",
+    "version": "1.3.3",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a67f377f163bd51d",
+  "synced": "cba3aa32b272b390",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

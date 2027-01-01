@@ -6,3 +6,4 @@
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Create is never disabled while saving; requirement renamed create-not-disabled-while-saving, States/button-bar-019/saving row corrected. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint fixes: corrected the rapid-click edge case, Create-while-saving requirement and Design Decision, touch-target and toolbar keyboard notes (keyboard-navigable now partial), WinUI note, vector props, and added vectors 032-035. |
 | 1.2.0 | 2026-12-03 | Mike Fullerton | Where a button bar is used: view panes put their record actions in a labelled bar under the title row; Settings… at the right; row actions are labelled bar buttons acting on the selection, never icon-only row buttons |
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

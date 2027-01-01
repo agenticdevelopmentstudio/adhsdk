@@ -18,5 +18,5 @@
   `--adh-button-min-height`/`--adh-button-min-width` CSS variables itself, so the
   rendered target is whatever the host's surface provides (a surface can raise
   the floor by setting those variables once on itself — see `Button`). See
-  [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) in Compliance.
+  `must-size-targets-for-accurate-input` in [adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576) in Compliance.
 

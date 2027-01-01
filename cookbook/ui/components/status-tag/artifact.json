@@ -4,11 +4,11 @@
     "id": "67b18774-94f3-4c29-9f91-af01c4addb57",
     "title": "StatusTag",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-01",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "adb0a8d62a8a5756",
+  "synced": "fe4b8a06fb8b8a06",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

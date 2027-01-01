@@ -4,11 +4,11 @@
     "id": "8ce108f2-b64b-4e01-8dbb-94ef3397b46a",
     "title": "Hierarchical Detail View",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "89f9ccdc764b61d7",
+  "synced": "e9e548d5ca7de96b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

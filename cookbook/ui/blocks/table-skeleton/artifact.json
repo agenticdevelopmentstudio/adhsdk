@@ -4,11 +4,11 @@
     "id": "49cc1b1a-d756-441f-ae9d-75971876472a",
     "title": "TableSkeleton",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-03",
-    "modified": "2026-12-03",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ca4466baaf0613d9",
+  "synced": "b5b901f835c4bfbf",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

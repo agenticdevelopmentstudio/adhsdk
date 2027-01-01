@@ -1,29 +1,29 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | failed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-Screen-reader-support is partial: `.title` tabs get a real accessibility
+must-fully-support-screen-readers is partial: `.title` tabs get a real accessibility
 role, title, value, and republished close-button child from `TabButton`, but
 a `.viewController` tab's `TabItemHostView` exposes no role or label of its
-own beyond whatever its hosted content provides. Keyboard-navigable is
+own beyond whatever its hosted content provides. must-support-keyboard-and-switch-control is
 failed because neither `TabButton` nor `TabItemHostView` has any
-key-view-loop or `keyDown` wiring (see Accessibility). Dynamic-type-support
+key-view-loop or `keyDown` wiring (see Accessibility). should-use-dynamic-type-throughout
 is partial because `TabButton`'s title uses a `.caption`-style role, but the
 actual point-size scaling for that role is resolved by `ThemeTypography`
-outside this file. Contrast-ratio is partial for the same reason: colors are
+outside this file. must-meet-wcag-aa-contrast is partial for the same reason: colors are
 semantic palette tokens (`.selection`, `.selectionText`, `.secondaryText`,
 `.tertiaryText`, `.windowBackground`) whose resolution and contrast are
 defined entirely outside `TabBarView.swift`, in the theme/palette system it
-defers to. String-externalization is failed because the close button's
+defers to. should-store-in-platform-resource-files is failed because the close button's
 "Close Tab" accessibility description is a hardcoded English literal (see
 Localization).
 
-Separation-of-concerns is passed: `TabBarView` only lays out and styles tab buttons and reports select, close and reorder intent through callbacks, leaving selection, ordering and persistence policy to its owner (`MultiTabbedViewController`). Unit-test-coverage is partial: `TabBarAccessibilityTests.swift`, `TabBarStartInsetTests.swift`, `TabCardStackTests.swift` and `MultiTabbedHostedItemTests.swift` exercise the start inset, accessibility publication, card stacking and hosted-item wrapping, but nothing tests the thickness floors, alignment, spacing or the close callback directly.
+should-separate-ui-logic-and-data is passed: `TabBarView` only lays out and styles tab buttons and reports select, close and reorder intent through callbacks, leaving selection, ordering and persistence policy to its owner (`MultiTabbedViewController`). must-unit-test-business-logic is partial: `TabBarAccessibilityTests.swift`, `TabBarStartInsetTests.swift`, `TabCardStackTests.swift` and `MultiTabbedHostedItemTests.swift` exercise the start inset, accessibility publication, card stacking and hosted-item wrapping, but nothing tests the thickness floors, alignment, spacing or the close callback directly.
 

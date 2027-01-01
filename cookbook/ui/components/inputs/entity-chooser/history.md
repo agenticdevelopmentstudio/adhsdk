@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Adds close-on-accept-single, keep-open-on-accept-multi, chip and min-touch-target requirements with vectors, states the duplicate equality rule, keeps the host-mode value as the single source of truth, lists inherited localization defaults and the Remove-label gap, and corrects the WinUI 3 flyout and UIKit presentation notes. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | Reshaped Design Decisions into `**Decision**`/`**Rationale**`/`**Approved**` line triples, marking each decision's approval status as pending. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |

@@ -2,11 +2,11 @@
 id: 56828ee6-f522-45da-a9d8-6e1a99adf4e2
 title: "Help Popover"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -209,20 +209,21 @@ Not applicable; the component does not emit logs.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Screen-reader-support and semantic-markup rest on the `aria-label`/`aria-hidden="true"` usage visible in `help-popover.tsx`. Contrast-ratio is partial because the component applies the `apt-text`/`apt-text-muted` tokens but the source cannot confirm their contrast values. No-hardcoded-strings fails and string-externalization is partial because the `FLAVORS` table hardcodes the English flavor labels ("Help", "Information", "What's new") with no localization hook, while `entry.title`/`entry.body` are already externalized to the caller. `separation-of-concerns` passes because the component is pure presentation over its `entry`/`side`/`align` props, with the `FLAVORS` lookup as its only non-rendering data; `unit-test-coverage` passes on `help-popover.test.tsx`'s exercise of every flavor, the title/no-title cases, and the dialog's computed accessible name.
+must-fully-support-screen-readers and should-follow-wai-aria-authoring-practices rest on the `aria-label`/`aria-hidden="true"` usage visible in `help-popover.tsx`. must-meet-wcag-aa-contrast is partial because the component applies the `apt-text`/`apt-text-muted` tokens but the source cannot confirm their contrast values. must-make-user-facing-strings-localizable fails and should-store-in-platform-resource-files is partial because the `FLAVORS` table hardcodes the English flavor labels ("Help", "Information", "What's new") with no localization hook, while `entry.title`/`entry.body` are already externalized to the caller. `should-separate-ui-logic-and-data` passes because the component is pure presentation over its `entry`/`side`/`align` props, with the `FLAVORS` lookup as its only non-rendering data; `must-unit-test-business-logic` passes on `help-popover.test.tsx`'s exercise of every flavor, the title/no-title cases, and the dialog's computed accessible name.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Documented the invalid-flavor TypeError and recorded it and the English-only labels as Design Decisions, removed the unsupported 30-character wrap figure, unified the component name, linked the popover ingredient, neutralized the React prop wording, dropped the closed state row, and corrected the WinUI, SwiftUI and Compose notes. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: de-webified requirements/test vectors and moved mechanics into Platform Notes, fixed Appearance unit math, resolved title-truncation and focus-attribution contradictions, added test vectors for omitted title/null flavor/empty body/invalid flavor, corrected SwiftUI/AppKit/UIKit/Compose/WinUI platform notes and the React import specifier, filled in Configuration and Compliance tables, corrected the Localization claim, reformatted Design Decisions, renamed requirements to subject-only kebab-case, and added the popover ingredient to depends-on |

@@ -2,11 +2,11 @@
 id: 8e7fa376-f174-4a10-b2ef-2a5c10854d4e
 title: "Connection Overlay"
 type: ingredient
-version: 1.2.3
+version: 1.2.4
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -266,21 +266,22 @@ Not applicable: the component performs no logging. It declares no subsystem or c
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`keyboard-navigable`, `focus-management`, `reduced-motion`, and `no-hardcoded-strings` are read directly from source: a native `<button>` in the normal tab order, focus moved to it on show with Tab wrapping inside the card and focus restored on hide, the spinner's `motion-reduce:animate-none`, and five hard-coded English literals with no key table. `touch-target-size` is `partial` because source sets no explicit hit-area size — closing it needs a decision beyond what the source shows: see the open question on touch-target-size. `contrast-ratio` is `partial` because colors resolve to app-supplied theme tokens whose actual contrast the source itself cannot verify. separation-of-concerns is partial because the show-delay debounce, 15-second countdown, and auto-retry timers are the component's actual behavior rather than incidental bookkeeping, and none of that state-machine logic is factored out of `connection-overlay.tsx` into a separate hook, while unit-test-coverage is partial: `connectionOverlay.test.tsx` covers 24 of the 25 vectors; only overlay-018 (pointer hit-testing needs real layout) is skipped.
+`must-support-keyboard-and-switch-control`, `must-trap-focus-in-modals`, `must-respect-reduced-motion`, and `must-make-user-facing-strings-localizable` are read directly from source: a native `<button>` in the normal tab order, focus moved to it on show with Tab wrapping inside the card and focus restored on hide, the spinner's `motion-reduce:animate-none`, and five hard-coded English literals with no key table. `must-size-targets-for-accurate-input` is `partial` because source sets no explicit hit-area size — closing it needs a decision beyond what the source shows: see the open question on must-size-targets-for-accurate-input. `must-meet-wcag-aa-contrast` is `partial` because colors resolve to app-supplied theme tokens whose actual contrast the source itself cannot verify. should-separate-ui-logic-and-data is partial because the show-delay debounce, 15-second countdown, and auto-retry timers are the component's actual behavior rather than incidental bookkeeping, and none of that state-machine logic is factored out of `connection-overlay.tsx` into a separate hook, while must-unit-test-business-logic is partial: `connectionOverlay.test.tsx` covers 24 of the 25 vectors; only overlay-018 (pointer hit-testing needs real layout) is skipped.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Renamed the component a blocking overlay, added no-retry-after-recovery and contain-focus gap requirements with failing vectors, rewrote elapsedMs vectors as fake-timer steps, and unified the card width. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Corrected hide-immediately-on-recovery/overlay-004/two edge cases/Design Decision 1 to reflect the async passive-effect hide, not synchronous. Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: failed). |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

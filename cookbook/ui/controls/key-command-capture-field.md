@@ -2,11 +2,11 @@
 id: 969b7f76-3fff-4a13-9b85-a61df25c70ee
 title: "Key Command Capture Field"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-15
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -554,31 +554,31 @@ implementation.)
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | Platform Compliance |
-| [adc.check.platform-compliance.platform-design-language](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cbd07fee-ca18-58a8-bb2f-0f8a6b83ac1c) | passed | Platform Compliance |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | failed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | Platform Compliance |
+| [adc.guideline.implementing.ui.platform-design-languages](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3741ed5e-0b67-48f2-b227-36ae152c0f4b) | passed | Platform Compliance |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-`native-controls-preference` is passed, not failed: the component
+`should-search-sdk-before-custom-control` is passed, not failed: the component
 deliberately avoids the native `NSTextField` control for the reason recorded
 in Design Decisions above (a field editor would eat the chords being
 recorded), so the deviation is justified rather than an oversight.
-`screen-reader-support` is failed because the source implements no
+`must-fully-support-screen-readers` is failed because the source implements no
 accessibility role, label, or state announcement at all (see Accessibility
-above). `contrast-ratio` is partial per the open question on
+above). `must-meet-wcag-aa-contrast` is partial per the open question on
 minimum-contrast-ratio in Accessibility above: the actual colors are
 theme-resolved at runtime and cannot be checked against a ratio from this
 source file alone. No catalog check covers the one-color-only transition
 described under Differentiate Without Color in
 Accessibility Options above; it is not represented in this table.
-`no-hardcoded-strings` is failed because of the two unlocalized literals
+`must-make-user-facing-strings-localizable` is failed because of the two unlocalized literals
 recorded under Localization above.
 
-`separation-of-concerns` passes because the field only turns key events into `onCapture`, `onCancel` and `onCommit` callbacks and displays a shortcut value; what a captured chord means, and whether it conflicts with another, is decided by the owning panel. `unit-test-coverage` is `partial`: `KeyCommands/KeyCommandCaptureFieldConformanceTests.swift` covers kccf-003 through kccf-034 except kccf-028 (AppKit cannot read back registered cursor rects), kccf-032 (`@MainActor` isolation is enforced at build time) and kccf-033 (the archived-construction refusal calls `fatalError` and cannot be caught), which are skipped.
+`should-separate-ui-logic-and-data` passes because the field only turns key events into `onCapture`, `onCancel` and `onCommit` callbacks and displays a shortcut value; what a captured chord means, and whether it conflicts with another, is decided by the owning panel. `must-unit-test-business-logic` is `partial`: `KeyCommands/KeyCommandCaptureFieldConformanceTests.swift` covers kccf-003 through kccf-034 except kccf-028 (AppKit cannot read back registered cursor rects), kccf-032 (`@MainActor` isolation is enforced at build time) and kccf-033 (the archived-construction refusal calls `fatalError` and cannot be caught), which are skipped.
 
 ## Change History
 
@@ -590,3 +590,4 @@ recorded under Localization above.
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/controls/. |
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Wrote the main-thread confinement and archive-rejection requirements platform-neutrally with vectors kccf-032 and kccf-033; resolved the minimum-contrast-ratio NEEDS REVIEW marker as current behavior (no contrast check) with vector kccf-034 and a pending decision; added separation-of-concerns and unit-test-coverage compliance rows. Renamed the thread-confinement requirement to confines-to-ui-thread with the standard wording. Corrected the unit-test-coverage rationale to credit the direct Tab and Return tests. |
 | 1.3.1 | 2026-11-15 | Mike Fullerton | Conformance tests added (KeyCommandCaptureFieldConformanceTests.swift, 29 of 32 vectors); unit-test-coverage now partial. |
+| 1.3.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

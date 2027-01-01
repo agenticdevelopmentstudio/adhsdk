@@ -4,11 +4,11 @@
     "id": "b329d08b-9812-47d0-8094-516359d82d19",
     "title": "ExternalLink",
     "type": "ingredient",
-    "version": "1.3.2",
+    "version": "1.3.3",
     "status": "review",
     "language": "en",
     "created": "2026-07-03",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "90e11296bcd5cc51",
+  "synced": "5336689b9f866c86",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

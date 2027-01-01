@@ -2,11 +2,11 @@
 id: f5d2eb1c-fb0e-48e3-b124-7e730ac8231c
 title: "Markdown Quick Reference"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-06-26
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -253,29 +253,30 @@ even when a consumer shortens the visible label.
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
 The trigger's `aria-label="Markdown quick reference"` and the semantic `<dl>`
 come from `SyntaxQuickReference`; the shared `Popover` primitive supplies the
 `aria-expanded`/`aria-controls` wiring and the Escape and outside-click
 dismissal — the source shows nothing that would make any of these `partial` or
-`failed`. `no-hardcoded-strings` is `failed` because the title, aria-label,
+`failed`. `must-make-user-facing-strings-localizable` is `failed` because the title, aria-label,
 default trigger text, and all nine row labels are fixed English strings with
-no override or localization path from this component. `separation-of-concerns`
+no override or localization path from this component. `should-separate-ui-logic-and-data`
 passes because `MarkdownQuickReference` only supplies the markdown-specific
 `MARKDOWN_SYNTAX` entries and props to the shared `SyntaxQuickReference` shell,
-with no popover, dismissal, or rendering logic of its own. `unit-test-coverage`
+with no popover, dismissal, or rendering logic of its own. `must-unit-test-business-logic`
 is `passed` because `markdownQuickReference.test.tsx` has a passing test for each of T1 to T7: the collapsed default, the open list, Escape and outside-click dismissal with focus restore, the custom trigger label, keyboard activation and `side`/`align` forwarding.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.2 | 2026-11-14 | Mike Fullerton | Downgraded unit-test-coverage to partial, credited aria-label and dl to SyntaxQuickReference, added localization requirement and decision, new vectors T6/T7, and corrected SwiftUI, UIKit and Compose notes. |
 | 1.3.1 | 2026-09-25 | Mike Fullerton | Restored on-main 1.0.0 row (recipe, period); added best-practices Compliance rows. |
 | 1.3.0 | 2026-09-22 | Mike Fullerton | Lint pass: correct Overview/Appearance/Platform Notes to describe composing the shared SyntaxQuickReference shell instead of re-exporting it; fix title casing; replace the non-existent iOS UIMenu with UIPopoverPresentationController; fix the macOS/Compose/WinUI platform notes; ground Appearance in fieldCaptionClass and the shell's column width; add a dismiss-on-outside-click test vector and cover all nine labels in T2; reformat Design Decisions with Approved lines; rebuild Compliance as linked, source-grounded accessibility/internationalization checks; flag the hard-coded-strings localization gap as a known review item; correct the 1.0.0 row to say "ingredient"; and rename requirements to subject-only names |

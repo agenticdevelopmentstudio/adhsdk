@@ -4,11 +4,11 @@
     "id": "c5b856ba-9e3e-4f0f-9b9d-5095d193508b",
     "title": "Composable Tabs Sibling Contents",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "21363e0b2a11840b",
+  "synced": "48e4dce2b41c3dc7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

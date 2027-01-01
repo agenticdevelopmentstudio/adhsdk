@@ -2,11 +2,11 @@
 id: ba1406b3-bcf8-4580-9d65-daed2311cccf
 title: "Floating Chooser Panel"
 type: ingredient
-version: 1.4.0
+version: 1.4.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-12-10
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -478,11 +478,11 @@ the resign-key path either way, so nothing else depends on hiding.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
 
-`focus-management` rests on `show()` calling `showWindow(nil)` then
+`must-trap-focus-in-modals` rests on `show()` calling `showWindow(nil)` then
 `window.makeKeyAndOrderFront(nil)` before `takeInitialFocus()` runs
 (`FloatingChooserPanelController.swift`), guaranteeing the window is
 already key when a subclass assigns first responder, and on
@@ -492,7 +492,7 @@ applies: the file renders no text, collects or transmits no data, performs
 no moderation-relevant function, and has no user-facing string for
 internationalization to check.
 
-`separation-of-concerns` passes because the base class owns only the shared window chrome, the single dismissal path and the pointer-screen positioning, and leaves size, focus-loss policy, initial focus and teardown to subclasses through `contentRect`, `dismissesOnFocusLoss`, `takeInitialFocus()` and `panelWillClose()`. `unit-test-coverage` is `partial`: no test file targets `FloatingChooserPanelController` by name, but its subclasses are tested. `CommandPalette/CommandPaletteCoordinatorTests.swift` (`CommandPaletteWindowDismissalTests`) pins the single dismissal path and the re-entrancy guard (a resign-key mid-close closes once; a later dismissal still closes), and `Extensions/ExtensionPickerWindowControllerTests.swift` pins the content-rect sizing; nothing tests pointer-screen positioning, the window chrome, or the focus-loss policy.
+`should-separate-ui-logic-and-data` passes because the base class owns only the shared window chrome, the single dismissal path and the pointer-screen positioning, and leaves size, focus-loss policy, initial focus and teardown to subclasses through `contentRect`, `dismissesOnFocusLoss`, `takeInitialFocus()` and `panelWillClose()`. `must-unit-test-business-logic` is `partial`: no test file targets `FloatingChooserPanelController` by name, but its subclasses are tested. `CommandPalette/CommandPaletteCoordinatorTests.swift` (`CommandPaletteWindowDismissalTests`) pins the single dismissal path and the re-entrancy guard (a resign-key mid-close closes once; a later dismissal still closes), and `Extensions/ExtensionPickerWindowControllerTests.swift` pins the content-rect sizing; nothing tests pointer-screen positioning, the window chrome, or the focus-loss policy.
 
 ## Change History
 
@@ -505,3 +505,4 @@ internationalization to check.
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/containers/. |
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Wrote rejects-coder-initialization as a platform-neutral requirement with vector 033; resolved the position-clamping NEEDS REVIEW marker as current behavior (no clamp) with vector 034 and a pending decision; added separation-of-concerns and unit-test-coverage compliance rows. Corrected unit-test-coverage to partial: the dismissal path and sizing are tested through subclasses; added the confines-to-ui-thread requirement and vector. |
 | 1.4.0 | 2026-12-10 | Mike Fullerton | Phase 10: a show that does not activate the app (a script's show, or quiet presentation) no longer hides on deactivation, and is sunk under quiet presentation; requirement visible-without-activation, vector 036. |
+| 1.4.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

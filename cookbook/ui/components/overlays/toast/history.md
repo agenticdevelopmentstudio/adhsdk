@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.3 | 2026-11-14 | Mike Fullerton | Added named requirements and vectors for auto-dismiss, Escape, swipe, explicit limit, design tokens, reduced motion and hit area, restated position in logical edges with an RTL vector, stated newest-on-top stacking, listed provider options in Configuration, merged the Increase Contrast marker, and corrected the announcement, focus-ring, Observation and Compose notes. |
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Corrected dismissal claims: Base UI 5000ms auto-dismiss, Escape-dismiss, and swipe-dismiss are real; Decision and Focus management rewritten. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

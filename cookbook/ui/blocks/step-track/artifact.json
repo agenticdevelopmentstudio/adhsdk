@@ -4,11 +4,11 @@
     "id": "a14244f8-c1c6-47b2-9135-bcf14ab044fe",
     "title": "StepTrack",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-01",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e7c57d141b2f8f45",
+  "synced": "40d2b54ca92596b4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 0d85c3a1-c754-4d8b-8aab-6565dfee6100
 title: "Category Delete Dialog"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -203,29 +203,30 @@ Not applicable: The component does not emit structured logs or debug messages. D
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.plural-forms](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d24616b8-d1af-593d-ba01-f51ee4a91ea4) | failed | Internationalization |
-| [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | partial | Internationalization |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
-| [adc.check.user-safety.safe-defaults](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dd43bec7-e292-559a-81e3-c0cf59156abe) | passed | User Safety |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-use-locale-plural-rules ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-tolerate-text-expansion ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| must-default-to-the-safest-option ([adc.principle.explicit-over-implicit](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e114c41c-d203-454c-bc7c-cc128f6ebadd)) | passed | User Safety |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on `category-delete-dialog.tsx`: the native `Button`/`DialogActions` markup and labeled title/description inherited unmodified from `AlertModal` for screen-reader-support, keyboard-navigable, focus-management, and semantic-markup; the `apt-*` design tokens (whose contrast values this file doesn't itself define) for contrast-ratio and touch-target-size; the absence of any `prefers-reduced-motion` handling in this file, which delegates the open/close transition entirely to `AlertModal`/`Dialog`, for reduced-motion; `DialogTitle`/`DialogDescription` text inherited unmodified for dynamic-type-support; every string (title template, explanation, orphaned messages, button labels) being hardcoded English JSX with no i18n key lookup for string-externalization and no-hardcoded-strings; the binary `=== 1` singular/plural check for plural-forms; the un-truncated, wrapping text with no verified overflow guard for text-expansion-tolerance; plain string interpolation and `Array.prototype.join` with no character filtering for unicode-support; and the conservative defaults (`orphanedNames=[]`, `error=null`, `busy=false`, plus a `destructive` flag that is never caller-configurable) for safe-defaults. Best-practices statuses rest on `CategoryDeleteDialog` composing `AlertModal` with its copy computed from props and its retention logic delegated to the shared `useLastPresent` hook, with no business logic of its own (separation-of-concerns: passed), and on `categoryDeleteDialog.test.tsx` directly rendering the dialog and asserting its behavior (unit-test-coverage: passed).
+Statuses rest on `category-delete-dialog.tsx`: the native `Button`/`DialogActions` markup and labeled title/description inherited unmodified from `AlertModal` for must-fully-support-screen-readers, must-support-keyboard-and-switch-control, must-trap-focus-in-modals, and should-follow-wai-aria-authoring-practices; the `apt-*` design tokens (whose contrast values this file doesn't itself define) for must-meet-wcag-aa-contrast and must-size-targets-for-accurate-input; the absence of any `prefers-reduced-motion` handling in this file, which delegates the open/close transition entirely to `AlertModal`/`Dialog`, for must-respect-reduced-motion; `DialogTitle`/`DialogDescription` text inherited unmodified for should-use-dynamic-type-throughout; every string (title template, explanation, orphaned messages, button labels) being hardcoded English JSX with no i18n key lookup for should-store-in-platform-resource-files and must-make-user-facing-strings-localizable; the binary `=== 1` singular/plural check for must-use-locale-plural-rules; the un-truncated, wrapping text with no verified overflow guard for must-tolerate-text-expansion; plain string interpolation and `Array.prototype.join` with no character filtering for must-support-full-unicode; and the conservative defaults (`orphanedNames=[]`, `error=null`, `busy=false`, plus a `destructive` flag that is never caller-configurable) for must-default-to-the-safest-option. Best-practices statuses rest on `CategoryDeleteDialog` composing `AlertModal` with its copy computed from props and its retention logic delegated to the shared `useLastPresent` hook, with no business logic of its own (should-separate-ui-logic-and-data: passed), and on `categoryDeleteDialog.test.tsx` directly rendering the dialog and asserting its behavior (must-unit-test-business-logic: passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint fixes: removed web internals from requirements, stated the backdrop rule once, added the WinUI Escape exception, plural rule keyed on count, no-name-truncation requirement, vectors 026-027, custom-sheet guidance for native alerts, and #requirements/ cross-references. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Backdrop clicks never dismiss (disablePointerDismissal); renamed calls-oncancel-on-backdrop-dismissal -> calls-oncancel-on-close-affordance; fixed busy/edge-case/config/platform-note text (T019). Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case; resolved the null-node/retained-node contradiction; corrected the accessibility role citation from `alertdialog` to the actual `dialog`; picked one busy behavior (both buttons replaced by a loading indicator) and fixed the busy/cancel-edge-case contradiction; added Escape-ignored and backdrop-dismissal requirements; moved React-internal names (`useLastPresent`, `DialogErrorText`, `AlertModal`) out of Behavioral Requirements and into Platform Notes; replaced the SwiftUI "slight delay" retention hack and prescribed `.alert` with a destructive button role; added a requirement for the orphaned-items trailing sentence and namespaced Localization keys under `categoryDeleteDialog.*`; renamed the "no translation" design decision to describe host-supplied `itemNoun` and its gender/plural implications; reformatted Design Decisions to the Decision/Rationale/Approved triple; added a requirement defining which phrases get bold emphasis; added missing test vectors for error/destructive tone, the corrected role, empty-string/null error, empty and long orphaned-name lists, and external close; rewrote Compliance with linked catalog checks and grounded statuses; added `alert-modal` and `error-text` to `related`. |

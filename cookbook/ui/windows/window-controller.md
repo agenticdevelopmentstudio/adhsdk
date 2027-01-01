@@ -2,11 +2,11 @@
 id: 8ed694b4-e238-48c5-9589-81ce6aaebb32
 title: "Typed Window Content"
 type: ingredient
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -296,10 +296,10 @@ only fails at runtime when actually invoked.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | Platform Compliance |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | Platform Compliance |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
 
 Statuses rest on both types being built entirely from stock
 `NSWindowController`/`NSViewController` plumbing with no custom-drawn chrome;
@@ -307,7 +307,7 @@ and on the file adding no accessibility identifier or label of its own while
 not obstructing whatever the caller-supplied `ViewControllerType`/`ViewType`
 provides.
 
-`separation-of-concerns` passes because `WindowController` adds only a typed `viewController` accessor over `SingleWindowController`, and `WindowContentViewController` only hosts a caller-supplied content view as its root view. `unit-test-coverage` is failed because no test file targets either type: `WindowContentViewController` is not referenced by any test, and the typed accessor is only reached indirectly through subclasses such as `RecordDetailWindowController` in `RecordDetailWindowControllerTests.swift`.
+`should-separate-ui-logic-and-data` passes because `WindowController` adds only a typed `viewController` accessor over `SingleWindowController`, and `WindowContentViewController` only hosts a caller-supplied content view as its root view. `must-unit-test-business-logic` is failed because no test file targets either type: `WindowContentViewController` is not referenced by any test, and the typed accessor is only reached indirectly through subclasses such as `RecordDetailWindowController` in `RecordDetailWindowControllerTests.swift`.
 
 ## Change History
 
@@ -319,3 +319,4 @@ provides.
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/windows/. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added separation-of-concerns (passed) and unit-test-coverage (failed) compliance rows. |
+| 1.2.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

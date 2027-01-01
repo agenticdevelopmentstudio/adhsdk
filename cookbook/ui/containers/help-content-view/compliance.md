@@ -1,29 +1,29 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | failed | accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | internationalization |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | internationalization |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | internationalization |
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | platform-compliance |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | failed | accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | internationalization |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | internationalization |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | internationalization |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | passed | platform-compliance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
 
 Statuses rest on: every color resolved from the active `SemanticPalette`
 and re-applied on every theme change via `ThemePaletteObserver`, matching
-the window's own ground rather than a fixed value (platform-theming);
+the window's own ground rather than a fixed value (must-support-platform-theming);
 `primaryTextColor` carrying no enforced minimum-contrast floor the way
 `secondaryText` does, so its contrast against `windowBackgroundColor` is
-unverified per-theme (contrast-ratio — see Accessibility); `setHelp(_:)`
+unverified per-theme (must-meet-wcag-aa-contrast — see Accessibility); `setHelp(_:)`
 rebuilding the panel with no accessibility notification or focus move to
-announce the change (screen-reader-support — see Accessibility); the three
+announce the change (must-fully-support-screen-readers — see Accessibility); the three
 literal English strings ("Help", "No Help Yet", the empty-state sentence)
 being set as AppKit `stringValue`s with no localization lookup anywhere in
-source (no-hardcoded-strings, string-externalization — see Localization);
+source (must-make-user-facing-strings-localizable, should-store-in-platform-resource-files — see Localization);
 and every topic string being rendered as caller-supplied `NSTextField`/
 `ExplanationView` text with no special-casing of its contents
-(unicode-support).
+(must-support-full-unicode).
 
-`separation-of-concerns` passes because the view only renders a `HelpContent` value it is handed through `setHelp(_:)` and re-themes from the palette; it does no lookup, navigation or persistence, and the drawer controller owns when help changes. `unit-test-coverage` is `partial`: `Help/HelpContentTests.swift` covers help-content-view-001 through -009 and -011; -010 (the archived-construction refusal calls `fatalError` and cannot be caught) and -012 (`@MainActor` isolation is enforced at build time, so no test can express it) are skipped.
+`should-separate-ui-logic-and-data` passes because the view only renders a `HelpContent` value it is handed through `setHelp(_:)` and re-themes from the palette; it does no lookup, navigation or persistence, and the drawer controller owns when help changes. `must-unit-test-business-logic` is `partial`: `Help/HelpContentTests.swift` covers help-content-view-001 through -009 and -011; -010 (the archived-construction refusal calls `fatalError` and cannot be caught) and -012 (`@MainActor` isolation is enforced at build time, so no test can express it) are skipped.
 

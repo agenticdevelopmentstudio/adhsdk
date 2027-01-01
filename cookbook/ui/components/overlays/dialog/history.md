@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.0 | 2026-12-02 | Mike Fullerton | Add DialogBody, the scrolling part of a fixed-size dialog |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Split Escape into default and overridable requirements, made the close button and description requirements testable, replaced duplicate prose with requirement fragments, and recorded the touch-target and close-label gaps as decisions. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Fixed T9/Escape-override to use eventDetails.cancel() (or controlled open) not event.preventDefault(); fixed dangling backdrop-dismissal-disabled cross-ref to point locally instead of alert-and-dialog. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: partial). |

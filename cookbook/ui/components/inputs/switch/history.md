@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Stated the real 16px thumb travel with its 2px overshoot, split controlled and uncontrolled vectors, retagged switch-010, added read-only and form-submission requirements with vectors, and used semantic color roles outside the React/Web note. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Corrected disabled mechanism (span aria/data-disabled, no native disabled); added BP checks. |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

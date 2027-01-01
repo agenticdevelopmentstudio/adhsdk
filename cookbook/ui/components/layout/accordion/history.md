@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Split reduced-motion and visible-focus intent into their own requirements with vectors, made requirements platform-neutral, fixed contradictory States rows, RTL wording, vectors 008 and 011, removed unsourced logging and smoothness claims, and corrected the native platform-note APIs. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Change History reordered (1.2.1 moved to top) per Altitude_7/K14f; Compliance best-practices rows added. |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

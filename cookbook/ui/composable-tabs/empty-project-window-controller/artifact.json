@@ -4,11 +4,11 @@
     "id": "0a1c6444-0efe-43f0-9d0f-2337203df95f",
     "title": "Empty Project Window Controller",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "087f356d4091f34b",
+  "synced": "ea443bb13bdd8b22",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

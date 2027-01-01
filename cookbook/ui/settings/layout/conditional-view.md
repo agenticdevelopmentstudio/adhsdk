@@ -2,11 +2,11 @@
 id: 537cf2a7-6be6-4a09-9a6c-8f8ecc6012da
 title: "Conditional View"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -338,21 +338,21 @@ container's benefit, not for any need of `ConditionalView`'s own.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | platform-compliance |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | accessibility |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | reliability |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | platform-compliance |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | accessibility |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
 
-`native-controls-preference` and `screen-reader-support` pass because
+`should-search-sdk-before-custom-control` and `must-fully-support-screen-readers` pass because
 `ConditionalView` is a plain `NSView` that relies entirely on AppKit's own
 `isHidden` to remove `child` from both the view and accessibility trees;
-`idempotent-operations` passes via the `hidden != self.isHidden` guard in
-`applyVisibility`; `separation-of-concerns` passes because `ConditionalView`
+`should-make-operations-safe-to-repeat` passes via the `hidden != self.isHidden` guard in
+`applyVisibility`; `should-separate-ui-logic-and-data` passes because `ConditionalView`
 manages only visibility, delegating all appearance and accessibility to
 `child`.
 
-`unit-test-coverage` is partial: `EditableTableCardUpdateTests.swift` has one test (`explanationFollowsAConditionalSetting`) that builds a `ConditionalView` around a `UserSetting<Bool>` and asserts the child hides and reopens when the setting flips, but no dedicated `ConditionalViewTests.swift` exists, and the initial-visibility, predicate, constructor-trap and idempotent-visibility paths are untested.
+`must-unit-test-business-logic` is partial: `EditableTableCardUpdateTests.swift` has one test (`explanationFollowsAConditionalSetting`) that builds a `ConditionalView` around a `UserSetting<Bool>` and asserts the child hides and reopens when the setting flips, but no dedicated `ConditionalViewTests.swift` exists, and the initial-visibility, predicate, constructor-trap and idempotent-visibility paths are untested.
 
 ## Change History
 
@@ -364,4 +364,5 @@ manages only visibility, delegating all appearance and accessibility to
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/settings/layout/. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added unit-test-coverage Compliance row |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 </content>

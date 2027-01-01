@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.0 | 2026-12-03 | Mike Fullerton | Waiting states: say what is missing in the reader's words and how to supply it, written for the audience, empty parts in place, Try again or the way back on errors; never an internal type name |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Merged the title requirements, narrowed icon-size to SVG icons, documented falsy-slot, block-content and long-title behavior, made the icon-hiding responsibility explicit, and fixed Appearance, platform notes and compliance path. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |

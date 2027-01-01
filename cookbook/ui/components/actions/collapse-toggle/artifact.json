@@ -4,11 +4,11 @@
     "id": "f09feb7c-6778-445a-8a68-863c5d60b5cc",
     "title": "CollapseToggle",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b508a1b5d82497de",
+  "synced": "03e3b80b3651443f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

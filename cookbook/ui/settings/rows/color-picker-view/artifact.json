@@ -4,11 +4,11 @@
     "id": "c0e95399-ddab-4445-a22a-566d07339f9b",
     "title": "Color Picker View",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c3983947675b3368",
+  "synced": "389104b341e42a2a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

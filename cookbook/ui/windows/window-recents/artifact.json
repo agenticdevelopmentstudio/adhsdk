@@ -4,11 +4,11 @@
     "id": "e71918a5-9874-48eb-927a-cea5e9b51cdc",
     "title": "Window Management Recents",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e89af615e1f7c30e",
+  "synced": "e36c1e3bbaa443b0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

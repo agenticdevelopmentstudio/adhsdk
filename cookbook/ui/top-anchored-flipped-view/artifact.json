@@ -4,11 +4,11 @@
     "id": "98304563-e576-4fb7-a7d2-5abeb832f279",
     "title": "Top Anchored Flipped View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "329b9e38fa39d15b",
+  "synced": "b0c4fa64e319adb4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

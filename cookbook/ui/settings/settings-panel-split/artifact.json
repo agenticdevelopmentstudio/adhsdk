@@ -4,11 +4,11 @@
     "id": "ba8d9517-2528-4ae9-bc52-16046d68b126",
     "title": "Settings Panel Split",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b5457eaf9d49b19c",
+  "synced": "ba55e337c7ce76cb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

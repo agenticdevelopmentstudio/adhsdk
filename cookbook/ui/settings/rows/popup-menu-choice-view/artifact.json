@@ -4,11 +4,11 @@
     "id": "3a3e4da0-e900-4281-a19c-e29cbd34cbab",
     "title": "Popup Menu Choice View",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8cf213fb95f1a92d",
+  "synced": "41e4667493324e62",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "272e4a42-cb29-470b-ac23-6f14ac0d4e70",
     "title": "Column Grid",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-01",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b8ef198c9f799252",
+  "synced": "ce5f9b627da48f0d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

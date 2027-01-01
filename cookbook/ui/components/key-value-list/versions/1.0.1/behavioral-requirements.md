@@ -1,0 +1,25 @@
+
+- **renders-description-list**: The component MUST render a `dl` element as its root.
+- **marks-slot**: The component MUST set `data-slot="key-value-list"` on the root element.
+- **key-element**: The component MUST render each item's `key` inside a `dt` element.
+- **value-element**: The component MUST render each item's `value` inside a `dd` element.
+- **pair-count**: The component MUST render exactly one `dt` and one `dd` per entry in `items`.
+- **item-order**: The component MUST render pairs in the order of the `items` array, with each `dt` immediately followed by its `dd`.
+- **no-pair-wrapper**: The component MUST NOT wrap a pair in an element of its own; the `dt` and `dd` are direct children of the `dl`.
+- **two-column-grid**: The root MUST be a CSS grid with two columns: the first sized `max-content`, the second `minmax(0, 1fr)`.
+- **key-column-width**: The key column MUST be as wide as the widest key, because its track is `max-content`.
+- **column-gap**: The root MUST separate the two columns by 18px.
+- **row-gap**: The root MUST separate consecutive pairs by 4px.
+- **root-font-size**: The root MUST set its text size to 0.8rem.
+- **root-margin**: The root MUST have zero margin, overriding the browser default margin on a `dl`.
+- **key-muted**: Each `dt` MUST carry the `text-apt-text-muted` class.
+- **value-text-color**: Each `dd` MUST carry the `text-apt-text` class.
+- **value-margin**: Each `dd` MUST have zero margin, overriding the browser default start margin on a `dd`.
+- **value-wrapping**: Each `dd` MUST allow long unbroken text to break across lines (`break-words`).
+- **value-shrinks**: The value column MUST be allowed to shrink below its content width (its track minimum is 0), so a long value cannot push the list wider than its container.
+- **accept-rich-content**: The component MUST render a `ReactNode` placed in `key` or `value` (a string, a number, or an element) as the content of its `dt` or `dd`.
+- **empty-items**: With an empty `items` array, the component MUST render an empty `dl` and no `dt` or `dd`.
+- **class-merge**: The component MUST merge a supplied `className` after its own classes through `cn()` from `../lib/utils`, so a consumer class can override a default.
+- **positional-keys**: The component SHOULD identify each pair for React reconciliation by its array index, as the source does; the consequence is covered in Design Decisions.
+- **keys-not-deduplicated**: The component MUST NOT merge or reject items whose `key` values are equal; each item renders its own pair.
+

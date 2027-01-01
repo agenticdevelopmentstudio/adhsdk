@@ -2,11 +2,11 @@
 id: 1e323e69-44d2-4a15-a11e-22a68e8e6a8c
 title: "Textarea"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -197,22 +197,23 @@ Not applicable: Textarea does not emit structured logs. Debugging textarea state
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | passed | Accessibility |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | failed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | passed | Accessibility |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | failed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-Statuses rest on the source: it renders a native `<textarea>` with `data-slot`, `aria-invalid`-driven state styling, and a fixed 64px minimum height regardless of viewport (semantic-markup, keyboard-navigable, and touch-target-size passed), and it forwards all user-facing text via props with nothing hardcoded (no-hardcoded-strings passed); but it defers label association to the caller and defines no explicit contrast values or `motion-reduce:` variant (screen-reader-support and contrast-ratio partial, reduced-motion failed); the component is a themed pass-through of native `<textarea>` props with no logic beyond the autofill opt-out (separation-of-concerns passed); `textarea.test.tsx` covers all 22 conformance vectors, asserting the applied utility classes since jsdom does not run Tailwind (unit-test-coverage passed).
+Statuses rest on the source: it renders a native `<textarea>` with `data-slot`, `aria-invalid`-driven state styling, and a fixed 64px minimum height regardless of viewport (should-follow-wai-aria-authoring-practices, must-support-keyboard-and-switch-control, and must-size-targets-for-accurate-input passed), and it forwards all user-facing text via props with nothing hardcoded (must-make-user-facing-strings-localizable passed); but it defers label association to the caller and defines no explicit contrast values or `motion-reduce:` variant (must-fully-support-screen-readers and must-meet-wcag-aa-contrast partial, must-respect-reduced-motion failed); the component is a themed pass-through of native `<textarea>` props with no logic beyond the autofill opt-out (should-separate-ui-logic-and-data passed); `textarea.test.tsx` covers all 22 conformance vectors, asserting the applied utility classes since jsdom does not run Tailwind (must-unit-test-business-logic passed).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Stated the autofill-suppression rule, added reduced-motion and invalid-ring requirements, corrected color-transition scope, gave appearance token values, added three test vectors, linked Input and Card as related, and downgraded unit-test-coverage to partial. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only names; corrected the reduced-motion, disabled-focus, className-specificity, and WCAG-AA claims; gave the invalid state a non-color-cue recommendation; moved Tailwind/JS implementation details out of requirement text and into Platform Notes; reformatted Design Decisions and specified the autoComplete undefined/off/token tri-state behavior; replaced the Compliance section with a checks table; added test vectors for autoComplete forwarding and suppression, padding, font size, text color, placeholder, outline removal, transitions, and className dedup; corrected the null-value edge case and an unbalanced-backtick label; fixed the label and tap-target accessibility guidance; corrected the SwiftUI, Compose, and WinUI 3 platform-note APIs; fixed "This ingredient" terminology; unquoted `modified` |

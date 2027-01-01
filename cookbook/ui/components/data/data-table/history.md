@@ -13,3 +13,4 @@
 | 1.6.0 | 2026-12-01 | Mike Fullerton | Column align gains an additive center option that centres the header and cells. |
 | 2.0.0 | 2026-12-03 | Mike Fullerton | The last column's resize handle stays inside the grid, so a list that fits shows no horizontal scroll bar. The last column's handle never straddles, filler track or not. |
 | 2.1.0 | 2026-12-03 | Mike Fullerton | selectionMode: "single" keeps a selectable table to the row the gesture targeted (shift-click, alt-click, shift-arrow, Space, checkbox) with no Select all; grids carry aria-multiselectable; vectors T46 to T50 |
+| 2.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

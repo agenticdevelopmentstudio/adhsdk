@@ -4,11 +4,11 @@
     "id": "537cf2a7-6be6-4a09-9a6c-8f8ecc6012da",
     "title": "Conditional View",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "fc31083e4027a5db",
+  "synced": "fedee688919eda64",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

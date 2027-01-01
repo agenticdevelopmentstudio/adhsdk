@@ -2,11 +2,11 @@
 id: 0c199036-81c3-47c3-9e79-e4b8187ca69a
 title: "Field"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-12-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -290,19 +290,19 @@ no-config.
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`screen-reader-support` rests on the shared `Label` giving the control a
+`must-fully-support-screen-readers` rests on the shared `Label` giving the control a
 meaningful, programmatic name from the caption (**associate-label-implicitly**)
 and on `errorId` naming the error line for `aria-describedby`
-(**name-error-line**); `semantic-markup` rests on `Field` composing native
+(**name-error-line**); `should-follow-wai-aria-authoring-practices` rests on `Field` composing native
 `<label>` and text elements rather than custom ARIA roles.
-`separation-of-concerns` passes: `field.tsx` has no logic beyond choosing
+`should-separate-ui-logic-and-data` passes: `field.tsx` has no logic beyond choosing
 which layout classes to apply and composes `Label`/`FieldFootnote` rather
-than reimplementing them. `unit-test-coverage` is passed — `field.test.tsx` carries one test per
+than reimplementing them. `must-unit-test-business-logic` is passed — `field.test.tsx` carries one test per
 conformance vector (T1–T11), covering hint/error swapping, `errorId`, the
 omit-when-empty case, click-to-focus, the inline grid layout and the stacked
 default, and the CSS-driven uppercase caption.
@@ -310,6 +310,7 @@ default, and the CSS-driven uppercase caption.
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-12-27 | Mike Fullerton | group: a control that is several controls is named by its caption, and a click on it presses none |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Clarified caption placement, disabled-dimming, accessible-name and locale rules; added requirements, a FIELD_LABEL_GROUP_CLASS entry and test vectors T9-T11; fixed platform notes; downgraded unit-test-coverage to partial. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | Restored on-main 1.0.0 Change History row (authorized); added missing separation-of-concerns/unit-test-coverage Compliance rows. |

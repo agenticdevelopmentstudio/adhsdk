@@ -4,11 +4,11 @@
     "id": "5f832f45-b409-41db-b1ab-b360a0c7a1ea",
     "title": "Project Window Split View Controller",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a830b7fa37d5ed52",
+  "synced": "c101bcfdac706f5a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

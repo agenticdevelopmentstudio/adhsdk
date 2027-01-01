@@ -2,11 +2,11 @@
 id: 88d69611-4a12-4777-9509-8af6c0626dc7
 title: "CategoryPickerDialog"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-08-23
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -363,32 +363,32 @@ consistent with the sibling form controls
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | failed | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | failed | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-focus-management is partial because **roving-focus-origin** leaves a nested preselection collapsed and unfocused. Statuses rest on `category-picker-dialog.tsx`: the `role`/`aria-*` attributes on
+must-trap-focus-in-modals is partial because **roving-focus-origin** leaves a nested preselection collapsed and unfocused. Statuses rest on `category-picker-dialog.tsx`: the `role`/`aria-*` attributes on
 tree and listbox rows, the inherited `Dialog` focus trap, and the full arrow-key
 plus Home/End coverage support the passed accessibility rows; the `apt-*` token
 contrast values and whether the `text-sm`/`text-xs` rem-based classes track
 system font scaling aren't verifiable from this file, hence partial; the
 expand/collapse toggle's `size-6` (24×24px) hit area and the row buttons'
 `px-2 py-1` padding both fall well short of the 44×44 target, so
-touch-target-size fails (see the open question on touch-target-size); and the hardcoded, non-overridable built-in strings
+must-size-targets-for-accurate-input fails (see the open question on must-size-targets-for-accurate-input); and the hardcoded, non-overridable built-in strings
 ("No categories yet.", the filter-match message, `aria-label="Filter
 categories"`/`"Categories"`, the placeholder, and the Expand/Collapse `title`)
-fail both internationalization checks. separation-of-concerns is partial
+fail both internationalization checks. should-separate-ui-logic-and-data is partial
 because `flattenWithTrails`/`dedupeById` are extracted but the roving-tabindex
 keyboard state machine (`onRowsKeyDown`, `visibleRows`) still lives inside the
-component, while unit-test-coverage is passed because
+component, while must-unit-test-business-logic is passed because
 `categoryPickerDialog.test.tsx` exercises expansion, filtering, selection,
 disabled rows, and every arrow-key interaction with meaningful assertions.
 
@@ -396,6 +396,7 @@ disabled rows, and every arrow-key interaction with meaningful assertions.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-11-14 | Mike Fullerton | Verified against source: corrected behavior, states and platform notes |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | busy replaces Cancel/Confirm with a status spinner (field-only disabled), not two disabled buttons (T11 corrected); null initialSelectedId is the root-row selection (confirmable only while filter is empty) not "no selection" (T23/T24 added). Added the Deep Linking, Localization, Accessibility Options, Feature Flags, Analytics and Privacy sections. Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.2.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed Behavioral Requirements to subject-only kebab-case and updated every citation; added filter-mode-arrow-nav, native-row-activation, filter-field-enter-inert and roving-focus-origin requirements with new test vectors T13-T16; added vectors T17-T22 for multi-parent filter dedupe, whitespace-only filter, a stale initialSelectedId, disabled rows in filter mode, no root row when allowRoot is unset, and Esc/outside-dismiss under busy; corrected the Appearance diagram's glyphs and dropped its unclear title annotation; corrected the chevron button's Accessibility citation from aria-label to title/aria-hidden; resolved the buildCategoryTree double-fold contradiction between the Edge Cases and Design Decisions and restated the fold's actual useMemo-based memoization; corrected the stale-initialSelectedId and empty-vocabulary Edge Cases against source; replaced wiki-link cross-references with full domain URLs, linked "the rail" to Topic Detail, and added alert-and-dialog to related; trimmed tags from seven to four; reformatted Design Decisions into Decision/Rationale/Approved blocks; rebuilt Compliance as linked accessibility/internationalization checks with a supporting sentence; corrected the SwiftUI/Compose/AppKit-UIKit/WinUI 3 Platform Notes to real, tree-and-search-capable APIs |

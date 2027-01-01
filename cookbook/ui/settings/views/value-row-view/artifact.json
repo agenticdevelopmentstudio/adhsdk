@@ -4,11 +4,11 @@
     "id": "d0aa6237-e5d7-4cf8-a1cb-621033575421",
     "title": "Value Row View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-10-04",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3714883090f7ba9e",
+  "synced": "8b56f35192a6ec2b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

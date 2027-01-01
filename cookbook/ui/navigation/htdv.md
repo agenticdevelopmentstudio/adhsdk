@@ -2,11 +2,11 @@
 id: faa2c3f3-1ff7-45fb-b6da-efed3cc1d451
 title: "Hierarchical Topic Detail View"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -874,41 +874,41 @@ richer, not-yet-given module.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | partial | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | passed | Reliability |
-| [adc.check.reliability.state-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6e64e2f2-28ad-55d5-a8ed-cee075366674) | passed | Reliability |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | passed | Performance |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | partial | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | passed | Reliability |
+| must-restore-state-after-interruption ([adc.guideline.implementing.ui.state-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0935bc69-88a9-483e-a3c9-38447d880f45)) | passed | Reliability |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-Notes: separation-of-concerns is partial because eight of the nine given
+Notes: should-separate-ui-logic-and-data is partial because eight of the nine given
 sources (`HTDVController`, `HTDVModel`, `HTDVCellContent`, `HTDVLayoutEngine`,
 `FormSpec`, `FormValue`, `FormState`, `FormValidator`) import only
 `Foundation` and hold no view-framework dependency beyond the opaque
 `PlatformViewController` type, but the ninth, `MarkdownEditing.swift`,
 bundles the `MarkdownEditing` protocol together with a concrete
 AppKit/UIKit default implementation in the same file - see Design
-Decisions. unit-test-coverage passes because every one of the nine sources
+Decisions. must-unit-test-business-logic passes because every one of the nine sources
 has a corresponding test file with meaningful assertions:
 `HTDVControllerTests.swift` (29 tests, including stale-result protection),
 `HTDVLayoutEngineTests.swift`, `HTDVModelTests.swift`, `FormStateTests.swift`,
 `FormValidatorTests.swift`, and `PlainTextMarkdownEditingTests.swift`.
-explicit-error-handling passes because every `throws` boundary in these
+should-return-typed-errors passes because every `throws` boundary in these
 sources is caught and turned into explicit, observable state -
 `HTDVController.fail(...)` sets `error`, `FormState.save()` sets
 `saveError` - with the one narrower exception noted under Edge Cases'
 **create-action-error-path**, where the action's own signature is
 non-throwing rather than an error being caught and dropped.
-error-recovery passes because `retry()` re-issues exactly the operation
+should-retry-transient-failures passes because `retry()` re-issues exactly the operation
 that failed and `FormState.revert()`/a subsequent `save()` let a failed
-save be corrected and retried. state-recovery passes because `reload`
+save be corrected and retried. must-restore-state-after-interruption passes because `reload`
 reconciles a level whose selected item disappeared or whose parent stopped
 being a `.level`, truncating rather than leaving stale, inconsistent state
-in place. main-thread-freedom passes because `HTDVController` and
+in place. must-not-block-main-thread passes because `HTDVController` and
 `FormState` are `@MainActor`-confined but their `dataSource`/action calls
 are `await`ed, which suspends rather than blocks the main actor while a
-data source or save action does its work. no-hardcoded-strings fails
+data source or save action does its work. must-make-user-facing-strings-localizable fails
 because every user-facing string these sources produce - `FormValidator`'s
 messages, `HTDVLevel.emptyMessage`'s default, `FormDeleteAction`'s
 documented confirmation fallback - is a hardcoded English literal with no
@@ -918,6 +918,7 @@ localization key, per Localization above.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/navigation/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

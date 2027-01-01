@@ -4,11 +4,11 @@
     "id": "40a6b717-cbdb-4d49-9f98-b318668b396c",
     "title": "Syntax Quick Reference",
     "type": "ingredient",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "008dc4764f8082c6",
+  "synced": "da658708ec0fe8c8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

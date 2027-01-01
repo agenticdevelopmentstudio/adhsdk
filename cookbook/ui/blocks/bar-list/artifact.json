@@ -4,11 +4,11 @@
     "id": "d2534210-3131-48d5-a6f2-d5fa85bb5347",
     "title": "BarList",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9a1d64ccffbe15af",
+  "synced": "b346243413a567ad",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 86b4d53c-8122-480c-9a33-43e08b063469
 title: "TopicSelectHint"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -204,19 +204,20 @@ Not applicable: TopicSelectHint does not emit log events or debug output.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-Statuses rest on `topic-select-hint.tsx`: headline/description sizes use relative Tailwind units but are not verified against OS-level type scaling (dynamic-type-support); the `apt-*` tokens are referenced by name only with no resolved color values in source, so contrast cannot be confirmed (contrast-ratio); the headline renders as a plain `<div>` rather than a semantic heading or paragraph element (semantic-markup); and the computed headline's English words are literal string fragments in source, not externalized resources (no-hardcoded-strings); `TopicSelectHint` is presentation assembled over the `Card` primitive, with only simple string-building (`article`, the headline fallback) and no business logic or data access (separation-of-concerns passed), and `topicSelectHint.test.tsx` covers every vector except topic-select-hint-014, skipped because jsdom loads no Tailwind CSS so computed layout is unavailable (unit-test-coverage partial).
+Statuses rest on `topic-select-hint.tsx`: headline/description sizes use relative Tailwind units but are not verified against OS-level type scaling (should-use-dynamic-type-throughout); the `apt-*` tokens are referenced by name only with no resolved color values in source, so contrast cannot be confirmed (must-meet-wcag-aa-contrast); the headline renders as a plain `<div>` rather than a semantic heading or paragraph element (should-follow-wai-aria-authoring-practices); and the computed headline's English words are literal string fragments in source, not externalized resources (must-make-user-facing-strings-localizable); `TopicSelectHint` is presentation assembled over the `Card` primitive, with only simple string-building (`article`, the headline fallback) and no business logic or data access (should-separate-ui-logic-and-data passed), and `topicSelectHint.test.tsx` covers every vector except topic-select-hint-014, skipped because jsdom loads no Tailwind CSS so computed layout is unavailable (must-unit-test-business-logic partial).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint fixes: stated exact nullish/truthy tests and the selectable gate for each headline, added vectors for empty children and title, made the icon requirement glyph-neutral, labeled localization fragments as non-keys, reordered platform notes, moved the article quirk to a non-normative limitation, and added Card to depends-on. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case and dropped a duplicate; corrected the `title`/`selectable` precedence and the empty-string `noun`/`listTitle` fallthrough to match source; fixed the listTitle headline's missing edit-suffix in test 005; documented the `htd` test-hook prefix, the naive article rule, and hardcoded English strings as a Localization limitation; reformatted Design Decisions and Compliance to convention; added `related` links; added test vectors 015-018. |

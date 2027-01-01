@@ -4,11 +4,11 @@
     "id": "16e99364-8af3-40cb-beaf-d5a66a2fa2c0",
     "title": "View Source Disclosure",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7d1c127dc7a4b010",
+  "synced": "c7a756732c22571b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

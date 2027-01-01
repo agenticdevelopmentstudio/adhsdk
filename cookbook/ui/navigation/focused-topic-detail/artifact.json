@@ -4,11 +4,11 @@
     "id": "7f122a27-5b49-4f03-9439-1152249bc08f",
     "title": "Focused Topic Detail (FTD) View",
     "type": "recipe",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b86ee0474ba80396",
+  "synced": "a990ae486d33c94b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

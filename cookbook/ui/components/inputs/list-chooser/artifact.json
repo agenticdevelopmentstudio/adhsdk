@@ -4,11 +4,11 @@
     "id": "40827b84-406e-4091-951b-9498b2f78253",
     "title": "ListChooser",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1fc22565ec45ac76",
+  "synced": "f595cb04da519856",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

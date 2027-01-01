@@ -28,15 +28,15 @@
     "approved-by": "",
     "approved-date": "",
     "id": "fe16d4e0-8d92-4c13-a273-2abadb1707c2",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "language": "en",
     "created": "2026-12-03",
-    "modified": "2026-12-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT"
   },
-  "synced": "92ef4dcadfa5797e",
+  "synced": "8d22dd90f01337a5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

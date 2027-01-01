@@ -2,11 +2,11 @@
 id: ca0fb28f-7f22-4fde-a291-ecfde846f5c3
 title: "Pagination"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -236,38 +236,38 @@ No logging. `Pagination` is a presentational control; paging semantics and any e
 
 | Check | Status | Category |
 |---|---|---|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | Accessibility |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | partial | Accessibility |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | Platform Compliance |
-| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | Platform Compliance |
-| [adc.check.platform-compliance.platform-touch-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/96ee76d6-3d8d-5293-87c9-af3666bee301) | partial | Platform Compliance |
-| [adc.check.platform-compliance.platform-design-language](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cbd07fee-ca18-58a8-bb2f-0f8a6b83ac1c) | partial | Platform Compliance |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | failed | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | partial | Internationalization |
-| [adc.check.internationalization.locale-aware-formatting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c87ff1f1-9d77-5167-b0c4-f13f2aae5acb) | partial | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Accessibility |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | Platform Compliance |
+| must-support-platform-theming ([adc.guideline.implementing.ui.theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5cc9773e-78de-493e-891c-2a819baf9b60)) | passed | Platform Compliance |
+| should-defer-to-platform-hig-minimum ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | partial | Platform Compliance |
+| [adc.guideline.implementing.ui.platform-design-languages](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3741ed5e-0b67-48f2-b227-36ae152c0f4b) | partial | Platform Compliance |
+| should-store-in-platform-resource-files ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | partial | Internationalization |
+| must-format-with-locale-apis ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
 Statuses rest on: the source's native `nav`/`button` elements and visible-text button
-labels (`keyboard-navigable`, `semantic-markup`; `screen-reader-support` is `partial` because the caption has no `aria-live`, so a page change is not announced); its
+labels (`must-support-keyboard-and-switch-control`, `should-follow-wai-aria-authoring-practices`; `must-fully-support-screen-readers` is `partial` because the caption has no `aria-live`, so a page change is not announced); its
 token-driven, hex-free styling that composes the shared `Button` rather than a bespoke
-control (`platform-theming`, `native-controls-preference`); the absence, in this file,
+control (`must-support-platform-theming`, `should-search-sdk-before-custom-control`); the absence, in this file,
 of a computed pixel size, contrast value, or platform design-language audit for
-`dynamic-type-support`, `contrast-ratio`, `touch-target-size`, `platform-touch-targets`,
-and `platform-design-language` (all delegated to the family `Button` and inherited
+`should-use-dynamic-type-throughout`, `must-meet-wcag-aa-contrast`, `must-size-targets-for-accurate-input`, `should-defer-to-platform-hig-minimum`,
+and `platform-design-languages` (all delegated to the family `Button` and inherited
 tokens, unverifiable from this source alone); the CSS flex-row layout's un-audited
-behavior under `dir="rtl"` for `rtl-layout-support`; and the hard-coded `"Prev"`,
+behavior under `dir="rtl"` for `must-support-rtl-languages`; and the hard-coded `"Prev"`,
 `"Next"`, and `"Page {page} of {totalPages}"` strings, interpolated with no
-`Intl`/formatter call, for `string-externalization`, `no-hardcoded-strings`, and
-`locale-aware-formatting`. `separation-of-concerns` passes because `Pagination`
+`Intl`/formatter call, for `should-store-in-platform-resource-files`, `must-make-user-facing-strings-localizable`, and
+`must-format-with-locale-apis`. `should-separate-ui-logic-and-data` passes because `Pagination`
 does one thing — render Prev/label/Next for a controlled `page`/`totalPages` —
 composing the shared `Button` rather than duplicating its styling.
-`unit-test-coverage` passes because the `Pagination` suite in `packages/web/packages/ui/src/__tests__/stat.test.tsx` covers
+`must-unit-test-business-logic` passes because the `Pagination` suite in `packages/web/packages/ui/src/__tests__/stat.test.tsx` covers
 rendering nothing for a single page, disabling Prev/Next at the boundaries, and
 paging both directions.
 
@@ -275,6 +275,7 @@ paging both directions.
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Linked Button in the Overview, recorded the hard-coded labels and no-validation choices as Design Decisions, added a focus-at-edges edge case, downgraded screen-reader-support to partial, unified the caption size, fixed Compose and SwiftUI notes, cited the test path and added vector T13. |
 | 1.2.1 | 2026-09-25 | Mike Fullerton | Restored on-main 1.0.0 row (recipe); added best-practices Compliance rows. |
 | 1.2.0 | 2026-09-22 | Mike Fullerton | Lint pass: correct the Localization and caption-announcement claims to match the source; reformat Design Decisions and the Compliance table (add Internationalization and Platform Compliance checks); make platform-native controls the default in Platform Notes and align accessible names/collapse behavior across platforms; fix incorrect platform APIs; add edge case and T9–T12 test vectors for invalid/out-of-range input; shorten summary and generalize the Overview's app reference. |

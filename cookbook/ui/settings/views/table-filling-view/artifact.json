@@ -4,11 +4,11 @@
     "id": "0ce0cf31-d8a7-4e46-afa4-e488b49266f4",
     "title": "Table Filling View",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f9c4423e96403c19",
+  "synced": "d928458604b84e47",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

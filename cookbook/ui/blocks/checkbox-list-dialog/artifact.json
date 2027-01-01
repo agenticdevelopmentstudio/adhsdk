@@ -4,11 +4,11 @@
     "id": "a00ae32f-afca-48d0-82f0-f9d7b963509b",
     "title": "CheckboxListDialog",
     "type": "recipe",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-14",
-    "modified": "2026-12-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "14f350ef005d4184",
+  "synced": "5ad372257ec10e7c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

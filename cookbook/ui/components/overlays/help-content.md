@@ -2,11 +2,11 @@
 id: d6ff2cc3-89c8-4744-b3f4-7262e45a3414
 title: "Help Content"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -175,17 +175,18 @@ The `useHelpEntry` hook does not implement logging or console warnings itself; i
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy & Data |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy & Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`useHelpEntry`'s `Object.hasOwn` check rejects ids that would otherwise resolve to inherited `Object.prototype` members instead of treating them as valid lookups, and `HelpContentProvider`/`HelpEntry` store only the id-keyed help text a caller supplies, nothing beyond it. `separation-of-concerns` passes because the module is pure context/data plumbing with no rendering of its own, and `unit-test-coverage` passes on `help-content.test.tsx`'s direct exercise of `useHelpEntry`, including the inherited-`Object.prototype`-id edge cases.
+`useHelpEntry`'s `Object.hasOwn` check rejects ids that would otherwise resolve to inherited `Object.prototype` members instead of treating them as valid lookups, and `HelpContentProvider`/`HelpEntry` store only the id-keyed help text a caller supplies, nothing beyond it. `should-separate-ui-logic-and-data` passes because the module is pure context/data plumbing with no rendering of its own, and `must-unit-test-business-logic` passes on `help-content.test.tsx`'s direct exercise of `useHelpEntry`, including the inherited-`Object.prototype`-id edge cases.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Defined SiteHelp once, made the consumer-applied flavor default a SHOULD with a dash default, renamed the inherited-key edge case, linked HelpEnabled from Logging, replaced the duplicate string-body vector with a JSX type-error vector and added an invalid-flavor vector, and aligned the native notes with the web flavor handling. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: rename requirements to subject-only kebab-case; fix default-flavor-to-info to describe the consumer-applied default with a matching vector; correct Object.hasOwnProperty citation to Object.hasOwn; rewrite AppKit/UIKit and WinUI 3 notes for immutable dependency injection and non-throwing lookup, scope SwiftUI guidance to the SwiftUI bullet, and add SwiftUI/Compose parity notes; generalize unsourced consumer counts in Localization and Design Decisions; reformat Design Decisions to Decision/Rationale/Approved; replace the Compliance placeholder with a checks table; split Configuration into provider props and entry fields; drop the untested null-id edge case and replace the duplicate-entry edge case with a prop-memoization note; split folded flavor/body vectors and add optional-title and empty-dictionary vectors; add tags and a related cross-reference to HelpEnabled |

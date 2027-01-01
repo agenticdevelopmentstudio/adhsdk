@@ -2,11 +2,11 @@
 id: ff445185-2322-4c94-ad9d-3ad27a50677d
 title: "App Tabs"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -181,23 +181,24 @@ Not applicable: No logging is implemented in the component source.
 
 | Check | Status | Category | Basis |
 |-------|--------|----------|-------|
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility | Plain `<button>`s with visible text and `aria-selected`. |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility | Tab and Space/Enter work on buttons, but `role="tablist"` users expect arrow keys and roving tabindex, which are absent. |
-| [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | partial | Accessibility | `role="tab"`/`role="tablist"` without `aria-controls`, `tabpanel` or roving tabindex. |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility | `text-[0.8rem]` is in rem, so it follows the browser font size, but nothing else adapts. |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility | The `apt-*` colour token values are not visible in this source file. |
-| [adc.check.accessibility.touch-target-size](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b4e41dc-8362-5dad-aa80-f1b5500ed1f2) | failed | Accessibility | Computed tab height is about 33px. |
-| [adc.check.accessibility.reduced-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/412a8e85-ad91-5e53-b3ee-ae938dda2538) | partial | Accessibility | `transition-colors` animates colour only, with no movement, but has no `motion-reduce:` variant. |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization | Labels are consumer-supplied `ReactNode`s. |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization | No text processing that would reject Unicode. |
-| [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | failed | Internationalization | No wrap or truncation handling for long labels. |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | failed | Internationalization | `endItem` uses the physical `ml-auto` utility. |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices | Pure presentation over `items`/`value`/`onValueChange`, with no embedded state. |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices | `appTabs.test.tsx` covers all 17 conformance vectors. |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility | Plain `<button>`s with visible text and `aria-selected`. |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility | Tab and Space/Enter work on buttons, but `role="tablist"` users expect arrow keys and roving tabindex, which are absent. |
+| should-follow-wai-aria-authoring-practices ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility | `role="tab"`/`role="tablist"` without `aria-controls`, `tabpanel` or roving tabindex. |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility | `text-[0.8rem]` is in rem, so it follows the browser font size, but nothing else adapts. |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility | The `apt-*` colour token values are not visible in this source file. |
+| must-size-targets-for-accurate-input ([adc.guideline.implementing.ui.touch-click-targets](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/73b254b4-c611-434a-a9f4-67c8a7155576)) | failed | Accessibility | Computed tab height is about 33px. |
+| must-respect-reduced-motion ([adc.guideline.implementing.ui.animation-motion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9f13dbec-cecb-482b-824b-f7d3e341878a)) | partial | Accessibility | `transition-colors` animates colour only, with no movement, but has no `motion-reduce:` variant. |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization | Labels are consumer-supplied `ReactNode`s. |
+| must-support-full-unicode ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization | No text processing that would reject Unicode. |
+| must-tolerate-text-expansion ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization | No wrap or truncation handling for long labels. |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | failed | Internationalization | `endItem` uses the physical `ml-auto` utility. |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices | Pure presentation over `items`/`value`/`onValueChange`, with no embedded state. |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices | `appTabs.test.tsx` covers all 17 conformance vectors. |
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Regraded keyboard-navigable and reduced-motion to partial with a per-row Basis column, recorded endItem's shared onValueChange and LTR-only placement as Design Decisions, moved the placement note from Localization to Edge Cases, added a duplicate-id edge case and vectors app-tabs-012 to app-tabs-017, and corrected the Compose and WinUI 3 endItem notes. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: failed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case names and updated every citation; replaced the React/Base-UI-specific plain-button requirement with a platform-neutral no-content-panels requirement and moved the implementation detail into Platform Notes; documented that endItem shares invoke-callback-on-click's handler and that Disabled is unsupported (no `disabled` property exists) rather than "undefined"; changed "right edge" to "trailing edge" throughout and documented the `ml-auto` endItem placement as LTR-only under Localization; gave concrete Appearance values and a real computed touch-target height instead of "defined by shared tab grammar" and an unsupported native touch-target claim; fixed the `data-active` attribute-value contradiction in States; rewrote the `ml-auto` and `cn()`-merging test vectors to assert observable outcomes and added an endItem-click vector; fixed the missing-onValueChange edge case to describe optional chaining rather than a throwing call; corrected the SwiftUI, Compose, WinUI 3, and AppKit/UIKit platform notes to controls that don't imply owned content panels; reformatted Design Decisions to the three-line Decision/Rationale/Approved form; added the tabs ingredient to depends-on; and built out the Compliance table with applicable Accessibility and Internationalization checks |

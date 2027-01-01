@@ -4,11 +4,11 @@
     "id": "972be0d0-a9f5-45cd-a23b-c8329410b3d1",
     "title": "Dialog",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-12-02",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "016a61339416f160",
+  "synced": "1bcff08779b28e56",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

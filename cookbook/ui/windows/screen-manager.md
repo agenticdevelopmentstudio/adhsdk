@@ -2,11 +2,11 @@
 id: 1e58add7-d85d-4e62-b857-c5e3203795be
 title: "Screen Manager"
 type: ingredient
-version: 1.2.0
+version: 1.2.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -307,23 +307,24 @@ Spurious notifications, touches, reconciles, loads and saves are not logged.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | failed | Best Practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | Reliability |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.reliability.state-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6e64e2f2-28ad-55d5-a8ed-cee075366674) | passed | Reliability |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | passed | Performance |
-| [adc.check.performance.resource-efficiency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d5fe7b8e-1051-5581-b2c5-1adae8fdd5fc) | passed | Performance |
-| [adc.check.privacy-and-data.data-retention-policy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0c9cc813-244a-5dc1-8914-fd4710bb4943) | passed | Privacy and Data |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | passed | Privacy and Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | failed | Best Practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Reliability |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| must-restore-state-after-interruption ([adc.guideline.implementing.ui.state-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0935bc69-88a9-483e-a3c9-38447d880f45)) | passed | Reliability |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
+| must-stay-quiet-when-idle ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
+| must-define-retention-period ([adc.guideline.implementing.data.data-retention-and-deletion](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6d8ae093-8610-468b-932a-be2fb19eb260)) | passed | Privacy and Data |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
 
-separation-of-concerns passes because screen enumeration (`ScreenProvider`), persistence (`ScreenSetStorage`), identity (`ScreenFingerprint` / `identityComponent`) and classification (`classifyChange`) each sit behind their own type or pure function. unit-test-coverage is partial: `ScreenManagerTests.swift` covers identity, init persistence, aging on load, all classification outcomes, observer delivery and removal, and reconcile, but not the 60-second touch throttle, notification re-arm idempotence or the exact aging boundary. explicit-error-handling fails because storage load/save failures are absorbed without a signal (the open question on storage-failure-signal). data-integrity is partial for the same reason: a corrupt blob is replaced by the current set on the next persist. idempotent-operations passes because re-arming observation and repeated touches with unchanged screens leave state unchanged. state-recovery passes because the known-set list is reloaded and pruned on every launch. main-thread-freedom passes because the main-actor work is bounded by the screen and set counts, and the drag-tick hot path short-circuits on an unchanged frame list without sorting, pruning or persisting. resource-efficiency passes for the same throttle and guard. data-retention-policy passes because sets age out after `maxSetAge`. no-pii-in-logs passes because the single log line carries only the change kind and a set id built from display UUIDs or display names.
+should-separate-ui-logic-and-data passes because screen enumeration (`ScreenProvider`), persistence (`ScreenSetStorage`), identity (`ScreenFingerprint` / `identityComponent`) and classification (`classifyChange`) each sit behind their own type or pure function. must-unit-test-business-logic is partial: `ScreenManagerTests.swift` covers identity, init persistence, aging on load, all classification outcomes, observer delivery and removal, and reconcile, but not the 60-second touch throttle, notification re-arm idempotence or the exact aging boundary. should-return-typed-errors fails because storage load/save failures are absorbed without a signal (the open question on storage-failure-signal). must-detect-corrupt-data is partial for the same reason: a corrupt blob is replaced by the current set on the next persist. should-make-operations-safe-to-repeat passes because re-arming observation and repeated touches with unchanged screens leave state unchanged. must-restore-state-after-interruption passes because the known-set list is reloaded and pruned on every launch. must-not-block-main-thread passes because the main-actor work is bounded by the screen and set counts, and the drag-tick hot path short-circuits on an unchanged frame list without sorting, pruning or persisting. must-stay-quiet-when-idle passes for the same throttle and guard. must-define-retention-period passes because sets age out after `maxSetAge`. must-not-log-pii passes because the single log line carries only the change kind and a set id built from display UUIDs or display names.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the storage-failure-signal marker as current behavior (no error channel on the storage seam) with a pending Design Decision. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/windows/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

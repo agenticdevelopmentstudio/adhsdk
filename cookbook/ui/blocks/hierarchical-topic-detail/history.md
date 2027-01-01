@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 2.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.1.0 | 2026-12-03 | Mike Fullerton | A level's nudge headline can be set verbatim (overviewTitle, render-overview-title), and a level can draw its + disabled with a reason (newDisabled, newDisabledReason, offer-disabled-new-topic-button), passed to the rail in every stack. Vectors T72-T73. |
 | 2.0.0 | 2026-12-03 | Mike Fullerton | place-button-bar-under-title-row: drop the known gap, the host now draws toolbar under the detail's title row; the title row and bar are one sticky band, the narrow layout draws the bar above the panes while a list is current, and a layout change moves the bar instead of remounting it |
 | 1.23.0 | 2026-12-03 | Mike Fullerton | no-row-subtitles replaces no-unrequested-sublabels and applies to every hub list, with the known gaps; non-record rows (Archived, Settings) end a list under a divider; a detail draws its frame first; the button bar sits in the detail pane directly under its title row for every feature on the shared host |

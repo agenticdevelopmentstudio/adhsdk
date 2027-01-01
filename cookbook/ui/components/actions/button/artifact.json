@@ -4,11 +4,11 @@
     "id": "f3c25236-d72f-4a7b-839a-b7f335b3acd0",
     "title": "Button",
     "type": "ingredient",
-    "version": "1.4.3",
+    "version": "1.4.4",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "62ebc6189d62a984",
+  "synced": "08467eb7ee6a8150",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

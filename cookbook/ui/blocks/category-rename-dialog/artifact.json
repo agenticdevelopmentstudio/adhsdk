@@ -4,11 +4,11 @@
     "id": "526da033-2f0d-4bd7-b2c2-99faba4783a3",
     "title": "Category Rename Dialog",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ef6bf432acc953a3",
+  "synced": "16a5935b6529ae7e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

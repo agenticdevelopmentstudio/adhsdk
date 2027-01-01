@@ -2,11 +2,11 @@
 id: d9df7837-8e06-460a-a703-60441d74eeed
 title: "Categories and Tags"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -166,14 +166,14 @@ Not applicable: This component performs no logging. Logging is delegated to chil
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-trap-focus-in-modals ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
 
-Focus-management passes because the source's render order (`CategoryField` before `TagSetField`, see **preserve-tab-order**) is what determines focus order and it is logical; keyboard-navigable and screen-reader-support are marked partial because full operability is owned by `CategoryField` and `TagSetField`, which this source file does not implement; no-hardcoded-strings passes because `label` and `noun` are required host-supplied props with no literal string fallback anywhere in the source. Best-practices statuses rest on `CategoriesAndTags` being pure composition of `CategoryField` and `TagSetField` with no embedded logic of its own (separation-of-concerns: passed), and on `categoriesAndTags.test.tsx` and `categoriesAndTagsVectors.test.tsx` covering 12 of the 14 vectors with passing tests (unit-test-coverage: partial: cat-tag-010 and cat-tag-011 are compile-time type checks that vitest cannot assert at run time, so they are skipped; the `@ts-expect-error` directives in the skipped tests are still checked by `tsc --noEmit`).
+must-trap-focus-in-modals passes because the source's render order (`CategoryField` before `TagSetField`, see **preserve-tab-order**) is what determines focus order and it is logical; must-support-keyboard-and-switch-control and must-fully-support-screen-readers are marked partial because full operability is owned by `CategoryField` and `TagSetField`, which this source file does not implement; must-make-user-facing-strings-localizable passes because `label` and `noun` are required host-supplied props with no literal string fallback anywhere in the source. Best-practices statuses rest on `CategoriesAndTags` being pure composition of `CategoryField` and `TagSetField` with no embedded logic of its own (should-separate-ui-logic-and-data: passed), and on `categoriesAndTags.test.tsx` and `categoriesAndTagsVectors.test.tsx` covering 12 of the 14 vectors with passing tests (must-unit-test-business-logic: partial: cat-tag-010 and cat-tag-011 are compile-time type checks that vitest cannot assert at run time, so they are skipped; the `@ts-expect-error` directives in the skipped tests are still checked by `tsc --noEmit`).
 
 ## Change History
 
@@ -183,3 +183,4 @@ Focus-management passes because the source's render order (`CategoryField` befor
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only names; documented prop types in Overview; made label/noun requirements compile-time-checked with corrected test vectors; restated className/gap requirements platform-neutrally; fixed SwiftUI/Compose/WinUI 3 platform notes; documented the Disabled state, tab order, and the CSS-cascade label-width override; replaced the N/A Compliance section with an evaluated table; reformatted Design Decisions; added depends-on/related links |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint fixes: corrected the className override reasoning (tailwind-merge), stated 6.5rem in share-label-width, downgraded unit-test-coverage to partial, linked CategoryTreeNode, fixed SwiftUI and AppKit notes, de-duplicated the 12px gap, and added vectors 013-014. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

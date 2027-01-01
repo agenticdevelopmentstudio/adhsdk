@@ -13,3 +13,4 @@
 | 1.4.1 | 2026-11-16 | Mike Fullerton | Sections carry an optional accessibility identifier |
 | 1.5.0 | 2026-11-19 | Mike Fullerton | Item subtitle drawn under the title in the caption font and secondary color |
 | 1.6.0 | 2026-12-08 | Mike Fullerton | The list's own accessibility identifier follows a scoped item prefix (topic-list.<scope>), so two lists in one window never share one (vector 043) |
+| 1.6.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

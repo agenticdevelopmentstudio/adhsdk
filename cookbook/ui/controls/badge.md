@@ -2,11 +2,11 @@
 id: 2cfe57f0-cdd4-4723-a6e0-2ce4f136ce7f
 title: "Badge"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -441,16 +441,16 @@ Not applicable: the source contains no logging calls.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | accessibility |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | accessibility |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | best-practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | best-practices |
 
 This status rests on `Badge.swift`: `contrastingTextColor(on:)` uses an
 unverified perceptual-luminance heuristic rather than a WCAG contrast-ratio
 computation, so a specific minimum ratio cannot be confirmed from the source
-alone (`contrast-ratio`).
+alone (`must-meet-wcag-aa-contrast`).
 
-`separation-of-concerns` passes because `Badge.swift` owns only the pill shape, padding and text styling and takes its text, color and style from the caller rather than deriving them from a status vocabulary of its own. `unit-test-coverage` is `partial`: `UI/BadgeConformanceTests.swift` covers badge-001 through badge-013 and badge-016; badge-014 (`@MainActor` isolation is enforced at build time) and badge-015 (the archived-construction refusal calls `fatalError` and cannot be caught) are skipped.
+`should-separate-ui-logic-and-data` passes because `Badge.swift` owns only the pill shape, padding and text styling and takes its text, color and style from the caller rather than deriving them from a status vocabulary of its own. `must-unit-test-business-logic` is `partial`: `UI/BadgeConformanceTests.swift` covers badge-001 through badge-013 and badge-016; badge-014 (`@MainActor` isolation is enforced at build time) and badge-015 (the archived-construction refusal calls `fatalError` and cannot be caught) are skipped.
 
 ## Change History
 
@@ -465,3 +465,4 @@ alone (`contrast-ratio`).
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Wrote the main-thread confinement and archive-rejection requirements platform-neutrally with vectors badge-014 and badge-015; resolved the minimum-contrast-ratio NEEDS REVIEW marker as current behavior (no ratio check) with vector badge-016 and a pending decision; added separation-of-concerns and unit-test-coverage compliance rows. Renamed the thread-confinement requirement to confines-to-ui-thread with the standard wording. |
 | 1.3.1 | 2026-11-15 | Mike Fullerton | Conformance tests added (BadgeConformanceTests.swift, 16 of 18 vectors); unit-test-coverage now partial. |
 | 1.3.2 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

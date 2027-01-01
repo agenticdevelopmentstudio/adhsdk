@@ -6,3 +6,4 @@
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Corrected --color-apt-text source path to packages/web/packages/themes/src/tailwind.css. |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Moved Tailwind class names out of Appearance and Overview into neutral values, added row-layout and default-text-color requirements with vectors, fixed the analytics wording and the child-alignment label, stated Dynamic Type and Increase Contrast expectations, and added a nested-control disabled design decision. |
 | 1.1.3 | 2026-12-27 | Mike Fullerton | The default look is exported for a caption that is no label |
+| 1.1.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

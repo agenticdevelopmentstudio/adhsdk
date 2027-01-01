@@ -4,11 +4,11 @@
     "id": "e36ff99d-0ebd-42ca-87f0-2881a8bfedea",
     "title": "Hierarchical Category Browser",
     "type": "recipe",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "status": "review",
     "language": "en",
     "created": "2026-08-23",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -44,7 +44,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a396e18b8f1bdbcd",
+  "synced": "1abfdb6cd2ed15cd",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

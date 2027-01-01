@@ -4,11 +4,11 @@
     "id": "3edb67d7-f58f-43ed-8bf7-e909662b6aaa",
     "title": "Project Tab Configuration",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-15",
-    "modified": "2026-11-15",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d701624d453de5a4",
+  "synced": "32c829bcba008455",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

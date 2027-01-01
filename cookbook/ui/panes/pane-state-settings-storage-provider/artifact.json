@@ -4,11 +4,11 @@
     "id": "359e0f48-d617-4872-8da9-b01d774368a7",
     "title": "Pane State Settings Storage Provider",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c6a54da0886eafbe",
+  "synced": "d09eda32c653e3bf",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
