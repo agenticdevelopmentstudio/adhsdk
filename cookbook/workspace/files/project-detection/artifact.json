@@ -4,11 +4,11 @@
     "id": "ef4d83d7-ce2c-4868-9763-62a4513ad7c6",
     "title": "File System Detection",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "47b48aca8d5147f5",
+  "synced": "09743f9191c61888",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "707561b1-a978-4c36-9e9c-30d6b71133db",
     "title": "Terminal Chat View Controller",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d6213618947100d1",
+  "synced": "d3b2f0e4bd4550ad",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

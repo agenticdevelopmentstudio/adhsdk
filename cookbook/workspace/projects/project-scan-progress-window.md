@@ -2,11 +2,11 @@
 id: 46e79f87-0dbb-4bd5-b11c-bd65ae0087a9
 title: "Project Scan Progress Window"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -355,29 +355,29 @@ calling `finish()` (`ProjectsCoordinator.swift`).
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | Platform Compliance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | Platform Compliance |
 
-Notes: separation-of-concerns passes because
+Notes: should-separate-ui-logic-and-data passes because
 `ProjectScanProgressWindow.swift` does exactly one thing — present and
 retire a progress panel — and holds no scan logic, no filesystem access, and
 no knowledge of `GitRepoScanner`; the scan itself and the decision to show
-this panel both live in `ProjectsCoordinator.swift`. unit-test-coverage
+this panel both live in `ProjectsCoordinator.swift`. must-unit-test-business-logic
 fails because no test file exists for this type anywhere in the repository —
 a repository-wide search found only `ProjectScanProgressWindow.swift` itself
 and its one caller, `ProjectsCoordinator.swift`, with no
-`ProjectScanProgressWindowTests.swift` or equivalent. explicit-error-handling
+`ProjectScanProgressWindowTests.swift` or equivalent. should-return-typed-errors
 passes because the file's one `Optional` unwrap, `guard let window else {
 return }` in `present()`, is handled with an explicit guard rather than a
 force-unwrap, and represents "no window to act on," not a swallowed error —
 the file has no `throws` function and nothing that discards a thrown or
-returned error. fault-tolerance passes because that same guard means calling
+returned error. should-fail-gracefully-in-production-loudly-in-debug passes because that same guard means calling
 `present()` on an instance with no window cannot crash; every other public
 entry point (`finish()`) is unconditional and cannot fail regardless of
-prior call order, as shown by test vectors 018-020. native-controls-preference
+prior call order, as shown by test vectors 018-020. should-search-sdk-before-custom-control
 passes because the panel is composed entirely from native AppKit controls —
 `NSPanel`, `NSProgressIndicator`, `NSStackView` — with no custom-drawn
 progress indicator or window chrome.
@@ -391,3 +391,4 @@ progress indicator or window chrome.
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/projects/. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Spec-local UI-thread confinement ids folded into the shared confines-to-ui-thread requirement, with a test vector; scope detail is in Platform Notes. |
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

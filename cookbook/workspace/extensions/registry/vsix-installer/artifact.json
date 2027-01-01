@@ -4,11 +4,11 @@
     "id": "35dd47a6-23f3-4306-9c81-e3823b79a7a3",
     "title": "VSIXInstaller",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -55,7 +55,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "57a926a4869e1871",
+  "synced": "1144ab89f6c789ac",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

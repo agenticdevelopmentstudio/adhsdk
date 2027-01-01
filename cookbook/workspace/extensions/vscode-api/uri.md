@@ -2,11 +2,11 @@
 id: b0e815fd-22cc-4d58-a0c6-001c21bad468
 title: "VS Code URI"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -238,18 +238,19 @@ This is the one logging call this component makes (**class-install-failure-retur
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because `Uri.swift`'s only responsibility is building the `vscode.Uri` class and bridging it to `URL`; it does not install other `vscode.*` members, decode command arguments, or manage a `JSContext`'s lifecycle — those responsibilities stay in `VSCodeAPI.swift` and `ExtensionHost.swift` (see Overview). `unit-test-coverage` is partial: `UriTests.swift` directly exercises `Uri.file`, the non-strict shape of `Uri.parse`, `fsPath`, `with`, the default `toString()`/round-trip, both `joinPath` separator cases, `instanceof`, `toJSON`, class/prototype freezing, and both bridge functions including the full round trip — but no test exercises `Uri.parse`'s `strict` throw (**parse-strict-requires-scheme**), `toString(true)`'s decoding (**to-string-skip-encoding**), `Uri.joinPath`'s base-type `TypeError` (**join-path-requires-uri-instance**) or its duplicate-slash collapsing (**join-path-collapses-duplicate-slashes-not-dot-segments**), or a forced `installUriClass(in:)` failure (**class-install-failure-returns-nil-and-logs**). `explicit-error-handling` is partial: the primary throwing paths are genuinely explicit and typed (**parse-strict-requires-scheme**, **join-path-requires-uri-instance**), but `url(from:in:)`'s and `uriValue(for:in:)`'s `nil`-returning guard branches produce no signal to any caller beyond the `nil` itself, and **lazy-adoption-race** (see Edge Cases) leaves one path where a caller-side signal from a hostile `Uri.parse` is not guaranteed to be caught at all. `input-sanitization` passes because `url(from:in:)` refuses to read a `path`-shaped property off an arbitrary object and never duck-types a value into a `URL` — it accepts only a genuine string or a genuine `Uri` instance verified via `instanceof` (**url-from-rejects-non-uri-non-string**). `no-hardcoded-strings` fails because both error messages `Uri.parse` and `Uri.joinPath` throw are English literals with no localization mechanism (see Localization).
+`should-separate-ui-logic-and-data` passes because `Uri.swift`'s only responsibility is building the `vscode.Uri` class and bridging it to `URL`; it does not install other `vscode.*` members, decode command arguments, or manage a `JSContext`'s lifecycle — those responsibilities stay in `VSCodeAPI.swift` and `ExtensionHost.swift` (see Overview). `must-unit-test-business-logic` is partial: `UriTests.swift` directly exercises `Uri.file`, the non-strict shape of `Uri.parse`, `fsPath`, `with`, the default `toString()`/round-trip, both `joinPath` separator cases, `instanceof`, `toJSON`, class/prototype freezing, and both bridge functions including the full round trip — but no test exercises `Uri.parse`'s `strict` throw (**parse-strict-requires-scheme**), `toString(true)`'s decoding (**to-string-skip-encoding**), `Uri.joinPath`'s base-type `TypeError` (**join-path-requires-uri-instance**) or its duplicate-slash collapsing (**join-path-collapses-duplicate-slashes-not-dot-segments**), or a forced `installUriClass(in:)` failure (**class-install-failure-returns-nil-and-logs**). `should-return-typed-errors` is partial: the primary throwing paths are genuinely explicit and typed (**parse-strict-requires-scheme**, **join-path-requires-uri-instance**), but `url(from:in:)`'s and `uriValue(for:in:)`'s `nil`-returning guard branches produce no signal to any caller beyond the `nil` itself, and **lazy-adoption-race** (see Edge Cases) leaves one path where a caller-side signal from a hostile `Uri.parse` is not guaranteed to be caught at all. `should-validate-sanitize-escape-in-order` passes because `url(from:in:)` refuses to read a `path`-shaped property off an arbitrary object and never duck-types a value into a `URL` — it accepts only a genuine string or a genuine `Uri` instance verified via `instanceof` (**url-from-rejects-non-uri-non-string**). `must-make-user-facing-strings-localizable` fails because both error messages `Uri.parse` and `Uri.joinPath` throw are English literals with no localization mechanism (see Localization).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/vscode-api/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation |

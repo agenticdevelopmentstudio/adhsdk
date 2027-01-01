@@ -4,11 +4,11 @@
     "id": "4b6f3e1a-9c2d-4e7a-8b3f-1d5a6c9e2f70",
     "title": "Extension Registry",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bb7e2d45a781d4ad",
+  "synced": "eaa20c5c645ab8ae",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

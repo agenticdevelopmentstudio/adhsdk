@@ -4,11 +4,11 @@
     "id": "8a2a51ce-eee3-4c8b-b6df-90daa35f7ad0",
     "title": "VS Code Tree Views Bridge",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -43,7 +43,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9cefd0535c10b925",
+  "synced": "5bcb4f28e1ac1ec4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

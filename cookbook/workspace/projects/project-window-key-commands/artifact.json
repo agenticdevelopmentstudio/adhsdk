@@ -4,11 +4,11 @@
     "id": "7f6eb5ef-850c-46b7-a78c-798605958ac8",
     "title": "Project Window Key Commands",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "18c5b75c3cab8d48",
+  "synced": "217b407518a1ac7d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

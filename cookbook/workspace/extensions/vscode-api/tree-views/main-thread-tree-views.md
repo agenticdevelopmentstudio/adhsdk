@@ -2,11 +2,11 @@
 id: 8a2a51ce-eee3-4c8b-b6df-90daa35f7ad0
 title: "VS Code Tree Views Bridge"
 type: ingredient
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -262,18 +262,19 @@ Subsystem: the app's own bundle identifier | Category: the bridge and each regis
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because the file's only responsibilities are the two `vscode.window` members' own argument validation, the element-handle bookkeeping a tree provider needs that no other adaptor in this directory needs, and the `TreeView` object's chrome; everything else is delegated — actual command storage and dispatch to `CommandRegistry` (`AppCommand.swift`), codicon-to-symbol resolution to `CodiconSymbols` (`ContributedViews.swift`), not-implemented bookkeeping to `NotImplementedLedger`, and JavaScript call/promise/disposable/event ceremony to `VSCodeAPI` and `ExtensionEventEmitter`. `unit-test-coverage` is partial: the given `MainThreadTreeViewsTests.swift` suite thoroughly covers handle minting (declared and positional), last-registration-wins with a stale-disposable no-op, targeted-refresh liveness and forgetting, the declared-versus-positional handle-space disjointness, activation with and without a command, chrome forwarding, selection/visibility/expand/collapse events, provider-replacement ordering, teardown, and post-teardown raising — but no test in the given sources isolates the concurrent-same-parent-`children(of:)` race flagged under Edge Cases, or exercises **command-arguments-are-forwarded-as-jsvalues-unconverted** with an argument that is itself an object rather than a primitive. `explicit-error-handling` passes: every failure path this file can produce (bad arguments, an invalid provider, a torn-down adaptor, a provider that throws or whose thenable rejects, a non-array or non-object answer, a thrown command) is either an explicit raise or a logged-and-continued failure, per the corresponding Behavioral Requirements above — nothing is silently discarded. `secure-log-output` passes because no credential or secret value is ever read or logged by this file; the values logged (extension and view identifiers, handles, command ids, an exception's own `toString()`/`localizedDescription`) are diagnostic identifiers and the extension's own error text, not host secrets. `no-hardcoded-strings` fails because every raised message this file constructs directly (see Localization) is an English literal with no localization mechanism.
+`should-separate-ui-logic-and-data` passes because the file's only responsibilities are the two `vscode.window` members' own argument validation, the element-handle bookkeeping a tree provider needs that no other adaptor in this directory needs, and the `TreeView` object's chrome; everything else is delegated — actual command storage and dispatch to `CommandRegistry` (`AppCommand.swift`), codicon-to-symbol resolution to `CodiconSymbols` (`ContributedViews.swift`), not-implemented bookkeeping to `NotImplementedLedger`, and JavaScript call/promise/disposable/event ceremony to `VSCodeAPI` and `ExtensionEventEmitter`. `must-unit-test-business-logic` is partial: the given `MainThreadTreeViewsTests.swift` suite thoroughly covers handle minting (declared and positional), last-registration-wins with a stale-disposable no-op, targeted-refresh liveness and forgetting, the declared-versus-positional handle-space disjointness, activation with and without a command, chrome forwarding, selection/visibility/expand/collapse events, provider-replacement ordering, teardown, and post-teardown raising — but no test in the given sources isolates the concurrent-same-parent-`children(of:)` race flagged under Edge Cases, or exercises **command-arguments-are-forwarded-as-jsvalues-unconverted** with an argument that is itself an object rather than a primitive. `should-return-typed-errors` passes: every failure path this file can produce (bad arguments, an invalid provider, a torn-down adaptor, a provider that throws or whose thenable rejects, a non-array or non-object answer, a thrown command) is either an explicit raise or a logged-and-continued failure, per the corresponding Behavioral Requirements above — nothing is silently discarded. `must-not-log-pii` passes because no credential or secret value is ever read or logged by this file; the values logged (extension and view identifiers, handles, command ids, an exception's own `toString()`/`localizedDescription`) are diagnostic identifiers and the extension's own error text, not host secrets. `must-make-user-facing-strings-localizable` fails because every raised message this file constructs directly (see Localization) is an English literal with no localization mechanism.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Spec-local UI-thread confinement ids folded into the shared confines-to-ui-thread requirement, with a test vector; scope detail is in Platform Notes. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the concurrent-children-request NEEDS REVIEW marker as current behavior (no per-parent serialization) and recorded it as a pending design decision. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/vscode-api/tree-views/. |

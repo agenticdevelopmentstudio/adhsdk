@@ -4,11 +4,11 @@
     "id": "bdd3a72d-8810-439b-bad7-ec16233cb2a3",
     "title": "Git Views",
     "type": "ingredient",
-    "version": "1.14.2",
+    "version": "1.14.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-13",
-    "modified": "2026-11-16",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -45,7 +45,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7ee9ce26f9a5dc48",
+  "synced": "81ab4bf4ccbc9f39",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

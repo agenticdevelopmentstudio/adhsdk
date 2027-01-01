@@ -4,11 +4,11 @@
     "id": "d46b3e1c-9cd9-41b6-bdd2-524ece5e294b",
     "title": "Notes Model",
     "type": "ingredient",
-    "version": "2.2.0",
+    "version": "2.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -43,7 +43,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7d78675bd5ea37b0",
+  "synced": "ee7976569b78ee26",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -10,3 +10,4 @@
 | 1.2.2 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.3.0 | 2026-11-14 | Mike Fullerton | Open in Git Window command, offered while the Git window's open-for-path command is registered |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Source paths follow GitRepo, ProjectCheckout and ProjectDatabase into the Database tier. |
+| 1.3.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

@@ -4,11 +4,11 @@
     "id": "00ef3e01-de2f-4f48-bd3c-86f15fb4f72b",
     "title": "Terminal Chat Session",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-date": ""
   },
   "names_hosts": "The code this spec describes names Claude itself (its CLI, hook events, paths or literal labels); the spec states those values.",
-  "synced": "2c2e84199ac8e99b",
+  "synced": "d2f7a3c2dd80dd34",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

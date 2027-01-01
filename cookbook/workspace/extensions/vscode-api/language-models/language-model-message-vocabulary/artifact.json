@@ -4,11 +4,11 @@
     "id": "4d04037c-098f-4ea5-8313-7e0374700a96",
     "title": "Language Model Message Vocabulary",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d66d211c26b1dc63",
+  "synced": "f4ad45f49d266106",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "5f54f265-0f62-49e6-a311-116863751eef",
     "title": "File Browser Exclusion State",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "fc30abf674076775",
+  "synced": "cfa3a96d387a23da",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

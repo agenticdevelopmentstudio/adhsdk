@@ -4,11 +4,11 @@
     "id": "fa6a7094-40c2-4302-8cf3-742a072f5bb3",
     "title": "File System File Browser",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4367352242ca11cc",
+  "synced": "88b8228046b582bb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

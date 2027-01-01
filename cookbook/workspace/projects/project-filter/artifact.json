@@ -4,11 +4,11 @@
     "id": "0396e49d-f933-4454-bacc-5cf97beda7de",
     "title": "Project Filter",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "fb41e5a14bdb7d90",
+  "synced": "6b935dc7c9b35134",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

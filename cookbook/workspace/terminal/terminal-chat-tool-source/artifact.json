@@ -4,11 +4,11 @@
     "id": "d4944b9e-11a7-481a-b3c7-0e9a7454774c",
     "title": "Terminal Chat Tool Source",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bff164b04d654894",
+  "synced": "34b8a0937d3499d1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

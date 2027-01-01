@@ -2,11 +2,11 @@
 id: eb7ece7f-746f-456f-ac0d-0a985dc9a94e
 title: "Language Server Protocol Client"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -608,15 +608,15 @@ process died unexpectedly rather than being asked to stop.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | passed | Reliability |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | passed | Reliability |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | partial | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | passed | Reliability |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Reliability |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Security |
 
-`separation-of-concerns` **passed**: each of the eight files owns one
+`should-separate-ui-logic-and-data` **passed**: each of the eight files owns one
 concern — process/transport (`LanguageServerChannel`), one server's
 lifecycle (`LanguageServerSession`), fleet reconciliation
 (`LanguageServerRegistry`), per-session document forwarding
@@ -624,25 +624,25 @@ lifecycle (`LanguageServerSession`), fleet reconciliation
 (`LanguageServerDocumentSync`), diagnostics aggregation (`DiagnosticStore`),
 and configuration/settings shape (`LanguageServerConfiguration`,
 `LanguageServerSettings`) — with dependencies pointing one way, from session
-up through registry and document sync. `unit-test-coverage` **passed**:
+up through registry and document sync. `must-unit-test-business-logic` **passed**:
 every file has a dedicated test file (`DiagnosticStoreTests`,
 `LanguageServerSessionTests`, `LanguageServerSessionRaceTests`,
 `LanguageServerRegistryTests`, `LanguageServerDocumentSyncTests`,
 `LanguageServerDocumentSyncScopeTests`,
 `FakeLanguageServerSessionFidelityTests`) covering ordering, concurrency,
-and failure paths, not just the happy path. `explicit-error-handling`
+and failure paths, not just the happy path. `should-return-typed-errors`
 **passed**: every failure path surfaces a typed `LanguageServerSessionError`/`LanguageServerFailure`
 or is logged with an explicit level (debug for `.notRunning`, error
 otherwise) — no path silently swallows a primary operation's failure.
-`error-recovery` **passed**: `start()`'s join-in-flight behavior, the
+`should-retry-transient-failures` **passed**: `start()`'s join-in-flight behavior, the
 first-cause-wins failure diagnosis, and `reconcile`'s diff-and-replace
 model all exist specifically to keep concurrent and transient failures from
-corrupting session or registry state. `timeout-handling` **passed**: every
+corrupting session or registry state. `must-leave-consistent-state-on-timeout` **passed**: every
 teardown step (abandoned-start, outstanding-request, graceful-shutdown,
 exit-status) runs under an explicit wall-clock budget rather than waiting
-indefinitely. `secure-storage` **passed**: per-server secrets are declared
+indefinitely. `must-use-platform-secure-storage` **passed**: per-server secrets are declared
 `isSecure: true` and routed to the Keychain, never the plain settings
-provider. `input-sanitization` is **partial**: workspace-scope checks
+provider. `should-validate-sanitize-escape-in-order` is **partial**: workspace-scope checks
 (`isInWorkspaceScope`) validate document paths against the resolved
 workspace root, but `LanguageServerConfiguration.command` itself is not
 validated to be an absolute path before being handed to the process spawn
@@ -653,5 +653,6 @@ not a hidden one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/language/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

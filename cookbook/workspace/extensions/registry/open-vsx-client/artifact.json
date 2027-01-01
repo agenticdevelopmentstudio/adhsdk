@@ -4,11 +4,11 @@
     "id": "bc4c4fe9-aa33-47a7-94d2-fb688e70caec",
     "title": "OpenVSXClient",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3554820696e84577",
+  "synced": "b8ff76b8cc76cb62",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

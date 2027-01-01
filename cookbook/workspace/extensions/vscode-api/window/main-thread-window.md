@@ -2,7 +2,7 @@
 id: 7fc91996-6f04-415c-9119-fc6f9fccccd4
 title: "MainThreadWindow"
 summary: "The vscode.window adaptor for show*Message, showQuickPick, showInputBox and createStatusBarItem, dispatching each to an injected presenter and recording unimplemented member shapes to NotImplementedLedger."
-version: 1.0.4
+version: 1.0.5
 status: review
 platforms:
   - swift
@@ -40,7 +40,7 @@ references:
   - packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/Extensions/MainThreadWindowStatusBarTests.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/project.yml (adhsdk)
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -276,16 +276,17 @@ This adaptor does not persist or transmit anything itself, but it is a conduit f
 
 | Check | Status | Rationale |
 |---|---|---|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | Pass | Argument parsing/coercion/validation lives entirely in this adaptor; presenting (rendering a message, a picker, an input box, a status bar item) is fully delegated to four separate injected protocols, and unsupported-shape bookkeeping is delegated to `NotImplementedLedger` rather than folded into this type. |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | Partial | The four message/quick-pick/input-box/status-bar test files exercise argument-shape rejection, coercion, ledger recording, and teardown extensively, but the documented `Infinity`/`-Infinity` priority pass-through has no dedicated test in `MainThreadWindowStatusBarTests.swift` (confirmed by search — no test references `Infinity`), so that specific divergence is source-documented but not test-verified. |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | Pass | Every argument-shape and coercion failure produces a specific, informative rejection message naming the member and the offending argument; no failure path silently swallows an error or falls through to a default without signaling the extension. |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | Pass | This type performs no logging at all (see Logging above), so no user- or extension-authored content — including a password-flagged input box value — can reach a log line through this adaptor. |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | Fail | Every rejection message is a hardcoded English literal built by string interpolation, with no localization mechanism; see Localization above for the representative set. |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | Pass | Argument parsing/coercion/validation lives entirely in this adaptor; presenting (rendering a message, a picker, an input box, a status bar item) is fully delegated to four separate injected protocols, and unsupported-shape bookkeeping is delegated to `NotImplementedLedger` rather than folded into this type. |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | Partial | The four message/quick-pick/input-box/status-bar test files exercise argument-shape rejection, coercion, ledger recording, and teardown extensively, but the documented `Infinity`/`-Infinity` priority pass-through has no dedicated test in `MainThreadWindowStatusBarTests.swift` (confirmed by search — no test references `Infinity`), so that specific divergence is source-documented but not test-verified. |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | Pass | Every argument-shape and coercion failure produces a specific, informative rejection message naming the member and the offending argument; no failure path silently swallows an error or falls through to a default without signaling the extension. |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | Pass | This type performs no logging at all (see Logging above), so no user- or extension-authored content — including a password-flagged input box value — can reach a log line through this adaptor. |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | Fail | Every rejection message is a hardcoded English literal built by string interpolation, with no localization mechanism; see Localization above for the representative set. |
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.0.5 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.4 | 2026-10-04 | Mike Fullerton | Matches its type's shape: required fields, title heading, and only the type's own sections. |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |

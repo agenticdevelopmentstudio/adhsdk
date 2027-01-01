@@ -4,11 +4,11 @@
     "id": "a29c23d4-a086-4413-9843-6b319e340646",
     "title": "Activation Event Matcher",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "51ce95981889b303",
+  "synced": "1374452ca1141565",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

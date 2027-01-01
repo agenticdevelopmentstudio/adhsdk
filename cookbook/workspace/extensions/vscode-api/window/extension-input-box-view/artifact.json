@@ -4,11 +4,11 @@
     "id": "b85dc186-31e9-472b-99ea-2c097fc926c8",
     "title": "Extension Input Box",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "17b842f9af294984",
+  "synced": "beb156d2b0b5b95c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

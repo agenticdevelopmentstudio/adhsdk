@@ -4,11 +4,11 @@
     "id": "46e79f87-0dbb-4bd5-b11c-bd65ae0087a9",
     "title": "Project Scan Progress Window",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bb178b4c482476e7",
+  "synced": "e6731128d133d7ef",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

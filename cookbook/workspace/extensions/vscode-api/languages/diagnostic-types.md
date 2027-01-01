@@ -2,11 +2,11 @@
 id: 6fa79a51-8e62-4a99-8979-c93a4269dac8
 title: "Diagnostic Types"
 type: ingredient
-version: 1.1.3
+version: 1.1.4
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -226,18 +226,19 @@ No other event in this component is logged: neither a constructor's error nor a 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because this file's only responsibilities are installing four JS declarations in a `JSContext` and bridging their instances to and from Swift; it delegates all `Range`/`Location`/`Uri` decoding to `TextGeometry.swift` and `Uri.swift` rather than duplicating that logic (see Overview and **geometry-classes-resolved-lazily**). `unit-test-coverage` passes: `DiagnosticTypesTests.swift`'s twenty test methods exercise every one of this file's thirteen documented mutation points named in its own header — both enum mappings, both constructor defaults, all three `code` shapes, nested `relatedInformation`, tag ordering, every freeze, both duck-typed-literal refusals, both writer round-trips, absent-vs-undefined-valued optionals, and all three "malformed present value refuses the whole diagnostic" cases. `explicit-error-handling` is partial: constructor failures are real, typed JS `TypeError`s with specific messages, and reader failures are a clean `nil` rather than a swallowed exception, but `installDiagnosticTypes(in:)`'s own `try`/`catch` (inside `diagnosticClassesSource`'s IIFE) collapses every installation-time exception into a single generic `{ installedError: error.message }` shape, discarding which specific step (severity object construction, class construction, or freezing) failed. `input-sanitization` passes because every reader in this file refuses a value that is not a genuine instance of the class it claims to be (`isInstance(of:)`/`instanceof`) before reading any of that value's properties, rather than trusting a duck-typed shape from untrusted extension-authored JavaScript (see **diagnostic-decode-requires-real-instance**, **diagnostic-related-information-decode-requires-real-instance**). `no-hardcoded-strings` fails because both the three constructor `TypeError` messages and the three installer log messages are English literals with no localization mechanism (see Localization).
+`should-separate-ui-logic-and-data` passes because this file's only responsibilities are installing four JS declarations in a `JSContext` and bridging their instances to and from Swift; it delegates all `Range`/`Location`/`Uri` decoding to `TextGeometry.swift` and `Uri.swift` rather than duplicating that logic (see Overview and **geometry-classes-resolved-lazily**). `must-unit-test-business-logic` passes: `DiagnosticTypesTests.swift`'s twenty test methods exercise every one of this file's thirteen documented mutation points named in its own header — both enum mappings, both constructor defaults, all three `code` shapes, nested `relatedInformation`, tag ordering, every freeze, both duck-typed-literal refusals, both writer round-trips, absent-vs-undefined-valued optionals, and all three "malformed present value refuses the whole diagnostic" cases. `should-return-typed-errors` is partial: constructor failures are real, typed JS `TypeError`s with specific messages, and reader failures are a clean `nil` rather than a swallowed exception, but `installDiagnosticTypes(in:)`'s own `try`/`catch` (inside `diagnosticClassesSource`'s IIFE) collapses every installation-time exception into a single generic `{ installedError: error.message }` shape, discarding which specific step (severity object construction, class construction, or freezing) failed. `should-validate-sanitize-escape-in-order` passes because every reader in this file refuses a value that is not a genuine instance of the class it claims to be (`isInstance(of:)`/`instanceof`) before reading any of that value's properties, rather than trusting a duck-typed shape from untrusted extension-authored JavaScript (see **diagnostic-decode-requires-real-instance**, **diagnostic-related-information-decode-requires-real-instance**). `must-make-user-facing-strings-localizable` fails because both the three constructor `TypeError` messages and the three installer log messages are English literals with no localization mechanism (see Localization).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.3 | 2026-10-04 | Mike Fullerton | Prose no longer cites a requirement id that does not exist. |
 | 1.1.2 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Restored inverted prohibitions: a 'Neither … MUST' rule now reads 'MUST NOT'. |

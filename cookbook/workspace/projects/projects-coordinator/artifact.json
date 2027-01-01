@@ -4,11 +4,11 @@
     "id": "2469d716-84aa-4984-9e71-4cfe49d05854",
     "title": "Projects Coordinator",
     "type": "ingredient",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -54,7 +54,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "df48563a449e6311",
+  "synced": "8940926be4484ea8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

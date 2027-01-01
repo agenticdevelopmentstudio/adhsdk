@@ -2,11 +2,11 @@
 id: bda54815-6dd8-4a7c-abfe-8cb0065824b2
 title: "VS Code Languages Bridge"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -236,18 +236,19 @@ No other event in this file is logged: a non-string `languageId`, an empty-match
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because this file's responsibilities stay cleanly divided across three layers: the value-type decoders (`SerializedRegExp` through `AutoClosingPair`) that only translate JS shapes to Swift, `LanguageConfigurationStore` that only holds registrations, and `MainThreadLanguages` that only wires the two `vscode.languages` members to them — none of the three reaches into the vocabulary composition (`HostLanguageVocabulary`) that a real `ExtensionLanguageVocabulary` conformer performs elsewhere. `unit-test-coverage` passes: `MainThreadLanguagesTests.swift`'s twelve test methods and `MainThreadLanguagesVocabularyTests.swift`'s further suites exercise every documented mutation point in this file — both `wordPattern` refusal branches, both required-vs-optional decode granularities for `IndentationRule` and `OnEnterRule`, the `LineComment` union, the `notIn` enum mapping, the deprecated-member no-op, both `Disposable` idempotence cases, the shared-store ownership boundary, the non-string-id refusal, the unusable-configuration-argument path, and `getLanguages`'s resolution, per-call freshness, and teardown rejection. `explicit-error-handling` is partial: the non-string-id and empty-match-`wordPattern` failures are real, typed JS errors with specific messages, and `getLanguages`'s teardown answer is an explicit rejection — but a `wordPattern` that fails to compile is only logged, never surfaced to the calling extension in any form, so that specific failure is observable only in the host's own log, not to the code that triggered it. `input-sanitization` passes because every decoder in this file checks a value's JS type (`isString`, `isNumber`, `isArray`, exact-integer conversion) before trusting it, rather than assuming a duck-typed shape from untrusted extension-authored JavaScript is well-formed; malformed input is dropped at the smallest scope its own decoder governs (see **language-configuration-members-decode-independently**, **on-enter-rule-array-drops-invalid-entries**). `no-hardcoded-strings` fails because the two thrown-error messages, the one log message, and the two shared teardown messages this file surfaces are all English literals with no localization mechanism (see Localization).
+`should-separate-ui-logic-and-data` passes because this file's responsibilities stay cleanly divided across three layers: the value-type decoders (`SerializedRegExp` through `AutoClosingPair`) that only translate JS shapes to Swift, `LanguageConfigurationStore` that only holds registrations, and `MainThreadLanguages` that only wires the two `vscode.languages` members to them — none of the three reaches into the vocabulary composition (`HostLanguageVocabulary`) that a real `ExtensionLanguageVocabulary` conformer performs elsewhere. `must-unit-test-business-logic` passes: `MainThreadLanguagesTests.swift`'s twelve test methods and `MainThreadLanguagesVocabularyTests.swift`'s further suites exercise every documented mutation point in this file — both `wordPattern` refusal branches, both required-vs-optional decode granularities for `IndentationRule` and `OnEnterRule`, the `LineComment` union, the `notIn` enum mapping, the deprecated-member no-op, both `Disposable` idempotence cases, the shared-store ownership boundary, the non-string-id refusal, the unusable-configuration-argument path, and `getLanguages`'s resolution, per-call freshness, and teardown rejection. `should-return-typed-errors` is partial: the non-string-id and empty-match-`wordPattern` failures are real, typed JS errors with specific messages, and `getLanguages`'s teardown answer is an explicit rejection — but a `wordPattern` that fails to compile is only logged, never surfaced to the calling extension in any form, so that specific failure is observable only in the host's own log, not to the code that triggered it. `should-validate-sanitize-escape-in-order` passes because every decoder in this file checks a value's JS type (`isString`, `isNumber`, `isArray`, exact-integer conversion) before trusting it, rather than assuming a duck-typed shape from untrusted extension-authored JavaScript is well-formed; malformed input is dropped at the smallest scope its own decoder governs (see **language-configuration-members-decode-independently**, **on-enter-rule-array-drops-invalid-entries**). `must-make-user-facing-strings-localizable` fails because the two thrown-error messages, the one log message, and the two shared teardown messages this file surfaces are all English literals with no localization mechanism (see Localization).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/vscode-api/languages/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

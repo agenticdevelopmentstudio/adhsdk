@@ -4,11 +4,11 @@
     "id": "5141968f-3922-47f2-a31f-ba953b92a048",
     "title": "VS Code Commands Bridge",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "acf7a35156f4a026",
+  "synced": "43f9c4034cc3cdb1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

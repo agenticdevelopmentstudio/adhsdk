@@ -2,11 +2,11 @@
 id: a2394ca0-3988-410b-9fc8-e0c9e253fc94
 title: "Git Repository Model"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-11-13
-modified: 2026-11-15
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -203,16 +203,17 @@ A failed load logs one line at error level naming the part (refs, history, statu
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Reliability |
 
-`separation-of-concerns` passes because git runs only through the client, change detection only in the watcher, and views see protocols. `unit-test-coverage` passes: `GitRepositoryModelTests` covers loading, paging, refs by commit, an external branch switch, an unborn repository, a deleted repository and path classification, against fixture repositories and a fake watcher. `data-integrity` passes because superseded results are dropped and a failed load never clears loaded state.
+`should-separate-ui-logic-and-data` passes because git runs only through the client, change detection only in the watcher, and views see protocols. `must-unit-test-business-logic` passes: `GitRepositoryModelTests` covers loading, paging, refs by commit, an external branch switch, an unborn repository, a deleted repository and path classification, against fixture repositories and a fake watcher. `must-detect-corrupt-data` passes because superseded results are dropped and a failed load never clears loaded state.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.1 | 2026-11-16 | Mike Fullerton | `.annotations`: posted when a signature or review batch lands; refresh loads nothing for it. |
 | 1.3.0 | 2026-11-15 | Mike Fullerton | Conflicts: `conflicts` reloaded with the working copy; `writeResolution` writes a resolved file atomically off the main actor, inside the root, keeping its permissions |
 | 1.2.0 | 2026-11-14 | Mike Fullerton | Actions: perform refreshes every kind after any action and rethrows; isPerforming, headBranch, hasCommits; remotes and last commit message; operation state: loaded with the working copy, kept on failure, reported as `.operation` when it changes; the watcher classifies `REVERT_HEAD` and `sequencer` as operation |

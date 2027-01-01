@@ -2,11 +2,11 @@
 id: 9b1b54d5-e514-479f-b9f9-0a03cf4ebbc9
 title: "File Editor View"
 type: ingredient
-version: 1.2.3
+version: 1.2.4
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -290,17 +290,17 @@ An autosave write failure is logged at error level (`Auto-save failed for <uri>:
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.internationalization.rtl-layout-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f81d57a5-fd2a-5088-9fea-37703287698d) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| must-support-rtl-languages ([adc.guideline.implementing.internationalization.rtl-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4cb7c242-3ade-4d59-9c74-67c1d5f9c107)) | partial | Internationalization |
 
-`screen-reader-support` is partial because no accessibility notification accompanies a display-state change in this component itself (see **Announce state changes**). `dynamic-type-support` is partial because the placeholder message scales with the theme's own text-size preference while the placeholder icon's literal 48pt size does not. `contrast-ratio` is partial because every color is a semantic theme token resolved at render time, so actual contrast depends on the active theme, which this component does not control. `no-hardcoded-strings` failed because both placeholder strings (see Localization) are unlocalized `String` literals. `rtl-layout-support` is partial because every string in this file is plain Unicode text with no directional layout assumptions, but that is no evidence of mirrored-layout or bidi handling, and the editor itself — where either would actually be exercised — is out of scope for this recipe.
+`must-fully-support-screen-readers` is partial because no accessibility notification accompanies a display-state change in this component itself (see **Announce state changes**). `should-use-dynamic-type-throughout` is partial because the placeholder message scales with the theme's own text-size preference while the placeholder icon's literal 48pt size does not. `must-meet-wcag-aa-contrast` is partial because every color is a semantic theme token resolved at render time, so actual contrast depends on the active theme, which this component does not control. `must-make-user-facing-strings-localizable` failed because both placeholder strings (see Localization) are unlocalized `String` literals. `must-support-rtl-languages` is partial because every string in this file is plain Unicode text with no directional layout assumptions, but that is no evidence of mirrored-layout or bidi handling, and the editor itself — where either would actually be exercised — is out of scope for this recipe.
 
-`separation-of-concerns` passes because the editing logic is not in the view: `FileEditorState` (in its own file) owns the display slots, loading and dirty tracking, `FilePreviewLoader` classifies a file, and `FileEditorView.swift` only renders what the state says, using `EditorPlaceholderView`, `FileEditorContentView` and the `CachedEditorStack` bridge that keeps one editor mounted. `unit-test-coverage` is partial: `FileEditorStateTests.swift` (16 tests) and `FilePreviewLoaderTests.swift` cover the state and classification the view is driven by, and `FileEditorHighlightProviderTests.swift` and `FileEditorTriggerCharacterTests.swift` cover editor-adjacent behavior, but no test renders `FileEditorView` or `CachedEditorStackView`.
+`should-separate-ui-logic-and-data` passes because the editing logic is not in the view: `FileEditorState` (in its own file) owns the display slots, loading and dirty tracking, `FilePreviewLoader` classifies a file, and `FileEditorView.swift` only renders what the state says, using `EditorPlaceholderView`, `FileEditorContentView` and the `CachedEditorStack` bridge that keeps one editor mounted. `must-unit-test-business-logic` is partial: `FileEditorStateTests.swift` (16 tests) and `FilePreviewLoaderTests.swift` cover the state and classification the view is driven by, and `FileEditorHighlightProviderTests.swift` and `FileEditorTriggerCharacterTests.swift` cover editor-adjacent behavior, but no test renders `FileEditorView` or `CachedEditorStackView`.
 
 ## Change History
 
@@ -314,3 +314,4 @@ An autosave write failure is logged at error level (`Auto-save failed for <uri>:
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added compliance rows for the required checks judged from the source and test targets. |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.3 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.2.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

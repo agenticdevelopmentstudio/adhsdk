@@ -2,11 +2,11 @@
 id: 24e1710c-a805-4f6e-b720-fbd869472ca9
 title: "Extension Manifest Localization"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -411,32 +411,32 @@ core, at most" … "Uses 50`, and this is the same rule VS Code itself applies.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | failed | Best Practices |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | Reliability |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | failed | Best Practices |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Reliability |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`explicit-error-handling` is **failed**: every failure this file can
+`should-return-typed-errors` is **failed**: every failure this file can
 encounter — an unreadable directory, an unreadable table file, malformed
 JSON/JSONC, an unserializable rewritten tree — is caught with `try?` and
 discarded with no signal of any kind, not a thrown error, not a return
 value, and not a `DecodingFailure`-style record the way `ExtensionManifest`
 produces for its own decode failures (see Logging and Design Decisions).
-`fault-tolerance` **passed**: `localize` never throws and every one of its
+`should-fail-gracefully-in-production-loudly-in-debug` **passed**: `localize` never throws and every one of its
 internal helpers has a defined, total fallback for every failure mode.
-`data-integrity` is **partial**: when a table is present, the manifest is
+`must-detect-corrupt-data` is **partial**: when a table is present, the manifest is
 rewritten by parsing and re-serializing through `JSONSerialization`, which
 is not a byte-identical round trip — key order and number formatting can
 change — though this is only exercised when at least one placeholder needs
 resolving (**unchanged-when-no-table** avoids it entirely otherwise).
-`idempotent-operations` **passed**: `localize` is a pure function of its
+`should-make-operations-safe-to-repeat` **passed**: `localize` is a pure function of its
 three arguments and the current contents of `directory`; two calls with
-unchanged inputs produce identical output. `separation-of-concerns`
+unchanged inputs produce identical output. `should-separate-ui-logic-and-data`
 **passed**: this file's sole responsibility is placeholder resolution,
 sitting beside the manifest it serves and shared by both of its readers
-rather than duplicated in each. `unit-test-coverage`
+rather than duplicated in each. `must-unit-test-business-logic`
 **passed**: `ExtensionManifestLocalizationTests.swift` exercises the default
 table, language and region preference, gap fill-in from the default table,
 fallback to the default for an untranslated locale, both table-entry
@@ -448,6 +448,7 @@ not sinking the manifest, and non-string values surviving the rewrite.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/manifest/. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: removed source line-number citations; recipes cite files and symbols, not lines. |

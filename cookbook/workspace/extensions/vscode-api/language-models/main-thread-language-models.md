@@ -2,11 +2,11 @@
 id: 2beaca09-67b4-4e19-b4a4-f66f048687b8
 title: "VS Code Language Models Bridge"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -298,18 +298,19 @@ No other event in this component is logged: a rejected `selectChatModels`/`sendR
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because this file's responsibilities stay cleanly divided: selector matching (`LanguageModelChatSelectorCriteria`), the readonly object-handback shape (`makeChatModelObject`), request/option parsing (`handleSendRequest`, `parseRequestOptions`), the tee itself (`LanguageModelResponseRequest`, `startPump`, `scan`/`next`/`wake`), and event filtering (`availableChatModelsDidChange`) each live in their own type or function, none reaching into `provider`'s own streaming implementation. `unit-test-coverage` passes: `MainThreadLanguageModelsTests.swift`'s 47 test methods exercise every documented branch this recipe cites — selector matching in all three shapes, both readonly-getter and count-tokens paths, the one-outstanding-`next()` gate, every tee/cursor independence and termination case, every `sendRequest` rejection path (torn-down, role validation, seam throw, cancellation before and during streaming), and every `onDidChangeChatModels` filtering and teardown case. `explicit-error-handling` passes: every failure path this file defines — torn-down responses, role rejection, seam throws, bridging failures, malformed tool-call JSON, cancellation — settles as a typed rejection, a raised exception, or a logged-and-substituted value, per the Behavioral Requirements and Edge Cases above; none of them is swallowed with no signal. `secure-log-output` passes because none of this file's four log events (a dropped model, a displaced waiter, a bridging failure, a JSON parse failure) includes message content, `justification`, or tool-call argument values — each names only the failure kind and an identifier, never the conversation itself. `no-hardcoded-strings` fails because every rejection message, teardown message, and log message this file produces is an English literal with no localization mechanism (see Localization).
+`should-separate-ui-logic-and-data` passes because this file's responsibilities stay cleanly divided: selector matching (`LanguageModelChatSelectorCriteria`), the readonly object-handback shape (`makeChatModelObject`), request/option parsing (`handleSendRequest`, `parseRequestOptions`), the tee itself (`LanguageModelResponseRequest`, `startPump`, `scan`/`next`/`wake`), and event filtering (`availableChatModelsDidChange`) each live in their own type or function, none reaching into `provider`'s own streaming implementation. `must-unit-test-business-logic` passes: `MainThreadLanguageModelsTests.swift`'s 47 test methods exercise every documented branch this recipe cites — selector matching in all three shapes, both readonly-getter and count-tokens paths, the one-outstanding-`next()` gate, every tee/cursor independence and termination case, every `sendRequest` rejection path (torn-down, role validation, seam throw, cancellation before and during streaming), and every `onDidChangeChatModels` filtering and teardown case. `should-return-typed-errors` passes: every failure path this file defines — torn-down responses, role rejection, seam throws, bridging failures, malformed tool-call JSON, cancellation — settles as a typed rejection, a raised exception, or a logged-and-substituted value, per the Behavioral Requirements and Edge Cases above; none of them is swallowed with no signal. `must-not-log-pii` passes because none of this file's four log events (a dropped model, a displaced waiter, a bridging failure, a JSON parse failure) includes message content, `justification`, or tool-call argument values — each names only the failure kind and an identifier, never the conversation itself. `must-make-user-facing-strings-localizable` fails because every rejection message, teardown message, and log message this file produces is an English literal with no localization mechanism (see Localization).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/vscode-api/language-models/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

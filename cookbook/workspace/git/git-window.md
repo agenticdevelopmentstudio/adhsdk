@@ -2,11 +2,11 @@
 id: 6a830cf8-0b95-4ffd-b175-f5cf481490c4
 title: "Git Window"
 type: ingredient
-version: 2.0.1
+version: 2.0.2
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-16
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -393,14 +393,15 @@ Under the `Loggable` categories of `GitWindowFeature`, `GitWindowSession` and `G
 
 | Check | Status | Category |
 |-------|--------|----------|
-| adc.check.best-practices.separation-of-concerns | passed | Best Practices |
-| adc.check.best-practices.unit-test-coverage | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`separation-of-concerns` passes because the feature owns windows and the highlighter, the controller only routes between views it does not implement, and the views keep their own logic. `unit-test-coverage` passes: `GitWindowFeatureTests` covers canonical keys, one window per key and the refusal of a non-repository, and `BranchControllerTests` the branch card's command; the views and the model have their own suites.
+`should-separate-ui-logic-and-data` passes because the feature owns windows and the highlighter, the controller only routes between views it does not implement, and the views keep their own logic. `must-unit-test-business-logic` passes: `GitWindowFeatureTests` covers canonical keys, one window per key and the refusal of a non-repository, and `BranchControllerTests` the branch card's command; the views and the model have their own suites.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 2.0.1 | 2026-11-16 | Mike Fullerton | Phase 4 final review: Undo's tooltip from the undone entry, a soft reset while anything is staged, a second preflight after the confirmation; Create Pull Request re-reads the branch after the form and passes `--head`. |
 | 2.0.0 | 2026-11-16 | Mike Fullerton | The Command Log in the terminal region, and the toolbar's seventh button toggling it. |
 | 1.10.4 | 2026-11-16 | Mike Fullerton | Opening the merge view on selection is ungated and only the latest selection lands (vector 081) |

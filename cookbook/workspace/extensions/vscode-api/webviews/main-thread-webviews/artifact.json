@@ -4,11 +4,11 @@
     "id": "aa828b9b-925a-4f73-9073-12aab359aba6",
     "title": "VS Code Webviews Bridge",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -46,7 +46,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "85d2ce87678a4a29",
+  "synced": "76edb736010fc058",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

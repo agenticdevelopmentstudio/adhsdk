@@ -2,11 +2,11 @@
 id: f6acc431-0443-4b14-8ae4-e1f2dc227c0c
 title: "Extension Resource Path"
 type: ingredient
-version: 1.2.0
+version: 1.2.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -472,37 +472,37 @@ itself.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because the file cleanly splits three
+`should-separate-ui-logic-and-data` passes because the file cleanly splits three
 responsibilities across three types: `ExtensionResourcePathError` only names
 and describes one failure, `ExtensionResourcePath` only resolves and checks
 containment, and `InstalledContentLocation` only composes locations — none of
 the three reads a manifest, parses JSON, or performs a file read
 (`error-case`, `single-base-resolve`, `application-support-composition`).
-`input-sanitization` passes because every `declared` string is
+`should-validate-sanitize-escape-in-order` passes because every `declared` string is
 extension-author-supplied, untrusted text, and `resolve` never trusts it: it
 is resolved, symlink-canonicalized, and checked against a component-wise
 containment rule before any caller is handed a `URL` to read
 (`candidate-construction`, `escape-refusal`, `symmetric-canonicalization`);
 the source's own header comment names the exact vulnerability class this
-closes. `explicit-error-handling` passes because the one failure this file
+closes. `should-return-typed-errors` passes because the one failure this file
 defines is never swallowed — it is a typed, `Equatable`,
 `LocalizedError`-conforming case a caller must handle, and every production
 caller (`ThemeContributionPoint`, `SnippetStore`, `ExtensionHost`) does
 handle it, either recording it for display or re-throwing it as its own
-richer error (`escape-refusal`, `error-message`). `unit-test-coverage`
+richer error (`escape-refusal`, `error-message`). `must-unit-test-business-logic`
 passes: `ExtensionResourcePathTests.swift` exercises both `resolve`
 overloads, the flagless-base case, the escape refusal and its message, and
 the containment primitive directly (a prefix-sharing sibling, self-
 containment, a deep descendant, a symlinked base, and a symlink-planted
 escape), and its `InstalledContentLocationTests` suite exercises both
 `InstalledContentLocation` factories and the injected-home override.
-`no-hardcoded-strings` fails: `errorDescription` returns a fixed English
+`must-make-user-facing-strings-localizable` fails: `errorDescription` returns a fixed English
 sentence with no localization lookup of any kind, so the message an
 extension author sees when a path escapes is English regardless of the
 host's locale (`error-message`, Localization).
@@ -511,6 +511,7 @@ host's locale (`error-message`, Localization).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.0 | 2026-12-14 | Mike Fullerton | A suite app's installed content in the suite's data area (suite-app-installed-content) |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/manifest/. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

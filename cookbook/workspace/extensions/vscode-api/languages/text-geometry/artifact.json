@@ -4,11 +4,11 @@
     "id": "214977ad-b330-4e32-97cf-9383ad9d4e8c",
     "title": "Text Geometry",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ef86cd7b96404eb0",
+  "synced": "3274263b98b9c327",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

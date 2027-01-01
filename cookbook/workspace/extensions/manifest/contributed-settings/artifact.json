@@ -4,11 +4,11 @@
     "id": "c4375e0e-091f-4627-b3c9-e7d36221802f",
     "title": "Contributed Settings",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4bdf7c2e2560264e",
+  "synced": "21d175e3e7f69ce2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

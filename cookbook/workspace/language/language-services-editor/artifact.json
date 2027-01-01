@@ -4,11 +4,11 @@
     "id": "8f3c2a6e-9d41-4b8a-9c2e-7a1d5f6b3e90",
     "title": "Language Services Editor",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -57,7 +57,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1a248ed9a19ebed4",
+  "synced": "4c1148d95bfbcd2a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

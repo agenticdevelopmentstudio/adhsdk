@@ -2,11 +2,11 @@
 id: 9a4aa2a8-c01b-4cec-b789-6c89c100d8d3
 title: "Git Status Provider"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -421,31 +421,31 @@ that keeps the provider itself alive.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | partial | Reliability |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | partial | Reliability |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
 
-Notes: separation-of-concerns passes because `GitStatusProvider` delegates
+Notes: should-separate-ui-logic-and-data passes because `GitStatusProvider` delegates
 status computation entirely to `client.status(in:)`/`GitStatus.parse` and
 delegates nothing about presentation to itself; the color mapping lives in
-its own extension, independent of the broadcaster. unit-test-coverage is
+its own extension, independent of the broadcaster. must-unit-test-business-logic is
 partial because `GitStatusProviderRefreshTests.swift` exercises the three
 core delivery paths (main-thread broadcast, unavailable-on-failure,
 drop-stops-delivery) but has no test for the coalescing/queued-refresh path
 (`coalesced-overlap`, `bounded-burst-cost`) or for `GitFileStatus+Color`'s
-mapping at all. explicit-error-handling passes because every throw site in
+mapping at all. should-return-typed-errors passes because every throw site in
 `load` is caught and mapped onto `GitStatusRefreshResult.unavailable`, with
 cancellation handled as its own branch rather than falling through the
-generic catch. graceful-degradation passes because a failed status check
+generic catch. must-degrade-gracefully passes because a failed status check
 reports `.unavailable` rather than crashing or substituting an empty status,
-letting a consumer keep its last-good badges. error-recovery is partial
+letting a consumer keep its last-good badges. should-retry-transient-failures is partial
 because `GitStatusProvider` itself performs no retry or backoff after a
 failure — recovery depends entirely on some caller invoking `refresh()`
 again (an FSEvents burst, a menu command), not on anything this file does on
-its own. secure-log-output passes because the failure branch is built from
+its own. must-not-log-pii passes because the failure branch is built from
 `logDescription` (or the error's type name), explicitly never from
 `error.localizedDescription` or `GitClientError.commandFailed`'s raw
 `standardError` text.
@@ -458,3 +458,4 @@ its own. secure-log-output passes because the failure branch is built from
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: removed source line-number citations; recipes cite files and symbols, not lines. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/files/. |
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

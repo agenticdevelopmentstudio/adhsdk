@@ -4,11 +4,11 @@
     "id": "ded9b397-958d-437d-8235-48ef85ae7386",
     "title": "Project Layout Persistence",
     "type": "ingredient",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ba06871558cc16cb",
+  "synced": "28d602158000298d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: deac5bd8-5e5f-43cf-bdfa-3a83b2298639
 title: "Git Merge View"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-11-15
-modified: 2026-11-15
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -156,13 +156,14 @@ The view logs nothing; `GitSyntaxColoring` logs a highlighter error by its type.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`separation-of-concerns` passes because the view edits choices and reports intents; the file write and the staging are the session's and the model's. `unit-test-coverage` passes: `GitMergeLineModelsTests` covers alignment, fillers, gutters, backgrounds before and after each choice, the result against `resolved` and the colours; `GitMergeViewControllerTests` covers identifiers, navigation and scrolling, the side and base buttons, Save and Cancel, a second show and colouring.
+`should-separate-ui-logic-and-data` passes because the view edits choices and reports intents; the file write and the staging are the session's and the model's. `must-unit-test-business-logic` passes: `GitMergeLineModelsTests` covers alignment, fillers, gutters, backgrounds before and after each choice, the result against `resolved` and the colours; `GitMergeViewControllerTests` covers identifiers, navigation and scrolling, the side and base buttons, Save and Cancel, a second show and colouring.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.1 | 2026-11-15 | Mike Fullerton | show scrolls to the first conflict whether it runs before or after the view loads (git-merge-view-013) |
 | 1.0.0 | 2026-11-15 | Mike Fullerton | Initial creation: ours and theirs aligned with fillers and scroll-locked over the result; Previous, Next, Ours, Theirs, Both, Base, Cancel and Save; vectors 001-012 |

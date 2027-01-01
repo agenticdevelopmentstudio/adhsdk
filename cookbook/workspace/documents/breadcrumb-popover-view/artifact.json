@@ -4,11 +4,11 @@
     "id": "c79094d2-1f4b-4c3f-8005-8fb095fb1b40",
     "title": "Breadcrumb Popover",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b36e8da896470294",
+  "synced": "bb9380f882f1ec68",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

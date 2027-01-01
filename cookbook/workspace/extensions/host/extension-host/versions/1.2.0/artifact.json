@@ -1,0 +1,64 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "b2cf12e3-71de-4d87-9216-d5e8d604169c",
+    "title": "Extension Host",
+    "type": "ingredient",
+    "version": "1.2.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-09-24",
+    "modified": "2026-10-04",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "Runs one VS Code web extension's JavaScript in its own JavaScript execution context, wires its per-extension installation and eight vscode namespace adaptors, reconciles the running set against the registry by code identity, and records every unimplemented API member an extension reaches for.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "extensions",
+      "extension-host",
+      "not-implemented-ledger"
+    ],
+    "depends-on": [
+      "a29c23d4-a086-4413-9843-6b319e340646",
+      "f6acc431-0443-4b14-8ae4-e1f2dc227c0c",
+      "68d182dc-3fc0-489c-ab04-ff4da25fc4df",
+      "4b6f3e1a-9c2d-4e7a-8b3f-1d5a6c9e2f70"
+    ],
+    "related": [
+      "a29c23d4-a086-4413-9843-6b319e340646",
+      "f6acc431-0443-4b14-8ae4-e1f2dc227c0c",
+      "68d182dc-3fc0-489c-ab04-ff4da25fc4df",
+      "4b6f3e1a-9c2d-4e7a-8b3f-1d5a6c9e2f70"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "bc3ee24cac038428",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

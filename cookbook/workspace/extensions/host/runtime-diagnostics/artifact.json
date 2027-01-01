@@ -4,11 +4,11 @@
     "id": "639bf7b5-011e-4dc0-9c4e-bc704957cf97",
     "title": "Extension Runtime Diagnostics",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a0ecc1289d18d1dc",
+  "synced": "85414730701d54ff",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "5c2d7315-314e-4343-93fd-f3aa1a0c803e",
     "title": "Extension Quick Pick",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "55f4047dd8e04271",
+  "synced": "c3d8eef68179f1d6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "2beaca09-67b4-4e19-b4a4-f66f048687b8",
     "title": "VS Code Language Models Bridge",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -43,7 +43,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2bb97b43c431cc78",
+  "synced": "9f4c6e4590921bd8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

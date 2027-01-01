@@ -2,11 +2,11 @@
 id: b360162a-7acb-4354-af85-0f131c84c601
 title: "Extension Settings"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -176,17 +176,18 @@ Not applicable: this concept makes no logging call of its own.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.user-safety.safe-defaults](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dd43bec7-e292-559a-81e3-c0cf59156abe) | passed | User Safety |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-default-to-the-safest-option ([adc.principle.explicit-over-implicit](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e114c41c-d203-454c-bc7c-cc128f6ebadd)) | passed | User Safety |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
 
-`separation-of-concerns` passes because `ExtensionSettings.swift` declares only the setting's identity and default; the read/write/remove/observe mechanics live in `UserSetting`/`SettingsStore`, the persistence mechanics live in `UserDefaultsSettingsStorageProvider`, and the enablement logic that interprets the set lives in `ExtensionRegistry` — none of that logic is duplicated here. `unit-test-coverage` passes because `ExtensionSettingsTests.swift` asserts both facts this declaration is responsible for: the pinned key string and the empty default, exactly the two properties the file's own doc comments call out as load-bearing. `safe-defaults` passes because the default is an empty set, meaning no extension is silently disabled on a fresh install or after a decode failure — the failure mode and the absent-value case both resolve to "nothing disabled," never to an unpredictable or partially-populated set. `explicit-error-handling` is partial because a decode failure on the stored `Data` (per `corrupt-data-falls-back-to-default`) and an encode failure on a write both fall back silently to a default value or a no-op with no signal surfaced to the caller — safe, but not surfaced, and that behavior is inherited from `UserDefaultsSettingsStorageProvider` rather than handled explicitly by this file.
+`should-separate-ui-logic-and-data` passes because `ExtensionSettings.swift` declares only the setting's identity and default; the read/write/remove/observe mechanics live in `UserSetting`/`SettingsStore`, the persistence mechanics live in `UserDefaultsSettingsStorageProvider`, and the enablement logic that interprets the set lives in `ExtensionRegistry` — none of that logic is duplicated here. `must-unit-test-business-logic` passes because `ExtensionSettingsTests.swift` asserts both facts this declaration is responsible for: the pinned key string and the empty default, exactly the two properties the file's own doc comments call out as load-bearing. `must-default-to-the-safest-option` passes because the default is an empty set, meaning no extension is silently disabled on a fresh install or after a decode failure — the failure mode and the absent-value case both resolve to "nothing disabled," never to an unpredictable or partially-populated set. `should-return-typed-errors` is partial because a decode failure on the stored `Data` (per `corrupt-data-falls-back-to-default`) and an encode failure on a write both fall back silently to a default value or a no-op with no signal surfaced to the caller — safe, but not surfaced, and that behavior is inherited from `UserDefaultsSettingsStorageProvider` rather than handled explicitly by this file.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/registry/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

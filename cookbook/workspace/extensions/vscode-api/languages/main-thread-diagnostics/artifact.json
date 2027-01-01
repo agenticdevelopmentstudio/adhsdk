@@ -4,11 +4,11 @@
     "id": "f5432726-5b0f-47c5-b0f6-c0b19a9db5bb",
     "title": "VS Code Diagnostics Bridge",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -41,7 +41,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d311eec3bbb6c67a",
+  "synced": "1c46b7657e9febdb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

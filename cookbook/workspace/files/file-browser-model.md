@@ -2,11 +2,11 @@
 id: fa6a7094-40c2-4302-8cf3-742a072f5bb3
 title: "File System File Browser"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -479,26 +479,26 @@ times out, or a request is cancelled — the source's own comment on
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.reliability.state-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6e64e2f2-28ad-55d5-a8ed-cee075366674) | passed | Reliability |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-restore-state-after-interruption ([adc.guideline.implementing.ui.state-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0935bc69-88a9-483e-a3c9-38447d880f45)) | passed | Reliability |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
 
-`separation-of-concerns` passes: `FileTreeManager` only orchestrates,
+`should-separate-ui-logic-and-data` passes: `FileTreeManager` only orchestrates,
 delegating directory scanning/watching to `DirectoryWatchCoordinator`, git
 overlay to `GitStatusProvider`, and IDE detection to `IDEDetector`, while
 `FileBrowserDirectories` and `FileBrowserRestorationState` are each a single,
-independent model. `unit-test-coverage` is partial: `FileBrowserRestorationStateTests`
+independent model. `must-unit-test-business-logic` is partial: `FileBrowserRestorationStateTests`
 covers `FileBrowserRestorationState` directly and `FileTreeManagerInjectedProviderTests`
 covers `FileTreeManager`'s dependency-injection behavior, but no test file
 exercises `FileBrowserDirectories`' `add`/`remove`/`normalize`/
 `root(containing:)` methods directly, nor `FileTreeManager`'s debounce or
-`apply(_:)` behavior. `explicit-error-handling` is partial: `GitStatusRefreshResult.unavailable`
+`apply(_:)` behavior. `should-return-typed-errors` is partial: `GitStatusRefreshResult.unavailable`
 is an explicit, named failure case, but the two races recorded above as pending decisions show that a dropped or superseded result currently produces no
-signal of any kind. `state-recovery` passes: `FileBrowserRestorationState`
+signal of any kind. `must-restore-state-after-interruption` passes: `FileBrowserRestorationState`
 exists specifically so a host can persist and restore disclosure/selection
-across a relaunch. `idempotent-operations` passes: `FileBrowserRestorationState.setExpanded`/
+across a relaunch. `should-make-operations-safe-to-repeat` passes: `FileBrowserRestorationState.setExpanded`/
 `setSelectedPath` and `FileBrowserDirectories.normalize`/`replaceAdditional`
 all guard against reporting or reassigning when nothing actually changed.
 
@@ -506,6 +506,7 @@ all guard against reporting or reassigning when nothing actually changed.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Restated two open-question requirements (dropped early git status, overlapping directory syncs) as current behavior with pending design decisions; vectors now point at the decisions. |

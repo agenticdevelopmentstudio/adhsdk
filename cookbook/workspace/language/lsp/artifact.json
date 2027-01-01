@@ -4,11 +4,11 @@
     "id": "eb7ece7f-746f-456f-ac0d-0a985dc9a94e",
     "title": "Language Server Protocol Client",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -46,7 +46,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c99ee55bc9c1673a",
+  "synced": "75871b0d993354bc",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 03a30e6b-8c8c-40d3-8135-078d4fd351ce
 title: "Project Settings"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -366,17 +366,18 @@ Not applicable: this file makes no logging call of its own.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | failed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | failed | Reliability |
 
-`separation-of-concerns` passes because `UserSettings+Projects.swift` declares only each setting's identity, type, and default; the read/write/remove/observe mechanics live in `UserSetting`/`SettingsStore`, the persistence mechanics live in `UserDefaultsSettingsStorageProvider`, the scan logic that consumes `projectScanSkipPatterns` lives in `GitRepoScanner`, and the panel that edits all three lives in `ProjectsSettingsPanelViewController` — none of that logic is duplicated here. `unit-test-coverage` is partial because no test file asserts any of this file's own three facts — the pinned key strings, the two defaults, or the documented `highlightActivePane`/`ThemeProjectOptions` override relationship — even though the generic mechanism these properties rely on is well covered elsewhere, by `UserDefaultsSettingsStoreTests.swift`'s Bool round-trip, string-array round-trip, empty-array round-trip, and corrupted-data-fallback tests. `explicit-error-handling` is partial because a decode failure on `projectScanSkipPatterns`'s stored `Data`, and an encode failure on a write to it, both fall back silently to a default value or a no-op with no signal surfaced to the caller — safe, but not surfaced, and that behavior is inherited from `UserDefaultsSettingsStorageProvider` rather than handled explicitly by this file. `data-integrity` fails because neither a corrupted `Data` payload under `"projectScanSkipPatterns"` nor an unexpectedly-typed object under either Bool key is ever detected or reported as corrupt; both cases resolve silently to `defaultValue`, indistinguishable from the key never having been set at all.
+`should-separate-ui-logic-and-data` passes because `UserSettings+Projects.swift` declares only each setting's identity, type, and default; the read/write/remove/observe mechanics live in `UserSetting`/`SettingsStore`, the persistence mechanics live in `UserDefaultsSettingsStorageProvider`, the scan logic that consumes `projectScanSkipPatterns` lives in `GitRepoScanner`, and the panel that edits all three lives in `ProjectsSettingsPanelViewController` — none of that logic is duplicated here. `must-unit-test-business-logic` is partial because no test file asserts any of this file's own three facts — the pinned key strings, the two defaults, or the documented `highlightActivePane`/`ThemeProjectOptions` override relationship — even though the generic mechanism these properties rely on is well covered elsewhere, by `UserDefaultsSettingsStoreTests.swift`'s Bool round-trip, string-array round-trip, empty-array round-trip, and corrupted-data-fallback tests. `should-return-typed-errors` is partial because a decode failure on `projectScanSkipPatterns`'s stored `Data`, and an encode failure on a write to it, both fall back silently to a default value or a no-op with no signal surfaced to the caller — safe, but not surfaced, and that behavior is inherited from `UserDefaultsSettingsStorageProvider` rather than handled explicitly by this file. `must-detect-corrupt-data` fails because neither a corrupted `Data` payload under `"projectScanSkipPatterns"` nor an unexpectedly-typed object under either Bool key is ever detected or reported as corrupt; both cases resolve silently to `defaultValue`, indistinguishable from the key never having been set at all.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/projects/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation |

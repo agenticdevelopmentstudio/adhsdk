@@ -4,11 +4,11 @@
     "id": "b1a34260-3966-4309-ac58-6249752c95fb",
     "title": "Webview Panel State",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "938bb1804d8ce720",
+  "synced": "d4d241a922b718e5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

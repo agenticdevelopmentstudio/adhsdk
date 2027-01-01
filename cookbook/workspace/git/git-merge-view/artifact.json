@@ -4,11 +4,11 @@
     "id": "deac5bd8-5e5f-43cf-bdfa-3a83b2298639",
     "title": "Git Merge View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-15",
-    "modified": "2026-11-15",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f0ff3a6e020144f5",
+  "synced": "25e9e5186efde532",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,7 +4,7 @@
     "id": "7fc91996-6f04-415c-9119-fc6f9fccccd4",
     "title": "MainThreadWindow",
     "summary": "The vscode.window adaptor for show*Message, showQuickPick, showInputBox and createStatusBarItem, dispatching each to an injected presenter and recording unimplemented member shapes to NotImplementedLedger.",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "review",
     "platforms": [
       "swift",
@@ -46,7 +46,7 @@
       "packages/apple/AgenticDeveloperHubSDK/project.yml (adhsdk)"
     ],
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -56,7 +56,7 @@
     "language": "en",
     "depends-on": []
   },
-  "synced": "090219281ba0295b",
+  "synced": "e7cf373ea31f020e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

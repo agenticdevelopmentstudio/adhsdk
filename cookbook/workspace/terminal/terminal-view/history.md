@@ -8,3 +8,4 @@
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Resolved the contrast-ratio NEEDS REVIEW marker against source: no contrast computation exists, restated as current behavior with a pending decision; added separation-of-concerns (passed) and unit-test-coverage (failed, no tests). |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.4.0 | 2026-12-08 | Mike Fullerton | terminal is an AX text area with its screen as value, pressable to focus |
+| 1.4.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

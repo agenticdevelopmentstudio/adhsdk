@@ -2,11 +2,11 @@
 id: 2d3b1d4b-2293-4dcd-8271-c2081acc88ef
 title: "Secrets Window"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: draft
 language: en
 created: 2026-11-18
-modified: 2026-11-18
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -148,11 +148,11 @@ One info line when an unlock is refused, carrying the error's description and ne
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | passed | Privacy and Data |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
 Separation of concerns passes: the window controller owns locking and concealment, `PrivateWordsTopicViewController` owns the table, `SecretsLockPolicy` owns the lock triggers and the vault owns storage and authentication. Unit-test coverage is partial: `SecretsLockPolicyTests` covers the idle rule and its labels (vectors 001–004) and `PrivacyTerminalPatternTests` the Terminal column's patterns, while unlocking and concealment need a real authentication prompt. Secure storage passes because the window keeps nothing on disk and the vault keeps the words in the keychain. No PII in logs passes because the one log line carries only the error's description. No hardcoded strings fails because the titles, labels and reason are English literals.
 
@@ -160,5 +160,6 @@ Separation of concerns passes: the window controller owns locking and concealmen
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.1 | 2026-11-18 | Mike Fullerton | Grants: unlock reads and saves through the vault's grant and locks on a revoked one; overlay note and Unlock/Show Secrets titles; settings panel loses Open Secrets and its testing words are Debug-only |
 | 1.0.0 | 2026-11-18 | Mike Fullerton | Initial recipe: the Secrets window replaces the privacy words editor. |

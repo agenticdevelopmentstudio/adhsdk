@@ -4,11 +4,11 @@
     "id": "6a830cf8-0b95-4ffd-b175-f5cf481490c4",
     "title": "Git Window",
     "type": "ingredient",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-16",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c88efce37ea03deb",
+  "synced": "941ea4d3aede62c7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

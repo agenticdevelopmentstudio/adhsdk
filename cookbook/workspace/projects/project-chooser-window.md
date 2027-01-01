@@ -2,11 +2,11 @@
 id: ae0932d6-572f-4173-ba49-df68f4039ba4
 title: "Project Chooser Window"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -396,34 +396,34 @@ responder for its filter field (`ProjectChooserWindow.swift`).
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.platform-compliance.native-controls-preference](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d49de883-3811-54ed-b227-c2d807cac551) | passed | Platform Compliance |
-| [adc.check.platform-compliance.platform-design-language](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cbd07fee-ca18-58a8-bb2f-0f8a6b83ac1c) | passed | Platform Compliance |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
-| [adc.check.performance.main-thread-freedom](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/86dd71d6-1ab1-5d59-8c85-b9d469fbae0d) | passed | Performance |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| should-search-sdk-before-custom-control ([adc.principle.native-controls](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dec7cf4a-449b-47fa-9d6e-f7e9376383a7)) | passed | Platform Compliance |
+| [adc.guideline.implementing.ui.platform-design-languages](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3741ed5e-0b67-48f2-b227-36ae152c0f4b) | passed | Platform Compliance |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
+| must-not-block-main-thread ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
 
-Notes: separation-of-concerns passes because `ProjectChooserWindow` and its
+Notes: should-separate-ui-logic-and-data passes because `ProjectChooserWindow` and its
 content view controller own only the modal session, the button pair, and
 the choose/cancel wiring between them — the project list itself, its
 filtering, and its selection model belong entirely to
 `ProjectBrowserViewController`, and the registry data belongs to
-`ProjectsCoordinator`; neither is duplicated here. unit-test-coverage fails
+`ProjectsCoordinator`; neither is duplicated here. must-unit-test-business-logic fails
 because no test file exercises `ProjectChooserWindow` or
 `ProjectChooserContentViewController` at all — `packages/apple/AgenticDeveloperHubSDK/Tests`
 has no `ProjectChooserWindowTests.swift` or equivalent, so none of this
 recipe's requirements (the onFinish wiring, the modal-identity guard on
 close, the button enablement synchronization) has automated coverage.
-native-controls-preference passes for the reason the source's own doc
+should-search-sdk-before-custom-control passes for the reason the source's own doc
 comment gives: Cancel and Open are stock `NSButton`s, deliberately, rather
-than a hand-drawn pair. platform-design-language passes because the window
+than a hand-drawn pair. platform-design-languages passes because the window
 uses a standard titled/closable/resizable `NSWindow`, a centered starting
 position, and the Return-as-default-button / Escape-as-Cancel convention
-every AppKit dialog follows. fault-tolerance passes because every guard in
+every AppKit dialog follows. should-fail-gracefully-in-production-loudly-in-debug passes because every guard in
 this file (`runModal()`'s `guard let window`, `windowWillClose(_:)`'s
 `guard NSApp.modalWindow === window`, the disabled-until-selected Open
 button) fails safe — into a no-op or a `nil` result — rather than crashing
-or corrupting `chosen`. main-thread-freedom passes because this file
+or corrupting `chosen`. must-not-block-main-thread passes because this file
 performs no computation, file I/O, or network call of its own alongside
 its UI work; the only blocking call it makes, `NSApp.runModal(for:)`, is the
 platform's own intentional modal wait, not work this file could move off
@@ -439,3 +439,4 @@ the main thread.
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/projects/. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.1.2 | 2026-11-23 | Mike Fullerton | Source paths follow GitRepo, ProjectCheckout and ProjectDatabase into the Database tier. |
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

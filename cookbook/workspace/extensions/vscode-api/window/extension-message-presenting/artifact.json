@@ -4,11 +4,11 @@
     "id": "0aa82a1f-42ed-4585-9f65-bb20aa110712",
     "title": "Extension Message Presenting",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "38a46fa097b88d49",
+  "synced": "6923ba78570e1de8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

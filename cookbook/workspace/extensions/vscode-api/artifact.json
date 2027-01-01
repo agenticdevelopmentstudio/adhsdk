@@ -4,11 +4,11 @@
     "id": "94dc5dad-be14-4520-8afe-e944e59a0117",
     "title": "VS Code API Bridge",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ff988dd79b503147",
+  "synced": "a9aa1ae253d38500",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

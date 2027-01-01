@@ -7,3 +7,4 @@
 | 1.0.3 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/registry/. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the concurrent-access NEEDS REVIEW marker as current behavior (no serialization; relies on unique destinations) and recorded it as a pending design decision. |
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

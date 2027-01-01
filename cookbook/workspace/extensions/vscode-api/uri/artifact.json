@@ -4,11 +4,11 @@
     "id": "b0e815fd-22cc-4d58-a0c6-001c21bad468",
     "title": "VS Code URI",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "68dd746cca5a49e4",
+  "synced": "d2e4d38df090bc18",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

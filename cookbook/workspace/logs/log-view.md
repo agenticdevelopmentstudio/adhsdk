@@ -2,11 +2,11 @@
 id: c5a74f9a-d38f-4724-ad1d-f6460ebc2bb0
 title: "Log View"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -499,20 +499,20 @@ as an API-visibility note.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | passed | Accessibility |
-| [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
-| [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-fully-support-screen-readers ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | passed | Accessibility |
+| must-support-keyboard-and-switch-control ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| should-use-dynamic-type-throughout ([adc.guideline.implementing.accessibility.dynamic-type](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9dae85c5-85ff-4dd1-9bc4-5e923452dba8)) | partial | Accessibility |
+| must-meet-wcag-aa-contrast ([adc.guideline.implementing.accessibility.accessibility](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3d970d6a-2d71-48f3-9f84-69c1d823d6e8)) | partial | Accessibility |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | passed | Internationalization |
 
-`separation-of-concerns` passes because `LogView` only renders: rows and columns come from the `LogProvider` contract and it reports clicks through hooks, with no data fetching or formatting of its own; `unit-test-coverage` passes because `LogViewTests.swift` in `AgenticDeveloperHubSDKMacOSTests/LoggingWindow` exercises the view's table, tail-follow and click dispatch behavior; `screen-reader-support` and `no-hardcoded-strings` pass because the source
+`should-separate-ui-logic-and-data` passes because `LogView` only renders: rows and columns come from the `LogProvider` contract and it reports clicks through hooks, with no data fetching or formatting of its own; `must-unit-test-business-logic` passes because `LogViewTests.swift` in `AgenticDeveloperHubSDKMacOSTests/LoggingWindow` exercises the view's table, tail-follow and click dispatch behavior; `must-fully-support-screen-readers` and `must-make-user-facing-strings-localizable` pass because the source
 adds no custom accessibility overrides that would break AppKit's default
 table/row/cell hierarchy and defines no string literal of its own;
-`keyboard-navigable` is partial because row selection is keyboard-operable
+`must-support-keyboard-and-switch-control` is partial because row selection is keyboard-operable
 but the click-dispatch hooks are pointer-only (see Accessibility: Keyboard
-operability); `dynamic-type-support` and `contrast-ratio` are partial because
+operability); `should-use-dynamic-type-throughout` and `must-meet-wcag-aa-contrast` are partial because
 both depend on `ThemedLabel` and the active theme palette, which this file
 does not control or expose.
 
@@ -528,3 +528,4 @@ does not control or expose.
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Compliance now cites separation-of-concerns (passed) and unit-test-coverage (passed, LogViewTests); format only. |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.3.2 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.3.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

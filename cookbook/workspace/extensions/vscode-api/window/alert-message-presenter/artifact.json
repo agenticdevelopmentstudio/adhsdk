@@ -4,11 +4,11 @@
     "id": "77fe79f8-7d45-4e51-aee0-d6de78b459e1",
     "title": "Alert Message Presenter",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "986c2b942c17262e",
+  "synced": "c72977e87cc1eb1c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

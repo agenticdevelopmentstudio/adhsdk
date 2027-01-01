@@ -4,11 +4,11 @@
     "id": "5bfadad5-c93b-432a-807e-04be57ff16b4",
     "title": "Project Management",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -50,7 +50,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "14afaf0adb221b26",
+  "synced": "8690d722dd4bb0dc",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

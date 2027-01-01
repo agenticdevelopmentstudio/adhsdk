@@ -2,11 +2,11 @@
 id: ef4d83d7-ce2c-4868-9763-62a4513ad7c6
 title: "File System Detection"
 type: ingredient
-version: 1.2.0
+version: 1.2.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -557,25 +557,25 @@ The language-detection component contains no logging call of any kind.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
 
-Notes: unit-test-coverage is partial because `LanguageDetectionTests.swift`
+Notes: must-unit-test-business-logic is partial because `LanguageDetectionTests.swift`
 covers `LanguageDetection.language(for:)`'s built-in and custom-override
 paths (three tests) but not `lspLanguageId(for:)`, while `IDEDetector.swift`
 — `IDEType`, `IDEProject`, and every function on `IDEDetector` — has no
 test file anywhere in the repository (only compiled build artifacts were
-found, no source test). separation-of-concerns passes because
+found, no source test). should-separate-ui-logic-and-data passes because
 `IDEDetector.swift` and `LanguageDetection.swift` are two independently
 named files under `.../Model/Detection/`, each with one detection
 responsibility, and `LanguageDetection` itself keeps "consult the user's
 override" and "fall back to the built-in table" as two distinct steps
-rather than one entangled one. no-hardcoded-strings fails because
+rather than one entangled one. must-make-user-facing-strings-localizable fails because
 `IDEType.displayName`/`systemImageName` and the `"VS Code"` literal are
 English-only literals with no localization mechanism (see Localization).
-fault-tolerance passes because every file-system read in `scan`,
+should-fail-gracefully-in-production-loudly-in-debug passes because every file-system read in `scan`,
 `matchMarkers`, and `detectJetBrainsType` is wrapped in `try?`, so an
 unreadable directory or unexpected entry degrades to an empty or partial
 result rather than throwing or crashing (see Edge Cases).
@@ -584,6 +584,7 @@ result rather than throwing or crashing (see Edge Cases).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Restated four open-question requirements as current behavior and recorded each as a pending design decision. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/files/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

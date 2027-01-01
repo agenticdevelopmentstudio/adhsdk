@@ -4,11 +4,11 @@
     "id": "cb25bd84-9a11-4070-8b3c-f178cff76068",
     "title": "JavaScript Value Bridge",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -48,7 +48,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "cd9818d3e8ba815d",
+  "synced": "15377abc9c81e128",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

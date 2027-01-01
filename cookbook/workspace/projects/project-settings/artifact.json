@@ -4,11 +4,11 @@
     "id": "03a30e6b-8c8c-40d3-8135-078d4fd351ce",
     "title": "Project Settings",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3c8867ed55e76961",
+  "synced": "6303deefc1f58aae",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

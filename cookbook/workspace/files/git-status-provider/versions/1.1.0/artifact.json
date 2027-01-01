@@ -1,0 +1,66 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "9a4aa2a8-c01b-4cec-b789-6c89c100d8d3",
+    "title": "Git Status Provider",
+    "type": "ingredient",
+    "version": "1.1.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-09-24",
+    "modified": "2026-09-27",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "Broadcasts a repository's git status to registered observers with coalesced refreshes, plus the status-to-color mapping git-status badges use.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "git",
+      "file-browser",
+      "concurrency",
+      "color"
+    ],
+    "depends-on": [],
+    "related": [
+      "ab6d7655-9476-4318-8c36-f431686e2d23",
+      "b307116d-3ab8-422a-b031-885710e11e70"
+    ],
+    "references": [
+      "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/Model/Git/GitFileStatus+Color.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/Model/Git/GitStatusProvider.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Core/Git/GitFileStatus.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Core/Git/GitClient.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Core/Git/GitClientError.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Core/Git/GitStatus.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/FileBrowser/GitStatusProviderRefreshTests.swift (adhsdk)"
+    ],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "beb715a56d38fd00",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

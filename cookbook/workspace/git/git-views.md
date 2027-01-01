@@ -2,11 +2,11 @@
 id: bdd3a72d-8810-439b-bad7-ec16233cb2a3
 title: "Git Views"
 type: ingredient
-version: 1.14.2
+version: 1.14.3
 status: review
 language: en
 created: 2026-11-13
-modified: 2026-11-16
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -708,10 +708,10 @@ The commit detail, the diff, the blame and the file history each log a failed lo
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
 
-`separation-of-concerns` passes because the views read data-source protocols and report to delegates; none calls git or knows its window. `unit-test-coverage` passes: `GitRefsSidebarViewControllerTests` covers section order and titles, badges, emphasis, omitted sections, selection of every row kind, reload with a selection kept or dropped, directory rows restoring the selection, every row's and remote header's context menu with its intents, the rows with none, and double-click, against a fake data source; `GitHistoryViewControllerTests` covers the columns, ref badges per row, the graph width, paging, selection and reload, `setQuery`, and the row menu's items, intents for the clicked commit and Copy SHA, and `GitHistorySearchTests` each search form; `GitFileListItemTests` covers the item mapping, `GitFileListViewControllerTests` the rows, selection and `files` changes, `GitCommitDetailViewControllerTests` the header, copy, parent links, files, file selection, clearing and latest-call-wins in both finishing orders, `GitWorkingCopyViewControllerTests` the lists, targets, reload, header buttons, menus and double-clicks, and `GitCommitBoxViewControllerTests` the Commit button's enabling, the commit and amend intents, `canAmend` and `commitDidSucceed()`, all against fakes that behave like the model.
+`should-separate-ui-logic-and-data` passes because the views read data-source protocols and report to delegates; none calls git or knows its window. `must-unit-test-business-logic` passes: `GitRefsSidebarViewControllerTests` covers section order and titles, badges, emphasis, omitted sections, selection of every row kind, reload with a selection kept or dropped, directory rows restoring the selection, every row's and remote header's context menu with its intents, the rows with none, and double-click, against a fake data source; `GitHistoryViewControllerTests` covers the columns, ref badges per row, the graph width, paging, selection and reload, `setQuery`, and the row menu's items, intents for the clicked commit and Copy SHA, and `GitHistorySearchTests` each search form; `GitFileListItemTests` covers the item mapping, `GitFileListViewControllerTests` the rows, selection and `files` changes, `GitCommitDetailViewControllerTests` the header, copy, parent links, files, file selection, clearing and latest-call-wins in both finishing orders, `GitWorkingCopyViewControllerTests` the lists, targets, reload, header buttons, menus and double-clicks, and `GitCommitBoxViewControllerTests` the Commit button's enabling, the commit and amend intents, `canAmend` and `commitDidSucceed()`, all against fakes that behave like the model.
 
 ## Change History
 
@@ -743,3 +743,4 @@ The commit detail, the diff, the blame and the file history each log a failed lo
 | 1.14.0 | 2026-11-16 | Mike Fullerton | Signing badges: a symbol per signed history row, the visible-row requests through the debounced, coalesced `GitShaBatchLoader` (replace the queued batch, a running one finishes and is cached), and the Signature line in the commit detail. |
 | 1.14.1 | 2026-11-16 | Mike Fullerton | Signing badges fix round 1: requests on every clip-view bounds or frame change; single-sha requests kept apart from the replaceable queue; a failed batch cools down for a minute. |
 | 1.14.2 | 2026-11-16 | Mike Fullerton | Phase 4 final review: `.annotations` redraws for signature and review batches; one coalesced visible-row request per main-actor turn; one batch at a time; `.git/info/attributes` is a refs change; the command log drops its oldest rows in one update and keeps a reader's scroll; reflog Commit Date and a vanished selection reported nil; gh failures other than not installed, not authenticated and not GitHub keep the Pull Requests section; detail caption ids, ThemedLabels, Check Out off for the checked-out branch, an emptied detail for a pull request that left the list. |
+| 1.14.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

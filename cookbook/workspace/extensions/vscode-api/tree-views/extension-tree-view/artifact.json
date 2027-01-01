@@ -4,11 +4,11 @@
     "id": "28fc5136-e1bf-4672-b783-ed2f3a8983f5",
     "title": "Extension Tree View",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ed29b0bc02100486",
+  "synced": "1ad400d71f05cabe",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

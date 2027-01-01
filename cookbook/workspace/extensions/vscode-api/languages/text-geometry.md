@@ -2,11 +2,11 @@
 id: 214977ad-b330-4e32-97cf-9383ad9d4e8c
 title: "Text Geometry"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -300,19 +300,20 @@ No other event in this ingredient is logged: the failed cache-write inside the c
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because this file's only responsibility is installing three JS declarations in a `JSContext` and bridging their instances to and from Swift; it delegates `Uri` decoding to `Uri.swift` rather than duplicating that logic, and defines no UI, no networking, and no persistence. `unit-test-coverage` passes: `TextGeometryTests.swift`'s twenty-four test methods exercise all fourteen of task 5.6a-i's numbered mutation points plus the addendum's seven further mutations and task 5.6a-ii's two `Location`-constructor mutations, per that file's own header. `explicit-error-handling` is partial: constructor failures are real, typed JS errors with specific messages, and the installer's outer catch captures the underlying JavaScript error's message via `installedError` rather than discarding it — but `positionValue(for:in:)`/`rangeValue(for:in:)`/`locationValue(for:in:)` each swallow a construction-time throw into a bare `nil`, with nothing logged to say which field failed, per the open question on **position-value-clears-exception-on-throw**. `secure-log-output` passes: all three logged messages carry only the context's own name (already `privacy: .public}` in the source) and, in one case, the installed source's own internal error text — never extension-authored data read off an untrusted value. `input-sanitization` passes because every reader in this file (`position(from:in:)`, `range(from:in:)`, `location(from:in:)`) refuses a value that is not a genuine instance of the class it claims to be, via `isInstance(of:)`, before reading any of that value's properties, rather than trusting a duck-typed shape from untrusted extension-authored JavaScript; the `Position`/`Range` constructors also reject a negative `line`/`character` rather than clamping or accepting it silently. `no-hardcoded-strings` fails because both the thrown JS error messages and the three installer log messages are English literals with no localization mechanism (see Localization).
+`should-separate-ui-logic-and-data` passes because this file's only responsibility is installing three JS declarations in a `JSContext` and bridging their instances to and from Swift; it delegates `Uri` decoding to `Uri.swift` rather than duplicating that logic, and defines no UI, no networking, and no persistence. `must-unit-test-business-logic` passes: `TextGeometryTests.swift`'s twenty-four test methods exercise all fourteen of task 5.6a-i's numbered mutation points plus the addendum's seven further mutations and task 5.6a-ii's two `Location`-constructor mutations, per that file's own header. `should-return-typed-errors` is partial: constructor failures are real, typed JS errors with specific messages, and the installer's outer catch captures the underlying JavaScript error's message via `installedError` rather than discarding it — but `positionValue(for:in:)`/`rangeValue(for:in:)`/`locationValue(for:in:)` each swallow a construction-time throw into a bare `nil`, with nothing logged to say which field failed, per the open question on **position-value-clears-exception-on-throw**. `must-not-log-pii` passes: all three logged messages carry only the context's own name (already `privacy: .public}` in the source) and, in one case, the installed source's own internal error text — never extension-authored data read off an untrusted value. `should-validate-sanitize-escape-in-order` passes because every reader in this file (`position(from:in:)`, `range(from:in:)`, `location(from:in:)`) refuses a value that is not a genuine instance of the class it claims to be, via `isInstance(of:)`, before reading any of that value's properties, rather than trusting a duck-typed shape from untrusted extension-authored JavaScript; the `Position`/`Range` constructors also reject a negative `line`/`character` rather than clamping or accepting it silently. `must-make-user-facing-strings-localizable` fails because both the thrown JS error messages and the three installer log messages are English literals with no localization mechanism (see Localization).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/vscode-api/languages/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation |

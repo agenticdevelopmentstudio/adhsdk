@@ -79,8 +79,8 @@
   closed. Otherwise its items MUST be rebuilt only when whether the front
   tab shows a page changes; with no page in front the submenu MUST be
   empty.
-- **user-agent**: User Agent's submenu MUST list the app's name (from the
-  app's user agent token), "Safari" and "Custom…", always enabled, with a
+- **user-agent**: User Agent's submenu MUST list "Safari" (the default), the
+  app's name (from the app's user agent token) and "Custom…", always enabled, with a
   checkmark on the choice in use in the tab in front: the front pane's
   settings when there is one (a pane can hold its own), else the global
   settings (with no choice stored in any layer, non-empty custom text in the

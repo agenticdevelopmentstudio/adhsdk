@@ -4,11 +4,11 @@
     "id": "1bbc9593-4064-4e79-8bce-08b3cf00c13d",
     "title": "Open VSX Catalog",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "94764ca7f549971a",
+  "synced": "9e77f3dfddb91936",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -7,3 +7,4 @@
 | 1.0.3 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.1.0 | 2026-10-04 | Mike Fullerton | Resolved the concurrent-install-ordering NEEDS REVIEW marker as current behavior (no serialization, stateless installer) and recorded it as a pending design decision. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
+| 1.1.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

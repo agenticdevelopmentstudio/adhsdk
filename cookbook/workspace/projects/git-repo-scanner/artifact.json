@@ -4,11 +4,11 @@
     "id": "3bec9b27-a9e3-4716-b516-688cc7f5a1c5",
     "title": "Git Repository Scanner",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-date": ""
   },
   "names_hosts": "A test vector uses the literal path `.claude/worktrees/…` as scan input.",
-  "synced": "830c1dc01ed1dce5",
+  "synced": "507eed106c9e1996",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

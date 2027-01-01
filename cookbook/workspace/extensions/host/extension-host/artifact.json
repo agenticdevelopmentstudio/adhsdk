@@ -4,11 +4,11 @@
     "id": "b2cf12e3-71de-4d87-9216-d5e8d604169c",
     "title": "Extension Host",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bc3ee24cac038428",
+  "synced": "a725386f0c05699f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

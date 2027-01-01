@@ -4,11 +4,11 @@
     "id": "6a7598bd-afe0-4ae9-af93-237908b767f8",
     "title": "Host Diagnostic Sink",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "666d01a6fd6983ed",
+  "synced": "945f58f132133cbb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

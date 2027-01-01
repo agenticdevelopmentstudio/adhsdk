@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 0.1.8 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 0.1.7 | 2026-11-23 | Mike Fullerton | The hidden-items store moved to the database tier (Database/Daemon/Browser). |
 | 0.1.6 | 2026-11-18 | Mike Fullerton | Words now carry terminals too; the browser still reads only sites (no behavior change). |
 | 0.1.5 | 2026-11-18 | Mike Fullerton | The Agent view draws no blank lines: runs of empty lines collapse to one. |

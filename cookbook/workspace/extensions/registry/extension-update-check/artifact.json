@@ -4,11 +4,11 @@
     "id": "d4be0c36-834c-41aa-af89-478eaf660e0f",
     "title": "Extension Update Check",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a9f903e0cef5e053",
+  "synced": "d9e057177db073ff",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

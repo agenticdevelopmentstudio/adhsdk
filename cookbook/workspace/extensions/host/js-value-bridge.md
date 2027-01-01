@@ -2,11 +2,11 @@
 id: cb25bd84-9a11-4070-8b3c-f178cff76068
 title: "JavaScript Value Bridge"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -192,17 +192,18 @@ Not applicable: this component makes no logging call of its own; the one branch 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | failed | Internationalization |
 
-`separation-of-concerns` passes because this file's only responsibility is building and reading the handful of `JSValue` shapes every `MainThread*` adaptor needs; it does not install JS classes, decode domain types, or manage a `JSContext`'s lifecycle — those responsibilities stay in `VSCodeAPI.swift`, `DiagnosticTypes.swift`, and the individual `MainThread*` files (see Overview). `unit-test-coverage` is partial: `JSValueBridgeTests.swift` has a dedicated test method for every member except `arrayOrNull(of:in:)` (see **js-value-bridge-005** and the fourth Design Decision) — seven of the file's eight members are directly exercised, including both "undefined is not null" spellings, array freshness, empty-array/empty-string-as-value, the rejection's `Error` shape and missing `stack`, the shared teardown wording, and every `stringOptionalField` coercion refusal. `explicit-error-handling` is partial: the primary path is genuinely explicit — `rejectWithError`/`rejectTornDown` deliver real, typed JavaScript `Error` objects with specific messages (**reject-with-error**, **reject-torn-down-wording**) rather than a bare string or a swallowed exception — but the guard-failure branches in `rejectWithError` (`reject.context == nil`, or `JSValue(newErrorFromMessage:in:)` returning `nil`) produce no signal to any caller or log (**reject-with-error-silent-when-context-gone**). `input-sanitization` passes because `stringOptionalField(_:)` refuses to coerce a non-string JavaScript value before reading it — an extension-authored number, object, array, function, `null`, or `undefined` is read as `nil` rather than trusted as a string (**string-field-read-without-coercion**). `no-hardcoded-strings` fails because the teardown message `rejectTornDown(_:path:)` builds is an English literal with no localization mechanism (see Localization).
+`should-separate-ui-logic-and-data` passes because this file's only responsibility is building and reading the handful of `JSValue` shapes every `MainThread*` adaptor needs; it does not install JS classes, decode domain types, or manage a `JSContext`'s lifecycle — those responsibilities stay in `VSCodeAPI.swift`, `DiagnosticTypes.swift`, and the individual `MainThread*` files (see Overview). `must-unit-test-business-logic` is partial: `JSValueBridgeTests.swift` has a dedicated test method for every member except `arrayOrNull(of:in:)` (see **js-value-bridge-005** and the fourth Design Decision) — seven of the file's eight members are directly exercised, including both "undefined is not null" spellings, array freshness, empty-array/empty-string-as-value, the rejection's `Error` shape and missing `stack`, the shared teardown wording, and every `stringOptionalField` coercion refusal. `should-return-typed-errors` is partial: the primary path is genuinely explicit — `rejectWithError`/`rejectTornDown` deliver real, typed JavaScript `Error` objects with specific messages (**reject-with-error**, **reject-torn-down-wording**) rather than a bare string or a swallowed exception — but the guard-failure branches in `rejectWithError` (`reject.context == nil`, or `JSValue(newErrorFromMessage:in:)` returning `nil`) produce no signal to any caller or log (**reject-with-error-silent-when-context-gone**). `should-validate-sanitize-escape-in-order` passes because `stringOptionalField(_:)` refuses to coerce a non-string JavaScript value before reading it — an extension-authored number, object, array, function, `null`, or `undefined` is read as `nil` rather than trusted as a string (**string-field-read-without-coercion**). `must-make-user-facing-strings-localizable` fails because the teardown message `rejectTornDown(_:path:)` builds is an English literal with no localization mechanism (see Localization).
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/extensions/host/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

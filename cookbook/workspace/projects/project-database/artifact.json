@@ -4,11 +4,11 @@
     "id": "c212ea39-10e7-4146-89dd-36edb3b3455a",
     "title": "Project Database",
     "type": "ingredient",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-23",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3ccf2bc5a334bc0a",
+  "synced": "a5c4b5964fc76db2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 33086772-2d36-49f5-8e1d-725163d7ce8f
 title: "Project Workspace"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -577,15 +577,15 @@ back to the default' are the same state and neither accumulates"
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | partial | Reliability |
-| [adc.check.reliability.state-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6e64e2f2-28ad-55d5-a8ed-cee075366674) | partial | Reliability |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | partial | Reliability |
+| must-restore-state-after-interruption ([adc.guideline.implementing.ui.state-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0935bc69-88a9-483e-a3c9-38447d880f45)) | partial | Reliability |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Reliability |
 
-Notes: separation-of-concerns passes because `ProjectWorkspace` owns exactly
+Notes: should-separate-ui-logic-and-data passes because `ProjectWorkspace` owns exactly
 the tab tree, the pane-state/setting bag, the extra-directory list, and the
 lifecycle of its two per-directory object caches, while delegating every
 actual read and write to `ProjectDatabase`, all tab-arithmetic to
@@ -598,18 +598,18 @@ primary-re-add merges — but has no test for `initialTabs()`'s spec-repair,
 arrangement-reshape, or stale-focus-clearing paths, for `update(repo:)`'s id
 guard, for `allocatePaneNumber()`, or for any pane-state/setting failure path
 (vectors -008 through -014 and -016 through -018 above are synthesized to
-describe what such tests would assert). explicit-error-handling is partial
+describe what such tests would assert). should-return-typed-errors is partial
 because every failing database call except `storedTabs()` is caught and
 logged; `storedTabs()`'s bare `try?` lets its error vanish with no log line
 at all (the pending decision on stored-tabs-load-failure-signal).
-graceful-degradation passes because every failure path here degrades to a
+must-degrade-gracefully passes because every failure path here degrades to a
 safe, documented default — `nil`, `[]`, or the previous cache value — rather
-than crashing or propagating. state-recovery is partial for the same reason
-explicit-error-handling is: `initialTabs()` is this project's state-recovery
+than crashing or propagating. must-restore-state-after-interruption is partial for the same reason
+should-return-typed-errors is: `initialTabs()` is this project's must-restore-state-after-interruption
 path after a restart, and a transient `loadTabs` failure on that path is
 currently indistinguishable from a project that never saved anything, so
 recovery silently resets to one default tab instead of surfacing the
-failure. data-integrity is partial because `paneStateList` treats an unset
+failure. must-detect-corrupt-data is partial because `paneStateList` treats an unset
 key and a key holding corrupt JSON identically (both `[]`), so corrupt pane
 state is never detected or reported as such, only masked as "unset."
 
@@ -617,6 +617,7 @@ state is never detected or reported as such, only masked as "unset."
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Source paths follow GitRepo, ProjectCheckout and ProjectDatabase into the Database tier. |
 | 1.3.0 | 2026-11-15 | Mike Fullerton | Tab edges are an explicit per-project Tab Bars choice: no stored edges means follow the app-wide tab positions live, an empty enabled_edges value means no choice, and the shared tab configuration carries only the pane arrangement. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Spec-local UI-thread confinement ids folded into the shared confines-to-ui-thread requirement, with a test vector; scope detail is in Platform Notes. |

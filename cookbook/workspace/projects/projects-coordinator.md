@@ -2,11 +2,11 @@
 id: 2469d716-84aa-4984-9e71-4cfe49d05854
 title: "Projects Coordinator"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-23
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -568,35 +568,35 @@ app's projects does not cascade-delete the local layout.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.reliability.state-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6e64e2f2-28ad-55d5-a8ed-cee075366674) | partial | Reliability |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | partial | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | failed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-restore-state-after-interruption ([adc.guideline.implementing.ui.state-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0935bc69-88a9-483e-a3c9-38447d880f45)) | partial | Reliability |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | partial | Reliability |
 
-Notes: separation-of-concerns passes because `ProjectsCoordinator` owns
+Notes: should-separate-ui-logic-and-data passes because `ProjectsCoordinator` owns
 exactly the `repos` list, the scan/reconcile/persist sequencing in
 `finishScan`, and command/menu registration, while delegating every
 directory walk to `GitRepoScanner`, all match/insert/update/delete
 arithmetic to `ProjectReconciler`, all persistence to `ProjectDatabase`,
 and all window presentation to `ProjectOpening`/`ProjectChooserWindow`/
 `ProjectScanProgressWindow` — its own doc comment states it knows a
-project only as "a row, not a file." unit-test-coverage fails because no
+project only as "a row, not a file." must-unit-test-business-logic fails because no
 test file exists anywhere in the repository for this type (no
 `ProjectsCoordinatorTests.swift`), so every behavior documented above,
 including the pending decisions and gaps above, is currently unverified by any
-automated test. explicit-error-handling is partial because four of the six
+automated test. should-return-typed-errors is partial because four of the six
 database-touching call sites (`rename`, `openProject`, and `finishScan`'s
 insert/update/delete loops) catch and log their failure, but two — the
 `database.allRepos()` reads in `init`/`reload()` and `database.checkpoint()`
 in `stop()` — swallow through `try?` with no log call at all (see
 **database-read-failure-unsignaled**, **stop-checkpoint-failure-unsignaled**).
-state-recovery is partial because `init`'s load and `reload()`'s refresh
+must-restore-state-after-interruption is partial because `init`'s load and `reload()`'s refresh
 from `database.allRepos()` are this feature's whole recovery mechanism
 after a process restart, but a failed read on either path is
 indistinguishable from a database that is genuinely empty — there is no
 signal a caller or a future launch could use to tell the two apart.
-data-integrity is partial because `finishScan`'s insert and delete loops
+must-detect-corrupt-data is partial because `finishScan`'s insert and delete loops
 keep `summary`'s counts truthful to what was actually written on a caught
 failure, but the update loop does not (see
 **finish-scan-updates-no-decrement-on-failure**), so `lastScanSummary` can
@@ -607,6 +607,7 @@ call in a scan fails.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.3.0 | 2026-11-23 | Mike Fullerton | Writes and follows a ProjectRegistry and keeps window state in its own database, mirrored under the registry's ids; a scan adopts the local row's id. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved two NEEDS REVIEW markers against source: initial/reload database reads and the stop checkpoint use try? with no logging; restated as current behavior with pending decisions. |

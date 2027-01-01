@@ -4,11 +4,11 @@
     "id": "8e0d1a9d-27a1-4b5b-9a7d-5b9f9a5f7f2e",
     "title": "Extension Event",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "288d9b735976f785",
+  "synced": "5a8a558e8632f751",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
