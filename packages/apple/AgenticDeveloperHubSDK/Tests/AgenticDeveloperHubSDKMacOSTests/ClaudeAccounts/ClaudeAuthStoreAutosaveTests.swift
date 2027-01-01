@@ -10,7 +10,11 @@ import XCTest
 @MainActor
 final class ClaudeAuthStoreAutosaveTests: XCTestCase {
     private let ann = "a@x.com", bob = "b@x.com"
-    private let start = Date()
+    private var start = Date()
+
+    /// The store sets a retry's time by the clock, and XCTest makes every test's
+    /// instance long before it runs.
+    override func setUp() async throws { start = Date() }
 
     private final class Host: ClaudeAuthStoreDelegate {
         var autoSavesLogins = true
@@ -24,7 +28,7 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
     private final class Session: @unchecked Sendable {
         private let lock = NSLock()
         private var loggedIn: Bool? = true, failure: (any Error)?
-        private var meanwhile: (@Sendable () async -> Void)?
+        private var meanwhile: (@Sendable () async -> Void)?, asked: (@Sendable () async -> Void)?
         /// Nil when the check itself fails.
         var isLoggedIn: Bool? {
             get { lock.withLock { loggedIn } }
@@ -38,6 +42,17 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
         var duringLogout: (@Sendable () async -> Void)? {
             get { lock.withLock { meanwhile } }
             set { lock.withLock { meanwhile = newValue } }
+        }
+        /// What goes on during the next login check.
+        var duringNextCheck: (@Sendable () async -> Void)? {
+            get { lock.withLock { asked } }
+            set { lock.withLock { asked = newValue } }
+        }
+        func check() async -> Bool? {
+            let meanwhile = duringNextCheck
+            duringNextCheck = nil
+            await meanwhile?()
+            return isLoggedIn
         }
         func logOut() async throws {
             await duringLogout?()
@@ -82,7 +97,7 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
             engine: mac.engine,
             machine: ClaudeAuthMachine(
                 identity: { FakeMachine.identity(mac.file) }, configModified: { nil },
-                isLoggedIn: { session.isLoggedIn }, logOut: { try await session.logOut() }))
+                isLoggedIn: { await session.check() }, logOut: { try await session.logOut() }))
         store.prepare(delegate: host)
         return store
     }
@@ -312,6 +327,37 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
         XCTAssertTrue(isOut)
         XCTAssertNil(store.lastError)
         XCTAssertNil(store.autosaveRetry)
+    }
+
+    /// The reload that ends the retries is waiting for `claude`'s answer when the
+    /// retry fails.
+    func testARetryThatFailsDuringTheReloadThatEndsItLeavesNoErrorBehind() async {
+        let mac = refusing(), host = Host()
+        let store = store(on: mac, host: host)
+        _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+
+        store.tick(at: start.addingTimeInterval(30))
+        let retry = store.autosaveAttempt
+        XCTAssertNotNil(retry)
+        session.isLoggedIn = false
+        session.duringNextCheck = { await retry?.value }
+        await store.reload()
+        XCTAssertNil(store.autosaveRetry)
+        XCTAssertNil(store.lastError)
+    }
+
+    /// What the person asked for, and why the login isn't saved yet, each shown in turn.
+    func testAnOperationThatFailsIsShownAndThenTheWaitingRefusalAgain() async {
+        let mac = refusing(), host = Host()
+        let store = store(on: mac, host: host)
+        _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+        let refusal = store.lastError
+        XCTAssertNotNil(refusal)
+        session.logoutFailure = Locked()
+        _ = await store.logout()
+        XCTAssertEqual(store.lastError, Locked().localizedDescription)
+        await store.reload()
+        XCTAssertEqual(store.lastError, refusal)
     }
 
     func testALogoutThatFailsLeavesTheRetryWaiting() async {

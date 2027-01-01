@@ -53,8 +53,13 @@ public final class ClaudeAuthStore {
     private var isLoggedOut = false
     /// The identity `~/.claude.json` names, refreshed by the watcher.
     public private(set) var identity = ClaudeLoginIdentity()
-    /// What went wrong in the last operation, for a panel to show.
-    public private(set) var lastError: String?
+    /// What a panel has to show: what went wrong in the last operation or read,
+    /// else why a login still waiting to be saved isn't. The second is the
+    /// waiting retry's own, so it goes when the retry ends. Logged out, there is
+    /// no login to save and none is shown.
+    public var lastError: String? { reported ?? (isLoggedOut ? nil : autosaveRetry?.shown) }
+    /// What went wrong in the last operation or read.
+    private var reported: String?
     /// An operation is in flight; the panel disables its buttons on this.
     public var isBusy: Bool { busyCount > 0 }
     /// Operations in flight. A count, not a flag: an autosave can start and
@@ -189,15 +194,20 @@ public final class ClaudeAuthStore {
         if isLoggedIn == false {
             let isLanding = retry.isLanding(at: now)
             autosaveRetry = isLanding ? retry.postponed(from: now, after: error, showing: retry.shown) : nil
-            // No login is nothing to report: the reload takes an earlier reason away.
+            // No login is nothing to report: once the reload has seen that, an
+            // earlier reason is off the screen.
             if !isLanding || lastError != nil { await reload() }
             return
         }
         let reason = error.localizedDescription
         autosaveRetry = retry.postponed(from: now, after: error, showing: reason)
-        // None on screen means that a logout took it away.
-        guard reason != retry.shown || lastError == nil else { return }
-        lastError = reason
+        guard !isLoggedOut else {
+            // The login may be back, and only a reload sees that and shows the reason.
+            await reload()
+            return
+        }
+        guard reason != retry.shown else { return }
+        reported = nil
         changes.send()
     }
 
@@ -258,10 +268,10 @@ public final class ClaudeAuthStore {
         do {
             listing = try await engine.listing()
             // The accounts that were read are drawn; the error says some weren't.
-            lastError = listing.readFailure?.localizedDescription
+            reported = listing.readFailure?.localizedDescription
         } catch {
             listing = .empty
-            lastError = error.localizedDescription
+            reported = error.localizedDescription
         }
         hasListed = true
         let loginState = await machine.isLoggedIn()
@@ -272,9 +282,6 @@ public final class ClaudeAuthStore {
         // `postpone` to give up on.
         let isLanding = autosaveRetry?.isLanding(at: Date()) ?? false
         if listing.currentLoginIsSaved || (isLoggedOut && !isLanding) { autosaveRetry = nil }
-        // Opening the accounts panel reloads, and a login still waiting to be
-        // saved is what the user has to read there. Logged out, there is none.
-        if lastError == nil, !isLoggedOut { lastError = autosaveRetry?.shown }
         lastConfigWrite = machine.configModified()
         noticeIdentity(machine.identity())
         // The saved account matching the login, not the login's email: the two
@@ -298,7 +305,7 @@ public final class ClaudeAuthStore {
         do {
             return try await engine.revealToken(itemKey: itemKey)
         } catch {
-            lastError = error.localizedDescription
+            reported = error.localizedDescription
             changes.send()
             return nil
         }
@@ -361,13 +368,12 @@ public final class ClaudeAuthStore {
         guard let failure, isAutosave, !listing.currentLoginIsSaved, landsBy != nil || !isLoggedOut else {
             return isSaved
         }
-        if isLoggedOut {
-            lastError = nil
-            changes.send()
-        }
+        // From here on the reason is the retry's to show.
         autosaveRetry = ClaudeAutosaveRetry(
-            from: Date(), after: failure, heldBy: earlier?.holder, showing: lastError,
+            from: Date(), after: failure, heldBy: earlier?.holder, showing: isLoggedOut ? nil : reported,
             landsBy: landsBy ?? earlier?.landsBy)
+        reported = nil
+        if isLoggedOut { changes.send() }
         return false
     }
 
@@ -409,7 +415,7 @@ public final class ClaudeAuthStore {
     @discardableResult
     public func switchTo(account name: String) async -> Bool {
         guard !isBusy else {
-            lastError = "Another account change is still finishing — try again in a moment."
+            reported = "Another account change is still finishing — try again in a moment."
             changes.send()
             return false
         }
@@ -454,7 +460,7 @@ public final class ClaudeAuthStore {
         do {
             return try await ClaudeSetupTokenMinter.mint()
         } catch {
-            lastError = error.localizedDescription
+            reported = error.localizedDescription
             return nil
         }
     }
@@ -476,7 +482,7 @@ public final class ClaudeAuthStore {
             try ClaudeAuthTerminal.run(command: "\(binary) auth login")
         } catch {
             isAwaitingLogin = false
-            lastError = error.localizedDescription
+            reported = error.localizedDescription
             changes.send()
         }
     }
@@ -486,27 +492,27 @@ public final class ClaudeAuthStore {
     /// refusal is how a user deletes the wrong row next.
     private func perform(_ body: () async throws -> Void) async -> Bool {
         busyCount += 1
-        lastError = nil
+        reported = nil
         changes.send()
-        // Its own, not what `lastError` says by then: an autosave retry already
-        // under way can fail meanwhile and say so there.
-        var failure: String?
+        var succeeded = true
         do {
             try await body()
         } catch {
-            failure = error.localizedDescription
+            reported = error.localizedDescription
+            succeeded = false
         }
         busyCount -= 1
+        let failure = reported
         await reload()
         // The reload is a fresh read, and it reports its own health — including
-        // clearing `lastError` when it goes well. Left alone, a successful read
+        // clearing `reported` when it goes well. Left alone, a successful read
         // after a refused mutation erased the refusal before anything could
         // draw it, which is a mutation that silently does nothing.
         if let failure {
-            lastError = failure
+            reported = failure
             changes.send()
         }
-        return failure == nil
+        return succeeded
     }
 }
 
