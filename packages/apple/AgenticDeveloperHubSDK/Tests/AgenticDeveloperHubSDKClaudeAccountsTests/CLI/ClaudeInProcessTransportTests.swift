@@ -221,7 +221,7 @@ final class ClaudeInProcessTransportTests: XCTestCase {
         let vault = FakeVault()
         let sut = transport(vault: vault, live: loggedIn(as: "me@x.com"))
         let response = try answer(await sut.send(Request(operation: .saveLogin)))
-        XCTAssertEqual(response.message, "Saved the machine-wide login (me@x.com).")
+        XCTAssertEqual(response.message, "Saved me@x.com OAuth login")
         let saved = try XCTUnwrap(vault.account("oauth:me@x.com"))
         XCTAssertEqual(saved.oauth?.accessToken, "access-live")
         XCTAssertEqual(saved.identity, "me@x.com")
@@ -248,18 +248,18 @@ final class ClaudeInProcessTransportTests: XCTestCase {
     func testSaveLoginFieldsMatchTheCustodian() async throws {
         let sut = transport(vault: FakeVault(), live: loggedIn(as: "me@x.com"))
         let response = try answer(await sut.send(Request(operation: .saveLogin)))
-        XCTAssertEqual(response.message, "Saved the machine-wide login (me@x.com).")
+        XCTAssertEqual(response.message, "Saved me@x.com OAuth login")
         XCTAssertNil(response.saved)
         XCTAssertNil(response.token)
         XCTAssertNil(response.accounts)
-        // An identity that names no email gets the sentence without the parenthesis.
+        // An identity that names no email is saved, and named, by its uuid.
         let anonymous = FakeLiveLogin(
             identity: ClaudeLoginIdentity(email: "", uuid: "u-9"),
             credential: ClaudeOAuthCredential(accessToken: "a", refreshToken: "r", expiresAt: nil),
             accountBlock: "block")
         let other = transport(vault: FakeVault(), live: anonymous)
         let bare = try answer(await other.send(Request(operation: .saveLogin)))
-        XCTAssertEqual(bare.message, "Saved the machine-wide login.")
+        XCTAssertEqual(bare.message, "Saved u-9 OAuth login")
     }
 
     // MARK: - forget

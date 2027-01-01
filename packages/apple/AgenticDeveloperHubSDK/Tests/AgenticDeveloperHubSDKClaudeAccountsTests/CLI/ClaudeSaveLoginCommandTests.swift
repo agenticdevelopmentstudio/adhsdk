@@ -5,7 +5,7 @@ import Foundation
 import XCTest
 
 /// `save-login` with no controlling terminal, as a campaign runs it: it saves,
-/// and says whether the login was new or already there.
+/// and names the account, the same whether the login was new or already there.
 final class ClaudeSaveLoginCommandTests: XCTestCase {
 
     private let live = FakeLiveLogin(
@@ -17,15 +17,15 @@ final class ClaudeSaveLoginCommandTests: XCTestCase {
         let vault = FakeVault([FakeAccounts.login("other@x.com")])
         let ran = await saveLogin(vault: vault, live: live)
         XCTAssertEqual(ran.code, 0, ran.stderr)
-        XCTAssertEqual(ran.stdout, "Saved the machine-wide login (me@x.com).\n")
+        XCTAssertEqual(ran.stdout, "Saved me@x.com OAuth login\n")
         XCTAssertEqual(vault.account("oauth:me@x.com")?.oauth?.accessToken, "live-secret")
     }
 
-    func testALoginSavedBeforeIsUpdatedAndSaysSo() async {
+    func testALoginSavedBeforeIsUpdatedWithTheSameSentence() async {
         let vault = FakeVault([FakeAccounts.login("me@x.com", uuid: "u-1")])
         let ran = await saveLogin(vault: vault, live: live)
         XCTAssertEqual(ran.code, 0, ran.stderr)
-        XCTAssertEqual(ran.stdout, "The machine-wide login (me@x.com) was already saved and is now updated.\n")
+        XCTAssertEqual(ran.stdout, "Saved me@x.com OAuth login\n")
         XCTAssertEqual(vault.saved.count, 1)
         XCTAssertEqual(vault.account("oauth:me@x.com")?.oauth?.accessToken, "live-secret")
     }
@@ -33,7 +33,7 @@ final class ClaudeSaveLoginCommandTests: XCTestCase {
     func testASetupTokenAloneIsNotASavedLogin() async {
         let vault = FakeVault([FakeAccounts.setupToken("me@x.com")])
         let ran = await saveLogin(vault: vault, live: live)
-        XCTAssertEqual(ran.stdout, "Saved the machine-wide login (me@x.com).\n")
+        XCTAssertEqual(ran.stdout, "Saved me@x.com OAuth login\n")
         XCTAssertEqual(vault.account("long-lived:me@x.com")?.longLivedToken, "setup-me@x.com")
     }
 
@@ -43,9 +43,9 @@ final class ClaudeSaveLoginCommandTests: XCTestCase {
             credential: ClaudeOAuthCredential(accessToken: "live-secret", refreshToken: "live-secret", expiresAt: nil))
         let vault = FakeVault()
         let first = await saveLogin(vault: vault, live: nameless)
-        XCTAssertEqual(first.stdout, "Saved the machine-wide login.\n")
+        XCTAssertEqual(first.stdout, "Saved u-9 OAuth login\n")
         let second = await saveLogin(vault: vault, live: nameless)
-        XCTAssertEqual(second.stdout, "The machine-wide login was already saved and is now updated.\n")
+        XCTAssertEqual(second.stdout, "Saved u-9 OAuth login\n")
     }
 
     func testNobodyLoggedInIsAFailureWithTodaysMessage() async {
@@ -57,7 +57,7 @@ final class ClaudeSaveLoginCommandTests: XCTestCase {
         XCTAssertTrue(vault.saved.isEmpty)
     }
 
-    func testAWriteThatFailsSaysNeitherSentenceAndQuotesNoToken() async {
+    func testAWriteThatFailsDoesNotSaySavedAndQuotesNoToken() async {
         for saved in [[], [FakeAccounts.login("me@x.com")]] {
             let vault = FakeVault(saved)
             vault.saveFailure = LockedKeychain()

@@ -141,13 +141,9 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
 
     private func saveLogin() async throws
         -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
-        let result = try await engine.saveLoginReporting()
-        // The saved record's, not a second read: the login can change after.
-        let email = result.account.identity
-        let login = "machine-wide login\(email.isEmpty ? "" : " (\(email))")"
-        return .success(.init(message: result.wasSaved
-            ? "The \(login) was already saved and is now updated."
-            : "Saved the \(login)."))
+        // The saved record's name, not a second read: the login can change after.
+        let account = try await engine.saveLogin()
+        return .success(.init(message: "Saved \(account.name) OAuth login"))
     }
 
     private func forget(
