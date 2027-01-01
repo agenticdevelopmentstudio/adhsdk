@@ -8,7 +8,10 @@
   navigated; the engines report history changes through
   `browserEngineHistoryDidChange`. Every load the pane tells a tab to make goes through
   `startLoad`, which keeps it as `BrowserTab.requestedURL` until it commits or
-  ends; `isAnotherPage(_:)` compares an address
+  ends; `BrowserTab.committedURL` is what its engine has shown. WebKit reports a
+  download's start and later asks where to save it, and Chromium only asks, so
+  `navigationBecameDownload` runs on the one's start and the other's question.
+  `isAnotherPage(_:)` compares an address
   with `BrowserTab.heldURL`: the commit asks it of the request and of what came,
   the stored entry of the address it stores. The end
   of a load is read from the engine's `loadingChanges`, because WebKit reports a

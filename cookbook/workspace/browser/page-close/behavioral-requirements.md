@@ -35,7 +35,15 @@
   engine has shown no page, the tab MUST go back to the page it holds: it is
   stored on it, and a relaunch or a rebuild loads it. When the held page's own
   address is the download, the tab MUST be stored with no address and as
-  navigated.
+  navigated, and the pane's stored address MUST go too when the tab is in front,
+  so that a relaunch does not fetch the file again.
+- **download-keeps-shown-page**: When a load becomes a download in a tab whose
+  engine has shown a page, the tab MUST stay on that page and MUST NOT count as
+  navigated because of it, even when the page's own address is the download.
+- **download-taken-once**: A download MUST be taken as the end of the tab's load
+  once, when the engine first tells of it, so a load the tab is given after that
+  is not mistaken for it. A tab that went back to the page it holds and is given
+  no load after that MUST still count as navigated if another page commits.
 - **every-load-counts**: The address bar, the host, a script, a web extension
   and the agent MUST all load through the one place this rule is applied.
 - **leaving-stored**: A tab whose stored address differs from the page it holds

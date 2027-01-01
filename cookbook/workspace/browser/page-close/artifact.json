@@ -4,11 +4,11 @@
     "id": "f9b908a4-e0b6-4465-b663-fc7a9190f3ca",
     "title": "Browser Page Close",
     "type": "ingredient",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-31",
-    "modified": "2026-12-31",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "79c0fc010642b6dc",
+  "synced": "1cb501568f1604ff",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

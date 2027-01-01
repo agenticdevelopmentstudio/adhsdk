@@ -90,21 +90,32 @@ final class BrowserPaneTabTests: XCTestCase {
             let json = try XCTUnwrap(String(data: JSONEncoder().encode(storedTabs), encoding: .utf8))
             store.setPaneStateValue(json, forKey: WebBrowserPaneViewController.tabsKey)
         }
+        return makePane { [unowned self] configuration in
+            let made = ScriptedBrowserEngine(consoleLog: configuration.consoleLog)
+            engines.append(made)
+            return made
+        }
+    }
+
+    private func makePane(
+        isPrivate: Bool = false, makeEngine: @escaping WebBrowserPaneViewController.EngineFactory
+    ) -> WebBrowserPaneViewController {
+        let settings = UserSettings(
+            with: InMemorySettingsStorageProvider(),
+            secureSettingsProvider: InMemorySecureSettingsStorageProvider())
+        // With no window to ask on, a download is refused and writes nothing.
+        settings.set(true, for: UserSettings.browserAsksDownloadLocation)
+        settings.set(isPrivate, for: UserSettings.browserPrivateBrowsing)
         let pane = WebBrowserPaneViewController(
-            makeEngine: { [unowned self] configuration in
-                let made = ScriptedBrowserEngine(consoleLog: configuration.consoleLog)
-                engines.append(made)
-                return made
-            },
+            makeEngine: makeEngine,
             engineKind: .safari,
             minimizedSymbol: "safari",
             store: store,
-            settings: UserSettings(
-                with: InMemorySettingsStorageProvider(),
-                secureSettingsProvider: InMemorySecureSettingsStorageProvider()),
+            settings: settings,
             history: nil,
             homeURL: WebBrowserPaneViewController.blankPage
         )
+        pane.downloadManager = BrowserDownloadManager()
         _ = pane.view
         return pane
     }
@@ -452,15 +463,17 @@ final class BrowserPaneTabTests: XCTestCase {
 
     /// Nor is an address that failed, or became a download, while the tab
     /// went on holding its page.
-    func testAnAddressThatNeverReplacedTheTabsPageIsNotANewPage() throws {
-        let pane = try paneRestoredOnPageA()
-        engines[0].show(pageA, titled: "Ay")
-        pane.load(pageB)
-        pane.browserEngine(engines[0], didFailNavigationWith: URLError(.cannotFindHost))
-        pane.load(pageC)
-        pane.browserEngine(engines[0], download: "start", host: "c.example")
-        pane.browserEngineDidFinishNavigation(engines[0])
-        try assertItsPageMayCloseIt(pane)
+    func testAnAddressThatNeverReplacedTheTabsPageIsNotANewPage() async throws {
+        for route in DownloadRoute.allCases {
+            engines = []
+            let pane = try paneRestoredOnPageA()
+            engines[0].show(pageA, titled: "Ay")
+            pane.load(pageB)
+            pane.browserEngine(engines[0], didFailNavigationWith: URLError(.cannotFindHost))
+            pane.load(pageC)
+            await download(pageC, in: engines[0], of: pane, by: route, showing: pageA)
+            try assertItsPageMayCloseIt(pane)
+        }
     }
 
     /// A load that ended without committing, stopped or failed, leaves nothing
@@ -625,26 +638,49 @@ final class BrowserPaneTabTests: XCTestCase {
 
     private var file: URL { URL(string: "https://a.example/report.zip")! }
 
-    /// The load of `url` in `engine`, which shows no page, becomes a download.
-    /// WebKit says so while it still names the file, and then names nothing;
-    /// Chromium never names it.
+    /// How an engine tells the pane that a load became a download.
+    private enum DownloadRoute: CaseIterable { case webKit, chromium }
+
+    /// The load of `url` in `engine` becomes a download, which leaves the engine
+    /// on `page`. `meanwhile` happens before the pane is asked where to save it.
+    ///
+    /// WebKit says that it starts while the engine still names the file, hands
+    /// it over, and then asks. Chromium only asks, and never names the file.
     private func download(
-        _ url: URL, in engine: ScriptedBrowserEngine, of pane: WebBrowserPaneViewController, named: Bool
-    ) {
-        if named { engine.head(to: url) }
-        pane.browserEngine(engine, download: "start", host: "a.example")
-        if named { engine.endLoad(on: nil) }
+        _ url: URL, in engine: ScriptedBrowserEngine, of pane: WebBrowserPaneViewController,
+        by route: DownloadRoute, showing page: URL? = nil, meanwhile: () -> Void = {}
+    ) async {
+        switch route {
+        case .webKit:
+            engine.head(to: url)
+            pane.browserEngine(engine, download: "start", host: url.host ?? "")
+            let transfer = FakeDownloadTransfer(url: url.absoluteString)
+            XCTAssertTrue(pane.browserEngine(engine, didStartDownload: transfer))
+            engine.endLoad(on: page)
+            meanwhile()
+            await transfer.respond()
+        case .chromium:
+            engine.isLoading = true
+            meanwhile()
+            _ = await pane.browserEngine(engine, destinationForDownloadNamed: url.lastPathComponent)
+            engine.isLoading = false
+        }
+    }
+
+    /// A pane restored on B in front and A behind, neither loaded.
+    private func paneWithPageAWaiting() throws -> WebBrowserPaneViewController {
+        try makePane(storedTabs: StoredBrowserTabs(
+            tabs: [StoredBrowserTab(url: pageB.absoluteString, title: "B", hadHistory: false),
+                   StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false)], selectedIndex: 0))
     }
 
     /// The tab goes back to the page it held, so the next one is its second.
-    func testADownloadInAWaitingTabLeavesItOnThePageItHeld() throws {
-        for named in [true, false] {
+    func testADownloadInAWaitingTabLeavesItOnThePageItHeld() async throws {
+        for route in DownloadRoute.allCases {
             engines = []
-            let before = try makePane(storedTabs: StoredBrowserTabs(
-                tabs: [StoredBrowserTab(url: pageB.absoluteString, title: "B", hadHistory: false),
-                       StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false)], selectedIndex: 0))
+            let before = try paneWithPageAWaiting()
             XCTAssertTrue(before.load(file, inTab: before.tabIDs[1]))
-            download(file, in: engines[1], of: before, named: named)
+            await download(file, in: engines[1], of: before, by: route)
             XCTAssertEqual(storedTabs.tabs.map(\.url), [pageB.absoluteString, pageA.absoluteString])
             XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false, false])
 
@@ -657,13 +693,13 @@ final class BrowserPaneTabTests: XCTestCase {
     }
 
     /// In front, the pane's own address follows, and so does a rebuild.
-    func testADownloadInTheFrontTabLeavesThePaneOnThePageItHeld() throws {
-        for named in [true, false] {
+    func testADownloadInTheFrontTabLeavesThePaneOnThePageItHeld() async throws {
+        for route in DownloadRoute.allCases {
             engines = []
             let pane = try paneRestoredOnPageA()
             pane.load(file)
             store.setPaneStateValue(file.absoluteString, forKey: WebBrowserPaneViewController.addressKey)
-            download(file, in: engines[0], of: pane, named: named)
+            await download(file, in: engines[0], of: pane, by: route)
             XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString])
             XCTAssertEqual(
                 store.paneStateValue(forKey: WebBrowserPaneViewController.addressKey), pageA.absoluteString)
@@ -674,30 +710,135 @@ final class BrowserPaneTabTests: XCTestCase {
 
     /// The held address is itself the download now: a relaunch must not fetch
     /// it again, and the tab, left blank, did hold it.
-    func testAHeldAddressThatBecomesADownloadLeavesANavigatedBlankTab() throws {
-        for named in [true, false] {
+    func testAHeldAddressThatBecomesADownloadLeavesANavigatedBlankTab() async throws {
+        for route in DownloadRoute.allCases {
             engines = []
-            let before = try makePane(storedTabs: StoredBrowserTabs(
-                tabs: [StoredBrowserTab(url: pageB.absoluteString, title: "B", hadHistory: false),
-                       StoredBrowserTab(url: pageA.absoluteString, title: "A", hadHistory: false)], selectedIndex: 0))
+            let before = try paneWithPageAWaiting()
             XCTAssertTrue(before.load(pageA, inTab: before.tabIDs[1]))
-            download(pageA, in: engines[1], of: before, named: named)
+            await download(pageA, in: engines[1], of: before, by: route)
             XCTAssertEqual(storedTabs.tabs.map(\.url), [pageB.absoluteString, nil])
             XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false, true])
         }
     }
 
+    /// In front, the pane's own address goes too: a relaunch reads it when the
+    /// tab has none.
+    func testAFrontTabsHeldAddressThatBecomesADownloadIsNotLoadedByARelaunch() async throws {
+        // As restored, and asked for again as a person types it.
+        for address in [pageA, URL(string: "https://A.example")!] {
+            for route in DownloadRoute.allCases {
+                engines = []
+                store.setPaneStateValue(pageA.absoluteString, forKey: WebBrowserPaneViewController.addressKey)
+                let before = try paneRestoredOnPageA()
+                if address != pageA { before.load(address) }
+                await download(address, in: engines[0], of: before, by: route)
+                XCTAssertNil(store.paneStateValue(forKey: WebBrowserPaneViewController.addressKey), "\(route)")
+                XCTAssertEqual(storedTabs.tabs.map(\.url), [nil])
+                XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [true])
+
+                engines = []
+                _ = try makePane()
+                XCTAssertEqual(engines[0].loads, [WebBrowserPaneViewController.blankPage])
+            }
+        }
+    }
+
+    /// The one page a tab shows, asked for again, comes as a download: the tab
+    /// still shows it and has been nowhere else.
+    func testAShownPageThatBecomesADownloadIsStillTheTabsOnePage() async throws {
+        for route in DownloadRoute.allCases {
+            engines = []
+            let pane = try paneRestoredOnPageA()
+            engines[0].show(pageA, titled: "Ay")
+            pane.load(pageA)
+            await download(pageA, in: engines[0], of: pane, by: route, showing: pageA)
+            XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString])
+            XCTAssertEqual(
+                store.paneStateValue(forKey: WebBrowserPaneViewController.addressKey), pageA.absoluteString)
+            try assertItsPageMayCloseIt(pane)
+        }
+    }
+
+    /// Two files sent for one after the other. In the second run the second is
+    /// asked for before the first one is known to be a download.
+    func testASecondDownloadAlsoLeavesTheTabOnThePageItHeld() async throws {
+        let other = URL(string: "https://a.example/other.zip")!
+        for route in DownloadRoute.allCases {
+            for isOverlapping in [false, true] {
+                engines = []
+                let pane = try paneWithPageAWaiting()
+                let tab = pane.tabIDs[1]
+                XCTAssertTrue(pane.load(file, inTab: tab))
+                if isOverlapping { XCTAssertTrue(pane.load(other, inTab: tab)) }
+                await download(file, in: engines[1], of: pane, by: route)
+                if !isOverlapping { XCTAssertTrue(pane.load(other, inTab: tab)) }
+                await download(other, in: engines[1], of: pane, by: route)
+                XCTAssertEqual(storedTabs.tabs.map(\.url), [pageB.absoluteString, pageA.absoluteString])
+                XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false, false])
+            }
+        }
+    }
+
+    /// A page asked for before the pane is asked where to save the file is the
+    /// tab's second, and not the download.
+    func testAPageAskedForWhileADownloadStartsIsRefused() async throws {
+        for route in DownloadRoute.allCases {
+            engines = []
+            let pane = try paneWithPageAWaiting()
+            let tab = pane.tabIDs[1]
+            XCTAssertTrue(pane.load(file, inTab: tab))
+            await download(file, in: engines[1], of: pane, by: route) {
+                XCTAssertTrue(pane.load(pageC, inTab: tab))
+            }
+            if route == .webKit { XCTAssertEqual(pane.url(ofTab: tab), pageC) }
+            engines[1].show(pageC, titled: "Sea")
+            XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false, true])
+            assertRefused(engines[1], in: pane)
+        }
+    }
+
+    /// The same with WebKit itself, whose order of events the others copy.
+    func testADownloadInARealWebKitTabLeavesItOnThePageItHeld() async throws {
+        let held = "data:text/html,held"
+        let bytes = try XCTUnwrap(URL(string: "data:application/octet-stream;base64,AAAA"))
+        let json = try JSONEncoder().encode(StoredBrowserTabs(
+            tabs: [StoredBrowserTab(url: pageB.absoluteString, title: "B", hadHistory: false),
+                   StoredBrowserTab(url: held, title: "A", hadHistory: false)], selectedIndex: 1))
+        store.setPaneStateValue(
+            try XCTUnwrap(String(data: json, encoding: .utf8)), forKey: WebBrowserPaneViewController.tabsKey)
+        store.setPaneStateValue(held, forKey: WebBrowserPaneViewController.addressKey)
+        let pane = makePane(isPrivate: true) { WebKitBrowserEngine(configuration: $0) }
+        // At once, so that the page restored never commits.
+        pane.load(bytes)
+        let deadline = ContinuousClock.now + .seconds(20)
+        while ContinuousClock.now < deadline,
+              !pane.eventLog.entries.contains(where: { $0.channel == "download" && $0.event != "start" }) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(
+            pane.eventLog.entries.filter { $0.channel == "download" }.first?.event, "start")
+        XCTAssertFalse(pane.engine.isLoading)
+        XCTAssertNil(pane.engine.url, "precondition: the engine has shown no page")
+        XCTAssertEqual(storedTabs.tabs.map(\.url), [pageB.absoluteString, held])
+        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false, false])
+        XCTAssertEqual(store.paneStateValue(forKey: WebBrowserPaneViewController.addressKey), held)
+    }
+
     /// A tab kept blank holds no page to go back to.
-    func testADownloadInTheTabKeptBlankLeavesItBlank() throws {
-        let pane = try paneRestoredOnPageA()
-        engines[0].show(pageA, titled: "Ay")
-        pane.closeActiveTab()
-        engines[0].url = WebBrowserPaneViewController.blankPage
-        pane.browserEngineDidCommitNavigation(engines[0])
-        pane.load(file)
-        pane.browserEngine(engines[0], download: "start", host: "a.example")
-        XCTAssertEqual(storedTabs.tabs.map(\.url), [nil])
-        XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false])
+    func testADownloadInTheTabKeptBlankLeavesItBlank() async throws {
+        let blank = WebBrowserPaneViewController.blankPage
+        for route in DownloadRoute.allCases {
+            engines = []
+            let pane = try paneRestoredOnPageA()
+            engines[0].show(pageA, titled: "Ay")
+            pane.closeActiveTab()
+            engines[0].url = blank
+            pane.browserEngineDidCommitNavigation(engines[0])
+            pane.load(file)
+            await download(file, in: engines[0], of: pane, by: route, showing: blank)
+            XCTAssertEqual(storedTabs.tabs.map(\.url), [nil])
+            XCTAssertEqual(storedTabs.tabs.map(\.hadHistory), [false])
+        }
     }
 
     /// A pane with a popup tab in front that has been through two pages.

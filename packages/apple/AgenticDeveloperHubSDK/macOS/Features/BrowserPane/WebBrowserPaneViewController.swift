@@ -2420,8 +2420,12 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
             tab.storedTitle = nil
             // Without another page asked for, this one is the held page's own
             // doing (a redirect, `location.replace`) or in the engine's history.
-            if tab.isAnotherPage(tab.requestedURL), tab.isAnotherPage(engine.url) { recordHistory(of: tab) }
+            // A tab back on its page after a download was told to load nothing
+            // since, so a page that still comes was asked for before that.
+            let isSentElsewhere = tab.isBackOnHeldPage || tab.isAnotherPage(tab.requestedURL)
+            if isSentElsewhere, tab.isAnotherPage(engine.url) { recordHistory(of: tab) }
             tab.hold(engine.url)
+            tab.committedURL = engine.url
             // The engine names its own page from here on.
             tab.requestedURL = nil
             retitle(tab)
@@ -2552,23 +2556,27 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// requested address must not outlive that: left in place, it is what the
     /// tab list and the pane's address store, and a relaunch would reopen the
     /// tab on the download — fetching the file again — instead of its page.
-    /// WebKit reports the download's start; Chromium only asks where to save
-    /// it, so both routes come here.
+    /// Called once for each download: when WebKit reports its start, and when
+    /// Chromium, which reports none, asks where to save it. Not when WebKit
+    /// asks that too, by when the tab may be loading another page.
     private func navigationBecameDownload(in engine: BrowserEngine) {
-        guard let tab = tab(for: engine), let requested = tab.requestedURL else { return }
-        // The page the tab holds, which its engine may never have shown, takes
-        // the request's place. Not on a tab that is on a blank page, nor when
-        // that page's address is the download: such a tab is left with no
-        // address, so what it held has to be on record.
-        let goesBack = tab.isAnotherPage(requested) && engine.url != Self.blankPage
-        tab.requestedURL = goesBack ? tab.heldURL : nil
-        if tab.heldURL != nil, !goesBack { recordHistory(of: tab) }
+        guard let tab = tab(for: engine), let requested = tab.requestedURL, !tab.isBackOnHeldPage else { return }
+        // Where the tab is now. What its engine committed says so, not the
+        // engine's address, which in WebKit still names the file here. An engine
+        // that has shown nothing leaves the tab on the page it holds, unless
+        // that page's own address is the download.
+        let isOnHeldPage = tab.committedURL.map { $0 != Self.blankPage } ?? tab.isAnotherPage(requested)
+        let page = isOnHeldPage ? tab.heldURL : nil
+        tab.requestedURL = nil
+        if tab.committedURL == nil, let page { tab.goBack(toHeld: page) }
+        // A tab left with no address has to have on record that it held one.
+        if tab.heldURL != nil, page == nil { recordHistory(of: tab) }
         persistTabs()
-        guard isFront(engine), goesBack || engine.url == nil,
-              store.paneStateValue(forKey: Self.addressKey) == requested.absoluteString else { return }
-        // With no page to stand in its place the address goes, rather than
-        // naming the download.
-        store.setPaneStateValue(tab.requestedURL?.absoluteString, forKey: Self.addressKey)
+        // Nor must the pane's address name the download, however it is spelled
+        // there. With no page held, another address there is the pane's own.
+        guard isFront(engine), tab.heldURL != nil
+                || store.paneStateValue(forKey: Self.addressKey) == requested.absoluteString else { return }
+        store.setPaneStateValue(page?.absoluteString, forKey: Self.addressKey)
     }
 
     /// A dialog raised while a model acts is the model's to hear about, and it
@@ -2597,9 +2605,9 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
         let settings = self.settings
         downloadManager.adopt(
             transfer, history: downloadHistory,
-            destination: { [weak self, weak engine] name in
+            destination: { [weak self] name in
                 if let self {
-                    return await self.downloadDestination(named: name, from: engine)
+                    return await self.downloadDestination(named: name)
                 }
                 return Self.folderDestination(named: name, settings: settings)
             },
@@ -2617,7 +2625,8 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// the download is refused rather than failing after the transfer. (The
     /// manager's route keeps that file until the new one has arrived.)
     public func browserEngine(_ engine: BrowserEngine, destinationForDownloadNamed name: String) async -> URL? {
-        guard let chosen = await downloadDestination(named: name, from: engine) else { return nil }
+        navigationBecameDownload(in: engine)
+        guard let chosen = await downloadDestination(named: name) else { return nil }
         if FileManager.default.fileExists(atPath: chosen.path) {
             do {
                 try FileManager.default.removeItem(at: chosen)
@@ -2633,8 +2642,7 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// Where a download named `name` is saved: asked on the pane's window
     /// when the settings say to ask, otherwise a fresh name in the Download
     /// Folder. `nil` refuses it.
-    private func downloadDestination(named name: String, from engine: BrowserEngine?) async -> URL? {
-        if let engine { navigationBecameDownload(in: engine) }
+    private func downloadDestination(named name: String) async -> URL? {
         if settings.get(UserSettings.browserAsksDownloadLocation) {
             // Asking needs a window to ask on. A pane with none is not a
             // reason to save somewhere the user was never shown
@@ -3101,8 +3109,15 @@ private final class BrowserTab {
     var engine: BrowserEngine {
         // A new engine starts with an empty history; what the old one held
         // still counts for `pageMayClose`.
-        willSet { if hasHistory { hadHistory = true } }
+        willSet {
+            if hasHistory { hadHistory = true }
+            committedURL = nil
+        }
     }
+    /// The last address the current engine committed, the blank page included;
+    /// nil until it has shown one. `engine.url` can't say that: WebKit names a
+    /// load's address before it commits.
+    var committedURL: URL?
     /// Whether the tab has been seen to go through more than one page: an
     /// engine of its held more than one, it swapped engines to go to or from
     /// an extension page while showing a page (`startLoad`), it was told to
@@ -3121,8 +3136,16 @@ private final class BrowserTab {
     /// page or the load ends with the engine still on the one it showed: an
     /// engine reports no URL before its first page, and the pane's address
     /// and stored tabs must not read that gap as "no page". A load that became
-    /// a download leaves the held page here (`navigationBecameDownload`).
-    var requestedURL: URL?
+    /// a download leaves the held page here (`goBack(toHeld:)`).
+    var requestedURL: URL? { didSet { isBackOnHeldPage = false } }
+    /// Whether `requestedURL` is no load, but the held page standing in for one
+    /// that became a download before the engine had shown a page.
+    private(set) var isBackOnHeldPage = false
+
+    func goBack(toHeld page: URL) {
+        requestedURL = page
+        isBackOnHeldPage = true
+    }
     /// The page the tab holds: the last one an engine of its committed, or
     /// the one it was restored with. Kept across engine swaps, because a new
     /// engine's history does not have it: another page loaded before it comes
