@@ -142,15 +142,22 @@ before they file the login or write over it.
   `applied(to:)` of them first.
 - A save never replaces the login of another account of the same name, one whose
   known uuid differs (`savedForAnotherAccount`).
-- A login a switch has shown to be another account's stays that: if Claude Code's
-  item moves on from it before the install, the switch throws `.changing`. Nothing
-  would then show whose the new token is.
+- A login shown to be another account's stays that for the rest of the call, and
+  for the retries of one autosave (`saveLogin(heldBy:)`). If Claude Code's item
+  moves on to a login no record holds, it may be that account's, refreshed, so it
+  is refused with `.anothersLoginMoved`, which asks for a login with `claude` and
+  not for another try. Nothing is kept beyond that: a real new login of the named
+  account's looks the same, and would be refused for good. A later call is back at
+  the first limit below.
 - `ClaudeAuthStore` tries a failed autosave again from the watcher that runs every
   three seconds: after 10 seconds, then twice as long each time up to 10 minutes,
-  whatever the failure. It ends when the login is saved, another one takes its
-  place, Claude Code is logged out or autosave is off. Another reason than the one
-  shown is shown once. A login that isn't saved when the app starts is left until
-  the next login, because it may have been forgotten on purpose.
+  whatever the failure. It ends when the login is saved, when it changes, when
+  autosave is off, and when Claude Code is logged out. Logged out means `logout()`
+  worked or `claude auth status` printed that; a check that fails ends nothing.
+  For two minutes after a change of login, "logged out" doesn't end it either,
+  because `/login` can write the name before the login. Another reason than the
+  one shown is shown once. A login that isn't saved when the app starts is left
+  until the next login, because it may have been forgotten on purpose.
 - A saved login that is newer is written into Claude Code's item only when both
   hold the same refresh token. That write dates from logins shared between Macs
   through iCloud Keychain, which are kept on one Mac now. With other tokens, a
