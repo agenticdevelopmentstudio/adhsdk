@@ -63,6 +63,15 @@ describe("NewItemsSection", () => {
     await waitFor(() => expect(api.setNewItems).toHaveBeenLastCalledWith(`b${bucket}`, "t1", null));
   });
 
+  it("saves no more than the caller holds where it is set to more", async () => {
+    held[""] = { permission: "R,U,D", from: "bucket", own: "R,U,D", yours: "C,R,U" };
+    show();
+    const whole = await toggles("Whole bucket");
+    expect(on(whole)).toBe("RU");
+    fireEvent.click(within(whole).getByRole("button", { name: "U" }));
+    await waitFor(() => expect(api.setNewItems).toHaveBeenCalledWith(`b${bucket}`, null, "R"));
+  });
+
   it("offers no more than the caller holds", async () => {
     held[""] = { ...unset, yours: "C,R,U" };
     show();

@@ -2,11 +2,11 @@
 id: 00f63479-58b8-47e3-9ac7-7f1b944a5007
 title: "Permission Toggles"
 type: ingredient
-version: 1.2.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-12-26
+modified: 2026-12-31
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -31,7 +31,7 @@ approved-date: ""
 
 ## Overview
 
-A toggle button group for managing CRUD (Create, Read, Update, Delete) permissions. The component renders four independent toggle buttons, one for each permission type. When a parent permission context is provided, capabilities forbidden by the parent are rendered disabled and visually suppressed, preventing child permissions from exceeding parent permissions. The component emits permission changes via callback; a parent-blocked capability cannot be toggled (see **blocked-toggle-no-op**), but any other capability already present in `value` passes through the emitted object unchanged, even if it already violates `parent` (see **pass-through-other-keys**). The `Crud` type is an object with four boolean keys in the canonical order `create`, `read`, `update`, `delete`, which fixes the button order C, R, U, D.
+A toggle button group for managing CRUD (Create, Read, Update, Delete) permissions. The component renders four independent toggle buttons, one for each permission type. When a parent permission context is provided, capabilities forbidden by the parent are rendered disabled and visually suppressed, preventing child permissions from exceeding parent permissions. The component emits permission changes via callback; a parent-blocked capability cannot be toggled (see **blocked-toggle-no-op**), and nothing it emits exceeds the parent, whatever `value` had (see **emits-within-parent**). The `Crud` type is an object with four boolean keys in the canonical order `create`, `read`, `update`, `delete`, which fixes the button order C, R, U, D.
 
 ## Behavioral Requirements
 
@@ -39,7 +39,7 @@ A toggle button group for managing CRUD (Create, Read, Update, Delete) permissio
 - **hide-blocked**: With `hideBlocked`, a capability the `parent` disallows MUST NOT be rendered at all, for a screen that offers no more than the parent rather than showing what is out of reach.
 - **enforce-parent-ceiling**: When a `parent` Crud value is provided, the component MUST prevent toggling any capability the parent disallows: the corresponding button MUST be rendered in a disabled state and MUST be visually suppressed (reduced opacity, `not-allowed` cursor), regardless of what `value` holds for that capability.
 - **blocked-toggle-no-op**: Clicking a parent-blocked button MUST be a no-op: `onChange` MUST NOT be called for it and the capability MUST NOT be inverted.
-- **pass-through-other-keys**: When a toggle emits, every capability other than the one toggled MUST pass through from `value` unchanged, even if it already violates `parent` (set before mount, or never corrected). The component does not retroactively clamp the rest of the object on every emit (see edge case "Value violates parent constraint before mount").
+- **emits-within-parent**: When a toggle emits, every capability other than the one toggled MUST pass through from `value` unchanged, save one that `parent` disallows, which MUST be off in what is emitted (`clampToParent`). Without a `parent` all of them pass through. What is shown and what is saved are then the same (see edge case "Value violates parent constraint before mount").
 - **parent-optional**: When `parent` is omitted, every capability MUST be treated as unrestricted.
 - **disabled-blocks-toggle**: When the `disabled` prop is true, toggling any button MUST have no effect and `onChange` MUST NOT be called.
 - **toggle-on-click**: Clicking an enabled, unblocked button MUST invert the corresponding capability in the Crud value.
@@ -108,7 +108,7 @@ A toggle button group for managing CRUD (Create, Read, Update, Delete) permissio
 | perm-005 | title-describes-action | C button enabled, `value.create === false` | Title reads "Enable create". |
 | perm-006 | title-describes-action | C button enabled, `value.create === true` | Title reads "Disable create". |
 | perm-007 | enforce-parent-ceiling, blocked-toggle-no-op | `parent={create: false, read: true, update: true, delete: true}`, user clicks C button | Button is disabled. `onChange` not called. |
-| perm-008 | pass-through-other-keys | `parent={create: false, read: true, update: true, delete: true}`, `value={create: true, read: true, update: true, delete: true}`, user clicks R button | `onChange` called with `{create: true, read: false, update: true, delete: true}` — the pre-existing `create: true` violation of `parent` passes through unchanged; only the clicked capability (`read`) is inverted. |
+| perm-008 | emits-within-parent | `parent={create: false, read: true, update: true, delete: true}`, `value={create: true, read: true, update: true, delete: true}`, user clicks R button | `onChange` called with `{create: false, read: false, update: true, delete: true}`: `create`, which `parent` disallows, is off, and the clicked capability (`read`) is inverted. |
 | perm-009 | enforce-parent-ceiling | `parent={create: false, read: true, update: true, delete: true}` | C button has the `disabled` attribute set (not focusable, not clickable) and renders in the blocked visual state. |
 | perm-010 | title-describes-action | C button blocked by parent | Title reads "create is not permitted by the parent". |
 | perm-011 | disabled-blocks-toggle | `disabled={true}`, user clicks any button | No button responds. `onChange` not called. |
@@ -123,7 +123,7 @@ A toggle button group for managing CRUD (Create, Read, Update, Delete) permissio
 ## Edge Cases
 
 - **Parent disallows all capabilities**: `parent={create: false, read: false, update: false, delete: false}`. All four buttons render disabled. User cannot enable any capability. `onChange` is never called. (perm-015)
-- **Value violates parent constraint before mount**: `value={create: true, read: true, update: true, delete: true}` but `parent={create: false, read: true, update: true, delete: true}`. The component does not correct the value prop; it only prevents further violations via user interaction. The C button appears off due to the condition `on = value[key] && !blockedByParent`. The parent ceiling is enforced on toggle, not retroactively on render — see **pass-through-other-keys**. (perm-008)
+- **Value violates parent constraint before mount**: `value={create: true, read: true, update: true, delete: true}` but `parent={create: false, read: true, update: true, delete: true}`. The component does not correct the value prop; it only prevents further violations via user interaction. The C button appears off due to the condition `on = value[key] && !blockedByParent`. The parent ceiling is enforced on what a toggle emits, not on render, so the first change drops what was above it: see **emits-within-parent**. (perm-008)
 - **Parent is undefined**: When `parent` is not provided, all capabilities are treated as unrestricted. `blockedByParent` is false for all buttons. (perm-016)
 - **Disabled and blocked simultaneously**: When `disabled={true}` and a capability is also `blockedByParent`, both conditions suppress the button. The behavior is identical to either condition alone. (perm-017)
 - **Rapid clicks**: Clicking a button invokes `toggle()` synchronously, calling `onChange` immediately. Multiple rapid clicks generate multiple `onChange` calls without debouncing. (perm-018)
@@ -138,7 +138,7 @@ A toggle button group for managing CRUD (Create, Read, Update, Delete) permissio
 | `disabled` | `boolean` | `false` | When true, all buttons are non-interactive. |
 | `hideBlocked` | `boolean` | `false` | Leave out the capabilities `parent` forbids instead of rendering them disabled. |
 | `label` | `string` | `"CRUD permissions"` | What the toggles are the permissions of, for a page with several. |
-| `onChange` | `(next: Crud) => void` | Required | Callback invoked when user toggles a button. A parent-blocked capability cannot be toggled (see **blocked-toggle-no-op**); other capabilities in `value` are passed through unchanged, even if they already violate `parent` (see **pass-through-other-keys**). |
+| `onChange` | `(next: Crud) => void` | Required | Callback invoked when user toggles a button. A parent-blocked capability cannot be toggled (see **blocked-toggle-no-op**); other capabilities in `value` are passed through, but for those `parent` disallows, which are off (see **emits-within-parent**). |
 
 ## Deep Linking
 
@@ -202,7 +202,7 @@ Not implemented in source. The component does not emit console logs or structure
 
 ## Design Decisions
 
-**Decision**: The component does not validate or correct the `value` prop against `parent` on mount. Enforcement occurs only during user interaction via the `toggle()` function, and only for the capability being toggled (see **pass-through-other-keys**).
+**Decision**: The component does not validate or correct the `value` prop against `parent` on mount. Enforcement occurs during user interaction, in the `toggle()` function, for the whole value it emits (see **emits-within-parent**).
 **Rationale**: If `value` violates `parent` on initial render, the button will appear off (due to the `on = value[key] && !blockedByParent` calculation) but the component does not emit a corrected value. This design assumes the caller is responsible for providing a valid initial state; a stricter design would validate on mount and call `onChange` with a corrected value, but this design trusts the caller.
 **Approved**: pending
 
@@ -256,6 +256,7 @@ Statuses rest on the source's DOM output:
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-31 | Mike Fullerton | A change emits nothing above the parent, whatever the value had (tenant isolation phase 27) |
 | 1.2.0 | 2026-12-26 | Mike Fullerton | hideBlocked leaves out what the parent forbids; label names what the toggles are of |
 | 1.1.3 | 2026-11-14 | Mike Fullerton | Renamed clamp-emitted-values to blocked-toggle-no-op with separate pass-through-other-keys and parent-optional requirements, corrected the disabled-state and color-dependency claims, added the Crud definition, capability name keys, HIG and M3 references, native toggle controls, platform note order and a line-per-check compliance note. |
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |

@@ -8,7 +8,7 @@
 | perm-005 | title-describes-action | C button enabled, `value.create === false` | Title reads "Enable create". |
 | perm-006 | title-describes-action | C button enabled, `value.create === true` | Title reads "Disable create". |
 | perm-007 | enforce-parent-ceiling, blocked-toggle-no-op | `parent={create: false, read: true, update: true, delete: true}`, user clicks C button | Button is disabled. `onChange` not called. |
-| perm-008 | pass-through-other-keys | `parent={create: false, read: true, update: true, delete: true}`, `value={create: true, read: true, update: true, delete: true}`, user clicks R button | `onChange` called with `{create: true, read: false, update: true, delete: true}` — the pre-existing `create: true` violation of `parent` passes through unchanged; only the clicked capability (`read`) is inverted. |
+| perm-008 | emits-within-parent | `parent={create: false, read: true, update: true, delete: true}`, `value={create: true, read: true, update: true, delete: true}`, user clicks R button | `onChange` called with `{create: false, read: false, update: true, delete: true}`: `create`, which `parent` disallows, is off, and the clicked capability (`read`) is inverted. |
 | perm-009 | enforce-parent-ceiling | `parent={create: false, read: true, update: true, delete: true}` | C button has the `disabled` attribute set (not focusable, not clickable) and renders in the blocked visual state. |
 | perm-010 | title-describes-action | C button blocked by parent | Title reads "create is not permitted by the parent". |
 | perm-011 | disabled-blocks-toggle | `disabled={true}`, user clicks any button | No button responds. `onChange` not called. |

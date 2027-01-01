@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-31 | Mike Fullerton | A change emits nothing above the parent, whatever the value had (tenant isolation phase 27) |
 | 1.2.0 | 2026-12-26 | Mike Fullerton | hideBlocked leaves out what the parent forbids; label names what the toggles are of |
 | 1.1.3 | 2026-11-14 | Mike Fullerton | Renamed clamp-emitted-values to blocked-toggle-no-op with separate pass-through-other-keys and parent-optional requirements, corrected the disabled-state and color-dependency claims, added the Crud definition, capability name keys, HIG and M3 references, native toggle controls, platform note order and a line-per-check compliance note. |
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |

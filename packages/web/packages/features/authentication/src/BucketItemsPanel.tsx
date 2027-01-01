@@ -66,7 +66,7 @@ export function BucketItemsPanel({
       {items === null ? (
         <p className="text-sm text-apt-text-muted">Loading…</p>
       ) : items.length === 0 ? (
-        <EmptyState title="Nothing is shared here yet." />
+        <EmptyState title={holds.read ? "Nothing is shared here yet." : "You share nothing here yet."} />
       ) : (
         <List>
           {items.map((item) => (

@@ -1,13 +1,14 @@
 "use client";
 
 import { cn } from "../lib/utils";
-import { CRUD_KEYS, CRUD_LETTER, type Crud, type CrudKey } from "./crud";
+import { clampToParent, CRUD_KEYS, CRUD_LETTER, type Crud, type CrudKey } from "./crud";
 
 /**
  * Four C/R/U/D toggle chips. A capability the `parent` disallows is rendered
  * disabled and forced visually off — the single UI affordance for "cannot be
  * more permissive than parent". `onChange` always emits a value already clamped
- * to the parent, so callers never receive an invalid Crud. With `hideBlocked` such a
+ * to the parent, so callers never receive an invalid Crud: a `value` wider than the
+ * parent loses the rest with the first change. With `hideBlocked` such a
  * capability is not drawn at all, where offering less is the point.
  */
 export function PermissionToggles({
@@ -31,7 +32,8 @@ export function PermissionToggles({
   function toggle(key: CrudKey) {
     if (disabled) return;
     if (parent && !parent[key]) return; // parent forbids — no-op
-    onChange({ ...value, [key]: !value[key] });
+    const next = { ...value, [key]: !value[key] };
+    onChange(parent ? clampToParent(next, parent) : next);
   }
 
   return (

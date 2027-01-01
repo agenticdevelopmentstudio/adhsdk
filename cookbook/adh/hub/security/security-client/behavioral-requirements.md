@@ -85,7 +85,9 @@
   exactly one HTTP request.
 - **bucket-items-read**: The bucket items client MUST read what new items get with a `GET` of
   `/api/v1/buckets/{bucket}/new_item_permission`, or of `/api/v1/data/{type}/new_item_permission?bucket={bucket}` for one
-  type, and the items with every page of `/api/v1/data/{type}/items?bucket={bucket}`.
+  type, and the items with every page of `/api/v1/data/{type}/items?bucket={bucket}`. A screen MUST ask for the items
+  whenever the caller holds anything on the type: without `R` the backend answers their own and the ones they placed, which
+  they close or take out there.
 - **bucket-items-none-here**: A `409` to the read of what new items get MUST answer `null`: in an ecosystem somebody owns a
   type covers its table and a bucket holds no items. Every other refusal MUST propagate.
 - **bucket-items-write**: Setting what new items get MUST `POST` the letters, the empty set included, and `null` MUST be sent

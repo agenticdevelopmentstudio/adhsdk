@@ -42,13 +42,14 @@ export type NewItems = ReturnType<typeof useNewItemPermission>;
 
 /**
  * The items of one type as the caller sees them, with what new ones get. `items` is null while they are read,
- * and none where the bucket holds no items or the caller may not read them. `holds` is what the caller holds there.
+ * and none where the bucket holds no items or the caller holds nothing there. Somebody who may not read them (no R)
+ * gets their own and the ones they placed, to close or take out. `holds` is what the caller holds there.
  */
 export function useBucketItems(bucketId: string, typeId: string) {
   const newItems = useNewItemPermission(bucketId, typeId);
   const yours = newItems.value?.yours ?? "";
   const load = useCallback(
-    async () => (yours.includes("R") ? bucketItemsApi.list(bucketId, typeId) : []),
+    async () => (yours ? bucketItemsApi.list(bucketId, typeId) : []),
     [bucketId, typeId, yours],
   );
   const { items, reload, error } = useResourceList<BucketItem>(

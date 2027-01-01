@@ -4,11 +4,11 @@
     "id": "00f63479-58b8-47e3-9ac7-7f1b944a5007",
     "title": "Permission Toggles",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-12-26",
+    "modified": "2026-12-31",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "177089bd8431f023",
+  "synced": "9ae64cfb5443bcf6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

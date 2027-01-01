@@ -118,6 +118,25 @@ describe("BucketItemsPanel", () => {
     expect(screen.getByRole("combobox")).toHaveProperty("value", "r1");
   });
 
+  it("shows somebody who adds and does not read what they share there, to close or take out", async () => {
+    said = { ...said!, yours: "C" };
+    items = [item("mine", { mine: true, placedByMe: true })];
+    show();
+    expect(letters(await allows("mine"))).toBe("RU");
+    fireEvent.click(screen.getByRole("button", { name: "Take mine out of the bucket" }));
+    await waitFor(() => expect(api.takeOut).toHaveBeenCalledWith(`p${bucket}`, "t1", "mine"));
+    cleanup();
+    items = [];
+    show();
+    expect(await screen.findByText("You share nothing here yet.")).toBeTruthy();
+    cleanup();
+    said = { ...said!, yours: "" };
+    api.list.mockClear();
+    show();
+    await screen.findByText("You share nothing here yet.");
+    expect(api.list).not.toHaveBeenCalled();
+  });
+
   it("offers nothing to add without C, and draws nothing where a bucket holds no items", async () => {
     said = { ...said!, yours: "R" };
     show();

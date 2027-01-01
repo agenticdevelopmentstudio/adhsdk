@@ -34,6 +34,17 @@ describe('PermissionToggles', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('a value wider than the parent loses the rest with the first change', () => {
+    const onChange = vi.fn()
+    const parent: Crud = { create: true, read: true, update: true, delete: false }
+    const value: Crud = { create: false, read: true, update: true, delete: true }
+    render(<PermissionToggles value={value} parent={parent} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'U' }))
+    expect(onChange).toHaveBeenLastCalledWith(readOnly())
+    fireEvent.click(screen.getByRole('button', { name: 'C' }))
+    expect(onChange).toHaveBeenLastCalledWith({ create: true, read: true, update: true, delete: false })
+  })
+
   it('disabled blocks every toggle', () => {
     const onChange = vi.fn()
     render(<PermissionToggles value={noAccess()} disabled onChange={onChange} />)

@@ -1,5 +1,5 @@
 
-**Decision**: The component does not validate or correct the `value` prop against `parent` on mount. Enforcement occurs only during user interaction via the `toggle()` function, and only for the capability being toggled (see **pass-through-other-keys**).
+**Decision**: The component does not validate or correct the `value` prop against `parent` on mount. Enforcement occurs during user interaction, in the `toggle()` function, for the whole value it emits (see **emits-within-parent**).
 **Rationale**: If `value` violates `parent` on initial render, the button will appear off (due to the `on = value[key] && !blockedByParent` calculation) but the component does not emit a corrected value. This design assumes the caller is responsible for providing a valid initial state; a stricter design would validate on mount and call `onChange` with a corrected value, but this design trusts the caller.
 **Approved**: pending
 
