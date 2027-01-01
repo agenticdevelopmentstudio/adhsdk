@@ -10,16 +10,20 @@ from __future__ import annotations
 import json
 import subprocess
 import threading
+import time
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
 PathLike = Union[str, Path]
 OnStderr = Optional[Callable[[str], None]]
+# (passages embedded, passages that still wait)
+OnProgress = Callable[[int, int], None]
 # (command and arguments, stdin's lines, called with each stderr line) -> (exit status, stdout, stderr)
 Runner = Callable[[Sequence[str], Iterable[str], OnStderr], Tuple[int, str, str]]
 
 # The command's exit status when its embedding model cannot be loaded or used.
 EXIT_MODEL = 3
+SUMMARY_KEYS = ("added", "removed", "unchanged", "embedded", "pending", "seconds")
 STATUS_KEYS = ("documents", "passages", "pending", "stamp", "model")
 
 
@@ -103,6 +107,75 @@ def run_command(
     return returncode, "".join(outputs), "\n".join(errors)
 
 
+def index(
+    binary: PathLike, db: PathLike, model: PathLike, documents: Iterable[Mapping[str, Any]], *,
+    on_progress: Optional[OnProgress] = None, progress_interval: Optional[float] = None,
+    clock: Callable[[], float] = time.monotonic, run: Runner = run_command,
+) -> Dict[str, Any]:
+    """Make the database hold ``documents`` and no others; the command's summary.
+
+    Each document is one index line of the command: ``id``, ``title``,
+    ``content`` and ``entries``. ``on_progress(done, pending)`` follows the
+    embedding, no more often than every ``progress_interval`` seconds but for
+    the last call (``_Progress``).
+    """
+    # Here and not as they are written, which is on another thread: a generator
+    # that reads a SQLite connection works only on its own.
+    lines = [json.dumps(document) for document in documents]
+    progress = _Progress(on_progress, progress_interval, clock) if on_progress is not None else None
+    answers = _call(binary, ["index", "--db", str(db), "--model", str(model)], lines, run, progress)
+    if len(answers) != 1 or not _has_keys(answers[0], SUMMARY_KEYS):
+        raise SearchFailed("semantic-search index did not print one summary line")
+    return answers[0]
+
+
+class _Progress:
+    """Passes the command's ``embedded`` events on, at most one per interval.
+
+    An event that comes too soon is held, and a newer one takes its place.
+    ``end`` passes on the one still held when the command has ended.
+    """
+
+    def __init__(self, callback: OnProgress, interval: Optional[float], clock: Callable[[], float]) -> None:
+        self._callback = callback
+        self._interval = interval
+        self._clock = clock
+        self._last_call: Optional[float] = None
+        self._held: Optional[Tuple[int, int]] = None
+
+    def line(self, text: str) -> None:
+        """Take one stderr line of the command."""
+        counts = _embedded_counts(text)
+        if counts is None:
+            return
+        if self._interval is not None:
+            now = self._clock()
+            if self._last_call is not None and now - self._last_call < self._interval:
+                self._held = counts
+                return
+            self._last_call = now
+        self._held = None
+        self._callback(*counts)
+
+    def end(self) -> None:
+        if self._held is not None:
+            self._callback(*self._held)
+
+
+def _embedded_counts(line: str) -> Optional[Tuple[int, int]]:
+    """``done`` and ``pending`` when the line is an ``embedded`` event."""
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return None
+    if not isinstance(event, dict) or event.get("event") != "embedded":
+        return None
+    done, pending = event.get("done"), event.get("pending")
+    if type(done) is not int or type(pending) is not int:  # a bool is an int to isinstance
+        return None
+    return done, pending
+
+
 def status(
     binary: PathLike, db: PathLike, *, model: Optional[PathLike] = None, ids: bool = False,
     run: Runner = run_command,
@@ -119,7 +192,7 @@ def status(
     if ids:
         arguments.append("--ids")
     answers = _call(binary, arguments, [], run)
-    if not answers or not _is_status(answers[0]):
+    if not answers or not _has_keys(answers[0], STATUS_KEYS):
         raise SearchFailed("semantic-search status did not print a status line")
     held = answers[1:]
     if not ids:
@@ -132,8 +205,8 @@ def status(
     return {**answers[0], "ids": held}
 
 
-def _is_status(answer: Any) -> bool:
-    return isinstance(answer, dict) and all(key in answer for key in STATUS_KEYS)
+def _has_keys(answer: Any, keys: Iterable[str]) -> bool:
+    return isinstance(answer, dict) and all(key in answer for key in keys)
 
 
 def _is_held_document(answer: Any) -> bool:
@@ -146,14 +219,18 @@ def _is_held_document(answer: Any) -> bool:
 
 
 def _call(
-    binary: PathLike, arguments: Sequence[str], stdin_lines: Iterable[str], run: Runner, on_stderr: OnStderr = None
+    binary: PathLike, arguments: Sequence[str], stdin_lines: Iterable[str], run: Runner,
+    progress: Optional[_Progress] = None,
 ) -> List[Any]:
     """Run one operation; its stdout lines as parsed JSON."""
     # Absolute, because a bare name would be looked up on PATH.
     command = Path(binary).absolute()
     if not command.is_file():
         raise SearchUnavailable(f"there is no semantic-search command at {command}")
+    on_stderr = progress.line if progress is not None else None
     returncode, stdout, stderr = run([str(command), *arguments], stdin_lines, on_stderr)
+    if progress is not None:
+        progress.end()
     if returncode != 0:
         failure = SearchUnavailable if returncode == EXIT_MODEL else SearchFailed
         raise failure(_failure_reason(returncode, stderr))

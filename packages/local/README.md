@@ -19,7 +19,9 @@ later, has no dependency, and is imported from a checkout with nothing installed
   and `record_links`. See [The record store](#the-record-store).
 - **A search client.** `apt_local.search` runs the `semantic-search` command
   that [`packages/apple/SemanticSearchCommand`](../apple/SemanticSearchCommand/build.py)
-  builds. `status(binary, db)` returns what the database holds; the caller
+  builds. `index(binary, db, model, documents)` makes the database hold those
+  documents, each with the metadata entries the caller gives it, and can report
+  progress; `status(binary, db)` returns what the database holds. The caller
   passes each path.
 
 The helper's spec is the recipe
@@ -264,8 +266,10 @@ cd packages/local && PYTHONPATH=src /usr/bin/python3 -m unittest discover -s tes
 `deployment/run-local-ci` runs both as its `apt-local` step.
 
 `tests/test_search_live.py` runs the real `semantic-search` command, and is
-skipped unless `APT_LOCAL_TEST_SEARCH_BINARY` is the path of a built one:
+skipped unless `APT_LOCAL_TEST_SEARCH_BINARY` is the path of a built one. Its
+tests that embed are skipped too unless `APT_LOCAL_TEST_SEARCH_MODEL` is the
+directory of an embedding model bundle:
 
 ```bash
-cd packages/local && APT_LOCAL_TEST_SEARCH_BINARY=/path/to/semantic-search PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_search_live.py'
+cd packages/local && APT_LOCAL_TEST_SEARCH_BINARY=/path/to/semantic-search APT_LOCAL_TEST_SEARCH_MODEL=/path/to/model PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_search_live.py'
 ```

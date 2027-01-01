@@ -26,6 +26,7 @@ STANDARD_LIBRARY: FrozenSet[str] = frozenset(
         "sqlite3",
         "subprocess",
         "threading",
+        "time",
         "typing",
         "uuid",
     }

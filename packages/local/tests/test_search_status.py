@@ -5,46 +5,17 @@ import json
 import os
 import unittest
 from pathlib import Path
-from typing import Any, Iterable, List, Sequence, Tuple, Type
+from typing import List, Tuple, Type
 
-from apt_local.search import OnStderr, SearchError, SearchFailed, SearchUnavailable, status
+from apt_local.search import SearchError, SearchFailed, SearchUnavailable, status
 
-from support import TemporaryDirectoryTestCase
+from search_support import FakeRunner, SearchTestCase, error_event, printing
 
 STATUS = {"documents": 2, "passages": 3, "pending": None, "stamp": None, "model": "no --model given"}
 DOCUMENTS = [
     {"id": "a", "title": "A", "entries": [{"team": "red"}]},
     {"id": "b", "title": "", "entries": []},
 ]
-
-
-def error_event(reason: str) -> str:
-    return json.dumps({"event": "error", "reason": reason})
-
-
-class FakeRunner:
-    """Answers with what it is given and records how it was called."""
-
-    def __init__(self, returncode: int = 0, stdout: str = "", stderr: str = "") -> None:
-        self.answer = (returncode, stdout, stderr)
-        self.calls: List[Tuple[List[str], List[str]]] = []
-
-    def __call__(self, argv: Sequence[str], stdin_lines: Iterable[str], on_stderr: OnStderr) -> Tuple[int, str, str]:
-        self.calls.append((list(argv), list(stdin_lines)))
-        return self.answer
-
-
-def printing(*objects: Any) -> FakeRunner:
-    return FakeRunner(stdout="".join(json.dumps(value) + "\n" for value in objects))
-
-
-class SearchTestCase(TemporaryDirectoryTestCase):
-    def setUp(self) -> None:
-        super().setUp()
-        self.binary = self.tmp / "a folder" / "semantic-search"
-        self.binary.parent.mkdir()
-        self.binary.touch()
-        self.db = self.tmp / "my search.db"
 
 
 class StatusTests(SearchTestCase):
