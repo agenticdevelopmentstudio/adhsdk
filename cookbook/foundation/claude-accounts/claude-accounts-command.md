@@ -605,7 +605,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/` | confirmed (5.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/` | confirmed (6.0.0) |
 
 ## Design Decisions
 
