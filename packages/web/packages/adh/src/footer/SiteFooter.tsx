@@ -38,7 +38,8 @@ export type SiteFooterProps = {
   contact?: SiteContact
 }
 
-const COPYRIGHT_PREFIX = '© 2026 '
+/** The copyright line's lead, for the year it is shown in, as the family footer's own line. */
+const copyrightPrefix = (): string => `© ${new Date().getFullYear()} `
 
 /** What the `i` says to a screen reader and in its tooltip: what it opens. */
 export const FAMILY_FOOTER_TRIGGER_LABEL = 'About the Agentic Developer family'
@@ -72,7 +73,7 @@ export function SiteFooter({ links = [], chat = true, live, specimen = false, co
               editor reads the brand's current values off the first `.adh-footer__brand-link`
               it finds (theme-editor/areas.tsx), and that has to be the one people see: the `i`. */}
           <span className="adh-footer__copyright-fallback">
-            {COPYRIGHT_PREFIX}
+            {copyrightPrefix()}
             <a className="adh-footer__brand-link" href={BRAND_HREF}>
               {BRAND_LABEL}
             </a>

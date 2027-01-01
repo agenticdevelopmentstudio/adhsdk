@@ -141,7 +141,7 @@ describe('a browser without the Popover API', () => {
       'Contact → mailto:hello@agenticdeveloperhub.com',
     ])
     expect(visibleText(copyright, 'no popovers')).toBe(
-      '© 2026 Agentic Development Studio · v1.0.155 · a73e79b7 · Terms of Use · Privacy Policy · Contact',
+      `© ${new Date().getFullYear()} Agentic Development Studio · v1.0.155 · a73e79b7 · Terms of Use · Privacy Policy · Contact`,
     )
   })
 })

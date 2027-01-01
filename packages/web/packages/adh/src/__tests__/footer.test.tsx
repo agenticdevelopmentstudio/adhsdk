@@ -12,7 +12,7 @@ describe('adh SiteFooter', () => {
     expect(trigger.textContent).toBe('i')
     expect(trigger.getAttribute('popovertarget')).toBe('adh-family-footer')
     const dialog = document.getElementById('adh-family-footer')!
-    expect(dialog.textContent).toContain('© 2026 Agentic Development Studio')
+    expect(dialog.textContent).toContain(`© ${new Date().getFullYear()} Agentic Development Studio`)
   })
 
   it('opens the whole family footer in a dialog, with the site\'s own links first', () => {
