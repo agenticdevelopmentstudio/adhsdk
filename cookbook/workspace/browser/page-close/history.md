@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.5.1 | 2027-01-01 | Mike Fullerton | A download is taken once, so WebKit asking where to save it no longer undoes going back to the held page; a front tab's pane address goes when its own address is the download; a tab that shows its page stays not navigated |
 | 1.5.0 | 2026-12-31 | Mike Fullerton | A tab whose page never loaded goes back to it when a load becomes a download, so the next page is refused after a relaunch |
 | 1.4.0 | 2026-12-31 | Mike Fullerton | A tab stored on an address other than its page's counts as navigated whatever it was told to load, so a link followed while the page loads again is refused after a relaunch |

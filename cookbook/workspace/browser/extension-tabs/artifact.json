@@ -4,11 +4,11 @@
     "id": "bd1000f3-ade6-4da9-a197-542d293d1b13",
     "title": "Browser Extension Tabs",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-31",
-    "modified": "2026-12-31",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "be15d1536f9cd861",
+  "synced": "e8723c48fd4bfe9e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,7 +2,7 @@
 id: f9b908a4-e0b6-4465-b663-fc7a9190f3ca
 title: "Browser Page Close"
 type: ingredient
-version: 1.5.1
+version: 1.5.2
 status: review
 language: en
 created: 2026-12-31
@@ -346,9 +346,9 @@ popup that held one page can still be closed by it.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best practices |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | partial | Best practices |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
 
 The rule is one function over a tab's opened-by flags and history, apart from
 the engines that report the request. The tests named in the vectors
@@ -358,6 +358,7 @@ cover the rule, the relaunch and the log; the swap to an extension's page (007) 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.5.1 | 2027-01-01 | Mike Fullerton | A download is taken once, so WebKit asking where to save it no longer undoes going back to the held page; a front tab's pane address goes when its own address is the download; a tab that shows its page stays not navigated |
 | 1.5.0 | 2026-12-31 | Mike Fullerton | A tab whose page never loaded goes back to it when a load becomes a download, so the next page is refused after a relaunch |
 | 1.4.0 | 2026-12-31 | Mike Fullerton | A tab stored on an address other than its page's counts as navigated whatever it was told to load, so a link followed while the page loads again is refused after a relaunch |
