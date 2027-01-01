@@ -64,7 +64,7 @@
 **Approved**: pending
 
 **Decision**: A start removes what Claude Code prefers to the token or what turns the token off, and `BUN_OPTIONS` and `NODE_OPTIONS`. It passes on the caller's other environment variables, `ANTHROPIC_BASE_URL` included.
-**Rationale**: The first group would run `claude` as somebody else, or as nobody. The two runtime options have no known use in a start and could load other code into a `claude` that was just checked. `ANTHROPIC_BASE_URL` has a use, a router on the Mac itself; the threat model lists it as not addressed and as an open question for the owner. None of this protects a marked account from a hostile caller, which can read the token from the started process.
+**Rationale**: The first group would run `claude` as somebody else, or as nobody. The two runtime options have no known use in a start and could load other code into a `claude` that was just checked. `ANTHROPIC_BASE_URL` has a use, a router on the Mac itself; the owner accepted that it is passed on (F3-I2 in the threat model). None of this protects a marked account from a hostile caller, which can read the token from the started process.
 **Approved**: pending
 
 **Decision**: The name of a refreshed login's process comes from a variable the start leaves in it, bound to its token by a fingerprint.
