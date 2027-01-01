@@ -43,14 +43,15 @@ public enum ClaudeAuthTerminal {
     /// What the window runs.
     ///
     /// The per-terminal account pin is cleared for the same reason
-    /// `ClaudeAuthCLI` clears it, with every variable Claude Code prefers to it:
-    /// this window is about the machine-wide login, and a credential or a cloud
+    /// `ClaudeAuthCLI` clears it, with every variable Claude Code prefers to the
+    /// Mac's login: this window is about that login, and a credential or a cloud
     /// provider's switch inherited from whatever launched the app, or set by the
-    /// terminal, would answer as somebody else.
+    /// terminal, would answer as somebody else. The refresh token and scopes that
+    /// `claude auth login` can sign in with are left alone.
     nonisolated static func script(for command: String, appName: String) -> String {
         """
         #!/bin/sh
-        unset CLAUDE_CODE_OAUTH_TOKEN \(ClaudeCredentialPrecedence.outranking.joined(separator: " "))
+        unset CLAUDE_CODE_OAUTH_TOKEN \(ClaudeCredentialPrecedence.outrankingLogin.joined(separator: " "))
         echo "\(appName) — \(command)"
         echo
         \(command)

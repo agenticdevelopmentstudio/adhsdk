@@ -7860,9 +7860,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:18778ab08acae11e2b1dfa3c3ae0ea5a8c053243b523b480a1f52e12f3980b3e",
+            "hash": "sha256:e6fe3fa8276c9f6a7a42ca520afd595a4f053825515da8a226c56b48fbf77243",
             "state": "confirmed",
-            "version": "3.0.0"
+            "version": "4.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/",
           "platform": "apple"
@@ -11265,9 +11265,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:8af2cf34e8ec3cafe5db241b604fb37a198bbae66986cf9edcb41e4f492474d3",
+            "hash": "sha256:b019b6b5f2720a8874e9530d92bb6ac89b3c46d3e5319ccf7972542335ec38e8",
             "state": "confirmed",
-            "version": "6.0.0"
+            "version": "7.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/",
           "platform": "apple"

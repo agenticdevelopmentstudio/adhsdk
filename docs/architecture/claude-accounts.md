@@ -248,11 +248,14 @@ the listing, a switch and a token all ask it.
 - `ClaudeLoginRenewal`, `ClaudeAuthStoreError`, `ClaudeAccountEngineError`,
   `ClaudeLoginIdentity` (public `init(email:uuid:)`), `ClaudeAuthCLI`
   (`childEnvironment` is public; `PartnerController` calls it).
-- `ClaudeCredentialPrecedence.outranking`: the one list of the variables Claude
-  Code prefers to `CLAUDE_CODE_OAUTH_TOKEN`, an API key, a bearer token and the
-  cloud provider switches, or that turn it off, `CLAUDE_CODE_SIMPLE`. A start, the shell function's `use`,
-  `ClaudeAuthCLI.childEnvironment` and the login window's script
-  (`ClaudeAuthTerminal`) all take the names from it.
+- `ClaudeCredentialPrecedence`: the one list of the variables that make Claude
+  Code use, or claim, another account than the one chosen for it. A start and the
+  shell function's `use`, which give it a token, take the names from
+  `outranking`. `ClaudeAuthCLI.childEnvironment` and the login window's script
+  (`ClaudeAuthTerminal`), which are about the Mac's own login, take them from
+  `outrankingLogin`, which adds a named Anthropic profile and a federation rule.
+  The list was made for `claude` 2.1.358 and has to be gone through again for a
+  newer one; its comment says how.
 
 ## The command library: `ClaudeAccountsCLI/`
 
@@ -291,8 +294,8 @@ one real file, and checks that file's signature in this process (Apple's root,
 team `Q6L2SF6YDW`, identifier `com.anthropic.claude-code`, bundle seal
 included). Only then is the token fetched, and `execv` starts that same path.
 `ProcessTerminal.startEnvironment` says what changes in the environment `claude`
-inherits: the token and `CLAUDE_ACCOUNTS_STARTED_AS` are set, and what Claude
-Code prefers to the token or what turns it off (`ClaudeCredentialPrecedence.outranking`),
+inherits: the token and `CLAUDE_ACCOUNTS_STARTED_AS` are set, and what would make
+Claude Code use another account than the token's (`ClaudeCredentialPrecedence.outranking`),
 `BUN_OPTIONS` and `NODE_OPTIONS` are removed. The rest is passed on, `ANTHROPIC_BASE_URL` included. A
 first `claude` that fails is refused even when a later one would pass. It holds
 at a terminal too, and under `steno claude`. A script named `claude`, such as

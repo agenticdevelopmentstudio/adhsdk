@@ -16,5 +16,6 @@
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` | environment | unset | Unset by `use` and by launch because Claude Code prefers them to the OAuth token. |
 | `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, `CLAUDE_CODE_USE_MANTLE`, `CLAUDE_CODE_USE_ANTHROPIC_AWS`, `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD` | environment | unset | Unset by `use` and by launch for the same reason (`start-outranking`). |
 | `CLAUDE_CODE_SIMPLE` | environment | unset | Unset by `use` and by launch because it turns the OAuth token off (`start-outranking`). |
+| The gateway, hand-over, host app and account label names of `outranking-list` (engine recipe) | environment | unset | Unset by `use` and by launch because each would make `claude` use, or claim, another account (`start-outranking`). |
 | `BUN_OPTIONS`, `NODE_OPTIONS` | environment | unset | Unset by launch, so the caller's code is not loaded into the checked `claude` (`start-runtime-options`). |
 

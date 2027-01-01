@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 7.0.0 | 2027-01-01 | Mike Fullerton | A start and `use` also remove the variables that hand claude another credential, route it through a gateway or a host app, or name another account; the recipe says how the list was made, for which claude, and what is passed on |
 | 6.0.0 | 2027-01-01 | Mike Fullerton | A start and `use` also remove the cloud provider switches, which Claude Code prefers to the token, and CLAUDE_CODE_SIMPLE, which turns it off, and a start BUN_OPTIONS and NODE_OPTIONS; a number too large for the tables is drawn, not trapped on; the empty-reply, token and refresh messages are given per program and per outcome; nobody logged in is said only after a second look that could read `~/.claude.json`, by `doctor` too, a login that names only a uuid is shown and marked, a partial read of the saved accounts is an error, `list` and `which --json` say when the current login could not be read, and a login that was refreshed for a start or a token and could not be stored is reported |
 | 5.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 5.0.0 | 2027-01-01 | Mike Fullerton | save-login answers one sentence, Saved <account-name> OAuth login, whether or not the login was saved before; inproc-save-login-updated is gone |

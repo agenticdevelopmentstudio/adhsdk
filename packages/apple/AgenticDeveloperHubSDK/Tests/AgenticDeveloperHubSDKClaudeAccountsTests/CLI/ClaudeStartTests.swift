@@ -99,13 +99,10 @@ final class ClaudeStartTests: XCTestCase {
             changes["CLAUDE_ACCOUNTS_STARTED_AS"],
             AccountFingerprints.fingerprint(of: "the-token") + ":me@work.example")
         // Every name here and no other: a caller's own variables are passed on.
-        XCTAssertEqual(Set(changes.filter { $0.value == nil }.keys), [
-            "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
-            "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
-            "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD",
-            "CLAUDE_CODE_SIMPLE", "BUN_OPTIONS", "NODE_OPTIONS"
-        ])
-        XCTAssertEqual(changes.count, 13)
+        XCTAssertEqual(
+            changes.filter { $0.value == nil }.keys.sorted(),
+            (ClaudeSignInNames.otherThanTheToken + ["BUN_OPTIONS", "NODE_OPTIONS"]).sorted())
+        XCTAssertEqual(changes.count, ClaudeSignInNames.otherThanTheToken.count + 4)
     }
 
     /// The file went away after it was checked. `true` is on every `PATH`, so
@@ -206,4 +203,34 @@ private final class StartTerminal: ClaudeTerminal, @unchecked Sendable {
         }
         return "not started in a test"
     }
+}
+
+/// What the tests expect to be removed, written out here so that a name lost
+/// from the library's own list is noticed.
+enum ClaudeSignInNames {
+
+    /// Removed wherever a token, or the Mac's login, has to be what `claude` uses.
+    static let otherThanTheToken = [
+        "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX",
+        "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_ANTHROPIC_AWS",
+        "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD", "CLAUDE_CODE_SIMPLE", "CLAUDE_CODE_USE_GATEWAY",
+        "CLAUDE_CODE_USE_GATEWAY_AUTH", "CLAUDE_BG_GATEWAY_ROUTED", "ANTHROPIC_UNIX_SOCKET",
+        "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR", "CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR",
+        "CLAUDE_CODE_GATEWAY_TOKEN_FILE_DESCRIPTOR", "CLAUDE_CODE_WEBSOCKET_AUTH_FILE_DESCRIPTOR",
+        "CCR_OAUTH_TOKEN_FILE", "CLAUDE_CODE_HFI_BEARER_TOKEN", "CLAUDE_CODE_SESSION_ACCESS_TOKEN",
+        "CLAUDE_CODE_SESSIONS_OAUTH_TOKEN", "CLAUDE_CODE_SESSION_IDENTITY_TOKEN",
+        "CLAUDE_SESSION_IDENTITY_TOKEN_FILE", "CLAUDE_SESSION_INGRESS_TOKEN_FILE",
+        "CLAUDE_TRUSTED_DEVICE_TOKEN", "CLAUDE_CODE_HOST_CREDS_FILE", "CLAUDE_CODE_HOST_AUTH_ENV_VAR",
+        "CLAUDE_CODE_HOST_AUTH_ASK_AT_START", "CLAUDE_CODE_HOST_AUTH_WAIT",
+        "CLAUDE_CODE_HOST_GATEWAY_KEY_HELPER", "CLAUDE_CODE_HOST_GATEWAY_LINEAGE",
+        "CLAUDE_CODE_HOST_KEEPS_ROUTE", "CLAUDE_CODE_HOST_ROUTES_TO_PROVIDER",
+        "CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST", "CLAUDE_CODE_KEEP_LAUNCH_SIGN_IN",
+        "CLAUDE_CODE_LAUNCHER_RUNS_API_KEY_HELPER", "CLAUDE_CODE_SDK_HAS_HOST_AUTH_REFRESH",
+        "CLAUDE_CODE_SDK_HAS_OAUTH_REFRESH", "CLAUDE_CODE_SDK_HAS_SESSIONS_OAUTH_REFRESH",
+        "CLAUDE_CODE_ACCOUNT_UUID", "CLAUDE_CODE_ACCOUNT_TAGGED_ID", "CLAUDE_CODE_ORGANIZATION_UUID",
+        "CLAUDE_CODE_USER_EMAIL", "CLAUDE_CODE_SUBSCRIPTION_TYPE", "CLAUDE_CODE_RATE_LIMIT_TIER"
+    ]
+
+    /// Ranked after the token and before the Mac's login.
+    static let betweenTheTokenAndTheLogin = ["ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID"]
 }

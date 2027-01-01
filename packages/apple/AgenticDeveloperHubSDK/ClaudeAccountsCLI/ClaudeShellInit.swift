@@ -13,10 +13,9 @@ import AgenticDeveloperHubSDKClaudeAccounts
 ///   never exported: a script or a nested shell that inherits this shell's
 ///   environment but not its functions must not tell `doctor` the function is
 ///   there.
-/// - `use` unsets what Claude Code prefers to `CLAUDE_CODE_OAUTH_TOKEN`, or
-///   what turns that token off
-///   (``ClaudeCredentialPrecedence/outranking``): with one of them left, the
-///   terminal would be pinned in name only.
+/// - `use` unsets what would make Claude Code use, or claim, another account
+///   than the token's (``ClaudeCredentialPrecedence/outranking``): with one of
+///   them left, the terminal might be pinned in name only.
 /// - `clear` exports the program's `clearedVariable` as this shell's pid, and
 ///   the binary stops looking for an inherited token there: this shell and its
 ///   ancestors were started with the token that was just cleared, and still

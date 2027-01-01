@@ -139,10 +139,11 @@ public enum ClaudeAuthCLI {
     /// Two deliberate edits. `ADH_SDK_HEADLESS` marks these as
     /// programmatic invocations so a session tracker's hooks don't record them
     /// as sessions. And the per-terminal account pin is **removed**, with every
-    /// variable Claude Code prefers to one: the app may itself have been launched
-    /// from a terminal carrying a credential or a cloud provider's switch in the
-    /// environment, and a panel about the machine-wide login must not answer for
-    /// whichever account that terminal happened to be billing.
+    /// variable Claude Code prefers to the Mac's login
+    /// (``ClaudeCredentialPrecedence/outrankingLogin``): the app may itself have
+    /// been launched from a terminal carrying a credential or a cloud provider's
+    /// switch in the environment, and a panel about the machine-wide login must
+    /// not answer for whichever account that terminal happened to be billing.
     ///
     /// `PATH` leads with `executable`'s own directory, so a script-installed
     /// `claude` finds the `node` beside it.
@@ -158,7 +159,7 @@ public enum ClaudeAuthCLI {
             claudeDirectory: ClaudeCLI.directory(ofBinary: executable), inheritedPath: env["PATH"])
         env["ADH_SDK_HEADLESS"] = "1"
         env["CLAUDE_CODE_OAUTH_TOKEN"] = nil
-        for name in ClaudeCredentialPrecedence.outranking { env[name] = nil }
+        for name in ClaudeCredentialPrecedence.outrankingLogin { env[name] = nil }
         return env
     }
 }

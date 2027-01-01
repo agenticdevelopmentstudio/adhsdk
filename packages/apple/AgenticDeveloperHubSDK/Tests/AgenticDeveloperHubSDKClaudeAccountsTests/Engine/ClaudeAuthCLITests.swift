@@ -21,12 +21,13 @@ final class ClaudeAuthCLITests: XCTestCase {
     /// Every variable that would run `claude` as some other account goes, and
     /// nothing else of the parent's does.
     func testChildEnvironmentDropsEveryCredentialItInheritsAndKeepsTheRest() {
-        let dropped = [
-            "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
-            "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_MANTLE",
-            "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD", "CLAUDE_CODE_SIMPLE"
+        let dropped = ["CLAUDE_CODE_OAUTH_TOKEN"] + ClaudeSignInNames.otherThanTheToken
+            + ClaudeSignInNames.betweenTheTokenAndTheLogin
+        // The last two are what `claude auth login` signs in with.
+        let kept = [
+            "LANG": "en_US.UTF-8", "ANTHROPIC_BASE_URL": "http://localhost:1",
+            "CLAUDE_CODE_OAUTH_REFRESH_TOKEN": "stand-in", "CLAUDE_CODE_OAUTH_SCOPES": "user:inference"
         ]
-        let kept = ["LANG": "en_US.UTF-8", "ANTHROPIC_BASE_URL": "http://localhost:1"]
         let parent = kept.merging(dropped.map { ($0, "1") }) { kept, _ in kept }
         let env = ClaudeAuthCLI.childEnvironment(executable: "/usr/local/bin/claude", parent: parent)
         XCTAssertEqual(dropped.filter { env[$0] != nil }, [])
