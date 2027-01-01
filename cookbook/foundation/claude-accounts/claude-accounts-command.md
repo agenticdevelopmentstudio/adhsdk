@@ -2,7 +2,7 @@
 id: 762008bf-160b-4b64-abc5-c317a382ce90
 title: "Claude Accounts Command"
 type: ingredient
-version: 7.0.0
+version: 7.0.1
 status: review
 language: en
 created: 2026-12-06
@@ -89,7 +89,7 @@ Where the mark is kept, and which records it covers, is specified by the engine 
 - **usage-loop**: `usage --loop` MUST clear the screen with `ESC[H ESC[2J` before each table (not before JSON output), sleep for `loopInterval` after each pass, and repeat until the task is cancelled. Each pass measures once.
 - **usage-loop-survives-failure**: In a loop a failed fetch MUST print its reason, wait `loopInterval` and ask again; without `--loop` a failed fetch MUST return 1.
 - **list**: `list` MUST send a `saved` request, print the saved table (or JSON with `--json`) and return 0; a failed fetch MUST return 1. `list --json` MUST carry `unattended` on every row, true when the record counts as marked and false when it does not, under either program.
-- **which-pinned**: `which` with a pinned token MUST print `👈 this terminal: <name>`; when a lookup ran and no saved account holds the token, `👈 this terminal: a token no saved account recognizes`; and when no lookup could run, `👈 this terminal: a token whose account is unknown`.
+- **which-pinned**: `which` with a pinned token MUST print `👈 this terminal: <name>`; when a lookup ran and no saved account holds the token, `👈 this terminal: a token no saved account recognizes`; and when no lookup could run, or the saved accounts were read only in part and none of those read holds it, `👈 this terminal: a token whose account is unknown`.
 - **which-unpinned**: `which` with no pinned token MUST print `🔑 the machine-wide login: <email>`. When the terminal's `machineLogin` is empty it MUST ask the transport's `machineLoginIdentity()` before saying that nobody is logged in, because the terminal's answer is one quick look at a file Claude Code rewrites whole. An account found there is printed by its `ClaudeLoginIdentity.displayName`: the email, or the uuid when the login names no email. Only when it names neither MUST it print `Not logged in — no terminal token and no machine-wide login.`
 - **which-json**: `which --json` MUST write one JSON object and a newline to stdout and nothing else there, with these keys: `source` (always; `terminal`, `machine-login` or `none`), `name` (when known) and `saved` (only when `source` is `machine-login`). An absent value's key is omitted, never null. Both programs MUST answer in this shape. The object MUST NOT hold a token or a token's fingerprint. `which` without `--json` prints what `which-pinned` and `which-unpinned` say.
 - **which-json-terminal**: With a pinned token `source` MUST be `terminal` and `name` the account `pinned-owner` finds. When it finds none, because no saved account holds the token or because no lookup could run, `name` MUST be omitted and the exit code is still 0. The machine-wide login's name MUST NOT stand in for it, and no `saved` request is sent.
@@ -384,7 +384,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-101 | which-json-machine-login, terminal-machine-login | `~/.claude.json` names a uuid and no email, the login saved and then not. | `machine-login` with the saved record's name and `saved` true; no `name` and `saved` false. |
 | claude-accounts-command-102 | which-json-none | `which --json`, not pinned and no login. | `{"source": "none"}`, exit 0, no request. |
 | claude-accounts-command-103 | which-json-unreadable | `which --json`, not pinned, a login present and a vault that fails. | Exit 1, empty stdout, the reason on stderr. |
-| claude-accounts-command-104 | which-pinned, which-unpinned | Plain `which` for each case of 030, 054 and 055. | The same text as before. |
+| claude-accounts-command-104 | which-pinned, which-unpinned | Plain `which` for each case of 030, 054 and 055; and, over a store read only in part, pinned to a stranger and to an account that was read (`ClaudeWhichTests.testPlainWhichOverAPartlyReadStoreSaysTheAccountIsUnknown`). | The same text as before; `… a token whose account is unknown`, and the name of the account that was read. |
 | claude-accounts-command-105 | inproc-save-login-success, inproc-save-login-none | `save-login` with no controlling terminal: not saved; saved before; only a setup token saved under the email; nobody logged in. | `Saved <account-name> OAuth login` for the first three; exit 1 with `noLogin`'s description. |
 | claude-accounts-command-106 | start-passes-streams | A start whose stdin and stdout are pipes, with the arguments `-p`, an empty string and one holding spaces and a newline. | The stand-in gets the arguments byte for byte; the command has read nothing from stdin and written nothing to stdout. |
 | claude-accounts-command-107 | mark, mark-no-change | `mark work` and `unmark work` where `work` has a login and a setup token, and again with only one of them marked. | Every row of `list --json` for the account is marked, then none; with one marked, both sentences are those of a change. |
@@ -607,7 +607,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/` | confirmed (7.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/` | confirmed (7.0.1) |
 
 ## Design Decisions
 
@@ -699,6 +699,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 7.0.1 | 2027-01-01 | Mike Fullerton | Plain which over a partly read store says the account is unknown |
 | 7.0.0 | 2027-01-01 | Mike Fullerton | A start and `use` also remove the variables that hand claude another credential, route it through a gateway or a host app, or name another account; the recipe says how the list was made, for which claude, and what is passed on |
 | 6.0.0 | 2027-01-01 | Mike Fullerton | A start and `use` also remove the cloud provider switches, which Claude Code prefers to the token, and CLAUDE_CODE_SIMPLE, which turns it off, and a start BUN_OPTIONS and NODE_OPTIONS; a number too large for the tables is drawn, not trapped on; the empty-reply, token and refresh messages are given per program and per outcome; nobody logged in is said only after a second look that could read `~/.claude.json`, by `doctor` too, a login that names only a uuid is shown and marked, a partial read of the saved accounts is an error, `list` and `which --json` say when the current login could not be read, and a login that was refreshed for a start or a token and could not be stored is reported |
 | 5.0.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |

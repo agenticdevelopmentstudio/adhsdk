@@ -230,6 +230,23 @@ final class ClaudeWhichTests: XCTestCase {
         XCTAssertEqual(other.stdout, "👈 this terminal: a token no saved account recognizes\n")
     }
 
+    /// The account that was not read may be the one holding this token, so it is
+    /// not said that no saved account does. One that was read is still named.
+    func testPlainWhichOverAPartlyReadStoreSaysTheAccountIsUnknown() async {
+        let vault = FakeVault([FakeAccounts.login("me@work.example")])
+        vault.partialFailure = LockedKeychain()
+        let cases = [
+            ("a-stranger", "👈 this terminal: a token whose account is unknown\n"),
+            ("access-me@work.example", "👈 this terminal: me@work.example\n")
+        ]
+        for (token, text) in cases {
+            let ran = await run(["which"], vault: vault, terminal: WhichTerminal(pinnedToken: token))
+            XCTAssertEqual(ran.code, 0)
+            XCTAssertEqual(ran.stdout, text)
+            XCTAssertEqual(ran.stderr, "")
+        }
+    }
+
     // MARK: - Harness
 
     private typealias Ran = (code: Int32, stdout: String, stderr: String)
