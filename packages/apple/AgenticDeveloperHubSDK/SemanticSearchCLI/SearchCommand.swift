@@ -13,8 +13,9 @@ public enum SearchCommand {
     ///
     /// - Parameters:
     ///   - arguments: the command line without the program's own name.
-    ///   - input: stdin's lines. Read only by an operation that takes input,
-    ///     so pass a sequence that reads as it goes.
+    ///   - input: stdin's lines, each with the bytes it has and without its
+    ///     newline. Read only by an operation that takes input, so pass a
+    ///     sequence that reads as it goes.
     ///   - program: the name `--version` prints.
     ///   - version: the version `--version` prints.
     ///   - output: receives each stdout line, without its newline.
@@ -22,7 +23,7 @@ public enum SearchCommand {
     ///   - makeEmbedder: loads the model `--model` names.
     /// - Returns: the status the process exits with.
     public static func run(
-        arguments: [String], input: some Sequence<String>, program: String, version: String,
+        arguments: [String], input: some Sequence<Data>, program: String, version: String,
         output: (String) -> Void, errorOutput: (String) -> Void, makeEmbedder: EmbedderFactory
     ) async -> SearchExitStatus {
         do throws(SearchCommandFailure) {

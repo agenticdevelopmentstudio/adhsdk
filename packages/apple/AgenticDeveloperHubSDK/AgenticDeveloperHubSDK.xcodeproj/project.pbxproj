@@ -4707,6 +4707,7 @@
 		EB2F8149215F3A6CE2BABC74 /* ClaudeInsightReadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 184C45F00B69BAD8635E94B1 /* ClaudeInsightReadsTests.swift */; };
 		EB580F27474C3AA50B4CB760 /* RecentModes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59AC23C6C9F5E1B4EA3EF9AD /* RecentModes.swift */; };
 		EB5A40BFED4951E8867F2111 /* KeyCommandMenuBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7CECDE02CF441B6C752EAEC /* KeyCommandMenuBridgeTests.swift */; };
+		EB676CB7B4FFCCAC71EE22C6 /* RepeatedKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE9A9803C88465F3EFF33C5A /* RepeatedKey.swift */; };
 		EB7C46AB322AB27D3AB956AA /* DisplaySystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F030A2DE20D0B33D82C9951E /* DisplaySystem.swift */; };
 		EB7E0CA1A6FB5AC108FDA4A0 /* ProjectTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41FC31E5D52CEE6054E39071 /* ProjectTree.swift */; };
 		EB84BC1C3592FB56BBD8A616 /* ObservingHook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10F13AC8C075C88C50AF098A /* ObservingHook.swift */; };
@@ -11351,6 +11352,7 @@
 		BE825510CF9AEF7585288B22 /* ActivityRuns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityRuns.swift; sourceTree = "<group>"; };
 		BE953ED34F7A25BF1F0657E9 /* GitDiffTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitDiffTarget.swift; sourceTree = "<group>"; };
 		BE9625D69500561DDAAA6551 /* SSEParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSEParser.swift; sourceTree = "<group>"; };
+		BE9A9803C88465F3EFF33C5A /* RepeatedKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatedKey.swift; sourceTree = "<group>"; };
 		BEA196E888FB069414EC1B57 /* ApplicationSuiteTestHomeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationSuiteTestHomeTests.swift; sourceTree = "<group>"; };
 		BEC341EA8A11A419FEC6CC9B /* LaunchManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchManagerTests.swift; sourceTree = "<group>"; };
 		BEFB3EADE90C8A61593835EF /* ScriptableDocumentWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptableDocumentWindow.swift; sourceTree = "<group>"; };
@@ -15144,6 +15146,7 @@
 				548B5CA7E64DC2217238046A /* IndexLine.swift */,
 				D7F9A4AA5860ABE4EE4DFF91 /* IndexOperation.swift */,
 				75D3142797620780C75B4DEF /* JSONLine.swift */,
+				BE9A9803C88465F3EFF33C5A /* RepeatedKey.swift */,
 				F28A5840FC78D9D4634BF3A4 /* SearchArguments.swift */,
 				C4C884C4E8FB867DB18EFE0F /* SearchCommand.swift */,
 				144AEF9760E31B3C3CF82571 /* SearchCommandFailure.swift */,
@@ -27201,6 +27204,7 @@
 				6882F83C787C901D91F7CDE5 /* IndexLine.swift in Sources */,
 				97DA50EDEE5B3971856B1C10 /* IndexOperation.swift in Sources */,
 				9313025614A8C803D08F867B /* JSONLine.swift in Sources */,
+				EB676CB7B4FFCCAC71EE22C6 /* RepeatedKey.swift in Sources */,
 				1814FE3C3805E471789D967A /* SearchArguments.swift in Sources */,
 				F99FBEEF303EF537C493D44F /* SearchCommand.swift in Sources */,
 				CA0F7A4791211B29C1418D80 /* SearchCommandFailure.swift in Sources */,

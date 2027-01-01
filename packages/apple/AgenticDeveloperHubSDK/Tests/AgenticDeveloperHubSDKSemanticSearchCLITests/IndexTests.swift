@@ -129,6 +129,12 @@ struct IndexTests {
         #expect(try await database.held().map(\.id) == ["new", "retitled", "rewritten", "same"])
     }
 
+    @Test func aTitleInTheOtherUnicodeFormIsAChangedTitle() async throws {
+        try await database.indexed([line("a", "caf\u{E9}", "one text")])
+        #expect(try await database.indexed([line("a", "cafe\u{301}", "one text")]).added == 1)
+        #expect(try await database.held().map { Data($0.title.utf8) } == [Data("cafe\u{301}".utf8)])
+    }
+
     @Test func idsAreComparedExactly() async throws {
         // The last two differ only in Unicode normalization, which Swift's own comparison ignores.
         let ids = ["a", "A", " a", "caf\u{E9}", "cafe\u{301}"]
@@ -140,6 +146,23 @@ struct IndexTests {
     }
 
     // MARK: - Entries
+
+    @Test func theSameFieldNameInTwoEntriesIsKeptInTheFormEachGives() async throws {
+        let names = ["caf\u{E9}", "cafe\u{301}", "caf\u{E9}"]
+        try await database.indexed([line("a", "A", "one text", entries: names.map { [$0: $0] })])
+        let held = try #require(try await database.held().first)
+        // As bytes: Swift takes the two forms for equal.
+        #expect(held.entries.map { $0.keys.map { Data($0.utf8) } } == names.map { [Data($0.utf8)] })
+        #expect(held.entries.map { $0.values.map { Data($0.utf8) } } == names.map { [Data($0.utf8)] })
+    }
+
+    @Test func aKeyThatAnotherObjectOrAStringHoldsIsNotARepeatedOne() async throws {
+        let text = #"{"id":"a","title":"{\"id\":","content":"\\","x":{"id":"1","y":[{"id":"2"},{"id":"3"}]},"#
+            + #""entries":[{"id":"n","n":"id"},{"id":"\""}]}"#
+        try await database.indexed([text])
+        let held = HeldDocument(id: "a", title: #"{"id":"#, entries: [["id": "n", "n": "id"], ["id": "\""]])
+        #expect(try await database.held() == [held])
+    }
 
     @Test func entriesAreTheLinesInItsOrder() async throws {
         let entries = [["ref": "z"], ["ref": "a"], ["ref": "m"], ["ref": "a"]]

@@ -33,6 +33,16 @@ class IndexCallTests(SearchTestCase):
         self.assertEqual([json.loads(line) for line in lines], documents)
         self.assertFalse([line for line in lines if "\n" in line])
 
+    def test_strings_that_differ_only_in_unicode_form_are_sent_as_given(self) -> None:
+        names = ["caf\u00e9", "cafe\u0301"]
+        documents = [
+            {"id": name, "title": name, "content": name, "entries": [{other: other} for other in names]}
+            for name in names
+        ]
+        run = printing(SUMMARY)
+        index(self.binary, self.db, MODEL, documents, run=run)
+        self.assertEqual([json.loads(line) for line in run.calls[0][1]], documents)
+
     def test_no_documents_still_run_the_command(self) -> None:
         run = printing(SUMMARY)
         self.assertEqual(index(self.binary, self.db, MODEL, [], run=run), SUMMARY)

@@ -68,6 +68,19 @@ class LiveIndexTests(TemporaryDirectoryTestCase):
             index(BINARY, self.tmp / "search.db", MODEL, [{"id": "a", "title": "A"}])
         self.assertIn("line 1", caught.exception.reason)
 
+    def test_both_unicode_forms_of_a_field_name(self) -> None:
+        db = self.tmp / "search.db"
+        both: Dict[str, Any] = {"caf\u00e9": "1", "cafe\u0301": "2"}
+        document: Dict[str, Any] = {"id": "a", "title": "A", "content": "x", "entries": [both]}
+        with self.assertRaises(SearchFailed) as caught:
+            index(BINARY, db, MODEL, [document])
+        self.assertIn("twice", caught.exception.reason)
+        self.assertFalse(db.exists())
+
+        document["entries"] = [{name: value} for name, value in both.items()]
+        index(BINARY, db, MODEL, [document])
+        self.assertEqual(status(BINARY, db, ids=True)["ids"][0]["entries"], document["entries"])
+
 
 if __name__ == "__main__":
     unittest.main()

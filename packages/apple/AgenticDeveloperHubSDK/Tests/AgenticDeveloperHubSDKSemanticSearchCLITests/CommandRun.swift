@@ -14,6 +14,14 @@ struct CommandRun {
         _ arguments: [String], input: some Sequence<String> = [],
         makeEmbedder: @escaping SearchCommand.EmbedderFactory = { _ in FakeEmbedder() }
     ) async {
+        await self.init(arguments, bytes: input.lazy.map { Data($0.utf8) }, makeEmbedder: makeEmbedder)
+    }
+
+    /// The same, with stdin's lines as bytes, which need not be UTF-8.
+    init(
+        _ arguments: [String], bytes input: some Sequence<Data>,
+        makeEmbedder: @escaping SearchCommand.EmbedderFactory
+    ) async {
         var output: [String] = []
         var errorOutput: [String] = []
         status = await SearchCommand.run(

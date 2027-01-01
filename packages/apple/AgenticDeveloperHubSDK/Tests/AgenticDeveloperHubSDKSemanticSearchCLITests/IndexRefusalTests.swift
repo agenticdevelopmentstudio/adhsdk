@@ -59,6 +59,50 @@ struct IndexRefusalTests {
         try await expectRefused([good, #"{"id":"x","title":"T","content":"c","entries":\#(entries)}"#], atLine: 2)
     }
 
+    // MARK: - A key given twice, and bytes that are not UTF-8
+
+    @Test(arguments: [
+        #"[{"caf\u00e9":"1","cafe\u0301":"2"}]"#, "[{\"caf\u{E9}\":\"1\",\"cafe\u{301}\":\"2\"}]",
+        "[{\"n\":\"1\"},{\"cafe\u{301}\":\"1\",\"n\":\"2\",\"caf\u{E9}\":\"1\"}]"
+    ])
+    func bothUnicodeFormsOfAFieldNameInOneEntry(entries: String) async throws {
+        let text = #"{"id":"x","title":"T","content":"c","entries":\#(entries)}"#
+        #expect(try await expectRefused([good, text], atLine: 2).contains("'caf\u{E9}' twice"))
+    }
+
+    @Test(arguments: [
+        #"[{"n":"1","n":"2"}]"#, #"[{"n":"1","n":"1"}]"#, #"[{"n":"1","o":"{\"n\":","\u006e" : "2"}]"#,
+        #"[{"m":"1"},{"n":"\\","n":"2"}]"#
+    ])
+    func theSameFieldNameTwiceInOneEntry(entries: String) async throws {
+        let text = #"{"id":"x","title":"T","content":"c","entries":\#(entries)}"#
+        #expect(try await expectRefused([good, text], atLine: 2).contains("'n' twice"))
+    }
+
+    @Test(arguments: [
+        ("id", #"{"id":"x","title":"T","content":"c","id":"y"}"#),
+        ("content", #"{"id":"x","title":"T","content":"c","content":"d"}"#),
+        ("entries", #"{"entries":[{"n":"1"}],"id":"x","title":"T","content":"c","entries":[]}"#)
+    ])
+    func aKeyOfTheLineGivenTwice(key: String, text: String) async throws {
+        #expect(try await expectRefused([good, text], atLine: 2).contains("'\(key)' twice"))
+    }
+
+    @Test func bytesThatAreNotUTF8() async throws {
+        try await fill()
+        let before = try state()
+        let broken = Data(#"{"id":"x","title":"T","content":"c"#.utf8) + [0xFF] + Data(#""}"#.utf8)
+        let wide = try #require(line("x", "T", "text").data(using: .utf16LittleEndian))
+        for bad in [broken, wide] {
+            let run = await CommandRun(
+                ["index", "--db", database.path, "--model", "/the/model"], bytes: [Data(good.utf8), bad],
+                makeEmbedder: Self.neverMade)
+            #expect(run.status == .badInput)
+            #expect(try run.onlyErrorReason() == "line 2: not JSON in UTF-8")
+            #expect(try state() == before)
+        }
+    }
+
     @Test func noModel() async throws {
         try await fill()
         let before = try state()

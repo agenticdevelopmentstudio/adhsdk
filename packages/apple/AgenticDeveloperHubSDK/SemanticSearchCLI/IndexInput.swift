@@ -7,22 +7,29 @@ enum IndexInput {
     /// The documents on `input`, or a failure that names the first line that
     /// cannot be used. `database` is read only when a line gives no content.
     static func read(
-        _ input: some Sequence<String>, database: String
+        _ input: some Sequence<Data>, database: String
     ) throws(SearchCommandFailure) -> [IndexLine] {
         let decoder = JSONDecoder()
         var lines: [IndexLine] = []
         var ids = Set<Data>()
         var heldTitles: [Data: Data]?
-        for (offset, text) in input.enumerated() {
+        for (offset, json) in input.enumerated() {
             func refused(_ reason: String) -> SearchCommandFailure {
                 SearchCommandFailure(.badInput, "line \(offset + 1): \(reason)")
             }
+            // The decoder would also read UTF-16 and UTF-32, which hold zero bytes here.
+            guard String(validating: json, as: UTF8.self) != nil, !json.contains(0) else {
+                throw refused("not JSON in UTF-8")
+            }
             let line: IndexLine
+            let repeatedKey: String?
             do {
-                line = try decoder.decode(IndexLine.self, from: Data(text.utf8))
+                line = try decoder.decode(IndexLine.self, from: json)
+                repeatedKey = try RepeatedKey.first(in: json)
             } catch {
                 throw refused("not a document: \(error)")
             }
+            if let repeatedKey { throw refused("one object gives the key '\(repeatedKey)' twice") }
             if line.id.isEmpty { throw refused("the id is empty") }
             if line.entries.contains(where: { $0.keys.contains("") }) { throw refused("a field name is empty") }
             if !ids.insert(Data(line.id.utf8)).inserted { throw refused("the id '\(line.id)' was already given") }
