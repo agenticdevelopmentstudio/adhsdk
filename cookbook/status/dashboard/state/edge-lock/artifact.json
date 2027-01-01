@@ -4,11 +4,11 @@
     "id": "9f84dd73-abbf-4ad5-be6e-f3fb04f941c3",
     "title": "Edge Lock",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -26,7 +26,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "de8528794dca4e5d",
+  "synced": "9a8bfb53bdfbce5f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

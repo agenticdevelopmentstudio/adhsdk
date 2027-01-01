@@ -2,11 +2,11 @@
 id: 937650ae-ac85-43f4-8aa4-708207e0d745
 title: "Status Server Monitor Webhook Events"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -214,18 +214,19 @@ Not applicable: this file makes no `console.error`, `console.warn`, or any other
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-validate-sanitize-escape-in-order ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Security |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
 
-`unit-test-coverage` passes: `deploy-mappers.test.ts` gives both exported functions thorough, table-driven coverage of every `VERCEL_STATE` entry and every `railwayPhases` status, plus dedicated tests for the missing-required-field, provider-project-id, environment, and receipt-time-fallback branches; `timestamp-validation.test.ts` separately re-confirms the receipt-time fallback for a garbage timestamp on both mappers; `hooks.int.test.ts` exercises both mappers indirectly through a live signed request against the full `/hooks/vercel` and `/hooks/railway` routes. `separation-of-concerns` passes: this file's only responsibility is translating one provider's webhook body into a `ProviderDeploy` row or `null`; it delegates phase computation to `vercelPhases`/`railwayPhases`, commit formatting to `shortSha`/`commitFullMessage`, and timestamp validation to `toValidDate`, reimplementing none of them. `input-sanitization` passes: every field this file reads off the untrusted, caller-parsed webhook body is read through optional chaining against a cast-to-`unknown` interface, an unrecognized `type`/missing required field is rejected to `null` (never assumed present), a non-string `commitHash`/`commitMessage`/`branch`/`repo` on the Railway body is rejected to `null` rather than passed through (railway-commit-hash through railway-commit-repo), and every timestamp is routed through the trust-boundary parser `toValidDate` rather than trusted as already-valid — see [adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419). `explicit-error-handling` is `partial`: every malformed-input branch resolves to a well-defined `null` or a documented fallback value rather than throwing (no-throw), but neither function nor its caller distinguishes, in any signal this file produces, "the event was well-formed but not one we ingest" from "the event was malformed" — both collapse to the identical `null` return, a fact recorded here rather than defended as a full pass. `graceful-degradation` passes: a webhook body missing a required field, carrying an unrecognized event type, or carrying an unparseable timestamp never fails the call; it degrades to `null` (asking nothing further of the caller) or to a receipt-time timestamp (preserving the event rather than discarding it), per the Design Decisions above.
+`must-unit-test-business-logic` passes: `deploy-mappers.test.ts` gives both exported functions thorough, table-driven coverage of every `VERCEL_STATE` entry and every `railwayPhases` status, plus dedicated tests for the missing-required-field, provider-project-id, environment, and receipt-time-fallback branches; `timestamp-validation.test.ts` separately re-confirms the receipt-time fallback for a garbage timestamp on both mappers; `hooks.int.test.ts` exercises both mappers indirectly through a live signed request against the full `/hooks/vercel` and `/hooks/railway` routes. `should-separate-ui-logic-and-data` passes: this file's only responsibility is translating one provider's webhook body into a `ProviderDeploy` row or `null`; it delegates phase computation to `vercelPhases`/`railwayPhases`, commit formatting to `shortSha`/`commitFullMessage`, and timestamp validation to `toValidDate`, reimplementing none of them. `should-validate-sanitize-escape-in-order` passes: every field this file reads off the untrusted, caller-parsed webhook body is read through optional chaining against a cast-to-`unknown` interface, an unrecognized `type`/missing required field is rejected to `null` (never assumed present), a non-string `commitHash`/`commitMessage`/`branch`/`repo` on the Railway body is rejected to `null` rather than passed through (railway-commit-hash through railway-commit-repo), and every timestamp is routed through the trust-boundary parser `toValidDate` rather than trusted as already-valid — see [adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419). `should-return-typed-errors` is `partial`: every malformed-input branch resolves to a well-defined `null` or a documented fallback value rather than throwing (no-throw), but neither function nor its caller distinguishes, in any signal this file produces, "the event was well-formed but not one we ingest" from "the event was malformed" — both collapse to the identical `null` return, a fact recorded here rather than defended as a full pass. `must-degrade-gracefully` passes: a webhook body missing a required field, carrying an unrecognized event type, or carrying an unparseable timestamp never fails the call; it degrades to `null` (asking nothing further of the caller) or to a receipt-time timestamp (preserving the event rather than discarding it), per the Design Decisions above.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Restored inverted prohibitions: a 'Neither … MUST' rule now reads 'MUST NOT'. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

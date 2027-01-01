@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (use-deploy-projects.dom.test.tsx, 19 of 19 vectors); unit-test-coverage now passed. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | One client-only requirement, worded the same across the dashboard state specs, with a test vector; the web module's "use client" directive is noted in Platform Notes. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved latch-arm-during-flight marker as current behavior plus pending decision |

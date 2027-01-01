@@ -2,11 +2,11 @@
 id: d1098650-e0d0-4d4b-9bbc-3ceeac8635fe
 title: "Status Server Middleware"
 type: ingredient
-version: 1.4.2
+version: 1.4.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -513,41 +513,41 @@ fixed `50_000` threshold — never a key, an IP address, or a credential.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.security.server-side-authorization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/90e085e3-5112-5c02-9c10-4a2e324eeca1) | passed | Security |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
-| [adc.check.access-patterns.rate-limit-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/aed555ee-66e3-5f99-88ab-24674ed5c789) | passed | Access Patterns |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | passed | Access Patterns |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
+| should-enforce-all-access-control-server-side ([adc.guideline.implementing.security.authorization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/2609037a-fb89-4b49-88b0-7e4295e5d6f6)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
+| must-honor-retry-after ([adc.guideline.implementing.networking.rate-limiting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c84400d9-83b3-4c4c-83d4-325dfa989202)) | passed | Access Patterns |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | passed | Access Patterns |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
 
-`server-side-authorization` passes: `tier` is set exclusively from the
+`should-enforce-all-access-control-server-side` passes: `tier` is set exclusively from the
 injected `AuthGate`'s resolution, and `requireAdmin` compares only that
 server-set context value — no header, cookie, or query parameter is ever
-trusted as a tier claim. `secure-log-output` passes: the one log statement
+trusted as a tier claim. `must-not-log-pii` passes: the one log statement
 in these two files (the hard-cap drop) carries only a count and a fixed
 threshold, never a key, IP, or credential; `auth.ts` logs nothing at all.
-`rate-limit-handling` passes: the pre-auth credential routes are capped
+`must-honor-retry-after` passes: the pre-auth credential routes are capped
 per-key with a fixed window, a defined `429` response, and a computed
-`Retry-After` header a client can act on. `error-response-handling` passes:
+`Retry-After` header a client can act on. `must-handle-documented-error-codes` passes:
 every rejection in these two files resolves to one specific, distinguishable
 status (`401`, `403`, `429`) with a JSON body, never a generic failure or a
-silent pass-through. `separation-of-concerns` passes: `auth.ts` only
+silent pass-through. `should-separate-ui-logic-and-data` passes: `auth.ts` only
 translates a gate's resolution into HTTP and never resolves a credential
 itself; `rate-limit.ts` only counts requests and knows nothing about
-authentication. `unit-test-coverage` passes: `auth-gate.test.ts` exercises
+authentication. `must-unit-test-business-logic` passes: `auth-gate.test.ts` exercises
 `requireAuth`'s 200/401 split directly, `rate-limit.int.test.ts` exercises
 the limiter's cap, recovery, and IP-spoofing resistance, and
 `auth.int.test.ts`/`api-tokens.int.test.ts` exercise `requireAdmin`'s 403
-path end-to-end. `explicit-error-handling` is `partial`: every rejection
+path end-to-end. `should-return-typed-errors` is `partial`: every rejection
 these two files themselves produce is explicit, but `requireAuth` does not
 wrap its `await gate.authenticate(c.req)` call in a `try`/`catch`, so a
 rejected gate promise (a dependency failure, not an unauthenticated caller)
 propagates uncaught rather than being mapped to a specific status by this
 file — a deliberate scope boundary per the `AuthGate` contract (see Edge
 Cases), but still a case where this file itself does not produce the final
-error response. `data-minimization` passes: `rate-limit.ts` retains only
+error response. `should-collect-only-what-is-needed` passes: `rate-limit.ts` retains only
 the derived IP key and a count/reset timestamp per bucket — no request
 body, path, or other request data is captured by the limiter — and `bearer`
 returns a substring of one header with no further extraction.
@@ -556,6 +556,7 @@ returns a substring of one header with no further extraction.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.4.2 | 2026-12-27 | Mike Fullerton | Only an unqualified private (or no-store) counts as already private: a field-qualified private="..." keeps just the listed fields out of a shared cache (RFC 9111 §5.2.2.7), so it stays and an unqualified private is appended |
 | 1.4.1 | 2026-12-27 | Mike Fullerton | privateCacheControl makes every value private unless it already holds the private or no-store directive (matched on the directive name, case-insensitively): public is removed and private appended, other directives kept (max-age=60 becomes max-age=60, private; no-cache, no-transform becomes no-cache, no-transform, private); a value without public, such as max-age or s-maxage, was still shared-cacheable |
 | 1.4.0 | 2026-12-27 | Mike Fullerton | A response carrying the status_auth cookie requireAuth re-set is never shared-cacheable: after next(), a Cache-Control holding public has public replaced by private (other directives kept), none becomes private, any other value stands; privateCacheControl (auth/cookie.ts) holds the rule |

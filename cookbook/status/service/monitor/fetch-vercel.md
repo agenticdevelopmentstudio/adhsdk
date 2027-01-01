@@ -2,11 +2,11 @@
 id: c7b38706-a6bc-4ad6-852c-425a4ed11a27
 title: "Status Server Monitor Fetch Vercel"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -265,21 +265,22 @@ A fully successful poll or a fully successful on-demand fetch produces no log ou
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.access-patterns.timeout-configuration](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dc15eb62-a72c-5b09-b9e7-c1bed983f499) | passed | Access Patterns |
-| [adc.check.access-patterns.rate-limit-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/aed555ee-66e3-5f99-88ab-24674ed5c789) | passed | Access Patterns |
-| [adc.check.access-patterns.pagination-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e29ce31a-67cb-5690-b2ca-b1065ccdaf1a) | passed | Access Patterns |
-| [adc.check.access-patterns.retry-with-backoff](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bcb17bfe-d2d6-53f3-b2af-06b7eea3da61) | failed | Access Patterns |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-set-connection-and-read-timeouts ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Access Patterns |
+| must-honor-retry-after ([adc.guideline.implementing.networking.rate-limiting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c84400d9-83b3-4c4c-83d4-325dfa989202)) | passed | Access Patterns |
+| must-paginate-collection-endpoints ([adc.guideline.implementing.networking.pagination](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49acdf9f-e4cb-4492-a620-809438eefb37)) | passed | Access Patterns |
+| should-back-off-with-full-jitter ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | failed | Access Patterns |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
 
-`unit-test-coverage` is `passed`: `fetch-vercel.test.ts` carries one test per conformance vector (001-019), including `fetchVercelDeployError` and `fetchVercelBuildLog`; `vercel-deploys-pagination.test.ts`, `provider-cooldown.test.ts` and `deploy-error-shaping.test.ts` cover the same paths in more depth. `separation-of-concerns` passes: this file owns exactly one concern per exported symbol (paginated listing-and-mapping, single-deployment error composition, single-deployment build-log composition); it delegates phase computation to `vercelPhases`, commit formatting to `./format`, timestamp validation to `toValidDate`, and cooldown state to the shared registry, none of which it reimplements. `explicit-error-handling` passes: every failure path (non-ok response, thrown fetch, unparseable `created`, 429) is caught and logged via `console.error` with a distinguishing message, and is reflected in the returned value's shape — nothing fails silently with no trace. `timeout-configuration` passes: every one of the poll's page fetches and both on-demand fetches carries an `AbortSignal` deadline. `rate-limit-handling` passes: a 429 from any of the three network-calling functions is recorded via `noteRateLimited` honoring `Retry-After`, and `rateLimitedUntil` is checked before each one does any work. `pagination-support` passes: `fetchVercelDeployments` follows Vercel's `pagination.next` cursor across up to 5 pages, bounded independently by a lookback window, an overall time budget, and a hard page cap. `retry-with-backoff` fails as written: no failed call of any kind is retried within this file, a deliberate tradeoff recorded as fact in Design Decisions above, not a defended pass. `graceful-degradation` passes: a missing token is a full no-op (or a `null` return) rather than an error, a partial poll keeps and returns whatever rows were successfully fetched, and every failure mode of all three async functions resolves to a well-formed value rather than throwing out of the function.
+`must-unit-test-business-logic` is `passed`: `fetch-vercel.test.ts` carries one test per conformance vector (001-019), including `fetchVercelDeployError` and `fetchVercelBuildLog`; `vercel-deploys-pagination.test.ts`, `provider-cooldown.test.ts` and `deploy-error-shaping.test.ts` cover the same paths in more depth. `should-separate-ui-logic-and-data` passes: this file owns exactly one concern per exported symbol (paginated listing-and-mapping, single-deployment error composition, single-deployment build-log composition); it delegates phase computation to `vercelPhases`, commit formatting to `./format`, timestamp validation to `toValidDate`, and cooldown state to the shared registry, none of which it reimplements. `should-return-typed-errors` passes: every failure path (non-ok response, thrown fetch, unparseable `created`, 429) is caught and logged via `console.error` with a distinguishing message, and is reflected in the returned value's shape — nothing fails silently with no trace. `must-set-connection-and-read-timeouts` passes: every one of the poll's page fetches and both on-demand fetches carries an `AbortSignal` deadline. `must-honor-retry-after` passes: a 429 from any of the three network-calling functions is recorded via `noteRateLimited` honoring `Retry-After`, and `rateLimitedUntil` is checked before each one does any work. `must-paginate-collection-endpoints` passes: `fetchVercelDeployments` follows Vercel's `pagination.next` cursor across up to 5 pages, bounded independently by a lookback window, an overall time budget, and a hard page cap. `should-back-off-with-full-jitter` fails as written: no failed call of any kind is retried within this file, a deliberate tradeoff recorded as fact in Design Decisions above, not a defended pass. `must-degrade-gracefully` passes: a missing token is a full no-op (or a `null` return) rather than an error, a partial poll keeps and returns whatever rows were successfully fetched, and every failure mode of all three async functions resolves to a well-formed value rather than throwing out of the function.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (fetch-vercel.test.ts, 19 of 19 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

@@ -4,11 +4,11 @@
     "id": "da0c6c07-d0f4-4c6c-a1ef-51b696910c72",
     "title": "Status Server Monitor Integrations",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -47,7 +47,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2442f1b0895f03ba",
+  "synced": "c7d9414f0583511a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

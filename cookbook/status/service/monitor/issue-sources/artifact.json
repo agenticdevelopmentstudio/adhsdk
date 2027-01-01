@@ -4,11 +4,11 @@
     "id": "86e7936a-c295-4e1f-8f7a-7278b4849008",
     "title": "Status Server Monitor Issue Sources",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -44,7 +44,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "49b4f614682be380",
+  "synced": "a177a838f2b963f2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "ce157d5a-c145-4348-b58f-6a76c9fda1d6",
     "title": "Status Server MCP",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c050a3cd02a43c21",
+  "synced": "634a10a7bd252a1d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

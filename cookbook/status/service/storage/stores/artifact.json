@@ -4,11 +4,11 @@
     "id": "82524881-6da8-42fe-85a9-388651ee085d",
     "title": "Status Server Stores",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -64,7 +64,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8ad478b85df376e1",
+  "synced": "7d550c07828e6921",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

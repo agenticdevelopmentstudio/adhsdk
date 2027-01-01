@@ -2,11 +2,11 @@
 id: 9b95bde8-c47e-40a4-a21c-4a84c23ddbf1
 title: "Status Server Monitor Deploy View"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -181,17 +181,18 @@ Not applicable: this file contains no logging call of any kind — no `console.*
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
 
-`unit-test-coverage` is `passed`: `deploy-view.test.ts` carries one test per conformance vector (001-011), covering `envFromBranch`, `deployEnv`, `isRealEnvDeploy`/`isRealEnvDeployRow`, `deployLinks` and the `envFromProject` re-export, and `deploy-env.test.ts` adds the signal-precedence cases through `providerDeployToDTO`. `separation-of-concerns` passes: the file's own header comment states its scope precisely (deploy/environment and link derivation only), explicitly disclaiming row construction (the web client's job) and problem derivation (the board's job); it reads no configuration and performs no I/O of its own. `explicit-error-handling` passes: every "no signal" case is propagated as an explicit `null` return (`envFromBranch`, and `isRealEnvDeployRow`'s DTO-level `tier` gate in `provider-deploy.ts`) rather than silently defaulting or throwing, and the one place a real exception could occur — URL parsing inside `projectPageUrl` — is caught there and turned into an explicit fallback value, not swallowed without a trace. `fault-tolerance` passes: the module accepts arbitrary caller-supplied strings (branch names, project names, URLs) including ones deliberately shaped to break a naive object-literal lookup, and every function returns a well-typed result rather than throwing for any input in its documented domain.
+`must-unit-test-business-logic` is `passed`: `deploy-view.test.ts` carries one test per conformance vector (001-011), covering `envFromBranch`, `deployEnv`, `isRealEnvDeploy`/`isRealEnvDeployRow`, `deployLinks` and the `envFromProject` re-export, and `deploy-env.test.ts` adds the signal-precedence cases through `providerDeployToDTO`. `should-separate-ui-logic-and-data` passes: the file's own header comment states its scope precisely (deploy/environment and link derivation only), explicitly disclaiming row construction (the web client's job) and problem derivation (the board's job); it reads no configuration and performs no I/O of its own. `should-return-typed-errors` passes: every "no signal" case is propagated as an explicit `null` return (`envFromBranch`, and `isRealEnvDeployRow`'s DTO-level `tier` gate in `provider-deploy.ts`) rather than silently defaulting or throwing, and the one place a real exception could occur — URL parsing inside `projectPageUrl` — is caught there and turned into an explicit fallback value, not swallowed without a trace. `should-fail-gracefully-in-production-loudly-in-debug` passes: the module accepts arbitrary caller-supplied strings (branch names, project names, URLs) including ones deliberately shaped to break a naive object-literal lookup, and every function returns a well-typed result rather than throwing for any input in its documented domain.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (deploy-view.test.ts, 11 of 11 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

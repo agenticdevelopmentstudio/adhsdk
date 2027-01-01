@@ -2,11 +2,11 @@
 id: 99e2ec9b-b209-4af9-a7d9-f3c4cc5e27db
 title: "Status Server Monitor Cycle Runner"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -196,20 +196,21 @@ This is the only log line this file emits directly; a full sync whose prune dele
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | passed | Reliability |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.health-observability](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d4ece88d-eeff-5e3f-8823-d8c2929a35e0) | passed | Reliability |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | passed | Reliability |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-emit-health-metrics ([adc.guideline.implementing.observability.logging](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0f0c1da3-1c53-417b-890d-0259d7513c65)) | passed | Reliability |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
 
-`unit-test-coverage` passes: `cycle-runner.test.ts` carries one test per conformance vector (001-012), with every collaborator mocked (the alert queue and flush stay real for vector 004), covering the full-sync/probe-only gating, failure propagation, the maintenance log lines, the strict step ordering, config threading and the import list; `heartbeat.int.test.ts` additionally exercises the same gating against a real migrated database. `separation-of-concerns` passes: the file's own header comment states its role is to keep "the worker entry (`worker.ts`) pure glue," and it contains no business logic of its own — every decision (what to probe, how to alert, how to prune) lives in the collaborator it calls. `explicit-error-handling` passes: this file never swallows an error itself; `runCycle` and `runMaintenance` failures explicitly propagate (core-sweep-failure-propagates, maintenance-phase-failure-aborts-remainder), and every other collaborator's fail-soft contract is documented in that collaborator's own module. `error-recovery` passes: a failed cycle does not crash the host process — the caller (`scheduler.ts`'s `tick()`, external) catches and logs the rejection and retries on the next tick, while each collaborator this file depends on recovers transiently-failing calls (a peer, a provider, a webhook) independently. `graceful-degradation` passes: every optional dependency this file's collaborators reach — the peer roster, GlitchTip, PostHog, the heartbeat URL, the alert webhook — degrades to a no-op or a recorded-unreachable state rather than aborting the cycle when unset or unreachable. `health-observability` passes: the `[maintenance]` log line and the heartbeat ping are exactly the external-facing health signals this check calls for in a long-running background process. `idempotent-operations` passes: every write this file triggers on a retried (next-cycle) run is documented idempotent or non-duplicating by its own module — `rollupMetrics`-driven upserts, cutoff-keyed chunked pruning, an interval-gated snapshot, and a ping/flush that simply repeat with no side effect from repetition.
+`must-unit-test-business-logic` passes: `cycle-runner.test.ts` carries one test per conformance vector (001-012), with every collaborator mocked (the alert queue and flush stay real for vector 004), covering the full-sync/probe-only gating, failure propagation, the maintenance log lines, the strict step ordering, config threading and the import list; `heartbeat.int.test.ts` additionally exercises the same gating against a real migrated database. `should-separate-ui-logic-and-data` passes: the file's own header comment states its role is to keep "the worker entry (`worker.ts`) pure glue," and it contains no business logic of its own — every decision (what to probe, how to alert, how to prune) lives in the collaborator it calls. `should-return-typed-errors` passes: this file never swallows an error itself; `runCycle` and `runMaintenance` failures explicitly propagate (core-sweep-failure-propagates, maintenance-phase-failure-aborts-remainder), and every other collaborator's fail-soft contract is documented in that collaborator's own module. `should-retry-transient-failures` passes: a failed cycle does not crash the host process — the caller (`scheduler.ts`'s `tick()`, external) catches and logs the rejection and retries on the next tick, while each collaborator this file depends on recovers transiently-failing calls (a peer, a provider, a webhook) independently. `must-degrade-gracefully` passes: every optional dependency this file's collaborators reach — the peer roster, GlitchTip, PostHog, the heartbeat URL, the alert webhook — degrades to a no-op or a recorded-unreachable state rather than aborting the cycle when unset or unreachable. `should-emit-health-metrics` passes: the `[maintenance]` log line and the heartbeat ping are exactly the external-facing health signals this check calls for in a long-running background process. `should-make-operations-safe-to-repeat` passes: every write this file triggers on a retried (next-cycle) run is documented idempotent or non-duplicating by its own module — `rollupMetrics`-driven upserts, cutoff-keyed chunked pruning, an interval-gated snapshot, and a ping/flush that simply repeat with no side effect from repetition.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (cycle-runner.test.ts, 12 of 12 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

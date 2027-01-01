@@ -4,11 +4,11 @@
     "id": "60ff967b-b041-4723-913e-016fba7bae6d",
     "title": "Vercel API Client",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "58c8bc2719aa18a6",
+  "synced": "2106f92330e37f62",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

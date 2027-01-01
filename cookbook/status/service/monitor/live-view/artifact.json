@@ -4,11 +4,11 @@
     "id": "1f17d751-d49c-4f0a-89d9-20c17b9dcee4",
     "title": "Status Server Live View Verdicts",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3fc6930f0384c338",
+  "synced": "3b78a1b6d1395770",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

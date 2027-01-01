@@ -4,11 +4,11 @@
     "id": "9ff57831-bdf9-47ad-b009-bcc1de59d5f4",
     "title": "Telemetry State",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -26,7 +26,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ad5f2001c5c58b6b",
+  "synced": "b24f597bd8fb0f4f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

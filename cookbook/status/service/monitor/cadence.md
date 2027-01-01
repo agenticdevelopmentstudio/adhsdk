@@ -2,11 +2,11 @@
 id: 0f423d74-6916-41cb-9f3c-bdb29c416a96
 title: "Status Server Monitor Cadence"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -175,18 +175,19 @@ Not applicable: this file contains no `console.*` call or structured-logger call
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.good-test-properties](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9144e220-ad70-51db-ba81-cdb0cc1b66c8) | passed | Best Practices |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | partial | Reliability |
-| [adc.check.reliability.health-observability](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d4ece88d-eeff-5e3f-8823-d8c2929a35e0) | failed | Reliability |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| [adc.guideline.testing.properties-of-good-tests](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e5af9ba5-f484-40c3-9738-470090f5241c) | passed | Best Practices |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Reliability |
+| should-emit-health-metrics ([adc.guideline.implementing.observability.logging](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0f0c1da3-1c53-417b-890d-0259d7513c65)) | failed | Reliability |
 
-`unit-test-coverage` passes: `cadence.test.ts` exercises the boot-tick suppression, the boot-grace-to-first-sync transition, the recurring interval against a probe tick that must stay cheap, and the manual check-now's forced sync plus re-anchor, each with a deterministic injected clock. `separation-of-concerns` passes: this file's only concern is the timing decision itself — it performs no network I/O, no logging, and no knowledge of what a full sync actually does, leaving that entirely to `cycle-runner.ts` and the scheduler wiring described in `index.ts`'s header comment. `good-test-properties` passes: every test in `cadence.test.ts` drives an injected `now` function instead of real timers, making each test fast, isolated (a fresh cadence per test via the local `at()` helper), repeatable, and self-validating via plain `expect` assertions. `fault-tolerance` is `partial`: the code never throws or crashes on any input, including a zero, negative, or `undefined` `deploySyncIntervalMs` — but it also never rejects that input, so an unexpected state (a misconfigured caller) is tolerated in the sense of not crashing while producing the exact malfunction (`interval-and-delay-validation`) this file's own header comment says it exists to prevent; "doesn't crash" is satisfied, "handles unexpected input" is not. `health-observability` fails: `DeployCadence` exposes no way for any caller to read the pending anchor, when the last full sync happened, or why a given tick returned `false` — unlike `scheduler.ts`'s own `Scheduler` interface, which exposes `lastCycleAt`, `nextCycleAt`, and `cycleStale` for exactly this purpose, this file provides no equivalent observability surface of its own for a component consumed by a long-lived background process.
+`must-unit-test-business-logic` passes: `cadence.test.ts` exercises the boot-tick suppression, the boot-grace-to-first-sync transition, the recurring interval against a probe tick that must stay cheap, and the manual check-now's forced sync plus re-anchor, each with a deterministic injected clock. `should-separate-ui-logic-and-data` passes: this file's only concern is the timing decision itself — it performs no network I/O, no logging, and no knowledge of what a full sync actually does, leaving that entirely to `cycle-runner.ts` and the scheduler wiring described in `index.ts`'s header comment. `properties-of-good-tests` passes: every test in `cadence.test.ts` drives an injected `now` function instead of real timers, making each test fast, isolated (a fresh cadence per test via the local `at()` helper), repeatable, and self-validating via plain `expect` assertions. `should-fail-gracefully-in-production-loudly-in-debug` is `partial`: the code never throws or crashes on any input, including a zero, negative, or `undefined` `deploySyncIntervalMs` — but it also never rejects that input, so an unexpected state (a misconfigured caller) is tolerated in the sense of not crashing while producing the exact malfunction (`interval-and-delay-validation`) this file's own header comment says it exists to prevent; "doesn't crash" is satisfied, "handles unexpected input" is not. `should-emit-health-metrics` fails: `DeployCadence` exposes no way for any caller to read the pending anchor, when the last full sync happened, or why a given tick returned `false` — unlike `scheduler.ts`'s own `Scheduler` interface, which exposes `lastCycleAt`, `nextCycleAt`, and `cycleStale` for exactly this purpose, this file provides no equivalent observability surface of its own for a component consumed by a long-lived background process.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation |

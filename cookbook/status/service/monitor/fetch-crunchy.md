@@ -2,11 +2,11 @@
 id: f236e0ab-2623-4543-a3d9-9ffb4ba3f147
 title: "Status Server Monitor Fetch Crunchy"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -188,24 +188,25 @@ Subsystem: process `console` | Category: monitor
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.access-patterns.timeout-configuration](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dc15eb62-a72c-5b09-b9e7-c1bed983f499) | passed | Access Patterns |
-| [adc.check.access-patterns.retry-with-backoff](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bcb17bfe-d2d6-53f3-b2af-06b7eea3da61) | failed | Access Patterns |
-| [adc.check.access-patterns.rate-limit-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/aed555ee-66e3-5f99-88ab-24674ed5c789) | passed | Access Patterns |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | passed | Access Patterns |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | passed | Reliability |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | passed | Privacy and Data |
-| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | passed | Security |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-set-connection-and-read-timeouts ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Access Patterns |
+| should-back-off-with-full-jitter ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | failed | Access Patterns |
+| must-honor-retry-after ([adc.guideline.implementing.networking.rate-limiting](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c84400d9-83b3-4c4c-83d4-325dfa989202)) | passed | Access Patterns |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | passed | Access Patterns |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Reliability |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
+| must-require-tls-1-2-minimum ([adc.guideline.implementing.security.transport-security](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5b026378-d418-406a-9aab-6e3f043901af)) | passed | Security |
 
-`separation-of-concerns` passes: `fetchCrunchyClusters` only fetches and maps; `crunchyPhases` and `toValidDate` are pure, network-free functions it delegates to, and persisting the resulting deploy rows is a job external to this file. `unit-test-coverage` passes: `crunchy-deployments.test.ts` is a dedicated suite exercising the no-token no-op, successful mapping for all three phase outcomes, the Bearer header, both failure paths (HTTP error and thrown), the environment default, the absent-`clusters` case, and the absent-`state` default. `explicit-error-handling` passes: every failure path (HTTP error, 429, thrown/aborted request) is caught, logged, and resolved as an explicit `{ ok: false, deploys: [] }` — nothing is silently swallowed. `timeout-configuration` passes: the single request is bounded by an `AbortController` cleared in a `finally` block. `retry-with-backoff` fails as written: this file makes exactly one attempt and never retries, a deliberate choice recorded in Design Decisions, not an oversight. `rate-limit-handling` passes: a 429 is recorded via `noteRateLimited` honoring the `retry-after` header, and every subsequent call checks `rateLimitedUntil` before issuing a request, per **cooldown-gate** and **rate-limit-recorded**. `error-response-handling` passes: a non-`ok` HTTP response, a 429, and a thrown/aborted request are each handled by name in the source, even though they converge on the same return shape. `graceful-degradation` passes: an unconfigured integration and every failure mode resolve cleanly rather than throwing past this file's own boundary. `data-integrity` passes: `createdAt` is gated through `toValidDate` with a safe fallback, per **created-at-fallback**, so this file can never construct an Invalid Date. `no-pii-in-logs` passes: both `console.error` lines name only an HTTP status or a caught error, never the token or a response body. `secure-transport` passes: unlike its sibling GlitchTip/PostHog/Cloudflare fetchers, this file hardcodes its request origin to `https://api.crunchybridge.com` rather than accepting a caller-supplied host, so the transport scheme cannot be misconfigured to a non-TLS origin.
+`should-separate-ui-logic-and-data` passes: `fetchCrunchyClusters` only fetches and maps; `crunchyPhases` and `toValidDate` are pure, network-free functions it delegates to, and persisting the resulting deploy rows is a job external to this file. `must-unit-test-business-logic` passes: `crunchy-deployments.test.ts` is a dedicated suite exercising the no-token no-op, successful mapping for all three phase outcomes, the Bearer header, both failure paths (HTTP error and thrown), the environment default, the absent-`clusters` case, and the absent-`state` default. `should-return-typed-errors` passes: every failure path (HTTP error, 429, thrown/aborted request) is caught, logged, and resolved as an explicit `{ ok: false, deploys: [] }` — nothing is silently swallowed. `must-set-connection-and-read-timeouts` passes: the single request is bounded by an `AbortController` cleared in a `finally` block. `should-back-off-with-full-jitter` fails as written: this file makes exactly one attempt and never retries, a deliberate choice recorded in Design Decisions, not an oversight. `must-honor-retry-after` passes: a 429 is recorded via `noteRateLimited` honoring the `retry-after` header, and every subsequent call checks `rateLimitedUntil` before issuing a request, per **cooldown-gate** and **rate-limit-recorded**. `must-handle-documented-error-codes` passes: a non-`ok` HTTP response, a 429, and a thrown/aborted request are each handled by name in the source, even though they converge on the same return shape. `must-degrade-gracefully` passes: an unconfigured integration and every failure mode resolve cleanly rather than throwing past this file's own boundary. `must-detect-corrupt-data` passes: `createdAt` is gated through `toValidDate` with a safe fallback, per **created-at-fallback**, so this file can never construct an Invalid Date. `must-not-log-pii` passes: both `console.error` lines name only an HTTP status or a caught error, never the token or a response body. `must-require-tls-1-2-minimum` passes: unlike its sibling GlitchTip/PostHog/Cloudflare fetchers, this file hardcodes its request origin to `https://api.crunchybridge.com` rather than accepting a caller-supplied host, so the transport scheme cannot be misconfigured to a non-TLS origin.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation, documenting `fetchCrunchyClusters`'s token/cooldown gating, single bounded request, cluster-to-deploy-row mapping (including the healthy-by-default state handling and the environment/createdAt fallbacks), and the collapsed failure shape shared across HTTP-error, rate-limit, and thrown-exception paths. |

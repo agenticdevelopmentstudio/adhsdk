@@ -4,11 +4,11 @@
     "id": "21455a0c-b7b3-4121-8726-c6918d7af5a8",
     "title": "Status Server Monitor Sync",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -62,7 +62,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f7ae62b60c4a0c53",
+  "synced": "da0a8522623b8dae",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

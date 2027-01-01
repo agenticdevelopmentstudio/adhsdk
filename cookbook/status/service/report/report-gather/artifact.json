@@ -4,11 +4,11 @@
     "id": "24b45917-4361-44d8-a3dc-224cc2807aa9",
     "title": "Status Report Gather",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "5b7fce2948ea5607",
+  "synced": "0970ea75940c222b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

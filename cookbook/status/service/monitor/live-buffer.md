@@ -2,11 +2,11 @@
 id: fdfdaf38-95de-4475-98f4-e09fb998bb57
 title: "Status Server Monitor Live Buffer"
 type: ingredient
-version: 1.0.4
+version: 1.0.5
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -179,19 +179,20 @@ Not applicable: this file contains no `console.*` call or structured-logger call
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.good-test-properties](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9144e220-ad70-51db-ba81-cdb0cc1b66c8) | passed | Best Practices |
-| [adc.check.performance.resource-efficiency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d5fe7b8e-1051-5581-b2c5-1adae8fdd5fc) | passed | Performance |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
-| [adc.check.reliability.health-observability](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d4ece88d-eeff-5e3f-8823-d8c2929a35e0) | failed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| [adc.guideline.testing.properties-of-good-tests](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e5af9ba5-f484-40c3-9738-470090f5241c) | passed | Best Practices |
+| must-stay-quiet-when-idle ([adc.guideline.implementing.concurrency.concurrency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/6302654b-8200-4e03-862d-4734d4960d19)) | passed | Performance |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
+| should-emit-health-metrics ([adc.guideline.implementing.observability.logging](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0f0c1da3-1c53-417b-890d-0259d7513c65)) | failed | Reliability |
 
-`separation-of-concerns` passes: this file's only concern is storing and time-filtering deploy events in memory; it performs no network I/O, no persistence, no ownership policy, and no id-merge — those are left to `hooks.ts` and `reads.ts` respectively (see Design Decisions). `unit-test-coverage` is `passed`: `test/live-buffer.test.ts` carries one test per conformance vector (001-006), including the 200-entry eviction boundary and the inclusive `receivedAt >= sinceMs` filter edge, with the clock faked; `hooks.int.test.ts`, `hooks-alerting.int.test.ts`, and `live-deploy-targets.int.test.ts` additionally use `pushDeployEvent`/`clearDeployEvents` as setup/teardown. `good-test-properties` passes for the tests that do exercise it: each of the three integration suites calls `clearDeployEvents()` in `beforeEach`/`afterEach` specifically to keep the shared module state isolated between cases (the module's own doc comment on `clearDeployEvents` says as much — "module state persists across vitest cases"), and every assertion in those suites is a plain, repeatable, self-validating `expect(...)`. `resource-efficiency` passes: `push-evicts-oldest-beyond-capacity` bounds this long-lived, process-scoped structure to exactly 200 entries, so it cannot grow without bound across the process's lifetime regardless of webhook volume. `fault-tolerance` passes: neither `pushDeployEvent` nor `deployEventsSince` throws on any input reachable through their typed signatures — an out-of-range or `NaN` `sinceMs` simply produces an empty or full result via the `>=` comparison rather than a crash, and the shape of `deploy` is a caller precondition enforced upstream by `hooks.ts`'s webhook mappers, not by this file. `health-observability` fails: none of the three exported functions gives any caller a way to read the buffer's current size, its oldest or newest `receivedAt`, or a count of entries `push-evicts-oldest-beyond-capacity` has evicted — for a structure whose own doc comment flags a real, accepted data-loss mode (per-instance best-effort delivery on serverless), there is no signal a caller could use to notice how close to that mode the buffer is running.
+`should-separate-ui-logic-and-data` passes: this file's only concern is storing and time-filtering deploy events in memory; it performs no network I/O, no persistence, no ownership policy, and no id-merge — those are left to `hooks.ts` and `reads.ts` respectively (see Design Decisions). `must-unit-test-business-logic` is `passed`: `test/live-buffer.test.ts` carries one test per conformance vector (001-006), including the 200-entry eviction boundary and the inclusive `receivedAt >= sinceMs` filter edge, with the clock faked; `hooks.int.test.ts`, `hooks-alerting.int.test.ts`, and `live-deploy-targets.int.test.ts` additionally use `pushDeployEvent`/`clearDeployEvents` as setup/teardown. `properties-of-good-tests` passes for the tests that do exercise it: each of the three integration suites calls `clearDeployEvents()` in `beforeEach`/`afterEach` specifically to keep the shared module state isolated between cases (the module's own doc comment on `clearDeployEvents` says as much — "module state persists across vitest cases"), and every assertion in those suites is a plain, repeatable, self-validating `expect(...)`. `must-stay-quiet-when-idle` passes: `push-evicts-oldest-beyond-capacity` bounds this long-lived, process-scoped structure to exactly 200 entries, so it cannot grow without bound across the process's lifetime regardless of webhook volume. `should-fail-gracefully-in-production-loudly-in-debug` passes: neither `pushDeployEvent` nor `deployEventsSince` throws on any input reachable through their typed signatures — an out-of-range or `NaN` `sinceMs` simply produces an empty or full result via the `>=` comparison rather than a crash, and the shape of `deploy` is a caller precondition enforced upstream by `hooks.ts`'s webhook mappers, not by this file. `should-emit-health-metrics` fails: none of the three exported functions gives any caller a way to read the buffer's current size, its oldest or newest `receivedAt`, or a count of entries `push-evicts-oldest-beyond-capacity` has evicted — for a structure whose own doc comment flags a real, accepted data-loss mode (per-instance best-effort delivery on serverless), there is no signal a caller could use to notice how close to that mode the buffer is running.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.4 | 2026-11-14 | Mike Fullerton | Conformance tests added (live-buffer.test.ts, 6 of 6 vectors); unit-test-coverage now passed. |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |

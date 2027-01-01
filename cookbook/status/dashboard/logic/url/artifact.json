@@ -4,11 +4,11 @@
     "id": "9ab21212-c31d-4a4a-b563-2a2666eec03d",
     "title": "Status Web URL Host",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3897937bd595c237",
+  "synced": "f8bf4eb985722009",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

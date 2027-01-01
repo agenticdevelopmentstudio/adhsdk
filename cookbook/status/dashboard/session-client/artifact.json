@@ -4,11 +4,11 @@
     "id": "5935b39d-9451-48c1-8b99-bd510d66d1a0",
     "title": "Session Client",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -41,7 +41,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "66ec0aa6ae77d031",
+  "synced": "f08d789b523ab2e0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -1,0 +1,11 @@
+- **Unresolved row without `heldOpenBy`**: A row with `unresolved: true` and no `heldOpenBy` field MUST keep the server's verdict and be reported unresolved.
+- **Empty `heldOpenBy`**: A row with `unresolved: true` and `heldOpenBy: []` (a row in flight) MUST be reported unresolved against any problem list, including an empty one.
+- **Held-open problem cleared or replaced**: A row with `unresolved: true` and a non-empty `heldOpenBy` MUST be reported resolved when the problem list is empty, when the matching target has a different onset time, or when the matching onset time is on another target.
+- **Row not unresolved**: A row whose `unresolved` field is `false` or absent MUST be reported resolved, even when a matching problem exists.
+- **Non-integer or huge windows**: The activity-window-caption operation rounds to the nearest hour (for example 23.6h to `"24h"`); a whole-day multiple of 48h or more MUST switch to days, and 24h MUST stay `"24h"`.
+- **Invalid bounds**: If either bound given to the caption operation is invalid (for example from an unparseable time stamp upstream), the reference implementation performs no guard and returns the caption `"NaNh"`; a port whose numeric type has no equivalent invalid-number propagation should pick its own fallback (see Platform Notes).
+- **Negative or zero window**: The activity-window-caption operation MUST return `"1h"`.
+- **Headline with count 0 and a non-ok state**: The headline operation MUST return `"0 SERVICES NEED ATTENTION"` or `"0 PROBLEMS"`; the operation trusts the caller's pairing of state and count.
+- **Negative or fractional count**: The headline operation MUST interpolate it verbatim with the plural form (for example `"-1 PROBLEMS"`).
+- **Concurrent access**: Not applicable. The module is stateless, so calls cannot interleave.
+- **Error states and offline**: Not applicable. The module performs no I/O; a missing or stale board is handled by its callers, which map it to an "unknown" state before the wire-indicator translation map is consulted.

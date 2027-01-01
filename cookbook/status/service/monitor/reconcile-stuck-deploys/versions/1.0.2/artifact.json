@@ -1,0 +1,77 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "da18e58b-c2d9-4798-8143-2dd30b5976fc",
+    "title": "Status Server Monitor Reconcile Stuck Deploys",
+    "type": "ingredient",
+    "version": "1.0.2",
+    "status": "review",
+    "language": "en",
+    "created": "2026-09-24",
+    "modified": "2026-09-27",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "Re-fetches Vercel/Railway deploys stuck in flight by id, terminalizing vanished ones and expiring any unconfirmed for 6+ hours.",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "monitor",
+      "deploy",
+      "vercel",
+      "railway",
+      "rate-limiting",
+      "server"
+    ],
+    "depends-on": [
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c84400d9-83b3-4c4c-83d4-325dfa989202"
+    ],
+    "related": [
+      "e029def6-7d5d-4e52-b565-e2a6612179bb",
+      "96009fcc-e32e-4a40-9b3c-8b4f83f1cfec",
+      "4aad9d0a-4984-4021-ad1f-d8aa6a15b066"
+    ],
+    "references": [
+      "packages/web/packages/status-server/src/monitor/reconcile-stuck-deploys.ts (adhsdk)",
+      "packages/web/packages/status-server/src/monitor/deploy-status.ts (adhsdk)",
+      "packages/web/packages/status-server/src/monitor/sync.ts (adhsdk)",
+      "packages/web/packages/status-server/src/monitor/cycle-runner.ts (adhsdk)",
+      "packages/web/packages/status-server/src/storage/ports.ts (adhsdk)",
+      "packages/web/packages/status-server/src/libsql/stores/deploy-store.ts (adhsdk)",
+      "packages/web/packages/deploy-platform/src/conn/index.ts (adhsdk)",
+      "packages/web/packages/deploy-platform/src/cooldown/provider-cooldown.ts (adhsdk)",
+      "packages/web/packages/deploy-platform/src/util/map-limit.ts (adhsdk)",
+      "packages/web/packages/deploy-platform/src/providers/railway.ts (adhsdk)",
+      "packages/web/packages/status-server/test/reconcile-stuck-deploys.test.ts (adhsdk)"
+    ],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "ee1ec3b451e05bee",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

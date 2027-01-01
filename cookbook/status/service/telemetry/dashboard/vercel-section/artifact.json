@@ -4,11 +4,11 @@
     "id": "55ffb81c-6a7d-4837-9180-0b5d3fe952ec",
     "title": "Vercel Traffic Section",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7ef7dda3867346c6",
+  "synced": "ee0f7601037e8cd9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

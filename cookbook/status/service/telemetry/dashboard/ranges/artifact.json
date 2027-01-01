@@ -4,11 +4,11 @@
     "id": "d4e7dd53-4771-425f-af0a-0186ba89c3ef",
     "title": "Analytics Ranges",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "dca216e3fa109067",
+  "synced": "80018197f6adc3a9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

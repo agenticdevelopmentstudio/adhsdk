@@ -4,11 +4,11 @@
     "id": "fdfdaf38-95de-4475-98f4-e09fb998bb57",
     "title": "Status Server Monitor Live Buffer",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f9c99dba055ec39a",
+  "synced": "141da0e5fded0b4f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

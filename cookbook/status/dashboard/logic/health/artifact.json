@@ -4,11 +4,11 @@
     "id": "4ed891c0-4e4f-4955-8314-d143c45490ec",
     "title": "Health Classification (status-web)",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -27,7 +27,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f35d9cf2cd8bfb40",
+  "synced": "b0969cd16d2dd5d6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

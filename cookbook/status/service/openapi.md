@@ -2,11 +2,11 @@
 id: 0679e232-f536-4d02-b3f0-592d52d44582
 title: "Status Server OpenAPI"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -210,17 +210,18 @@ Not applicable: none of `build.ts`, `route-key.ts`, or `shared.ts` contains a lo
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.access-patterns.api-design-conventions](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b6745c95-4ef2-5ab4-8791-00ffc1d7b82d) | passed | Access Patterns |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| should-use-consistent-rest ([adc.guideline.implementing.networking.api-design](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49399746-a81f-4163-8b07-0cfa11d87c2e)) | passed | Access Patterns |
 
-`separation-of-concerns` passes: `build.ts` assembles the document, `route-key.ts` normalizes a route key, and `shared.ts` provides fragment builders — three single-purpose files with no duplicated logic between them, and the fourteen `paths/*.ts` modules each own their own route family's documentation, external to all three. `unit-test-coverage` is `passed`: every one of the 27 conformance vectors has a passing test in `test/openapi.test.ts` — the document assembly (vectors 001-010, including the stubbed path-collision and missing-`components` cases and the drift-guard collision in 026), every `normHonoPath` edge case (011-016, duplicate-slash collapse and the root-path fallback included), and each of `shared.ts`'s helpers (017-025, `zodJson`'s catch branch included). Vector 027 is covered by a test that pins today's convention that no two `*Schemas` maps share a schema name; the merge itself still has no collision detection. `explicit-error-handling` is `partial`: the one error path across these three files, `zodJson`'s `try`/`catch`, is a deliberate, documented fallback rather than an oversight, but it is nonetheless silently swallowed — a successful conversion and a caught exception that happens to produce the same permissive `{ type: 'object', additionalProperties: true }` shape are indistinguishable from outside the function, with no log or return value marking which branch ran. `api-design-conventions` passes: the OpenAPI paths these files assemble consistently use plural resource nouns, brace-style path parameters (via `pathParam` and, for the drift guard's own recomputation, `normHonoPath`'s `:name`-to-`{name}` rewrite), and one shared bearer/error/success-envelope vocabulary (`BEARER`, `errorResponse`, `okFlag`) reused by construction across all fourteen hand-written modules, rather than left to per-module hand-checking.
+`should-separate-ui-logic-and-data` passes: `build.ts` assembles the document, `route-key.ts` normalizes a route key, and `shared.ts` provides fragment builders — three single-purpose files with no duplicated logic between them, and the fourteen `paths/*.ts` modules each own their own route family's documentation, external to all three. `must-unit-test-business-logic` is `passed`: every one of the 27 conformance vectors has a passing test in `test/openapi.test.ts` — the document assembly (vectors 001-010, including the stubbed path-collision and missing-`components` cases and the drift-guard collision in 026), every `normHonoPath` edge case (011-016, duplicate-slash collapse and the root-path fallback included), and each of `shared.ts`'s helpers (017-025, `zodJson`'s catch branch included). Vector 027 is covered by a test that pins today's convention that no two `*Schemas` maps share a schema name; the merge itself still has no collision detection. `should-return-typed-errors` is `partial`: the one error path across these three files, `zodJson`'s `try`/`catch`, is a deliberate, documented fallback rather than an oversight, but it is nonetheless silently swallowed — a successful conversion and a caught exception that happens to produce the same permissive `{ type: 'object', additionalProperties: true }` shape are indistinguishable from outside the function, with no log or return value marking which branch ran. `should-use-consistent-rest` passes: the OpenAPI paths these files assemble consistently use plural resource nouns, brace-style path parameters (via `pathParam` and, for the drift guard's own recomputation, `normHonoPath`'s `:name`-to-`{name}` rewrite), and one shared bearer/error/success-envelope vocabulary (`BEARER`, `errorResponse`, `okFlag`) reused by construction across all fourteen hand-written modules, rather than left to per-module hand-checking.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (openapi.test.ts, 27 of 27 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

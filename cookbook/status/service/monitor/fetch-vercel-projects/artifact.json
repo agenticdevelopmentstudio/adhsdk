@@ -4,11 +4,11 @@
     "id": "4b16f67f-3877-47d3-97eb-af99581a5b11",
     "title": "Status Server Monitor Fetch Vercel Projects",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -53,7 +53,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "41c307773e6fc6c5",
+  "synced": "4be9a75ee8e5a44d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

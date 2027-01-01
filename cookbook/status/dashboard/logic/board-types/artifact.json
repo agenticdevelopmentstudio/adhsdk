@@ -4,11 +4,11 @@
     "id": "15c61cfc-543c-493d-b686-c605b773be83",
     "title": "Board Wire Types",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1aa5423fe4713f78",
+  "synced": "2276d08dabcc2e15",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

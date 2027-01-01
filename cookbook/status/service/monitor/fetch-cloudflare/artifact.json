@@ -4,11 +4,11 @@
     "id": "b3e2495c-5478-411c-80d7-9eefc2f2e297",
     "title": "Status Server Monitor Fetch Cloudflare",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "97d437fa732b6103",
+  "synced": "f71b7dbd1fa038d7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

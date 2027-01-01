@@ -4,11 +4,11 @@
     "id": "020cc0f0-04e9-4d03-8796-76027fb1131f",
     "title": "Status Server Storage Worker",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "5ce1c3a5e3494ead",
+  "synced": "3e0de8a445ed069e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

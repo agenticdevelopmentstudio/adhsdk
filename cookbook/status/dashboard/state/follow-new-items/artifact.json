@@ -4,11 +4,11 @@
     "id": "b0a16326-b88d-426d-a879-080284e541b4",
     "title": "Follow New Items",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -24,7 +24,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e6d7153df3fa5616",
+  "synced": "57a575528af6a191",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

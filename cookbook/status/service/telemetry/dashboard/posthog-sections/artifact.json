@@ -4,11 +4,11 @@
     "id": "4dc15a9e-c129-412a-9f14-e35146563d8d",
     "title": "PostHog Dashboard Sections",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ca7f5fd68bedc2fe",
+  "synced": "a8eecb5350178945",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

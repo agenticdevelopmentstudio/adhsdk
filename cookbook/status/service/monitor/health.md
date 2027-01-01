@@ -2,11 +2,11 @@
 id: 2871e97f-f971-46fe-a4d2-de57ad5c94c5
 title: "Status Server Monitor Health"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -189,17 +189,18 @@ Not applicable: this file contains no logging or console call of any kind; `clas
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
 
-`unit-test-coverage` is `passed`: `health.test.ts` carries one passing test per conformance vector (001 through 013), covering fast/slow 2xx, a 5xx, a missing body marker, a non-ok health-kind JSON body, a non-2xx `expectedStatus` match, a non-JSON body and a status-less JSON body falling through, the empty-body skip, the exact `DEGRADED_THRESHOLD_MS` latency boundary, the case-insensitive/non-string `status` coercion, and the evaluation order of the health-kind and marker checks. `separation-of-concerns` passes: this file's only responsibility is turning an already-observed probe outcome into a `HealthStatus` verdict; it performs no I/O, no persistence, and no HTTP/DNS work of its own, leaving fetching, timing, and body-reading to `probe.ts` (external). `explicit-error-handling` passes: the one error `classify` can encounter — `JSON.parse` throwing on a non-JSON `bodyText` — is caught by an explicit `try`/`catch` whose empty body is documented by an inline comment explaining the fall-through is deliberate, not an unhandled or silently-ignored exception path. `fault-tolerance` passes: `classify` accepts an arbitrary `bodyText` string (malformed JSON, HTML, or any other content) and an arbitrary `status` field shape (string, number, boolean, object) without throwing or crashing, per health-kind-json-parse-failure-falls-through and health-kind-status-field-string-coercion.
+`must-unit-test-business-logic` is `passed`: `health.test.ts` carries one passing test per conformance vector (001 through 013), covering fast/slow 2xx, a 5xx, a missing body marker, a non-ok health-kind JSON body, a non-2xx `expectedStatus` match, a non-JSON body and a status-less JSON body falling through, the empty-body skip, the exact `DEGRADED_THRESHOLD_MS` latency boundary, the case-insensitive/non-string `status` coercion, and the evaluation order of the health-kind and marker checks. `should-separate-ui-logic-and-data` passes: this file's only responsibility is turning an already-observed probe outcome into a `HealthStatus` verdict; it performs no I/O, no persistence, and no HTTP/DNS work of its own, leaving fetching, timing, and body-reading to `probe.ts` (external). `should-return-typed-errors` passes: the one error `classify` can encounter — `JSON.parse` throwing on a non-JSON `bodyText` — is caught by an explicit `try`/`catch` whose empty body is documented by an inline comment explaining the fall-through is deliberate, not an unhandled or silently-ignored exception path. `should-fail-gracefully-in-production-loudly-in-debug` passes: `classify` accepts an arbitrary `bodyText` string (malformed JSON, HTML, or any other content) and an arbitrary `status` field shape (string, number, boolean, object) without throwing or crashing, per health-kind-json-parse-failure-falls-through and health-kind-status-field-string-coercion.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (health.test.ts, 13 of 13 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

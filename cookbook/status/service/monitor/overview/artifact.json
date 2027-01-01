@@ -4,11 +4,11 @@
     "id": "add8a34c-a40d-417e-9ee8-aec108e73474",
     "title": "Status Server Monitor Overview",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -49,7 +49,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d3dafea9f537d161",
+  "synced": "49459af7d21d6640",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

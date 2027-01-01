@@ -4,11 +4,11 @@
     "id": "130fb0f2-e3a0-452a-bf7d-e49dbb56843e",
     "title": "Monitor Issues",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -41,7 +41,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "37e7ac0b7dfcdadc",
+  "synced": "972ea497f28600c6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

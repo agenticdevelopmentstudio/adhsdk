@@ -2,11 +2,11 @@
 id: 839f5416-d1e3-43fb-91a0-4829abdff427
 title: "Status Server Monitor Time Ago"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -277,24 +277,24 @@ function with no side effects of its own.
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | failed | Best Practices |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | failed | Best Practices |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
 
-`unit-test-coverage` is `passed`: `test/time-ago.test.ts` covers all eleven conformance
+`must-unit-test-business-logic` is `passed`: `test/time-ago.test.ts` covers all eleven conformance
 vectors with passing assertions. Before it, the source tree had no dedicated test file for
 `time-ago.ts`, and neither of its two callers' test files (`integrations-retry.test.ts`,
 `vercel-conclusive-backfill.test.ts`, `vercel-deploys-pagination.test.ts`) asserts on the
 `ageLabel`/`age`/`detail` string values that `timeAgo` produces — every requirement above
 is derived from reading `time-ago.ts` directly, with zero passing assertions behind it.
-`separation-of-concerns` passes: this file's only responsibility is elapsed-time
+`should-separate-ui-logic-and-data` passes: this file's only responsibility is elapsed-time
 formatting; it performs no I/O, no persistence, and no HTTP work of its own, leaving
-timestamp collection to its callers. `explicit-error-handling` is `failed`: a malformed
+timestamp collection to its callers. `should-return-typed-errors` is `failed`: a malformed
 `iso` produces an implicit error state (`NaN`, propagated silently through every
 comparison) that the function never checks for or handles explicitly — it is not caught,
 not validated, and not surfaced to the caller, per
-`no-iso-validation`. `fault-tolerance` passes: `timeAgo` never throws or crashes for any
+`no-iso-validation`. `should-fail-gracefully-in-production-loudly-in-debug` passes: `timeAgo` never throws or crashes for any
 input reachable through its declared parameter types, including the malformed-`iso` case;
 it degrades to an incorrect but non-crashing string rather than raising an exception.
 
@@ -302,6 +302,7 @@ it degrades to an incorrect but non-crashing string rather than raising an excep
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (time-ago.test.ts, 11 of 11 vectors); unit-test-coverage now passed. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

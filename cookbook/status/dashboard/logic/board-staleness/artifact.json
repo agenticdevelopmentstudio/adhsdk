@@ -4,11 +4,11 @@
     "id": "01f6f7b6-4bc5-4f35-a46a-1e80fe470097",
     "title": "Board Staleness",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -26,7 +26,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c079414bfc017b7b",
+  "synced": "b96aa7e635848ffe",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

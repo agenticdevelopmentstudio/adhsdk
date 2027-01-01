@@ -4,11 +4,11 @@
     "id": "74380f06-a663-44c7-981d-191301a66b8e",
     "title": "Platform Filter Options",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -26,7 +26,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "61ded4a92d9addc1",
+  "synced": "204c3d6ad307896a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

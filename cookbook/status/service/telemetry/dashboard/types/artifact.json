@@ -4,11 +4,11 @@
     "id": "f06a7f7a-1b36-4dfc-a17d-71d20d576155",
     "title": "Dashboard Wire Types",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "136a46f68d820669",
+  "synced": "e25d8500b85dbee2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 5edf4567-65dd-40d7-814e-8604ee70f131
 title: "Monitor Types"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -202,17 +202,18 @@ Not applicable: the module contains no log call of any kind — it declares data
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.reliability.data-integrity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d773e5db-bb22-5da8-a6f1-953c35a3798d) | passed | Reliability |
-| [adc.check.reliability.health-observability](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d4ece88d-eeff-5e3f-8823-d8c2929a35e0) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| must-detect-corrupt-data ([adc.guideline.implementing.security.input-validation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/4ca8a3d5-cdcc-4f74-a2ec-3a198608b419)) | passed | Reliability |
+| should-emit-health-metrics ([adc.guideline.implementing.observability.logging](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0f0c1da3-1c53-417b-890d-0259d7513c65)) | passed | Reliability |
 
-`separation-of-concerns` passes because this file declares wire shapes only, importing nothing from a route, a DB store, or a provider fetcher, and exporting no function or value of its own — construction (`serviceDtos`, `deploymentDtos`, `buildUptime`, `queryHistory` in `routes/reads.ts`; `providerDeployToDTO` in `provider-deploy.ts`; `runIntegrationsCheck` in `integrations.ts`) is entirely the concern of other files. `unit-test-coverage` is `passed`: this file declares no function, so `test/types-vectors.int.test.ts` exercises each vector through the producer that builds the shape (`/status`, `/uptime` and `/history` through the app, `providerDeployToDTO`, `runIntegrationsCheck` and the self-check stabilizer), one test per vector 001-011. `data-integrity` passes because every field on every interface this file declares is non-optional (per **service-status-dto-all-fields-required**, **deployment-dto-all-fields-required**, and the rest of the all-fields-required requirements), so a value omitting a field fails structural typing at compile time; the one caveat is `status-web`'s independent mirror, which is a different file's declaration, not this one's, and is documented as an external drift risk rather than a defect here. `health-observability` passes because several fields exist expressly so a consumer can judge data freshness rather than trust a value blindly: `lastCheckedAt`/`checkedAt` timestamp each check, and `phaseConfirmedAt` — per its own comment — turns an in-flight deploy phase into "a claim with a freshness deadline, not a fact."
+`should-separate-ui-logic-and-data` passes because this file declares wire shapes only, importing nothing from a route, a DB store, or a provider fetcher, and exporting no function or value of its own — construction (`serviceDtos`, `deploymentDtos`, `buildUptime`, `queryHistory` in `routes/reads.ts`; `providerDeployToDTO` in `provider-deploy.ts`; `runIntegrationsCheck` in `integrations.ts`) is entirely the concern of other files. `must-unit-test-business-logic` is `passed`: this file declares no function, so `test/types-vectors.int.test.ts` exercises each vector through the producer that builds the shape (`/status`, `/uptime` and `/history` through the app, `providerDeployToDTO`, `runIntegrationsCheck` and the self-check stabilizer), one test per vector 001-011. `must-detect-corrupt-data` passes because every field on every interface this file declares is non-optional (per **service-status-dto-all-fields-required**, **deployment-dto-all-fields-required**, and the rest of the all-fields-required requirements), so a value omitting a field fails structural typing at compile time; the one caveat is `status-web`'s independent mirror, which is a different file's declaration, not this one's, and is documented as an external drift risk rather than a defect here. `should-emit-health-metrics` passes because several fields exist expressly so a consumer can judge data freshness rather than trust a value blindly: `lastCheckedAt`/`checkedAt` timestamp each check, and `phaseConfirmedAt` — per its own comment — turns an in-flight deploy phase into "a claim with a freshness deadline, not a fact."
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (types-vectors.int.test.ts, 11 of 11 vectors); unit-test-coverage now passed. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Prose no longer cites a requirement id that does not exist. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to status/service/monitor/. |

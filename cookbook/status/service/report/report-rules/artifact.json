@@ -4,11 +4,11 @@
     "id": "581dbca7-c086-48ee-a6e9-e4b80536aa1f",
     "title": "Status Report Rules",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7e1f978ad7771b5c",
+  "synced": "e036f4be70e81b6b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

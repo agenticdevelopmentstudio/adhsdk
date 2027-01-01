@@ -4,11 +4,11 @@
     "id": "d76fe59c-9633-4d9f-82c7-4091c5e7f54e",
     "title": "Row Detail",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -26,7 +26,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ccc0d193b1f2a169",
+  "synced": "061a4663f59fc3c6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

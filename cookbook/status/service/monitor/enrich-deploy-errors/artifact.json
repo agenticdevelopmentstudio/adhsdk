@@ -4,11 +4,11 @@
     "id": "e029def6-7d5d-4e52-b565-e2a6612179bb",
     "title": "Status Server Monitor Enrich Deploy Errors",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -45,7 +45,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "68f442b415ca8bae",
+  "synced": "85cd5f764df9bbf3",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

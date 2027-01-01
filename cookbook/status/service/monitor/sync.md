@@ -2,11 +2,11 @@
 id: 21455a0c-b7b3-4121-8726-c6918d7af5a8
 title: "Status Server Monitor Sync"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -250,22 +250,23 @@ This file uses plain `console.log`/`console.error` calls with a literal `[sync]`
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.error-recovery](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/694a971d-282d-501b-8861-c4ece3b01edd) | passed | Reliability |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
-| [adc.check.reliability.fault-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bf974abf-71df-5370-9d43-fa7e563fc353) | passed | Reliability |
-| [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | passed | Reliability |
-| [adc.check.reliability.idempotent-operations](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b476dbc7-de81-5f6b-8d9e-de6d319e631b) | passed | Reliability |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| should-retry-transient-failures ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | passed | Reliability |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
+| should-fail-gracefully-in-production-loudly-in-debug ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Reliability |
+| must-leave-consistent-state-on-timeout ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | passed | Reliability |
+| should-make-operations-safe-to-repeat ([adc.principle.idempotency](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/39c2d053-006f-42c9-9db4-d991c1688024)) | passed | Reliability |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
 
-`unit-test-coverage` passes: `sync-guard.test.ts` pins `guard`'s three branches directly (timeout, throw, pass-through), `sync.int.test.ts` exercises `runCycle` end-to-end across the probe/rollup/skip-deploys/prune/fail-soft-poll/structural-prune paths, and `retire-unclaimed-monitors.int.test.ts` exhaustively pins the deletion rule's positive and every withheld case through `runCycle` itself. `separation-of-concerns` passes: this file composes and sequences, but the deletion rule's own preconditions live in `endpointsClaimedByNothing` (`deploy-platform/engine/run.ts`), the ownership correlation lives in `board/ownership.ts`, each provider's own fetch/parse lives in its own `fetch-*.ts` module, and the board-derivation/ledger logic lives in `board/reconcile.ts` and `board/derive.ts` — this file owns only the cycle's own sequencing, fail-soft wrapping, and the one caller-side veto (`stillServing`) that no lower layer can see. `explicit-error-handling` passes: every fail-soft path is an explicit `try`/`catch` or `.catch` with a logged fallback (`guard`, the `enumerateDeployProjects` catch), and every other step is left to propagate deliberately, documented under Edge Cases, rather than silently swallowed. `error-recovery` passes: a rejected `runCycle` call does not corrupt state for the next attempt — every write in this file is either idempotent or narrowly scoped, so a retried cycle (by the caller, on the next tick) picks up cleanly. `graceful-degradation` passes: a missing token, a rate-limited provider, a thrown fetch, or an overrunning poll each degrade to the same `{ ok: false }` fallback shape and a recorded blind spot, never an aborted cycle. `fault-tolerance` passes: one provider's failure (network down, API error, timeout) never prevents the other three providers' polls, the endpoint probe, or the ledger write from completing. `timeout-handling` passes: `guard`'s `PROVIDER_POLL_TIMEOUT_MS` cap is exactly the "one slow/hung platform must not wedge the cycle" mechanism this check calls for. `idempotent-operations` passes: `retireEndpoint` is documented idempotent (an already-deleted id is a no-op), `upsertDeployments`/`learnProjectIds` are upserts, `pruneOlderThanDays` is a repeatable cutoff-keyed delete, and `stampLiveHosts` only writes rows whose computed value actually changed. `secure-log-output` passes: every `console.log`/`console.error` call in this file logs endpoint URLs, project names, hostnames, and error objects — never a provider token or any other credential value, even though `conn` (which holds them) is threaded through several of this file's own calls.
+`must-unit-test-business-logic` passes: `sync-guard.test.ts` pins `guard`'s three branches directly (timeout, throw, pass-through), `sync.int.test.ts` exercises `runCycle` end-to-end across the probe/rollup/skip-deploys/prune/fail-soft-poll/structural-prune paths, and `retire-unclaimed-monitors.int.test.ts` exhaustively pins the deletion rule's positive and every withheld case through `runCycle` itself. `should-separate-ui-logic-and-data` passes: this file composes and sequences, but the deletion rule's own preconditions live in `endpointsClaimedByNothing` (`deploy-platform/engine/run.ts`), the ownership correlation lives in `board/ownership.ts`, each provider's own fetch/parse lives in its own `fetch-*.ts` module, and the board-derivation/ledger logic lives in `board/reconcile.ts` and `board/derive.ts` — this file owns only the cycle's own sequencing, fail-soft wrapping, and the one caller-side veto (`stillServing`) that no lower layer can see. `should-return-typed-errors` passes: every fail-soft path is an explicit `try`/`catch` or `.catch` with a logged fallback (`guard`, the `enumerateDeployProjects` catch), and every other step is left to propagate deliberately, documented under Edge Cases, rather than silently swallowed. `should-retry-transient-failures` passes: a rejected `runCycle` call does not corrupt state for the next attempt — every write in this file is either idempotent or narrowly scoped, so a retried cycle (by the caller, on the next tick) picks up cleanly. `must-degrade-gracefully` passes: a missing token, a rate-limited provider, a thrown fetch, or an overrunning poll each degrade to the same `{ ok: false }` fallback shape and a recorded blind spot, never an aborted cycle. `should-fail-gracefully-in-production-loudly-in-debug` passes: one provider's failure (network down, API error, timeout) never prevents the other three providers' polls, the endpoint probe, or the ledger write from completing. `must-leave-consistent-state-on-timeout` passes: `guard`'s `PROVIDER_POLL_TIMEOUT_MS` cap is exactly the "one slow/hung platform must not wedge the cycle" mechanism this check calls for. `should-make-operations-safe-to-repeat` passes: `retireEndpoint` is documented idempotent (an already-deleted id is a no-op), `upsertDeployments`/`learnProjectIds` are upserts, `pruneOlderThanDays` is a repeatable cutoff-keyed delete, and `stampLiveHosts` only writes rows whose computed value actually changed. `must-not-log-pii` passes: every `console.log`/`console.error` call in this file logs endpoint URLs, project names, hostnames, and error objects — never a provider token or any other credential value, even though `conn` (which holds them) is threaded through several of this file's own calls.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation |

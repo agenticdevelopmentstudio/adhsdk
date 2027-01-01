@@ -4,11 +4,11 @@
     "id": "033e89fb-48b3-424d-984d-e4f29e9a6708",
     "title": "Dashboard Queries",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b30af63ac0b10a35",
+  "synced": "9a8f2d43386fb3f5",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

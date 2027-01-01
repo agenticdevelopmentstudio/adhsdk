@@ -2,11 +2,11 @@
 id: 581dbca7-c086-48ee-a6e9-e4b80536aa1f
 title: "Status Report Rules"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -304,10 +304,10 @@ Not applicable: the module has no log call. Failures are returned as coverage en
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | Best Practices |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | Reliability |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | passed | Best Practices |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | passed | Reliability |
 
 The module is pure and separate from reading, so separation of concerns is met. Every conformance vector has a passing test in `test/report-rules.test.ts`, helper edge cases included (`firstLine` widths, the config-degraded note, the exact uptime floor, `newestPerTarget`), so unit-test coverage is passed. A failed source is returned as data and never thrown, which meets explicit error handling, and the report still builds from the other sources, which meets graceful degradation.
 
@@ -315,6 +315,7 @@ The module is pure and separate from reading, so separation of concerns is met. 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (report-rules.test.ts, 40 of 40 vectors); unit-test coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Removed the transport sentence from the WinUI note, pinned FAILURE_RATE_HIGH 0.05 and its source module in constants-values, linked the gather and wire-types recipes and added the wire-types and dashboard-views recipes to depends-on, fixed the monitor-problems title format, and added vectors 038 to 040 for finding shape and the 5% and 15-issue boundaries. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

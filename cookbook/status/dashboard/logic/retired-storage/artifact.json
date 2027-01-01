@@ -4,11 +4,11 @@
     "id": "ae8d4137-e2fc-495f-9592-46ad4b1ac60f",
     "title": "Retired Storage",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -26,7 +26,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "468eb231f39140ac",
+  "synced": "3fbb3af4f38925d6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

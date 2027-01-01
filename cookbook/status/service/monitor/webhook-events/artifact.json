@@ -4,11 +4,11 @@
     "id": "937650ae-ac85-43f4-8aa4-708207e0d745",
     "title": "Status Server Monitor Webhook Events",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -48,7 +48,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "49f4d15e3046efe4",
+  "synced": "52f558dccc3af1b2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

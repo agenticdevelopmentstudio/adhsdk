@@ -4,11 +4,11 @@
     "id": "4b068644-9e3a-42bf-bce8-4f3068dea7e3",
     "title": "Status Web Deploy Status",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "29d928c844e4b1e1",
+  "synced": "0e51f050fcec74b7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

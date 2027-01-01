@@ -4,11 +4,11 @@
     "id": "b7397142-dfab-4ea4-983e-3f0fdcc17fac",
     "title": "Activity History",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -24,7 +24,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "d57c4e93eacb84c6",
+  "synced": "76aadd3e069a05b6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

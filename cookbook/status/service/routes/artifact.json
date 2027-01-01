@@ -4,11 +4,11 @@
     "id": "77587f0b-5a27-44d9-a507-46bb90c9046a",
     "title": "Status Server Routes",
     "type": "ingredient",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -44,7 +44,7 @@
     "approved-date": "",
     "references": []
   },
-  "synced": "28e1c9bd78989221",
+  "synced": "1070fd0bae169f8c",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,11 +2,11 @@
 id: 5935b39d-9451-48c1-8b99-bd510d66d1a0
 title: "Session Client"
 type: ingredient
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2027-01-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -287,24 +287,24 @@ Not applicable: neither piece of this logic calls a console or logging API; the 
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.access-patterns.error-response-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/064273f4-c09b-56ec-b1d2-a9ad1015b5ef) | passed | Access Patterns |
-| [adc.check.access-patterns.retry-with-backoff](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bcb17bfe-d2d6-53f3-b2af-06b7eea3da61) | passed | Access Patterns |
-| [adc.check.access-patterns.timeout-configuration](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dc15eb62-a72c-5b09-b9e7-c1bed983f499) | failed | Access Patterns |
-| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | partial | Reliability |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.privacy-and-data.secure-data-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9d865cfa-ff98-5b90-b5da-58a611d3535b) | passed | Privacy and Data |
-| [adc.check.privacy-and-data.data-minimization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/991d2adb-3f9a-524d-8218-529592614159) | passed | Privacy and Data |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | partial | Internationalization |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-handle-documented-error-codes ([adc.guideline.implementing.networking.error-responses](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/631b7b61-985a-4f5d-9c44-2cfbfdb9091b)) | passed | Access Patterns |
+| should-back-off-with-full-jitter ([adc.guideline.implementing.networking.retry-and-resilience](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/cef41f52-bfc6-4ff0-bb67-eb52521c7391)) | passed | Access Patterns |
+| must-set-connection-and-read-timeouts ([adc.guideline.implementing.networking.timeouts](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c3883e6e-3bce-4bb9-a3be-61509a139288)) | failed | Access Patterns |
+| must-degrade-gracefully ([adc.guideline.implementing.networking.offline-and-connectivity](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/67c59594-a5dc-46f2-aa61-3436921294c7)) | partial | Reliability |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| should-collect-only-what-is-needed ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
+| must-make-user-facing-strings-localizable ([adc.guideline.implementing.internationalization.localization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/57cbdb9d-4cf7-4a39-bdd8-99d28be983ca)) | partial | Internationalization |
 
-`separation-of-concerns` passes: the session fetch is a pure async function over an injected client and transport, the caching policy lives in one hook, the header projection in another, and the DTOs are a type-only module; neither file renders anything. `unit-test-coverage` passes: `header-auth.test.ts` covers `fetchStatusUser` and the query key, and `header-auth.dom.test.tsx` covers `useStatusUser`, `useStatusHeaderAuth` and `onLogout`, one test per conformance vector (status-web-src-001 to 020). `explicit-error-handling` is `partial`: non-OK `/auth/me` responses become an explicit `Error`, but `useStatusUser` drops the query's error state, so a cold-load failure reads as signed-out (the open question on first-load-failure-projection), and a rejected logout POST escapes as an unhandled rejection. `error-response-handling` passes: every non-OK `/auth/me` status is treated uniformly as a failure carrying the status code, never misread as sign-out. `retry-with-backoff` passes: the session query retries 3 times with React Query's default exponential backoff. `timeout-configuration` fails: neither request sets a timeout or abort signal. `graceful-degradation` is `partial`: a cached session survives backend blips unchanged, but a failure on the first load degrades to a signed-out header with no error indication. `secure-storage` passes: the credential is an httpOnly cookie the client never reads or stores. `secure-data-storage` passes: the user record lives only in in-memory cache, never in persistent storage. `data-minimization` passes: the header seam receives only a display name, not the role or (unless it is the fallback) the email. `no-hardcoded-strings` is `partial`: the thrown error message is English-only, though this module never displays it.
+`should-separate-ui-logic-and-data` passes: the session fetch is a pure async function over an injected client and transport, the caching policy lives in one hook, the header projection in another, and the DTOs are a type-only module; neither file renders anything. `must-unit-test-business-logic` passes: `header-auth.test.ts` covers `fetchStatusUser` and the query key, and `header-auth.dom.test.tsx` covers `useStatusUser`, `useStatusHeaderAuth` and `onLogout`, one test per conformance vector (status-web-src-001 to 020). `should-return-typed-errors` is `partial`: non-OK `/auth/me` responses become an explicit `Error`, but `useStatusUser` drops the query's error state, so a cold-load failure reads as signed-out (the open question on first-load-failure-projection), and a rejected logout POST escapes as an unhandled rejection. `must-handle-documented-error-codes` passes: every non-OK `/auth/me` status is treated uniformly as a failure carrying the status code, never misread as sign-out. `should-back-off-with-full-jitter` passes: the session query retries 3 times with React Query's default exponential backoff. `must-set-connection-and-read-timeouts` fails: neither request sets a timeout or abort signal. `must-degrade-gracefully` is `partial`: a cached session survives backend blips unchanged, but a failure on the first load degrades to a signed-out header with no error indication. `must-use-platform-secure-storage` passes: the credential is an httpOnly cookie the client never reads or stores. `must-use-platform-secure-storage` passes: the user record lives only in in-memory cache, never in persistent storage. `should-collect-only-what-is-needed` passes: the header seam receives only a display name, not the role or (unless it is the fallback) the email. `must-make-user-facing-strings-localizable` is `partial`: the thrown error message is English-only, though this module never displays it.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (header-auth.test.ts, header-auth.dom.test.tsx, 20 of 20 vectors); unit-test-coverage now passed. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved first-load-failure-projection marker as current behavior plus pending decision |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to status/dashboard/. |

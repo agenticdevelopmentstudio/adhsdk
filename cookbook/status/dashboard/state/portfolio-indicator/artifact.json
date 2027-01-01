@@ -4,11 +4,11 @@
     "id": "43d93a67-c469-40d1-8465-076cd782e1b2",
     "title": "Portfolio Indicator",
     "type": "ingredient",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4151ef34e75c073a",
+  "synced": "409ff8f1eff4baae",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

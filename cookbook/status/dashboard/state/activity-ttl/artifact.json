@@ -4,11 +4,11 @@
     "id": "f97631a6-531f-45c9-98a9-c5a292a2e6ea",
     "title": "Activity TTL",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -24,7 +24,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4aa85a15b4839500",
+  "synced": "adf01729efc5d346",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

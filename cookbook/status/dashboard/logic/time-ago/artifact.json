@@ -4,11 +4,11 @@
     "id": "66b7f642-d41d-4d84-aea7-624a5f47eef3",
     "title": "Status Web Time Ago",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "3b7f83c199902894",
+  "synced": "b9cd4afb59e2a79f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

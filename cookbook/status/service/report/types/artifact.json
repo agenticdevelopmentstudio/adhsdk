@@ -4,11 +4,11 @@
     "id": "e2b50620-c7b1-4268-a56e-e039fea3349f",
     "title": "Status Report Wire Types",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7fb1f470f0e28540",
+  "synced": "c04a4be68c3b206f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

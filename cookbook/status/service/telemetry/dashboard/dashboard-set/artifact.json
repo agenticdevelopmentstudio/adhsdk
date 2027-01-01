@@ -4,11 +4,11 @@
     "id": "f03325ef-f4c6-43ab-9a88-1a0bf3daa002",
     "title": "Dashboard Set",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "5fa37f367a01c703",
+  "synced": "e25813ca3c08b22a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

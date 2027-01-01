@@ -4,11 +4,11 @@
     "id": "da6524ff-4def-461c-a885-d385a118e596",
     "title": "Deploy Engine",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -47,7 +47,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "55cbea3375f437d5",
+  "synced": "5251f6516cba23fc",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

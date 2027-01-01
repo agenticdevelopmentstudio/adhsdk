@@ -4,11 +4,11 @@
     "id": "ef8570df-111e-484f-aad7-20ad49bd34dc",
     "title": "Overall Status Rollup",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -27,7 +27,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "5256a47b7db21d9a",
+  "synced": "5f22d5eb896907b2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

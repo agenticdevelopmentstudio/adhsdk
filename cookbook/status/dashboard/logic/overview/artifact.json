@@ -4,11 +4,11 @@
     "id": "ba5855cd-bd4c-49be-b7d3-4c3f7f35434e",
     "title": "Overview Projections",
     "type": "ingredient",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "933a104cc72d3a01",
+  "synced": "a48637f6b5522771",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

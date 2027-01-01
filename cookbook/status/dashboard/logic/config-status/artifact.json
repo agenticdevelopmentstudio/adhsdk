@@ -4,11 +4,11 @@
     "id": "728521cd-aaaa-48bb-92b3-273c8467cee8",
     "title": "Configuration Status",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -27,7 +27,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "fef7097343b9c8dd",
+  "synced": "7a82bc094c3f74c6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

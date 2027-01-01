@@ -4,11 +4,11 @@
     "id": "eb7e9eeb-86f3-4053-827a-ea259833c6ad",
     "title": "Dashboard API",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -44,7 +44,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "309890c1eddb1f43",
+  "synced": "586b06a11ad300f9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

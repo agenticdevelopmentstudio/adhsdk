@@ -1,0 +1,81 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "7984f592-a12d-49da-806c-ff39d9557998",
+    "title": "Status Server Board",
+    "type": "ingredient",
+    "version": "1.0.3",
+    "status": "review",
+    "language": "en",
+    "created": "2026-09-24",
+    "modified": "2026-10-04",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "Status backend's board fold: the pure functions under `src/board/` that reduce deploy, HTTP/DNS, platform-health, GlitchTip-error, and roster facts into one `Board` (a Problems list, an Activity feed, an overall indicator, and the set of currently monitored targets), plus the target-key minting, ownership resolution, and ledger-reconciliation entrypoint that keep every board sub-system agreeing on one spelling of \"which target\".",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "monitoring",
+      "status",
+      "deploy",
+      "activity-feed",
+      "pure-function"
+    ],
+    "depends-on": [
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/49acdf9f-e4cb-4492-a620-809438eefb37",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c6f45d8b-ed7e-483b-9f83-fc811635758f",
+      "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd"
+    ],
+    "related": [
+      "735b4e58-bce9-4754-ad3f-bf0344fd4b32"
+    ],
+    "references": [
+      "packages/web/packages/status-server/src/board/target-key.ts (adhsdk)",
+      "packages/web/packages/status-server/src/board/ownership.ts (adhsdk)",
+      "packages/web/packages/status-server/src/board/derive-problems.ts (adhsdk)",
+      "packages/web/packages/status-server/src/board/derive-activity.ts (adhsdk)",
+      "packages/web/packages/status-server/src/board/derive.ts (adhsdk)",
+      "packages/web/packages/status-server/src/board/facts.ts (adhsdk)",
+      "packages/web/packages/status-server/src/board/reconcile.ts (adhsdk)",
+      "packages/web/packages/status-server/src/board/types.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-target-key.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-ownership.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-deploy.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-endpoint.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-errors.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-monitoring.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-regressions.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-activity.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-activity-page.test.ts (adhsdk)",
+      "packages/web/packages/status-server/test/board-facts.test.ts (adhsdk)"
+    ],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "c9b389f89e71c641",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

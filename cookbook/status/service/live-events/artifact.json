@@ -4,11 +4,11 @@
     "id": "635cbbe4-a8e1-4ae1-a8a5-437f5bba27a6",
     "title": "Status Server Live",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -42,7 +42,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "605d8ee154e73090",
+  "synced": "a8405817cf2a35c8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

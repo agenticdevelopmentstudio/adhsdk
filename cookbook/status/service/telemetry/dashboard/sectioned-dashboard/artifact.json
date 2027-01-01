@@ -4,11 +4,11 @@
     "id": "af0bacb9-bc1f-4773-85f5-35e33ae590ab",
     "title": "Sectioned Dashboard",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "25663bcd4d977a1c",
+  "synced": "bb6aac00e0455aa0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

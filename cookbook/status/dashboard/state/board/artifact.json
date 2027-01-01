@@ -4,11 +4,11 @@
     "id": "7610ef55-32c9-43b6-8a70-aaa247cc4899",
     "title": "Board State",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -26,7 +26,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4a249944e566384f",
+  "synced": "24c30bb29e9857ec",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

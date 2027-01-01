@@ -1,40 +1,40 @@
 
 | Check | Status | Category |
 |-------|--------|----------|
-| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
-| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
-| [adc.check.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/bb5dfc9b-c5b0-54fa-882f-007ae7dad0e9) | passed | Security |
-| [adc.check.security.secure-log-output](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/b258657f-bb73-5491-9c70-0d14afdfa6ce) | passed | Security |
-| [adc.check.security.cors-allowlist](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/7f948bd2-a0b7-580c-ae8a-338ca39339d4) | passed | Security |
-| [adc.check.privacy-and-data.no-pii-in-logs](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/23bca2e1-dc0f-5ff4-beaf-03891ad48e6b) | passed | Privacy and Data |
+| should-separate-ui-logic-and-data ([adc.principle.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1357be12-5a58-4143-a570-849c114770c5)) | passed | Best Practices |
+| must-unit-test-business-logic ([adc.guideline.implementing.testing.testing](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/42220186-4305-45cd-8e7d-a8d1172b6fbd)) | passed | Best Practices |
+| should-return-typed-errors ([adc.principle.fail-fast](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/425271ea-92b6-4df6-9a83-94795f1be377)) | partial | Best Practices |
+| must-use-platform-secure-storage ([adc.guideline.implementing.security.secure-storage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/926dff1a-dc12-46a4-b8c1-bdedbc142afd)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.sensitive-data](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/22f1ca04-2d1d-4faf-8bf0-c6abcd60802c)) | passed | Security |
+| should-maintain-explicit-origin-allowlist ([adc.guideline.implementing.security.cors](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8ea0409f-405a-4f4d-9bbf-54bf21c86d33)) | passed | Security |
+| must-not-log-pii ([adc.guideline.implementing.security.privacy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/29057cf0-a38b-4c35-8b8b-52e12bf54784)) | passed | Privacy and Data |
 
-`separation-of-concerns` passes: `port.ts` defines the contract and its pure
+`should-separate-ui-logic-and-data` passes: `port.ts` defines the contract and its pure
 derived helpers, `env.ts` is the one shipped adapter for a twelve-factor
 host, and `seed.ts` is an independent port for a differently-shaped concern
 (the host's site roster); the fan-out logic, HTTP routes, and every
 consumer named in Overview live one layer up, outside all three files.
-`unit-test-coverage` passes: `config-env.test.ts` exercises the guard, the
+`must-unit-test-business-logic` passes: `config-env.test.ts` exercises the guard, the
 credential map, `deploySyncSeconds`, `glitchtipProjects`, and
 `monitorLabel`; `config-cadence.test.ts` exercises `deploySyncIntervalMs`;
 `config-clone.test.ts` exercises the structured-clone/plain-data contract;
 and `config.int.test.ts` exercises the seed roster's empty and populated
-fan-out counts. `explicit-error-handling` is `partial`: the SEC-M5 guard
+fan-out counts. `should-return-typed-errors` is `partial`: the SEC-M5 guard
 fails fast with a specific, descriptive `Error`, but `port` and
 `probeIntervalSeconds` let a malformed numeric env value become `NaN` with
 no error and no distinguishable signal — see the open question on
 numeric-env-validation, recorded as a fact rather than defended.
-`secure-storage` passes for what these three files themselves do: none of
+`must-use-platform-secure-storage` passes for what these three files themselves do: none of
 them writes a credential to disk, a database, or any other store; the
 process environment is the storage, owned by the host's deployment
-platform, external to this recipe's three files. `secure-log-output`
+platform, external to this recipe's three files. `must-not-log-pii`
 passes trivially — per Logging, there is no log output in these files to
-leak a credential into. `cors-allowlist` passes: `corsAllowedHosts` and
+leak a credential into. `should-maintain-explicit-origin-allowlist` passes: `corsAllowedHosts` and
 `mcpAllowedHosts` are built as an explicit, finite array of host names with
 no wildcard sentinel in the type or the `list()` helper; the check's
 "never wildcards with credentials" concern is a decision for the external
 middleware that reads this array, not something these three files could
-violate on their own. `no-pii-in-logs` passes the same way
-`secure-log-output` does — there is no log output in these files to carry a
+violate on their own. `must-not-log-pii` passes the same way
+`must-not-log-pii` does — there is no log output in these files to carry a
 credential or an admin email into.
 

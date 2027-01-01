@@ -4,11 +4,11 @@
     "id": "0b171409-02f8-4ad2-97d3-8f4b1adfa340",
     "title": "Coarse Clock",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -24,7 +24,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b3c2fcf22520290b",
+  "synced": "2e1bbb645d8965e7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

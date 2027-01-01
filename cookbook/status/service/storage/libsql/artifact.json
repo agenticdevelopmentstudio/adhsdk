@@ -4,11 +4,11 @@
     "id": "6bf27f64-59d0-4b2a-8715-92dba2856814",
     "title": "SQL Storage Layer",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -45,7 +45,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "68f5299b7282ba4b",
+  "synced": "0b5cac4e1eee0848",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

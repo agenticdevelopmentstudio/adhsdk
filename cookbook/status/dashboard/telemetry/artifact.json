@@ -4,11 +4,11 @@
     "id": "c85f8913-1112-4ba2-b78f-2b97ea2f8fba",
     "title": "Status Web Telemetry",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4d8bed7c001a3a2b",
+  "synced": "3275d39ef7e4666e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

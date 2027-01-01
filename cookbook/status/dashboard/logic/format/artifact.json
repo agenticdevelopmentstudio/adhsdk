@@ -4,11 +4,11 @@
     "id": "564c6102-e100-41ad-9c92-14606a33c394",
     "title": "Display Format",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -24,7 +24,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c40f2d3c1b824e20",
+  "synced": "1c52874192c717a1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

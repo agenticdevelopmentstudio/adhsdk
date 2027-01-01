@@ -4,11 +4,11 @@
     "id": "9b95bde8-c47e-40a4-a21c-4a84c23ddbf1",
     "title": "Status Server Monitor Deploy View",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "696f514a45fa835a",
+  "synced": "f95248051a8a8e27",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,11 +4,11 @@
     "id": "1c017caa-0dcc-4278-9b82-af4fa935a3d9",
     "title": "status-server-src-lib",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -27,7 +27,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e798f5238439fa9d",
+  "synced": "58b4d99be7393b2f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

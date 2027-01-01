@@ -4,11 +4,11 @@
     "id": "bd58dfa4-13f8-4e92-adbe-45f8a020168d",
     "title": "Monitor Worker Client",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-14",
+    "modified": "2027-01-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -46,7 +46,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f1c72261311cdd6b",
+  "synced": "042e03cc46def6f9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
