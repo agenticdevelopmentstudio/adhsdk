@@ -167,6 +167,7 @@ public final class ClaudeAuthStore {
         guard let retry = autosaveRetry, retry.isDue(at: now), autosaveAttempt == nil, !isBusy else { return }
         guard host.autoSavesLogins else {
             autosaveRetry = nil
+            changes.send()
             return
         }
         autosaveAttempt = Task {

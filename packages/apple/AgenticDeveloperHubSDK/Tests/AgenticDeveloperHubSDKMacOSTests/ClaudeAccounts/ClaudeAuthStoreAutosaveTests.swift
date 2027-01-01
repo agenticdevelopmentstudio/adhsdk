@@ -548,6 +548,11 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
             let mac = refusing(), host = Host()
             let store = store(on: mac, host: host)
             _ = await store.saveCurrentLogin(silentIfAlreadySaved: true)
+            // A panel draws the message again only when told of a change.
+            var drawn = store.lastError
+            XCTAssertNotNil(drawn)
+            let watching = store.changes.sink { drawn = store.lastError }
+            defer { watching.cancel() }
             if turnsOff {
                 host.autoSavesLogins = false
             } else {
@@ -557,6 +562,7 @@ final class ClaudeAuthStoreAutosaveTests: XCTestCase {
             }
             let attempts = await tick(store, from: 0, to: 600)
             XCTAssertEqual(attempts, 0)
+            XCTAssertNil(drawn, "turned off: \(turnsOff)")
         }
     }
 
