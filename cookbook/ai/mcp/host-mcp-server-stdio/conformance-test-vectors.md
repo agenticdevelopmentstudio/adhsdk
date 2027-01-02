@@ -18,6 +18,6 @@ Derived from `HostMCPServerDrainTests` where named; the rest are traced to the s
 | host-mcp-server-stdio-013 | input-end-passthrough | Wrapped stream throws an error | The wrapper's stream ends with that error |
 | host-mcp-server-stdio-014 | serve-stdio-throws | Transport whose connect throws, via `serveUntilDrained(over:)` | The method throws that error |
 | host-mcp-server-stdio-015 | drain-warning | Same as 004 with the logs captured | One warning `MCP input closed; 1 request(s) unanswered at the deadline` |
-| host-mcp-server-stdio-016 | drain-wraps-transport, drain-default-deadline, serve-stdio-transport, serve-stdio-returns, drain-waits-for-loop | `serveStdio()` with stdin piped one `tools/list` request | The reply is written to stdout before the method returns. The source gives no test; this is asserted from the source comments and the `temporal mcp` example. |
+| host-mcp-server-stdio-016 | drain-wraps-transport, drain-default-deadline, serve-stdio-transport, serve-stdio-returns, drain-waits-for-loop | `serveStdio()` with stdin piped one `tools/list` request | The reply is written to stdout before the method returns. The source gives no test; this is asserted from the source comments and the `acme mcp` example. |
 | host-mcp-server-stdio-017 | counting-request, owed-count, stream-termination | Receive a request, then end the consumer's stream early | The reader task is cancelled; `owedCount` is 1 |
 

@@ -4,11 +4,11 @@
     "id": "2affdc87-3c3b-4f7d-819d-f54ba947f2f1",
     "title": "HostMCPServer Stdio",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2027-01-01",
+    "modified": "2027-01-02",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "13ef9193060ae8d6",
+  "synced": "7ec2e15db0d0dfe2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -1,7 +1,7 @@
 
 Public surface
 
-- **drain-deadline-value**: `stdioDrainDeadline` MUST be 360 seconds, long enough, per its comment, for a slow tool call such as temporal's mail sign-in, which waits up to 300 seconds for the browser plus an XPC timeout above that.
+- **drain-deadline-value**: `stdioDrainDeadline` MUST be 360 seconds, long enough, per its comment, for a slow tool call such as a mail sign-in, which waits up to 300 seconds for the browser plus an XPC timeout above that.
 - **serve-stdio-transport**: `serveStdio()` MUST serve over a stdin and stdout transport using `stdioDrainDeadline`.
 - **serve-stdio-returns**: `serveStdio()` MUST return only after input has closed and every request that arrived before that has been answered, or after the deadline has passed.
 - **serve-stdio-throws**: `serveStdio()` MUST throw whatever error `serve(over:)` throws while starting.

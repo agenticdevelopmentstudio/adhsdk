@@ -1,6 +1,6 @@
 
 **Decision**: The server waits for owed replies after end of input instead of stopping when the receive loop ends.
-**Rationale**: The source comment explains that the pinned SDK answers each request in an unstructured task and the receive loop ends at EOF, so an immediate stop drops every reply in flight; `printf '...' | temporal mcp` would get nothing back.
+**Rationale**: The source comment explains that the pinned SDK answers each request in an unstructured task and the receive loop ends at EOF, so an immediate stop drops every reply in flight; `printf '...' | acme mcp` would get nothing back.
 **Approved**: pending
 
 **Decision**: Owed requests are counted by a transport wrapper instead of by the server.
@@ -8,7 +8,7 @@
 **Approved**: pending
 
 **Decision**: The deadline is 360 seconds and counts from the end of input.
-**Rationale**: The source comment gives the longest known tool call: temporal's mail sign-in waits up to 300 seconds for the browser plus an XPC timeout above that. A reply missing at the deadline is abandoned and logged.
+**Rationale**: The source comment gives the longest known tool call: a mail sign-in waits up to 300 seconds for the browser plus an XPC timeout above that. A reply missing at the deadline is abandoned and logged.
 **Approved**: pending
 
 **Decision**: A cancellation pays the cancelled id.

@@ -2,11 +2,11 @@
 id: 2affdc87-3c3b-4f7d-819d-f54ba947f2f1
 title: "HostMCPServer Stdio"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2027-01-01
+modified: 2027-01-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -33,13 +33,13 @@ approved-date: ""
 
 `HostMCPServer+Stdio` is an extension of `HostMCPServer` that serves the host's MCP tools over this process's standard input and output and shuts down cleanly when input ends. It adds the public `serveStdio()`, a drain deadline constant `stdioDrainDeadline` of 360 seconds, and an internal `serveUntilDrained(over:deadline:)` that works with any transport.
 
-The reason it exists is stated in the source: the pinned MCP Swift SDK (0.12.1) answers each request in its own unstructured task, and `waitUntilServerCompleted()` waits only for the receive loop, which ends at end of input. Stopping at that point drops every reply still in flight, so `printf '...' | temporal mcp` would print nothing. The extension wraps the transport in a `ReplyCountingTransport`, which counts requests that have arrived and are not yet answered, and waits for that count to reach zero or for the deadline before it stops the server.
+The reason it exists is stated in the source: the pinned MCP Swift SDK (0.12.1) answers each request in its own unstructured task, and `waitUntilServerCompleted()` waits only for the receive loop, which ends at end of input. Stopping at that point drops every reply still in flight, so `printf '...' | acme mcp` would print nothing. The extension wraps the transport in a `ReplyCountingTransport`, which counts requests that have arrived and are not yet answered, and waits for that count to reach zero or for the deadline before it stops the server.
 
 ## Behavioral Requirements
 
 Public surface
 
-- **drain-deadline-value**: `stdioDrainDeadline` MUST be 360 seconds, long enough, per its comment, for a slow tool call such as temporal's mail sign-in, which waits up to 300 seconds for the browser plus an XPC timeout above that.
+- **drain-deadline-value**: `stdioDrainDeadline` MUST be 360 seconds, long enough, per its comment, for a slow tool call such as a mail sign-in, which waits up to 300 seconds for the browser plus an XPC timeout above that.
 - **serve-stdio-transport**: `serveStdio()` MUST serve over a stdin and stdout transport using `stdioDrainDeadline`.
 - **serve-stdio-returns**: `serveStdio()` MUST return only after input has closed and every request that arrived before that has been answered, or after the deadline has passed.
 - **serve-stdio-throws**: `serveStdio()` MUST throw whatever error `serve(over:)` throws while starting.
@@ -106,7 +106,7 @@ Derived from `HostMCPServerDrainTests` where named; the rest are traced to the s
 | host-mcp-server-stdio-013 | input-end-passthrough | Wrapped stream throws an error | The wrapper's stream ends with that error |
 | host-mcp-server-stdio-014 | serve-stdio-throws | Transport whose connect throws, via `serveUntilDrained(over:)` | The method throws that error |
 | host-mcp-server-stdio-015 | drain-warning | Same as 004 with the logs captured | One warning `MCP input closed; 1 request(s) unanswered at the deadline` |
-| host-mcp-server-stdio-016 | drain-wraps-transport, drain-default-deadline, serve-stdio-transport, serve-stdio-returns, drain-waits-for-loop | `serveStdio()` with stdin piped one `tools/list` request | The reply is written to stdout before the method returns. The source gives no test; this is asserted from the source comments and the `temporal mcp` example. |
+| host-mcp-server-stdio-016 | drain-wraps-transport, drain-default-deadline, serve-stdio-transport, serve-stdio-returns, drain-waits-for-loop | `serveStdio()` with stdin piped one `tools/list` request | The reply is written to stdout before the method returns. The source gives no test; this is asserted from the source comments and the `acme mcp` example. |
 | host-mcp-server-stdio-017 | counting-request, owed-count, stream-termination | Receive a request, then end the consumer's stream early | The reader task is cancelled; `owedCount` is 1 |
 
 ## Edge Cases
@@ -176,7 +176,7 @@ Subsystem: `AgenticDeveloperHubSDK` | Category: `automation`
 
 ## Platform Notes
 
-- **SwiftUI**: Sources are `packages/apple/AgenticDeveloperHubSDK/Core/MCP/HostMCPServer+Stdio.swift` and `ReplyCountingTransport.swift` in the Core module. There is no view; a command-line entry point (`temporal mcp`) calls `serveStdio()` and exits when it returns. A SwiftUI app would use `serveUntilDrained(over:)` only with a non-stdio transport.
+- **SwiftUI**: Sources are `packages/apple/AgenticDeveloperHubSDK/Core/MCP/HostMCPServer+Stdio.swift` and `ReplyCountingTransport.swift` in the Core module. There is no view; a command-line entry point (`acme mcp`) calls `serveStdio()` and exits when it returns. A SwiftUI app would use `serveUntilDrained(over:)` only with a non-stdio transport.
 - **Compose**: Use a Kotlin coroutine scope on the server: wrap the transport in a class counting owed ids in a `ConcurrentHashMap.newKeySet()`, and wait with `withTimeoutOrNull(deadline)` on a `CompletableDeferred` completed when the set empties. The Swift workaround exists for the pinned Swift SDK's unstructured tasks; keep the drain only if the Kotlin SDK also ends its loop before replies are written.
 - **React/Web**: In Node, serve over `StdioServerTransport` from `@modelcontextprotocol/sdk`, track owed ids in a `Set<string>` keyed with a type prefix (`s:` or `n:`) to keep `"1"` and `1` apart, and wait with `Promise.race` between a promise resolved when the set empties and a `setTimeout` for the deadline. Do not call `process.exit` until the race settles. A browser has no standard input, so this does not apply there.
 - **AppKit / UIKit**: Same files; they use only `Foundation`, `Logging` (swift-log) and `MCP`. Standard input and output belong to a command-line or helper process, not an AppKit app, so the host app uses the HTTP transport instead and does not call `serveStdio()`.
@@ -194,7 +194,7 @@ Subsystem: `AgenticDeveloperHubSDK` | Category: `automation`
 ## Design Decisions
 
 **Decision**: The server waits for owed replies after end of input instead of stopping when the receive loop ends.
-**Rationale**: The source comment explains that the pinned SDK answers each request in an unstructured task and the receive loop ends at EOF, so an immediate stop drops every reply in flight; `printf '...' | temporal mcp` would get nothing back.
+**Rationale**: The source comment explains that the pinned SDK answers each request in an unstructured task and the receive loop ends at EOF, so an immediate stop drops every reply in flight; `printf '...' | acme mcp` would get nothing back.
 **Approved**: pending
 
 **Decision**: Owed requests are counted by a transport wrapper instead of by the server.
@@ -202,7 +202,7 @@ Subsystem: `AgenticDeveloperHubSDK` | Category: `automation`
 **Approved**: pending
 
 **Decision**: The deadline is 360 seconds and counts from the end of input.
-**Rationale**: The source comment gives the longest known tool call: temporal's mail sign-in waits up to 300 seconds for the browser plus an XPC timeout above that. A reply missing at the deadline is abandoned and logged.
+**Rationale**: The source comment gives the longest known tool call: a mail sign-in waits up to 300 seconds for the browser plus an XPC timeout above that. A reply missing at the deadline is abandoned and logged.
 **Approved**: pending
 
 **Decision**: A cancellation pays the cancelled id.
@@ -236,6 +236,7 @@ The drain logic sits in an extension and a transport wrapper, apart from routing
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2027-01-02 | Mike Fullerton | The slow tool call and the command examples name no real app |
 | 1.0.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (HostMCPServerStdioConformanceTests.swift, 13 new vectors; 15 of 17 covered with HostMCPServerDrainTests); unit-test-coverage now partial (stdio-015 log capture and stdio-016 real stdin/stdout skipped). |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |

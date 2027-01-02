@@ -25,7 +25,7 @@ Titles below write the em dash as "—" (U+2014) and the en dash as "–"
 | wmh-019 | brave-bare-app-name-nil | The Brave heuristic given "Brave" | An absent value |
 | wmh-020 | brave-strip-suffix | The Brave heuristic given " - Brave" | An absent value |
 | wmh-021 | brave-fallback-whole-title, brave-suffix-case-sensitive | The Brave heuristic given "Docs - Brave Browser" | "Docs - Brave Browser" |
-| wmh-022 | vscode-default-first | The VS Code heuristic given "temporal — api.go" | "temporal" |
+| wmh-022 | vscode-default-first | The VS Code heuristic given "acme — api.go" | "acme" |
 | wmh-023 | vscode-filename-first-prefers-last, vscode-filename-test | The VS Code heuristic given "settings.json — myproject" | "myproject" |
 | wmh-024 | vscode-default-first | The VS Code heuristic given "api.go — main.ts" | "api.go" |
 | wmh-025 | vscode-single-component, vscode-generic-titles | The VS Code heuristic given "Welcome" | An absent value |

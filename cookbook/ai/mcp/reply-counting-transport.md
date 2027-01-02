@@ -2,11 +2,11 @@
 id: c1f926d2-4e97-4f0b-862e-53a8cd5ed5a6
 title: "Reply Counting Transport"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2027-01-01
+modified: 2027-01-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -33,7 +33,7 @@ approved-date: ""
 
 The Reply Counting Transport is a pass-through wrapper around another MCP `Transport`. It forwards `connect`, `disconnect`, `send` and `receive` unchanged, and keeps a set of the JSON-RPC requests that have arrived but have not yet been answered. A server whose input has closed uses that set to wait for the answers it still owes.
 
-The need comes from the pinned swift-sdk (0.12.1), which handles every request in its own unstructured task. `Server.waitUntilCompleted()` waits only for the receive loop, and that loop ends at the input's end of file. Without the wrapper, stopping the server at that point throws away every reply still being worked on. A piped invocation such as `printf '...' | temporal mcp` would then get nothing back.
+The need comes from the pinned swift-sdk (0.12.1), which handles every request in its own unstructured task. `Server.waitUntilCompleted()` waits only for the receive loop, and that loop ends at the input's end of file. Without the wrapper, stopping the server at that point throws away every reply still being worked on. A piped invocation such as `printf '...' | acme mcp` would then get nothing back.
 
 It is an internal actor of the core framework. It is used by the stdio serving path (`HostMCPServer.serveUntilDrained`), which wraps its transport in it and waits on `waitUntilNothingOwed` with a deadline. The client-side MCP plumbing is the sibling [adhsdk.ingredient.ai.mcp.mcp-plumbing](cookbook:52650804-a096-4b71-b4eb-da3afa95ac56).
 
@@ -221,6 +221,7 @@ Not applicable: the transport's logger is a deliberate no-op (`SwiftLogNoOpLogHa
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2027-01-02 | Mike Fullerton | The piped command example names no real app |
 | 1.0.3 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ReplyCountingTransportConformanceTests.swift, 10 of 10 vectors; 001-003 already in HostMCPServerDrainTests); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Platforms name macOS, the source platform |

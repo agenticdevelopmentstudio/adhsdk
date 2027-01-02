@@ -2,11 +2,11 @@
 id: 77dbd38e-9acd-4053-ba54-738b45101f6b
 title: "Window Matching Heuristics"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-09-24
-modified: 2027-01-01
+modified: 2027-01-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -166,7 +166,7 @@ Titles below write the em dash as "—" (U+2014) and the en dash as "–"
 | wmh-019 | brave-bare-app-name-nil | The Brave heuristic given "Brave" | An absent value |
 | wmh-020 | brave-strip-suffix | The Brave heuristic given " - Brave" | An absent value |
 | wmh-021 | brave-fallback-whole-title, brave-suffix-case-sensitive | The Brave heuristic given "Docs - Brave Browser" | "Docs - Brave Browser" |
-| wmh-022 | vscode-default-first | The VS Code heuristic given "temporal — api.go" | "temporal" |
+| wmh-022 | vscode-default-first | The VS Code heuristic given "acme — api.go" | "acme" |
 | wmh-023 | vscode-filename-first-prefers-last, vscode-filename-test | The VS Code heuristic given "settings.json — myproject" | "myproject" |
 | wmh-024 | vscode-default-first | The VS Code heuristic given "api.go — main.ts" | "api.go" |
 | wmh-025 | vscode-single-component, vscode-generic-titles | The VS Code heuristic given "Welcome" | An absent value |
@@ -340,6 +340,7 @@ Localization).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.3 | 2027-01-02 | Mike Fullerton | The VS Code vector uses a sample workspace name |
 | 1.2.2 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.2.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (TitleHeuristicConformanceTests.swift, 38 of 38 vectors with the 5 already covered by HeuristicTests); unit-test-coverage now passed. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved vscode-welcome-doc-contract marker as current behavior plus pending decision |
