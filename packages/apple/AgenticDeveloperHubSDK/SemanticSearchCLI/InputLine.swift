@@ -50,3 +50,24 @@ extension KeyedDecodingContainer {
         contains(key) ? try decode(Value.self, forKey: key) : value
     }
 }
+
+extension Decoder {
+    /// The object being decoded, refused when it has a key that `Keys` does
+    /// not name: what a misspelled key holds would be dropped unseen.
+    func container<Keys: CodingKey>(withOnly keys: Keys.Type) throws -> KeyedDecodingContainer<Keys> {
+        let given = try container(keyedBy: AnyKey.self)
+        if let unknown = given.allKeys.first(where: { Keys(stringValue: $0.stringValue) == nil }) {
+            throw DecodingError.dataCorruptedError(
+                forKey: unknown, in: given, debugDescription: "unknown key '\(unknown.stringValue)'")
+        }
+        return try container(keyedBy: keys)
+    }
+}
+
+private struct AnyKey: CodingKey {
+    let stringValue: String
+    var intValue: Int? { nil }
+
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}

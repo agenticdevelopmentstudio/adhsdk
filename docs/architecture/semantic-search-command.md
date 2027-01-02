@@ -97,8 +97,8 @@ Changed:
   fixed filters became `where` and `range`;
 - a hit's entries come in the order they were indexed, not sorted;
 - what would be dropped or replaced without a word is refused: a key given twice
-  in one object, input that is not UTF-8, and in a query an unknown key or a
-  null;
+  in one object, a key the protocol does not name, input that is not UTF-8, and
+  in a query a null;
 - the client reads no configuration: every path is an argument;
 - the client does not refuse documents that would empty a database. That is a
   rule of narratives' own, and stays with it.

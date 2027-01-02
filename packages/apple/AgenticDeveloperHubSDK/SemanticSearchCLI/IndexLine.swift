@@ -16,7 +16,7 @@ extension IndexLine: Decodable {
     }
 
     init(from decoder: any Decoder) throws {
-        let line = try decoder.container(keyedBy: CodingKeys.self)
+        let line = try decoder.container(withOnly: CodingKeys.self)
         id = try line.decode(String.self, forKey: .id)
         title = try line.decode(String.self, forKey: .title)
         content = try line.decodeIfPresent(String.self, forKey: .content)

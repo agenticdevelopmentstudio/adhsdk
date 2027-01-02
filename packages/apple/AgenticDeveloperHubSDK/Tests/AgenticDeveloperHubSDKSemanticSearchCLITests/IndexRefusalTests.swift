@@ -58,7 +58,17 @@ struct IndexRefusalTests {
         try await expectRefused([good, #"{"id":"x","title":"T","content":"c","entries":\#(entries)}"#], atLine: 2)
     }
 
-    // MARK: - A key given twice, and bytes that are not UTF-8
+    // MARK: - An unknown key, a key given twice, and bytes that are not UTF-8
+
+    @Test(arguments: [
+        ("entires", #"{"id":"a","title":"A","entires":[{"n":"3"}]}"#),
+        ("contnet", #"{"id":"a","title":"A","contnet":"a new text"}"#),
+        ("ID", #"{"ID":"y","id":"x","title":"T","content":"c"}"#),
+        ("", #"{"":null,"id":"x","title":"T","content":"c"}"#)
+    ])
+    func aKeyTheProtocolDoesNotName(key: String, text: String) async throws {
+        #expect(try await expectRefused([good, text], atLine: 2).contains("unknown key '\(key)'"))
+    }
 
     @Test(arguments: [
         #"[{"caf\u00e9":"1","cafe\u0301":"2"}]"#, "[{\"caf\u{E9}\":\"1\",\"cafe\u{301}\":\"2\"}]",

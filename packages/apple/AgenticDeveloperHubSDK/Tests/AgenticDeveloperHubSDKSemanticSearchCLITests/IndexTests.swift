@@ -157,8 +157,7 @@ struct IndexTests {
     }
 
     @Test func aKeyThatAnotherObjectOrAStringHoldsIsNotARepeatedOne() async throws {
-        let text = #"{"id":"a","title":"{\"id\":","content":"\\","x":{"id":"1","y":[{"id":"2"},{"id":"3"}]},"#
-            + #""entries":[{"id":"n","n":"id"},{"id":"\""}]}"#
+        let text = #"{"entries":[{"id":"n","n":"id"},{"id":"\""}],"id":"a","title":"{\"id\":","content":"\\"}"#
         try await database.indexed([text])
         let held = HeldDocument(id: "a", title: #"{"id":"#, entries: [["id": "n", "n": "id"], ["id": "\""]])
         #expect(try await database.held() == [held])
@@ -211,10 +210,5 @@ struct IndexTests {
         let summary = try run.answer()
         #expect(summary.keys.sorted() == ["added", "embedded", "pending", "removed", "seconds", "unchanged"])
         #expect(try #require(summary["seconds"] as? Double) >= 0)
-    }
-
-    @Test func aKeyTheProtocolDoesNotNameIsNotRead() async throws {
-        let extra = json(["id": "a", "title": "A", "content": "one text", "records": [1, 2]])
-        #expect(try await database.indexed([extra]).added == 1)
     }
 }
