@@ -38,8 +38,9 @@ enum IndexInput {
     private static func heldTitles(in path: String) throws(SearchCommandFailure) -> [Data: Data] {
         guard FileManager.default.fileExists(atPath: path) else { return [:] }
         do {
-            // Not `readOnly`: SQLite refuses to open a database in WAL mode that
-            // way when no other process has it open.
+            // Not `readOnly`: a read-only open of a database in WAL mode fails
+            // when its `-wal` and `-shm` files are missing, as they are beside a
+            // copy of the database file alone.
             return try BoundedDatabase(path: path).read { conn in
                 guard try conn.tableExists("semantic_documents") else { return [:] }
                 var titles: [Data: Data] = [:]
