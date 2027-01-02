@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "apt-local"
-version = "0.1.7"
+version = "0.1.8"
 description = "Standard-library Python for local tools: a SQLite helper, a record store and a client for the semantic-search command"
 readme = "README.md"
 requires-python = ">=3.9"
