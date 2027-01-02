@@ -99,8 +99,8 @@ public final class BoundedDatabase: @unchecked Sendable {
     ///   - path: the database file path.
     ///   - readers: read-pool size (GRDB `maximumReaderCount`).
     ///   - readDeadline / writeDeadline: default ceilings; a runaway op is ejected.
-    ///   - busyTimeout: how long a statement waits on a locked database before
-    ///     failing. Opening a locked file can take longer: the recipe's
+    ///   - busyTimeout: the longest a statement waits on a locked database before
+    ///     it fails. Opening a locked file can take longer: the recipe's
     ///     open-retries-busy (`cookbook/data/storage/database`) says how long. It
     ///     may take several tries, and `prepare` runs again in each.
     ///   - readOnly: open every connection read-only (GRDB `Configuration.readonly`),
@@ -150,12 +150,11 @@ public final class BoundedDatabase: @unchecked Sendable {
     }
 
     /// Opens the pool. When that fails with `SQLITE_BUSY` it tries again after a
-    /// short pause, and starts no new try once `busyTimeout` has passed. Opening
-    /// switches the file to WAL, and SQLite fails that at once, whatever the
-    /// busy timeout, when another connection holds the file's RESERVED lock. Two
-    /// processes that open one new file together can meet so. A failed try
-    /// closes its connection as it throws. A read-only pool makes no switch and
-    /// is tried once.
+    /// short pause, unless `busyTimeout` has passed by then. Opening switches the
+    /// file to WAL, and SQLite fails that at once, whatever the busy timeout,
+    /// when another connection holds the file's RESERVED lock. Two processes that
+    /// open one new file together can meet so. A failed try closes its connection
+    /// as it throws. A read-only pool makes no switch and is tried once.
     private static func openPool(
         path: String, configuration: Configuration, busyTimeout: TimeInterval
     ) throws -> DatabasePool {
