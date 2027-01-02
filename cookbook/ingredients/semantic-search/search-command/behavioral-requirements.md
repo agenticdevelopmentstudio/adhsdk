@@ -20,15 +20,23 @@ semantic-search --version
 | Code | Meaning |
 |---|---|
 | 0 | The operation answered. |
-| 2 | Bad input: the command line, or a line of stdin. |
+| 2 | Bad input: the command line, a line of stdin, or a stdin that cannot be read. |
 | 3 | The embedding model could not be loaded or used, by an operation that needs it. `status` does not need it (status-model-failure). |
 | 4 | The database could not be opened, read or written. |
+| 5 | The answer could not be written to stdout. |
 
 **Output**
 
 - **json-lines**: Each answer MUST be one JSON object on one line of stdout, with its keys in alphabetical order. (`--version` is the one answer that is plain text.)
 - **error-event**: A run that exits with a code other than 0 MUST write one line to stderr, `{"event":"error","reason":"<what went wrong>"}`, and the reason MUST NOT be empty.
-- **whole-answer**: An operation MUST print its answer only once it has all of it, so a run that exits with a code other than 0 prints nothing on stdout.
+- **whole-answer**: An operation MUST print its answer only once it has all of it, so a run that exits with 2, 3 or 4 prints nothing on stdout.
+- **unwritten-answer**: A line of stdout that cannot be written, the one of `--version` among them, MUST end the run with exit 5. What was written before it stays written, and what `index` committed stays committed.
+- **unwritten-event**: A line of stderr that cannot be written MUST be dropped. It changes neither the exit code nor what the run does.
+- **closed-stream**: A stream that is closed, and a pipe whose reader is gone, are streams that cannot be written. The process MUST NOT end by a signal for either.
+
+**Input**
+
+- **unreadable-input**: A stdin that cannot be read, from the start or part way through, MUST exit 2 with a reason that says so, unless a line read before the failure is refused first. It MUST NOT be taken for the end of the input: `index` changes no table and `search` prints no answer. An input that was read to its end and has no line is an empty one (index-removes, queries-checked-first).
 
 **Status**
 
@@ -44,7 +52,7 @@ semantic-search --version
 
 - **status-no-model**: With no `--model`, `model` MUST be `no --model given`.
 - **status-model-failure**: When the model does not load, `status` MUST still exit 0 and print its line, with the failure's text in `model`.
-- **status-opens**: `status` opens the database for writing. A file that does not exist is created, in a directory that must exist, and the engine creates whichever of its own tables are missing. `status` MUST NOT create any other table, and MUST NOT change a document, a passage, a vector or an entry.
+- **status-opens**: `status` opens the database for writing. A file that does not exist is created, in a directory that must exist, and the engine creates whichever of its own tables are missing. Where none is missing, `status` MUST NOT begin a write transaction, so one that another process holds does not stop it. (The opener writes to a file that has no WAL journal yet.) `status` MUST NOT create any other table, and MUST NOT change a document, a passage, a vector or an entry.
 - **status-no-vectors-made**: `status` MUST NOT embed a pending passage.
 - **status-ignores-stdin**: `status` MUST NOT read stdin.
 - **status-ids**: With `--ids`, `status` MUST then print one line per held document, ordered by `id`, with its `id`, its `title` and its `entries`: a list of the objects it was indexed with, in the order they were indexed, empty when it has none.
@@ -54,7 +62,7 @@ semantic-search --version
 
 `index` makes the database hold the documents on stdin and no others, then embeds what has no vector.
 
-- **index-line**: Each line of stdin MUST be one JSON object in UTF-8, one per document:
+- **index-line**: Each line of stdin MUST be one JSON object in UTF-8, one per document, with no key but these:
 
   | Key | Value |
   |---|---|
@@ -62,18 +70,17 @@ semantic-search --version
   | `title` | A string; it may be empty. |
   | `content` | The document's text, a string. Omitted or null: keep the held text (content-omitted). |
   | `entries` | The document's metadata: a list of objects (entry-shape). Omitted: an empty list. |
-
-  A key that is not in the table is not read.
 - **entry-shape**: Each entry MUST be an object whose keys are field names the caller chooses and whose values are strings. A field name MUST NOT be empty. Entries of one document may have different fields, and no field is declared anywhere.
-- **keys-once**: No object on a line (the line itself, an entry, or one under a key that is not read) may give the same key twice. Two keys are the same when they are canonically equivalent Unicode, as Swift compares strings: `é` as one code point and as `e` with a combining accent are one key. So no value is dropped, and a field name means one field of an entry. Two entries may each use either form, and each keeps the one it was given.
+- **keys-once**: No object on a line (the line itself, or one inside it) may give the same key twice. Two keys are the same when they are canonically equivalent Unicode, as Swift compares strings: `é` as one code point and as `e` with a combining accent are one key. So no value is dropped, and a field name means one field of an entry. Two entries may each use either form, and each keeps the one it was given.
 - **content-omitted**: A line with no `content` keeps the text the database holds. It is allowed only when the database holds the `id` under the same `title`.
 - **unique-ids**: No two lines may have the same `id`. Ids are the same only when they are the same UTF-8 bytes, and so are titles.
-- **refused-input**: A line that breaks one of the five rules above MUST exit 2, with a reason that gives the line's number, counted from 1, and the key when one is given twice. The number is that of the first such line. An empty line is not a JSON object, so it is refused too.
+- **refused-input**: A line that breaks one of the five rules above MUST exit 2, with a reason that gives the line's number, counted from 1, and the key when it is an unknown one or is given twice. The number is that of the first such line. An empty line is not a JSON object, so it is refused too.
 - **refused-changes-nothing**: Every line MUST be checked before the model is loaded, and the model MUST load before anything is written. A refused run, or one whose model does not load, MUST NOT change any table, and MUST NOT create the database file. (When a line has no `content`, checking it opens an existing database, and the opener may switch the file to SQLite's WAL journal, as `status` does.)
 - **index-removes**: A held document that no line names MUST be removed, with its entries. With no line at all that is every document.
 - **index-stages**: A document MUST be split into passages again when it is not held, or when its title or its content is not the held one. Otherwise it is unchanged: its passages and their vectors stay.
 - **entries-replaced**: The line's entries MUST replace the document's, in the line's order, whether or not the document is unchanged.
 - **index-commits**: `index` writes in several transactions. A document's text and its entries MUST be committed in the same one.
+- **index-transactions**: A text MUST be split into passages before the transaction that stores it begins. A transaction MUST NOT take another document once it has 32, or once it deletes and adds 1,000 rows or more, counting passages and entries. The time it may take MUST grow with its rows, because one document can have any number of them. So neither many large documents nor one makes every run stop at the same place.
 - **index-embeds**: Once the documents are written, `index` MUST embed every passage in the database that has no vector from the loaded model, in passes of at most 64. That includes a passage an interrupted run left, so the next run finishes it, and one whose vector another model made.
 - **embedded-event**: After each pass that no error ended, `index` MUST write one line to stderr, `{"done":<n>,"event":"embedded","pending":<n>}`: how many of the passages that waited when embedding began no longer wait, and how many still wait. A run with nothing to embed writes none.
 - **no-progress**: A pass that does not lower the number of waiting passages MUST end the run with exit 4.
@@ -145,7 +152,7 @@ What is printed:
 
 - **one-hit-per-document**: A document MUST appear at most once in the hits of a query, with its best passage in the list it came from.
 - **search-model-failure**: A model that does not load MUST exit 3 with a reason that holds the path given with `--model`. A model that fails on a query, or returns a vector that is not of its own length, MUST exit 3 too.
-- **search-opens**: `search` opens the database for writing, as `status` does, and a file that does not exist is created. In a database without the engine's documents table every query has no hits, and `search` MUST NOT create a table. In any other the engine creates whichever of its own tables are missing. `search` MUST NOT create the entries table, and MUST NOT change a document, a passage, a vector or an entry.
+- **search-opens**: `search` opens the database for writing, as `status` does, and a file that does not exist is created. In a database without the engine's documents table every query has no hits, and `search` MUST NOT create a table. In any other the engine creates whichever of its own tables are missing, and where none is missing `search` MUST NOT begin a write transaction, as `status` does not. `search` MUST NOT create the entries table, and MUST NOT change a document, a passage, a vector or an entry.
 - **search-without-entries**: Where the entries table is missing, `entries` is an empty list, and a query with a condition has no hits.
 
 **Entries table**
@@ -164,8 +171,9 @@ What is printed:
 
 **Library**
 
-- **one-entry-function**: The library MUST expose the command as one function, `SearchCommand.run`, that takes the arguments, stdin's lines as bytes, the program name, the version, a function that receives each stdout line, one that receives each stderr line, and a function that makes the embedder from a model directory. It returns the exit status and MUST NOT end the process.
+- **one-entry-function**: The library MUST expose the command as one function, `SearchCommand.run`, that takes the arguments, a function that gives the next line of stdin, the program name, the version, a function that receives each stdout line, one that receives each stderr line, and a function that makes the embedder from a model directory. Each of the two that receive a line throws when it cannot write it. It returns the exit status and MUST NOT end the process.
 - **lines-without-newline**: Each line handed to either function has no newline at its end; the caller adds it.
-- **input-as-read**: The caller MUST pass each line of stdin with the bytes it has, without its newline. Bytes that are not UTF-8 are then refused; read as text, they would be replaced in silence.
+- **input-as-read**: The function that gives the next line MUST give it with the bytes it has, without its newline. Bytes that are not UTF-8 are then refused; read as text, they would be replaced in silence.
+- **input-end**: That function MUST return nil only when the input was read to its end, and MUST throw when it cannot be read.
 - **embedder-from-caller**: The library MUST get the embedder only from the function it is given, so a test passes a fake one.
 

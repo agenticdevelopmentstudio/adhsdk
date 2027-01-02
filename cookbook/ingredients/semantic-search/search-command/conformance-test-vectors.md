@@ -17,7 +17,7 @@
 | search-command-014 | index-stages, index-removes | one document new, one the same, one with another title, one with other content, one left out | `added` 3, `unchanged` 1, `removed` 1 |
 | search-command-015 | index-removes | no line | every document and entry gone |
 | search-command-016 | entry-shape, status-ids | entries with different fields, a repeated entry, an entry `{}`, an empty value and non-ASCII text | `status --ids` gives them back as they were, in order |
-| search-command-017 | refused-input, refused-changes-nothing | not JSON; an array; an empty line; an empty `id`; a repeated `id`; no `content` for an `id` not held, or held under another title; `entries` null, an object or a list of strings; a value that is a number; an empty field name | each exits 2 and names the line; no model loaded; documents and entries as before |
+| search-command-017 | refused-input, refused-changes-nothing | not JSON; an array; an empty line; an empty `id`; a repeated `id`; no `content` for an `id` not held, or held under another title; `entries` null, an object or a list of strings; a value that is a number; an empty field name; `entires` for `entries`; `contnet` for `content` | each exits 2 and names the line; no model loaded; documents and entries as before |
 | search-command-018 | index-model-failure | a model that does not load; one that throws on the third passage | exit 3; the path in the reason; two vectors kept, and the next run embeds the rest |
 | search-command-019 | no-progress, database-failure | a trigger that deletes each new vector; the vector table dropped while embedding | exit 4 after one pass; exit 4 |
 | search-command-020 | tables-touched, entries-table-made | a database with the engine's tables filled and embedded, and a `search_records` with rows: every document given with no `content` and with entries | `embedded` 0; the engine's rows and `search_records` as before; the entries held |
@@ -39,4 +39,8 @@
 | search-command-036 | search-without-entries, search-opens | a database with the engine's tables filled and no entries table, with and without a condition | no hits; hits with `entries` `[]`; the same tables and rows after |
 | search-command-037 | search-opens | a path with no file | exit 0, no hits, and a database with no table |
 | search-command-038 | unique-ids, one-hit-per-document | two documents whose `id`s are the two forms of `é`, in each mode | both are hits |
+| search-command-039 | unreadable-input, input-end, refused-changes-nothing | `index` and `search` with a stdin that fails at the start, and after two good lines; a descriptor that is a directory, one that is closed, a pipe that fails after one line | exit 2, one error event that names stdin; no model loaded, no answer; documents and entries as before |
+| search-command-040 | unwritten-answer, unwritten-event | each operation with a stdout that cannot be written; a bad command line and an `index` of two passes with a stderr that cannot | exit 5 and one error event; exit 2, and exit 0 with the summary |
+| search-command-041 | index-transactions | a document of 1,200 passages, then one the database refuses; another process writing while a text is split | exit 4 with the first document held; the other process's write is not kept out |
+| search-command-042 | status-opens, search-opens | `status` and `search` on a filled database while another connection holds a write transaction | exit 0 |
 
