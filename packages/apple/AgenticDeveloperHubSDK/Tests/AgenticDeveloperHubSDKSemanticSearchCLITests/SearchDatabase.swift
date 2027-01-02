@@ -207,12 +207,11 @@ func json(_ object: [String: Any]) -> String {
 /// the embedding, from 1. What it throws is the model's failure. `beforeCount`
 /// is called before each count of a text's tokens.
 final class HookedEmbedder: TextEmbedder, @unchecked Sendable {
-    private let inner = FakeEmbedder()
+    private let inner: FakeEmbedder
     private let beforeEmbed: @Sendable (Int) throws -> Void
-    private let beforeCount: @Sendable () -> Void
 
     init(beforeCount: @escaping @Sendable () -> Void = {}, beforeEmbed: @escaping @Sendable (Int) throws -> Void) {
-        self.beforeCount = beforeCount
+        inner = FakeEmbedder(beforeCount: beforeCount)
         self.beforeEmbed = beforeEmbed
     }
 
@@ -222,8 +221,7 @@ final class HookedEmbedder: TextEmbedder, @unchecked Sendable {
     var embedCount: Int { inner.embedCount }
 
     func tokenCount(_ text: String, task: EmbeddingTask) throws -> Int {
-        beforeCount()
-        return try inner.tokenCount(text, task: task)
+        try inner.tokenCount(text, task: task)
     }
 
     func embed(_ text: String, task: EmbeddingTask) async throws -> [Float] {

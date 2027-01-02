@@ -11,6 +11,13 @@ struct SemanticSearchStoreTests {
         try SemanticSearchStore(database: BoundedDatabase(path: ":memory:"), embedder: embedder)
     }
 
+    private func makeDirectory() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("semantic-search-store-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
     private func count(_ store: SemanticSearchStore, _ sql: String) throws -> Int {
         try store.database.read { conn in try Int.fetchOne(conn, sql: sql) ?? 0 }
     }
@@ -44,9 +51,7 @@ struct SemanticSearchStoreTests {
     }
 
     @Test func aCompleteDatabaseIsOpenedAndSearchedWhileAnotherConnectionWrites() async throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("semantic-search-store-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let path = directory.appendingPathComponent("search.db").path
         let writer = try SemanticSearchStore(database: BoundedDatabase(path: path), embedder: FakeEmbedder())
@@ -80,6 +85,33 @@ struct SemanticSearchStoreTests {
             try String.fetchOne(conn, sql: "SELECT DISTINCT source_hash FROM semantic_passages")
         }
         #expect(hash == PassageSourceHash.of(title: "Trip", content: content))
+    }
+
+    @Test func aDeviceDocumentIsSplitOutsideTheWriteTransaction() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("search.db").path
+        try await confirmation(expectedCount: 1...) { split in
+            let store = try SemanticSearchStore(database: BoundedDatabase(path: path), embedder: FakeEmbedder {
+                split()
+                do {
+                    // A second connection, which gives up at once when it must wait.
+                    try BoundedDatabase(path: path, busyTimeout: 0).write { _ in }
+                } catch {
+                    Issue.record("the write lock was held while the text was split: \(error)")
+                }
+            })
+            try await store.indexDeviceDocument(documentID: "d1", title: "T", content: "car engine")
+        }
+    }
+
+    @Test func aTextWhoseServerPassagesStayIsNotSplit() async throws {
+        let store = try makeStore(embedder: FakeEmbedder { Issue.record("the text was split") })
+        try store.applyServerPassages(
+            documentID: "d1", title: "T", sourceHash: PassageSourceHash.of(title: "T", content: "words here"),
+            passages: [ServerPassage(chunkIndex: 0, content: "words here")])
+        let result = try await store.indexDeviceDocument(documentID: "d1", title: "T", content: "words here")
+        #expect(result == .serverPassagesCurrent)
     }
 
     @Test func vectorsAreStoredAsHalfFloatsWithTheStamp() async throws {

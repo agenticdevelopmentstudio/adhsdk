@@ -11,19 +11,24 @@ final class FakeEmbedder: TextEmbedder, @unchecked Sendable {
     let dimensions: Int
     private let synonyms: [String: String]
     private let lock = NSLock()
+    private let beforeCount: @Sendable () -> Void
     private var embeds = 0
 
+    /// `beforeCount` is called before each count of a text's tokens.
     init(stamp: String = "fake:000000000000:000000000000:64", dimensions: Int = 64,
-         synonyms: [String: String] = ["automobile": "car", "vehicle": "car"]) {
+         synonyms: [String: String] = ["automobile": "car", "vehicle": "car"],
+         beforeCount: @escaping @Sendable () -> Void = {}) {
         self.stamp = stamp
         self.dimensions = dimensions
         self.synonyms = synonyms
+        self.beforeCount = beforeCount
     }
 
     var embedCount: Int { lock.withLock { embeds } }
 
     func tokenCount(_ text: String, task: EmbeddingTask) throws -> Int {
-        words(text).count + 2
+        beforeCount()
+        return words(text).count + 2
     }
 
     func embed(_ text: String, task: EmbeddingTask) async throws -> [Float] {

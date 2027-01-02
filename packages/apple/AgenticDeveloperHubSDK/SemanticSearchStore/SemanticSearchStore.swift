@@ -183,8 +183,15 @@ public final class SemanticSearchStore: Sendable {
         documentID: String, title: String?, content: String
     ) async throws -> DeviceIndexResult {
         let title = title ?? ""
+        let hash = PassageSourceHash.of(title: title, content: content)
+        // Split before the write, unless the server's passages will stay and
+        // none are needed. Should those go in between, the write splits.
+        let keepsServers = try database.read { conn in
+            try holdsServerPassages(conn, documentID: documentID, sourceHash: hash)
+        }
+        let passages = keepsServers ? nil : passages(title: title, content: content)
         let staged = try database.write { conn in
-            try stageDocument(in: conn, documentID: documentID, title: title, content: content)
+            try stageDocument(in: conn, documentID: documentID, title: title, content: content, passages: passages)
         }
         if let embedder {
             for passage in staged.awaitingVector {
@@ -229,11 +236,7 @@ public final class SemanticSearchStore: Sendable {
         let title = title ?? ""
         let hash = PassageSourceHash.of(title: title, content: content)
         try Self.upsertDocument(conn, documentID: documentID, sourceHash: hash, title: title)
-        let serverCurrent = try Bool.fetchOne(conn, sql: """
-            SELECT EXISTS (SELECT 1 FROM semantic_passages
-                           WHERE document_id = ? AND origin = 'server' AND source_hash = ?)
-            """, arguments: [documentID, hash]) ?? false
-        if serverCurrent {
+        if try holdsServerPassages(conn, documentID: documentID, sourceHash: hash) {
             try conn.execute(sql: """
                 DELETE FROM semantic_passages
                 WHERE document_id = ? AND (origin = 'device' OR source_hash != ?)
@@ -253,6 +256,14 @@ public final class SemanticSearchStore: Sendable {
             waiting.append((id, chunk.content))
         }
         return (.indexed(passages: chunks.count), waiting)
+    }
+
+    /// Whether the server's passages for the text whose hash is `sourceHash` are here.
+    private func holdsServerPassages(_ conn: Database, documentID: String, sourceHash: String) throws -> Bool {
+        try Bool.fetchOne(conn, sql: """
+            SELECT EXISTS (SELECT 1 FROM semantic_passages
+                           WHERE document_id = ? AND origin = 'server' AND source_hash = ?)
+            """, arguments: [documentID, sourceHash]) ?? false
     }
 
     /// True when the store already holds passages made from exactly this
