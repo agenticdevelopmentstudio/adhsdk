@@ -682,9 +682,8 @@ public struct ClaudeCommandRun: Sendable {
     /// Whose account this terminal's pinned token is; nil when it is not
     /// pinned. The terminal's fingerprints file answers first, then the store
     /// the transport reaches, then what a start left in the environment. A
-    /// miss is `.unrecognized` only when the file or the store actually
-    /// looked: with no file and a transport that cannot see the saved tokens,
-    /// nobody checked, and the account is `.unknown`.
+    /// miss is `.unrecognized` when there is a fingerprints file, and
+    /// otherwise what the transport answered.
     private func pinnedOwner() async -> ClaudeTokenOwner? {
         guard let token = terminal.pinnedToken else { return nil }
         let named = terminal.accountName(forToken: token)

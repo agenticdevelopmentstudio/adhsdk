@@ -46,10 +46,10 @@ public protocol ClaudeAccountsTransport: Sendable {
     func accountStates() async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
 
     /// Which saved account holds `token`, asked of the store this transport
-    /// reaches. A transport that reads the saved tokens answers `.account` or
-    /// `.unrecognized`; one that never sees them (a daemon that relays to an
-    /// app) answers `.unknown`, the default, and the command names the token
-    /// from the terminal's fingerprints file alone.
+    /// reaches, as `ClaudeTokenOwner` defines the answers. A transport that
+    /// never sees the saved tokens (a daemon that relays to an app) answers
+    /// `.unknown`, the default, and the command names the token from the
+    /// terminal's fingerprints file alone.
     func owner(ofToken token: String) async -> ClaudeTokenOwner
 
     /// Who `~/.claude.json` names, for a command that is about to say nobody is

@@ -415,9 +415,10 @@ fingerprints file first (`ProcessTerminal.accountName(forToken:)`, from
 `CLAUDE_ACCOUNTS_STARTED_AS`, which a start leaves in the child's environment
 (the token's fingerprint and the account's name). The last one names a login
 that was refreshed after the start, whose old token the store no longer holds. A
-miss reads "unrecognized" only when a lookup ran (a fingerprints path, or a
-transport that looked); otherwise the command says the account is unknown rather
-than claim something nobody checked. `claude-accounts` has no fingerprints file,
+miss reads "unrecognized" when the program has a fingerprints path, or when the
+transport read every saved account and none holds the token. Otherwise (no
+lookup could run, or some accounts could not be read) the command says the
+account is unknown rather than claim something nobody checked. `claude-accounts` has no fingerprints file,
 so it asks the engine. The terminal never touches the keychain.
 
 ### Terminal and presentation
