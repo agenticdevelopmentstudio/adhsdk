@@ -160,6 +160,20 @@ final class BoundedDatabaseTests: XCTestCase {
         )
     }
 
+    // MARK: - Busy timeout
+
+    func testTheWriterAndAReaderHaveTheGivenBusyTimeout() throws {
+        for readOnly in [false, true] {
+            let store = try BoundedDatabase(path: path, busyTimeout: 1.5, readOnly: readOnly)
+            let writer = try store.writer.writeWithoutTransaction { conn in
+                try Int.fetchOne(conn, sql: "PRAGMA busy_timeout")
+            }
+            let reader = try store.read { conn in try Int.fetchOne(conn, sql: "PRAGMA busy_timeout") }
+            XCTAssertEqual(writer, 1500, "the writer, readOnly: \(readOnly)")
+            XCTAssertEqual(reader, 1500, "a reader, readOnly: \(readOnly)")
+        }
+    }
+
     // MARK: - Opening a locked file
 
     func testOpenTriesAgainWhenAnotherConnectionHoldsTheReservedLock() throws {

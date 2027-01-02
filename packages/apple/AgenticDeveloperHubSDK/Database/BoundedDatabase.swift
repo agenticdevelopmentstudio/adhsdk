@@ -99,7 +99,8 @@ public final class BoundedDatabase: @unchecked Sendable {
     ///   - path: the database file path.
     ///   - readers: read-pool size (GRDB `maximumReaderCount`).
     ///   - readDeadline / writeDeadline: default ceilings; a runaway op is ejected.
-    ///   - busyTimeout: the longest a statement waits on a locked database before
+    ///   - busyTimeout: SQLite's busy timeout, in seconds, of the writer and of
+    ///     every reader: how long a statement waits on a locked database before
     ///     it fails. Opening a locked file can take longer: the recipe's
     ///     open-retries-busy (`cookbook/data/storage/database`) says how long. It
     ///     may take several tries, and `prepare` runs again in each.
@@ -110,8 +111,9 @@ public final class BoundedDatabase: @unchecked Sendable {
     ///     write), and a read-only connection never checkpoints the WAL. `write`
     ///     and `writeWithoutTransaction` throw ``BoundedDatabaseError/readOnly(path:)``.
     ///     A `prepare` passed with it must not write either. Defaults to `false`.
-    ///   - prepare: runs on every connection at open, after WAL/temp_store setup —
-    ///     e.g. install app pragmas or collations. The progress-handler ejection is
+    ///   - prepare: runs on every connection at open, after its busy timeout and
+    ///     temp_store are set and, on the writer, before the file is switched to
+    ///     WAL — e.g. install app pragmas or collations. The progress-handler ejection is
     ///     installed for you.
     public init(
         path: String,
@@ -130,8 +132,11 @@ public final class BoundedDatabase: @unchecked Sendable {
         var config = Configuration()
         config.readonly = readOnly
         config.maximumReaderCount = readers
-        config.busyMode = .timeout(busyTimeout)
         config.prepareDatabase { database in
+            // Set here and not with `config.busyMode`: GRDB's pool gives its
+            // readers ten seconds of their own in place of that. This runs after
+            // GRDB has set its own, and before anything reads the file.
+            sqlite3_busy_timeout(database.sqliteConnection, CInt(busyTimeout * 1000))
             // Keep transient tables in memory (recursive CTEs, ORDER BY spills) — no
             // temp file for a read-only connection to fail on.
             try database.execute(sql: "PRAGMA temp_store=MEMORY")

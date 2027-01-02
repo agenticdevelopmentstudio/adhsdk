@@ -31,6 +31,14 @@
 
 **Approved**: pending
 
+### Busy timeout set on the connection itself
+
+**Decision**: `BoundedDatabase` calls `sqlite3_busy_timeout` in GRDB's `prepareDatabase` and leaves `Configuration.busyMode` unset.
+
+**Rationale**: GRDB's `DatabasePool` gives its readers a timeout of ten seconds in place of `busyMode`, and the setting that would change it is not public. GRDB applies its own busy mode before `prepareDatabase` runs and never again on that connection, and it runs `prepareDatabase` for each reader it opens later. The writer's switch to write-ahead logging comes after it, so the one call covers that too.
+
+**Approved**: pending
+
 ### Temp store in memory
 
 **Decision**: Every connection runs `PRAGMA temp_store=MEMORY`.

@@ -345,6 +345,7 @@ Not applicable — this is a database access layer and storage-path helper, not 
 | sed-056 | set-credentials-change | a login judged whole, then pushed held back with the same token and with the same or another expiry (`testALoginJudgedWholeAndThenHeldBackIsUnjudged`) | not judged, and never handed out |
 | sed-057 | open-retries-busy | another connection holds the RESERVED lock (`BEGIN IMMEDIATE`) of a file that is not in write-ahead-log mode, and lets go of it when the second connection is opened (`BoundedDatabaseTests.testOpenTriesAgainWhenAnotherConnectionHoldsTheReservedLock`) | construction succeeds with its second connection; the journal mode is `wal` |
 | sed-058 | open-retries-busy | the same lock, never let go, with a busy timeout of 0.2 seconds (`testOpenOfAFileThatStaysLockedFailsAfterTheBusyTimeout`) | the busy error, after 0.2 seconds or more and more than one try; no connection is left open |
+| sed-059 | busy-mode | a busy timeout of 1.5 seconds, for an ordinary open and for a read-only one (`testTheWriterAndAReaderHaveTheGivenBusyTimeout`) | the writer and a reader each report a busy timeout of 1500 milliseconds |
 ## Edge Cases
 
 - **Empty display name**: The token-deriving operation applied to an empty string, or to a name made only of spaces or punctuation, MUST return `"AgenticDeveloperHubSDK"`; a missing or empty declared display name MUST make the display-name reader return `"AgenticDeveloperHubSDK"`.
@@ -383,7 +384,7 @@ Not applicable — this is a database access layer and storage-path helper, not 
 | `readers` | integer | `3` | Size of the read connection pool. |
 | `readDeadline` | duration | 10 seconds | Default ejection ceiling for a top-level read. |
 | `writeDeadline` | duration | 60 seconds | Default ejection ceiling for a top-level write or transaction-free write. |
-| `busyTimeout` | duration (seconds) | `5` | The longest, in seconds, that a statement waits on a locked database before it fails. Opening a locked file can take longer (open-retries-busy). |
+| `busyTimeout` | duration (seconds) | `5` | How long, in seconds, a statement on any connection waits on a locked database before it fails (busy-mode). Opening a locked file can take longer (open-retries-busy). |
 | `readOnly` | boolean | `false` | Opens every connection read-only, for reading a database another process owns; nothing is written at open and both write operations raise the read-only error. |
 | `prepare` | optional hook function | none | Runs on every connection at open, after the temp-store setting and before the ejection mechanism is installed; for app-specific setup. |
 | `deadline` (per call) | optional duration | none (use the lane default) | Overrides the deadline for one top-level call; ignored on nested calls. |
@@ -482,6 +483,14 @@ The bounded database and the storage-location helper do not log; ejections surfa
 **Decision**: `":memory:"` opens a `DatabaseQueue` rather than a `DatabasePool`.
 
 **Rationale**: A pool needs a real WAL file, and in-memory databases are private per connection, so a reader connection would see an empty database.
+
+**Approved**: pending
+
+### Busy timeout set on the connection itself
+
+**Decision**: `BoundedDatabase` calls `sqlite3_busy_timeout` in GRDB's `prepareDatabase` and leaves `Configuration.busyMode` unset.
+
+**Rationale**: GRDB's `DatabasePool` gives its readers a timeout of ten seconds in place of `busyMode`, and the setting that would change it is not public. GRDB applies its own busy mode before `prepareDatabase` runs and never again on that connection, and it runs `prepareDatabase` for each reader it opens later. The writer's switch to write-ahead logging comes after it, so the one call covers that too.
 
 **Approved**: pending
 
