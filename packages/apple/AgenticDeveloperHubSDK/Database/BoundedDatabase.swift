@@ -150,11 +150,12 @@ public final class BoundedDatabase: @unchecked Sendable {
     }
 
     /// Opens the pool. When that fails with `SQLITE_BUSY` it tries again after a
-    /// short pause, and starts no new try once `busyTimeout` has passed. Opening switches the file
-    /// to WAL, and SQLite fails at once when another connection has a lock that
-    /// stops the switch, whatever the busy timeout: two processes that open one
-    /// new file meet there. A failed try closes its connection as it throws. A
-    /// read-only pool makes no switch and is tried once.
+    /// short pause, and starts no new try once `busyTimeout` has passed. Opening
+    /// switches the file to WAL, and SQLite fails that at once, whatever the
+    /// busy timeout, when another connection holds the file's RESERVED lock. Two
+    /// processes that open one new file together can meet so. A failed try
+    /// closes its connection as it throws. A read-only pool makes no switch and
+    /// is tried once.
     private static func openPool(
         path: String, configuration: Configuration, busyTimeout: TimeInterval
     ) throws -> DatabasePool {

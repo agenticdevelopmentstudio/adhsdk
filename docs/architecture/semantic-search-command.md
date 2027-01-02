@@ -88,11 +88,12 @@ twice in one object, which is refused in either form.
   grew with the square of the block's length. It now looks no further than the
   cut, and cuts at the same places.
 
-**The opener waits for a locked file.** SQLite does not apply its busy timeout to
-the switch to WAL, so two runs that opened one new database file together could
-make one of them fail at once. `BoundedDatabase`, which every caller opens
-through, now tries again; its recipe's `open-retries-busy`
-(`cookbook/data/storage/database`) says for how long.
+**The opener waits for a locked file.** SQLite does not wait, whatever the busy
+timeout, to switch a file to WAL while another connection holds its RESERVED
+lock, so of two runs that opened one new database file together one could fail
+at once. `BoundedDatabase`, through which the command opens its file, now tries
+again; its recipe's `open-retries-busy` (`cookbook/data/storage/database`) gives
+the rule and how long an open can take.
 
 **The client is given every path.** Where the command, the database and the
 model are is the consumer's, so neither the client nor the command looks for

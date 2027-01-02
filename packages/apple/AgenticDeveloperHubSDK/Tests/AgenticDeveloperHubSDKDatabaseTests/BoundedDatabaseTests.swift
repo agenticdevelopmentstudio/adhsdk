@@ -162,7 +162,7 @@ final class BoundedDatabaseTests: XCTestCase {
 
     // MARK: - Opening a locked file
 
-    func testOpenTriesAgainWhileAnotherConnectionStopsTheSwitchToWAL() throws {
+    func testOpenTriesAgainWhenAnotherConnectionHoldsTheReservedLock() throws {
         let lock = try HeldWriteLock(path: path)
         defer { lock.release() }
         let opened = Counter()
@@ -286,8 +286,8 @@ final class BoundedDatabaseTests: XCTestCase {
     }
 }
 
-/// A connection that holds the write lock of a file that is not in WAL mode,
-/// which stops another connection's switch to WAL.
+/// A connection that holds the RESERVED lock of a file that is not in WAL mode.
+/// Another connection's switch to WAL fails at once while it does.
 private final class HeldWriteLock: @unchecked Sendable {
     private let mutex = NSLock()
     private var connection: OpaquePointer?
