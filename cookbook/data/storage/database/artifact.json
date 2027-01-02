@@ -40,7 +40,7 @@
     "approved-date": ""
   },
   "names_hosts": "The account router's subject is Claude account credentials: the source's type names (`ClaudeCredentialDTO`, `ClaudeCredentialKind`) and the Claude Code traffic it routes are stated as the source names them.",
-  "synced": "3f128c64e799d023",
+  "synced": "4c90f9e512d48892",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

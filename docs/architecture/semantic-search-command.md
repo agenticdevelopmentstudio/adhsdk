@@ -91,7 +91,8 @@ twice in one object, which is refused in either form.
 **The opener waits for a locked file.** SQLite does not apply its busy timeout to
 the switch to WAL, so two runs that opened one new database file together could
 make one of them fail at once. `BoundedDatabase`, which every caller opens
-through, now tries again until its busy timeout has passed.
+through, now tries again; its recipe's `open-retries-busy`
+(`cookbook/data/storage/database`) says for how long.
 
 **The client is given every path.** Where the command, the database and the
 model are is the consumer's, so neither the client nor the command looks for
