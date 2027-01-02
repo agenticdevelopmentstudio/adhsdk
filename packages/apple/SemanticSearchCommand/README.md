@@ -117,9 +117,10 @@ which queries need `--model` and how the conditions are read are under
 **`status`** prints one line of counts, with the model's state when `--model`
 is given. With `--ids` one line for each held document follows.
 
-A run that fails prints nothing on stdout and one error event on stderr. The
-exit status is 0 for an answer, 2 for bad input, 3 for the model and 4 for the
-database.
+The exit status is 0 for an answer, 2 for bad input, 3 for the model, 4 for the
+database and 5 for an answer that could not be written to stdout. A run that
+fails writes one error event to stderr. It prints nothing on stdout, except that
+with 5 a part of the answer may have been written.
 
 ## Tests
 
