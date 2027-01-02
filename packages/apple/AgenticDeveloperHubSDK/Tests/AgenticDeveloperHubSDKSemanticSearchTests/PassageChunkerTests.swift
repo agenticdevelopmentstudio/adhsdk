@@ -63,8 +63,9 @@ struct PassageChunkerTests {
         #expect(PassageChunker.hardSplit("abcdefghij", maxCharacters: 4) == ["abcd", "efgh", "ij"])
     }
 
-    /// Passages are compared with held ones, so a faster split must cut where
-    /// the plain one does, whatever the text.
+    /// The engine's spec (ss-chunk-rules) says where a block is cut, so the
+    /// split that runs in linear time must cut where the plain one does,
+    /// whatever the text.
     @Test func generatedBlocksAreCutWhereAPlainCountCutsThem() {
         let atoms = ["a", "word", " ", "  ", "\t", "\u{A0}", "\n", "\r\n", "\r", "\n\n", "#", "\u{4E2D}",
                      "e\u{301}", "\u{301}", "\u{200D}", "\u{1F469}\u{200D}\u{1F469}\u{200D}\u{1F467}",
