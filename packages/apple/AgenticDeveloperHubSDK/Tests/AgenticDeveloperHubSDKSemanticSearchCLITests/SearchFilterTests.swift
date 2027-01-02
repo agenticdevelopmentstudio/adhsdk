@@ -98,7 +98,11 @@ struct SearchFilterTests {
         try await database.indexed([
             line("in", "", "gamma", entries: [["team": "a"]]), line("out", "", "gamma", entries: [["team": "b"]])
         ])
-        #expect(try await entries(["terms": ["gamma"], "where": ["team": ["a"]]]) == ["in": [["team": "a"]]])
+        // Without vectors the semantic list is empty, so only the term's list has a document.
+        try database.execute("DELETE FROM semantic_vectors")
+        let combined: [String: Any] = ["mode": "combined", "terms": ["gamma"]]
+        #expect(try await entries(combined) == ["in": [["team": "a"]], "out": [["team": "b"]]])
+        #expect(try await entries(combined.merging(["where": ["team": ["a"]]]) { $1 }) == ["in": [["team": "a"]]])
     }
 
     @Test(arguments: ["keyword", "semantic", "combined"])
