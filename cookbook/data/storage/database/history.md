@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.11.0 | 2027-01-01 | Mike Fullerton | Opening a file that another connection has locked is tried again until the busy timeout has passed |
 | 1.10.0 | 2026-12-31 | Mike Fullerton | A held login's expiry is the credential's own and is saved with it, so the router stops using an expired one relayed without its refresh token; whether a login was judged is read from its state, not from a missing expiry; a set that was not judged drops the earlier judgments |
 | 1.9.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.9.0 | 2026-12-30 | Mike Fullerton | The daemon's quota probe uses the shared probe request, reply reader and burn rate; its errors, network retry, user agent and last-good-reading rule are stated and stay its own |

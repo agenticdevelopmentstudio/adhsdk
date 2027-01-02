@@ -2,7 +2,7 @@
 id: ea580796-8b16-4832-b11d-ad3cae991ecd
 title: "Database"
 type: ingredient
-version: 1.10.0
+version: 1.11.0
 status: review
 language: en
 created: 2026-09-24
@@ -115,6 +115,7 @@ account router, moved out of stenographerd so any daemon can host it:
 - **prepare-failure**: An error raised by the prepare hook MUST propagate out of the connection open (out of construction for the writer, out of the first read that opens a new reader).
 - **ejection-installed**: Every connection MUST have the ejection mechanism installed at open without the caller asking for it.
 - **file-backed-pool**: For any path other than exactly `":memory:"`, construction MUST open a write-ahead-logged, pooled connection at that path, giving one writer connection and up to the configured reader count of reader connections.
+- **open-retries-busy**: When opening a file database that is not read-only fails with the underlying library's busy error, construction MUST try again, with a new connection and a pause of at most 10 milliseconds before it, until the busy timeout has passed since the first try, and MUST then raise the last try's error unchanged. Any other error MUST be raised at once. SQLite does not apply its busy timeout to the switch to write-ahead logging, so without this the open fails at once when two processes open one new file together. A failed try MUST leave no connection open.
 - **in-memory-queue**: For a path of exactly `":memory:"`, construction MUST open a single shared connection, so reads and writes share one connection; ejection and metrics MUST still apply.
 - **writer-exposed**: The bounded database MUST expose the underlying writer connection object for direct access to the underlying database library; access through it bypasses deadlines and metrics.
 - **read-only-open**: When the read-only flag is set, construction MUST open every connection, the writer included, read-only, MUST skip the write-ahead-log setup the underlying library would otherwise perform, and MUST NOT write to the database file or its log at open; the file MUST already exist. The temp-store setting still applies, since it is per connection and writes nothing. A read-only connection never checkpoints the log.
@@ -342,6 +343,8 @@ Not applicable — this is a database access layer and storage-path helper, not 
 | sed-054 | held-token-expiry, held-token-unjudged, pool-expired-token | a probe built again over the saved set (`testAfterARestartTheExpiryIsKnownAndEveryLoginIsUnjudged`) | the expiry is known, the state nil, the login unjudged, and the pool uses it only outside the margin |
 | sed-055 | set-credentials-change | a held token pushed again with an expiry it lacked, then once more (`testAnExpiryLearnedForATokenAlreadyHeldIsSaved`) | `true` and saved; then `false` |
 | sed-056 | set-credentials-change | a login judged whole, then pushed held back with the same token and with the same or another expiry (`testALoginJudgedWholeAndThenHeldBackIsUnjudged`) | not judged, and never handed out |
+| sed-057 | open-retries-busy | another connection holds the write lock of a file that is not in write-ahead-log mode, and lets go of it when the second connection is opened (`BoundedDatabaseTests.testOpenTriesAgainWhileAnotherConnectionStopsTheSwitchToWAL`) | construction succeeds with its second connection; the journal mode is `wal` |
+| sed-058 | open-retries-busy | the same lock, never let go, with a busy timeout of 0.2 seconds (`testOpenOfAFileThatStaysLockedFailsAfterTheBusyTimeout`) | the busy error, after 0.2 seconds or more and more than one try; no connection is left open |
 ## Edge Cases
 
 - **Empty display name**: The token-deriving operation applied to an empty string, or to a name made only of spaces or punctuation, MUST return `"AgenticDeveloperHubSDK"`; a missing or empty declared display name MUST make the display-name reader return `"AgenticDeveloperHubSDK"`.
@@ -353,6 +356,7 @@ Not applicable — this is a database access layer and storage-path helper, not 
 - **Reader count below 1**: The reader count is passed to the underlying database library unvalidated; that library owns the outcome.
 - **Zero or negative deadline**: MUST eject at the first progress check rather than trap.
 - **Statement that never reaches a progress check**: Ejection MUST only happen at a 1000-step boundary, so time blocked outside actual statement execution (for example waiting on a lock, bounded instead by the busy timeout) is not interrupted by the deadline.
+- **Prepare hook and a locked file**: Each try of open-retries-busy opens a connection, so the prepare hook can run more than once before construction returns.
 - **Locked database**: A write MUST wait up to the busy timeout for the lock, then fail with the underlying database library's busy error, which propagates unchanged and is not counted in the metrics.
 - **Body swallows the ejection**: The call MUST return the body's value and count as a completion; for a transaction-free write, any transaction left open MUST be rolled back before the connection is reused (sed-015).
 - **Failed safety-net rollback**: See `rollback-failure`: the failure is discarded and the connection returns to the pool inside the transaction.
@@ -379,7 +383,7 @@ Not applicable — this is a database access layer and storage-path helper, not 
 | `readers` | integer | `3` | Size of the read connection pool. |
 | `readDeadline` | duration | 10 seconds | Default ejection ceiling for a top-level read. |
 | `writeDeadline` | duration | 60 seconds | Default ejection ceiling for a top-level write or transaction-free write. |
-| `busyTimeout` | duration (seconds) | `5` | Seconds to wait on a locked database before failing. |
+| `busyTimeout` | duration (seconds) | `5` | Seconds to wait on a locked database before failing, and to go on trying to open a locked one (open-retries-busy). |
 | `readOnly` | boolean | `false` | Opens every connection read-only, for reading a database another process owns; nothing is written at open and both write operations raise the read-only error. |
 | `prepare` | optional hook function | none | Runs on every connection at open, after the temp-store setting and before the ejection mechanism is installed; for app-specific setup. |
 | `deadline` (per call) | optional duration | none (use the lane default) | Overrides the deadline for one top-level call; ignored on nested calls. |
@@ -555,6 +559,7 @@ The module keeps storage mechanics (pool, deadlines, metrics) and storage naming
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.11.0 | 2027-01-01 | Mike Fullerton | Opening a file that another connection has locked is tried again until the busy timeout has passed |
 | 1.10.0 | 2026-12-31 | Mike Fullerton | A held login's expiry is the credential's own and is saved with it, so the router stops using an expired one relayed without its refresh token; whether a login was judged is read from its state, not from a missing expiry; a set that was not judged drops the earlier judgments |
 | 1.9.1 | 2027-01-01 | Mike Fullerton | Compliance cites guideline rules in place of the retired compliance checks |
 | 1.9.0 | 2026-12-30 | Mike Fullerton | The daemon's quota probe uses the shared probe request, reply reader and burn rate; its errors, network retry, user agent and last-good-reading rule are stated and stay its own |

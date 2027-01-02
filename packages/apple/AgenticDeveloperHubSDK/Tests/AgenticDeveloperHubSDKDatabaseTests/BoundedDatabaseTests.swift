@@ -1,5 +1,6 @@
 import XCTest
 import GRDB
+import SQLite3
 @testable import AgenticDeveloperHubSDKDatabase
 
 final class BoundedDatabaseTests: XCTestCase {
@@ -159,6 +160,46 @@ final class BoundedDatabaseTests: XCTestCase {
         )
     }
 
+    // MARK: - Opening a locked file
+
+    func testOpenTriesAgainWhileAnotherConnectionStopsTheSwitchToWAL() throws {
+        let lock = try HeldWriteLock(path: path)
+        defer { lock.release() }
+        let opened = Counter()
+        let store = try BoundedDatabase(path: path) { _ in
+            // A second connection is opened only once the first has met the lock.
+            if opened.increment() == 2 { lock.release() }
+        }
+        XCTAssertEqual(opened.value, 2)
+        XCTAssertEqual(try store.read { conn in try String.fetchOne(conn, sql: "PRAGMA journal_mode") }, "wal")
+    }
+
+    func testOpenOfAFileThatStaysLockedFailsAfterTheBusyTimeout() throws {
+        let lock = try HeldWriteLock(path: path)
+        defer { lock.release() }
+        let opened = Counter()
+        let start = ContinuousClock.now
+        XCTAssertThrowsError(try BoundedDatabase(path: path, busyTimeout: 0.2) { _ in opened.increment() }) {
+            XCTAssertEqual(($0 as? DatabaseError)?.resultCode, .SQLITE_BUSY)
+        }
+        XCTAssertGreaterThanOrEqual(start.duration(to: .now), .milliseconds(200))
+        XCTAssertGreaterThan(opened.value, 1)
+
+        // SQLite keeps a closed connection's descriptor while another one in the process has a lock.
+        lock.release()
+        XCTAssertEqual(try openDescriptors(), 0, "a failed try left its connection open")
+    }
+
+    /// How many of this process's file descriptors are of the database file.
+    private func openDescriptors() throws -> Int {
+        var file = stat()
+        guard stat(path, &file) == 0 else { throw CocoaError(.fileReadNoSuchFile) }
+        return (0..<min(getdtablesize(), 10_240)).filter { descriptor in
+            var open = stat()
+            return fstat(descriptor, &open) == 0 && open.st_dev == file.st_dev && open.st_ino == file.st_ino
+        }.count
+    }
+
     // MARK: - Read-only
 
     /// The bytes of the main file and the WAL. The `-shm` file is left out on
@@ -242,5 +283,45 @@ final class BoundedDatabaseTests: XCTestCase {
 
         XCTAssertEqual(try fileBytes(), before, "neither the database nor its WAL changed")
         withExtendedLifetime(owner) {}
+    }
+}
+
+/// A connection that holds the write lock of a file that is not in WAL mode,
+/// which stops another connection's switch to WAL.
+private final class HeldWriteLock: @unchecked Sendable {
+    private let mutex = NSLock()
+    private var connection: OpaquePointer?
+
+    init(path: String) throws {
+        guard sqlite3_open(path, &connection) == SQLITE_OK,
+              sqlite3_exec(connection, "CREATE TABLE held(x); BEGIN IMMEDIATE", nil, nil, nil) == SQLITE_OK else {
+            let message = String(cString: sqlite3_errmsg(connection))
+            release()
+            throw DatabaseError(message: message)
+        }
+    }
+
+    /// Lets go of the lock and closes the connection. A second call does nothing.
+    func release() {
+        mutex.withLock {
+            sqlite3_close(connection)
+            connection = nil
+        }
+    }
+}
+
+/// Counts calls that may come from any thread.
+private final class Counter: @unchecked Sendable {
+    private let mutex = NSLock()
+    private var count = 0
+
+    var value: Int { mutex.withLock { count } }
+
+    @discardableResult
+    func increment() -> Int {
+        mutex.withLock {
+            count += 1
+            return count
+        }
     }
 }

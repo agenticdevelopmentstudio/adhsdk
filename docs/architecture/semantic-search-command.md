@@ -88,6 +88,11 @@ twice in one object, which is refused in either form.
   grew with the square of the block's length. It now looks no further than the
   cut, and cuts at the same places.
 
+**The opener waits for a locked file.** SQLite does not apply its busy timeout to
+the switch to WAL, so two runs that opened one new database file together could
+make one of them fail at once. `BoundedDatabase`, which every caller opens
+through, now tries again until its busy timeout has passed.
+
 **The client is given every path.** Where the command, the database and the
 model are is the consumer's, so neither the client nor the command looks for
 them, and no installed location is fixed here.

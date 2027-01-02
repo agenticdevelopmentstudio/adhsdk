@@ -8,6 +8,7 @@
 - **Reader count below 1**: The reader count is passed to the underlying database library unvalidated; that library owns the outcome.
 - **Zero or negative deadline**: MUST eject at the first progress check rather than trap.
 - **Statement that never reaches a progress check**: Ejection MUST only happen at a 1000-step boundary, so time blocked outside actual statement execution (for example waiting on a lock, bounded instead by the busy timeout) is not interrupted by the deadline.
+- **Prepare hook and a locked file**: Each try of open-retries-busy opens a connection, so the prepare hook can run more than once before construction returns.
 - **Locked database**: A write MUST wait up to the busy timeout for the lock, then fail with the underlying database library's busy error, which propagates unchanged and is not counted in the metrics.
 - **Body swallows the ejection**: The call MUST return the body's value and count as a completion; for a transaction-free write, any transaction left open MUST be rolled back before the connection is reused (sed-015).
 - **Failed safety-net rollback**: See `rollback-failure`: the failure is discarded and the connection returns to the pool inside the transaction.

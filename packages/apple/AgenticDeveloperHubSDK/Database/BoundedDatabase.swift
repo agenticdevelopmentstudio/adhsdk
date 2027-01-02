@@ -99,7 +99,9 @@ public final class BoundedDatabase: @unchecked Sendable {
     ///   - path: the database file path.
     ///   - readers: read-pool size (GRDB `maximumReaderCount`).
     ///   - readDeadline / writeDeadline: default ceilings; a runaway op is ejected.
-    ///   - busyTimeout: how long to wait on a locked write before failing.
+    ///   - busyTimeout: how long to wait on a locked write before failing, and how
+    ///     long to go on trying to open a file that another connection has locked
+    ///     (each try opens a new connection, so `prepare` runs again).
     ///   - readOnly: open every connection read-only (GRDB `Configuration.readonly`),
     ///     for reading a database another process owns, e.g. a daemon's WAL file.
     ///     The file must already exist. GRDB then skips its WAL setup, nothing
@@ -142,7 +144,28 @@ public final class BoundedDatabase: @unchecked Sendable {
         if path == ":memory:" {
             self.writer = try DatabaseQueue(configuration: config)
         } else {
-            self.writer = try DatabasePool(path: path, configuration: config)
+            self.writer = try Self.openPool(path: path, configuration: config, busyTimeout: busyTimeout)
+        }
+    }
+
+    /// Opens the pool, again after a short pause while it fails with
+    /// `SQLITE_BUSY` and `busyTimeout` has not passed. Opening switches the file
+    /// to WAL, and SQLite fails at once when another connection has a lock that
+    /// stops the switch, whatever the busy timeout: two processes that open one
+    /// new file meet there. A failed try closes its connection as it throws. A
+    /// read-only pool makes no switch and is tried once.
+    private static func openPool(
+        path: String, configuration: Configuration, busyTimeout: TimeInterval
+    ) throws -> DatabasePool {
+        let start = ContinuousClock.now
+        while true {
+            do {
+                return try DatabasePool(path: path, configuration: configuration)
+            } catch let error as DatabaseError where error.resultCode == .SQLITE_BUSY && !configuration.readonly {
+                let left = busyTimeout - start.duration(to: .now).seconds
+                guard left > 0 else { throw error }
+                Thread.sleep(forTimeInterval: min(left, 0.01))
+            }
         }
     }
 
