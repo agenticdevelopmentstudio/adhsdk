@@ -116,6 +116,18 @@ final class SearchDatabase {
         try BoundedDatabase(path: path).write { conn in try conn.execute(sql: sql) }
     }
 
+    /// Runs `body` while another connection holds a write transaction, as
+    /// `index` in another process does.
+    func whileAnotherConnectionWrites<T>(_ body: () async throws -> T) async throws -> T {
+        var configuration = Configuration()
+        configuration.allowsUnsafeTransactions = true
+        let other = try DatabasePool(path: path, configuration: configuration)
+        try await other.writeWithoutTransaction { conn in try conn.execute(sql: "BEGIN IMMEDIATE") }
+        let result = try await body()
+        try await other.writeWithoutTransaction { conn in try conn.execute(sql: "ROLLBACK") }
+        return result
+    }
+
     /// Every row of `table`, in the order it was written.
     func rows(_ table: String) throws -> [Row] {
         try read { conn in try Row.fetchAll(conn, sql: "SELECT * FROM \(table) ORDER BY rowid") }

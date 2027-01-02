@@ -194,6 +194,15 @@ struct SearchTests {
         #expect(try database.state() == before)
     }
 
+    @Test func aSearchDoesNotWaitForAnotherWriter() async throws {
+        try await database.indexed([line("a", "", "alpha", entries: [["n": "1"]])])
+        let run = try await database.whileAnotherConnectionWrites {
+            await database.search([query("alpha"), query("alpha", id: "2", ["where": ["n": ["1"]]])])
+        }
+        #expect(run.status == .success, "\(run.errorOutput)")
+        #expect(run.output.count == 2)
+    }
+
     private func quoted(_ text: String) -> String {
         String(json(["t": text]).dropFirst(#"{"t":"#.count).dropLast())
     }

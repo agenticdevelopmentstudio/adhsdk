@@ -158,13 +158,18 @@ public final class SemanticSearchStore: Sendable {
     public let embedder: (any TextEmbedder)?
     public let chunker: PassageChunker
 
+    /// Opens the store over `database` and creates whichever of the engine's
+    /// tables, indexes and triggers are missing. It writes only then, so a
+    /// store over a complete database does not wait for another writer.
     public init(
         database: BoundedDatabase, embedder: (any TextEmbedder)?, chunker: PassageChunker = PassageChunker()
     ) throws {
         self.database = database
         self.embedder = embedder
         self.chunker = chunker
-        try database.write { conn in try SemanticSearchSchema.create(in: conn) }
+        if try !database.read(SemanticSearchSchema.isComplete(in:)) {
+            try database.write { conn in try SemanticSearchSchema.create(in: conn) }
+        }
     }
 
     // MARK: - Indexing

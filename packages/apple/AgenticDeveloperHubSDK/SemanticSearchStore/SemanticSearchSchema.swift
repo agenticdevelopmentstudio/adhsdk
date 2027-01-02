@@ -21,7 +21,7 @@ import GRDB
 ///   semantic side still covers.
 ///
 /// Every statement is `IF NOT EXISTS`, so ``create(in:)`` is safe on every
-/// open.
+/// open. ``isComplete(in:)`` says whether it has anything to do.
 public enum SemanticSearchSchema {
 
     public static let statements: [String] = [
@@ -81,6 +81,16 @@ public enum SemanticSearchSchema {
         END
         """
     ]
+
+    /// Whether every table, index and trigger is there, so that ``create(in:)``
+    /// would make nothing. It only reads, where ``create(in:)`` takes SQLite's
+    /// write lock even when nothing is missing.
+    public static func isComplete(in conn: Database) throws -> Bool {
+        let names = Set(try String.fetchAll(conn, sql: "SELECT name FROM sqlite_master"))
+        return statements.allSatisfy { statement in
+            statement.firstMatch(of: /IF NOT EXISTS (\w+)/).map { names.contains(String($0.1)) } ?? false
+        }
+    }
 
     /// Creates any table, index or trigger that is missing.
     public static func create(in conn: Database) throws {

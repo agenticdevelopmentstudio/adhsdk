@@ -54,6 +54,15 @@ struct StatusIDsTests {
         #expect(try !database.read { conn in try conn.tableExists("semantic_search_entries") })
     }
 
+    @Test func statusDoesNotWaitForAnotherWriter() async throws {
+        try await database.indexed([line("a", "A", "one text")])
+        let run = try await database.whileAnotherConnectionWrites {
+            await CommandRun(["status", "--db", database.path, "--ids", "--model", "m"])
+        }
+        #expect(run.status == .success, "\(run.errorOutput)")
+        #expect(run.output.count == 2)
+    }
+
     @Test func withoutIDsNoDocumentIsListed() async throws {
         try await database.indexed([line("a", "A", "one text")])
         #expect(await CommandRun(["status", "--db", database.path]).output.count == 1)

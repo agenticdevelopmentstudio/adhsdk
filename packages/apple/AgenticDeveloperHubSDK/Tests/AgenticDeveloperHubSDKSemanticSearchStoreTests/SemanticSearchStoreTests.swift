@@ -29,6 +29,41 @@ struct SemanticSearchStoreTests {
                                             "semantic_passages_fts"]))
     }
 
+    @Test func aMissingTableIndexOrTriggerIsCreatedOnTheNextOpen() throws {
+        let database = try BoundedDatabase(path: ":memory:")
+        #expect(try !database.read(SemanticSearchSchema.isComplete(in:)))
+        _ = try SemanticSearchStore(database: database, embedder: nil)
+        #expect(try database.read(SemanticSearchSchema.isComplete(in:)))
+        for object in ["TABLE semantic_vectors", "INDEX semantic_passages_document",
+                       "TRIGGER semantic_passages_fts_delete"] {
+            try database.write { conn in try conn.execute(sql: "DROP \(object)") }
+            #expect(try !database.read(SemanticSearchSchema.isComplete(in:)), "\(object)")
+            _ = try SemanticSearchStore(database: database, embedder: nil)
+            #expect(try database.read(SemanticSearchSchema.isComplete(in:)), "\(object)")
+        }
+    }
+
+    @Test func aCompleteDatabaseIsOpenedAndSearchedWhileAnotherConnectionWrites() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("semantic-search-store-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("search.db").path
+        let writer = try SemanticSearchStore(database: BoundedDatabase(path: path), embedder: FakeEmbedder())
+        try await writer.indexDeviceDocument(documentID: "d1", title: nil, content: "penguin facts")
+
+        // A second connection, which gives up at once when it must wait.
+        let reader = try BoundedDatabase(path: path, busyTimeout: 0)
+        try writer.database.write { conn in
+            try writer.stageDocument(in: conn, documentID: "d2", title: nil, content: "not committed")
+            #expect(throws: DatabaseError.self) { try reader.writer.write { _ in } }
+            let store = try SemanticSearchStore(database: reader, embedder: nil)
+            #expect(try store.database.read { conn in
+                try KeywordIndex.search(conn, query: "penguin", limit: 5)
+            }.map(\.documentID) == ["d1"])
+        }
+    }
+
     // MARK: - Indexing
 
     @Test func indexingADeviceDocumentMakesEmbeddedDevicePassages() async throws {
