@@ -17,7 +17,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 191a70ba-9be4-4367-8dd4-216bba6b6eea
-version: 1.2.0
+version: 1.2.1
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -143,7 +143,7 @@ Not applicable: nothing here has a rendered surface.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `on_progress` (`index`) | function | `None` | Called with `done` and `pending` as the command embeds. |
+| `on_progress` (`index`) | function | `None` | Called as the command embeds, with the two counts of its `embedded` event, `done` and `pending`. |
 | `progress_interval` (`index`) | seconds | `None` | The least time between two calls of `on_progress`; progress-interval gives the one exception. |
 | `clock` (`index`) | function | `time.monotonic` | What gives the time. |
 | `model` (`search`, `status`) | path | `None` | Passed to the command as `--model`. |
@@ -194,7 +194,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| python | `packages/local/src/apt_local/search.py` | confirmed (1.2.0) |
+| python | `packages/local/src/apt_local/search.py` | confirmed (1.2.1) |
 
 ## Design Decisions
 
@@ -212,6 +212,7 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.1 | 2027-01-01 | Mike Fullerton | Says whose counts on_progress gets |
 | 1.2.0 | 2027-01-01 | Mike Fullerton | Describes the search call and the check of its results |
 | 1.1.0 | 2027-01-01 | Mike Fullerton | Describes the index call and how its progress reaches the caller |
 | 1.0.1 | 2027-01-01 | Mike Fullerton | Says which line endings the runner's text pipes read |

@@ -2332,9 +2332,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:f351a85ddd0709f716ed3ce8c180e017a8aea9c9824a636e41afe0b37cb32ffe",
+            "hash": "sha256:09abe2fbd15791c5c9ae2544b02cdd9fa7e098642c445b84d0a3822103bd47f4",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.2.1"
           },
           "location": "packages/local/src/apt_local/search.py",
           "platform": "python"
@@ -21787,7 +21787,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:6492b37faf01b971b1011ac01986e317f0970b2cd7f36d1068d81a0b6c306f89",
+            "hash": "sha256:8f42fa22ec24beb6692d6dd2c36b5bbf0f99d1e5e9b77cc431e901fe5c37c0f5",
             "state": "confirmed",
             "version": "2.0.0"
           },
