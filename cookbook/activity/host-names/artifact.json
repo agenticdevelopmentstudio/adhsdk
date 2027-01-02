@@ -1,0 +1,49 @@
+{
+  "format": 2,
+  "meta": {
+    "title": "Host Names",
+    "type": "recipe",
+    "language": "en",
+    "license": "MIT",
+    "summary": "The names the host app gives the shared activity code: the app's, its daemon's and the daemon's log subsystem.",
+    "platforms": [
+      "swift",
+      "macos",
+      "ios"
+    ],
+    "tags": [
+      "activity",
+      "host",
+      "daemon",
+      "logging"
+    ],
+    "ingredients": [],
+    "depends-on": [],
+    "related": [],
+    "references": [],
+    "approved-by": "",
+    "approved-date": "",
+    "id": "ed89c48a-3a59-42e1-9594-8e6106dc9261",
+    "version": "1.0.0",
+    "status": "draft",
+    "created": "2027-01-02",
+    "modified": "2027-01-02",
+    "author": "Mike Fullerton",
+    "copyright": "2027 Mike Fullerton"
+  },
+  "synced": "43c119dbcee595d1",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "ingredients", "heading": "Ingredients"},
+    {"part": "integration-requirements", "heading": "Integration Requirements"},
+    {"part": "layout", "heading": "Layout"},
+    {"part": "shared-state", "heading": "Shared State"},
+    {"part": "integration-test-vectors", "heading": "Integration Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

@@ -23836,6 +23836,41 @@
       "path": "foundation/billing/billing-dt-os",
       "rdid": "adhsdk.ingredient.foundation.billing.billing-dt-os"
     },
+    "ed89c48a-3a59-42e1-9594-8e6106dc9261": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Activity/Support/ActivityHostNames.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Activity/Context/Trigger/TriggerRowPresenter.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Activity/Capture/UsageCollector.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Activity/Context/Trigger/macOS/NetworkTrigger.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "recipe",
+      "path": "activity/host-names",
+      "rdid": "adhsdk.recipe.activity.host-names"
+    },
     "edd40452-1ef7-42ba-b3e9-066a5a2ca1f6": {
       "implementations": [
         {

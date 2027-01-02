@@ -1091,6 +1091,12 @@
       "kind": "logic",
       "path": "packages/apple/SemanticSearchCommand",
       "platform": "macos"
+    },
+    {
+      "group": "activity",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Activity",
+      "platform": "apple"
     }
   ],
   "format": 3,
