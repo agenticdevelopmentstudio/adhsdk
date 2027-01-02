@@ -277,13 +277,15 @@ default for any.
 
 | Function | What it does |
 |---|---|
-| `index(binary, db, model, documents, *, on_progress=None, progress_interval=None, clock=time.monotonic, run=run_command)` | Makes the database hold `documents` and no others, and embeds what is new. Returns the command's summary. |
+| `index(binary, db, model, documents, *, on_progress=None, progress_interval=None, clock=time.monotonic, run=run_command)` | Makes the database hold `documents` and no others, and embeds every passage that waits for a vector. Returns the command's summary. |
 | `search(binary, db, queries, *, model=None, run=run_command)` | Returns one result for each query, in the order given: its `id` and its `hits`. `model` is needed unless every query is a `keyword` query. |
 | `status(binary, db, *, model=None, ids=False, run=run_command)` | Returns what the database holds. With `ids` the result has an `ids` list too, one object for each document. |
 
 **Progress.** `on_progress(done, pending)` is called as the command embeds, with
-how many passages have a vector and how many still wait. With
-`progress_interval`, a number of seconds, it is called less often.
+two counts. `done` is how many of the passages that waited for a vector when this
+run began embedding no longer wait, and `pending` is how many still do; neither
+counts a passage that had its vector before. With `progress_interval`, a number
+of seconds, it is called less often.
 
 **Errors.** Both classes are a `SearchError`, whose `reason` says what went wrong:
 

@@ -16,7 +16,7 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Seque
 
 PathLike = Union[str, Path]
 OnStderr = Optional[Callable[[str], None]]
-# (passages embedded, passages that still wait)
+# (passages that waited when this run began embedding and no longer do, passages that still wait)
 OnProgress = Callable[[int, int], None]
 # (command and arguments, stdin's lines, called with each stderr line) -> (exit status, stdout, stderr)
 Runner = Callable[[Sequence[str], Iterable[str], OnStderr], Tuple[int, str, str]]
