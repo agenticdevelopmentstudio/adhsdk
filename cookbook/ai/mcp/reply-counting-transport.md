@@ -166,7 +166,7 @@ Not applicable: the transport's logger is a deliberate no-op (`SwiftLogNoOpLogHa
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/MCP/ReplyCountingTransport.swift` | confirmed (1.0.2) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/MCP/ReplyCountingTransport.swift` | confirmed (1.0.4) |
 | web | (planned) | planned |
 | android | (planned) | planned |
 | windows | (planned) | planned |

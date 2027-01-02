@@ -4671,9 +4671,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:d4567e288ff114d79395d7f9d8d5344c04611bb2f27cdbabc3d61d77d4c6d9df",
+            "hash": "sha256:7ce76dda8c76a2f0b6a499579657239ceaec7c856c969cf7fbcc2b6257c48cea",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.0.3"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/MCP/HostMCPServer+Stdio.swift",
           "platform": "apple"
@@ -11526,9 +11526,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:aafcdda09cd6da0685863871f05c00f9579d90a4d17523fad366de8c75a75bf6",
+            "hash": "sha256:bdcec3ffaeb1dfd16ad6a7da815e635a1a648ad1a8052f6c72d941e9de02c408",
             "state": "confirmed",
-            "version": "1.2.1"
+            "version": "1.2.3"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/SystemWindows/Matching/Heuristics/",
           "platform": "apple"
@@ -19333,9 +19333,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:cd52df0d1b88edd000a483f0a5f370c073563a118205fe15f9eeda4dab64a6d3",
+            "hash": "sha256:aa1ae15bca569289e35d8818ec3ed0c796ba13bce5c6d77d7135f50711c0c9d7",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "1.0.4"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/MCP/ReplyCountingTransport.swift",
           "platform": "apple"
@@ -23840,28 +23840,36 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:b5ceb40aa21005541d635ff84b950e9f70dce69d7e004304f33348c585f3b46d",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Activity/Support/ActivityHostNames.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:8e354e0c2c742770c7408e905a8bf43f15ad05056963f7a63783091dcf14dbab",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Activity/Context/Trigger/TriggerRowPresenter.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:f9bb3827ca185320ec2f39966de9a47c268926c8d96fe17ed5dab279bb511141",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Activity/Capture/UsageCollector.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:46fbe0ded2e1cf71864ea3f7a19108ae63b5dffb80fe9063dc8091608ca832c5",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Activity/Context/Trigger/macOS/NetworkTrigger.swift",
           "platform": "macos"

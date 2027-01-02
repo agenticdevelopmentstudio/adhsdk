@@ -186,7 +186,7 @@ Subsystem: `AgenticDeveloperHubSDK` | Category: `automation`
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/MCP/HostMCPServer+Stdio.swift` | confirmed (1.0.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/MCP/HostMCPServer+Stdio.swift` | confirmed (1.0.3) |
 | web | (planned) | planned |
 | android | (planned) | planned |
 | windows | (planned) | planned |

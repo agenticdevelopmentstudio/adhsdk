@@ -118,10 +118,10 @@ Every vector uses the names `Acme`, `acmed` and `com.example.acmed` unless it sa
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Activity/Support/ActivityHostNames.swift` | planned |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Activity/Context/Trigger/TriggerRowPresenter.swift` | planned |
-| macos | `packages/apple/AgenticDeveloperHubSDK/Activity/Capture/UsageCollector.swift` | planned |
-| macos | `packages/apple/AgenticDeveloperHubSDK/Activity/Context/Trigger/macOS/NetworkTrigger.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Activity/Support/ActivityHostNames.swift` | confirmed (1.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Activity/Context/Trigger/TriggerRowPresenter.swift` | confirmed (1.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/Activity/Capture/UsageCollector.swift` | confirmed (1.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/Activity/Context/Trigger/macOS/NetworkTrigger.swift` | confirmed (1.0.0) |
 
 ## Design Decisions
 

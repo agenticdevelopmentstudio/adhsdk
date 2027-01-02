@@ -279,7 +279,7 @@ Not applicable: none of the five heuristics nor the title-parser helper logs any
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SystemWindows/Matching/Heuristics/` | confirmed (1.2.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/SystemWindows/Matching/Heuristics/` | confirmed (1.2.3) |
 
 ## Design Decisions
 
