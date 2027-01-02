@@ -32,6 +32,7 @@
 - **checked-before-placed**: The new directory MUST pass every check of `--verify` before it is put at `--out`.
 - **replaces-whole**: A build that succeeds MUST replace an earlier gathered directory whole, so nothing of the earlier one stays.
 - **failure-leaves-out**: When the build, the gathering or a check fails, `--out` MUST be as it was.
+- **earlier-never-lost**: The earlier directory MUST NOT be deleted while nothing is at `--out`. A build interrupted once (Ctrl-C) before the new directory is there MUST leave the earlier one at `--out`.
 - **refuses-other-directory**: An `--out` that exists and is neither empty nor a gathered directory (a file, or a directory with anything in it the table does not list or with no `semantic-search`) MUST be refused before anything is built.
 
 **Verify**

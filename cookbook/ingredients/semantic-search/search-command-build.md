@@ -19,7 +19,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: d8070c18-dcba-42e9-a724-3723b1952499
-version: 1.0.2
+version: 1.1.0
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -77,6 +77,7 @@ The first form builds the command and gathers it into `--out`. The second checks
 - **checked-before-placed**: The new directory MUST pass every check of `--verify` before it is put at `--out`.
 - **replaces-whole**: A build that succeeds MUST replace an earlier gathered directory whole, so nothing of the earlier one stays.
 - **failure-leaves-out**: When the build, the gathering or a check fails, `--out` MUST be as it was.
+- **earlier-never-lost**: The earlier directory MUST NOT be deleted while nothing is at `--out`. A build interrupted once (Ctrl-C) before the new directory is there MUST leave the earlier one at `--out`.
 - **refuses-other-directory**: An `--out` that exists and is neither empty nor a gathered directory (a file, or a directory with anything in it the table does not list or with no `semantic-search`) MUST be refused before anything is built.
 
 **Verify**
@@ -123,11 +124,13 @@ Not applicable: nothing here has a rendered surface.
 | search-command-build-008 | gathers-loaded, gathers-bundles | products with a framework nothing loads and a bundle nothing names | neither is gathered |
 | search-command-build-009 | refuses-other-directory | `--out` with someone's file in it | exit 1; no build; the file is there |
 | search-command-build-010 | verify-checks | an extra framework; another version; a `status` that fails; no directory | exit 1, each named in the reason |
+| search-command-build-011 | earlier-never-lost | a build interrupted before the earlier directory is moved aside, and between that and the new one taking its place | the earlier directory at `--out`, and no folder left beside it |
+| search-command-build-012 | earlier-never-lost | interrupted again as the earlier directory is put back | the earlier directory whole in a hidden folder beside `--out` |
 
 ## Edge Cases
 
 - **Two builds into one `--out`**: each gathers in a folder of its own beside `--out`, and the last to put its directory in place is what stays. Two that do so at the same moment can make one of them fail.
-- **A build stopped while it puts the directory in place**: the earlier directory is moved aside first, so for that moment `--out` is not there; a process killed then leaves it in a hidden folder beside `--out`.
+- **A build stopped while it puts the directory in place**: the earlier directory is moved aside first, so for that moment `--out` is not there. Ctrl-C puts it back, and the script then ends with no object printed. A process killed in that moment, or interrupted again as it puts the directory back, leaves it as `earlier` in a hidden folder beside `--out`.
 - **A SwiftLint error in the SDK's code**: the SDK project runs SwiftLint in a build phase of its own, which does not read `DISABLE_SWIFTLINT`, so on a machine that has `swiftlint` such an error fails the build.
 - **A `VERSION` changed after the build**: check 4 fails until the command is built again.
 - **A bundle whose name is 15 bytes or shorter**: the compiler may keep so short a name inside the instructions, where gathers-bundles does not find it. No bundle the command reads has one.
@@ -185,7 +188,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/SemanticSearchCommand/` | confirmed (1.0.2) |
+| macos | `packages/apple/SemanticSearchCommand/` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -202,6 +205,7 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2027-01-01 | Mike Fullerton | An interrupted build never loses the earlier directory |
 | 1.0.2 | 2027-01-01 | Mike Fullerton | Names the README in the command's folder |
 | 1.0.1 | 2027-01-01 | Mike Fullerton | Names the lint phase the build cannot turn off, and the moment --out is not there |
 | 1.0.0 | 2027-01-01 | Mike Fullerton | Initial creation |

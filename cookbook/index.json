@@ -21787,9 +21787,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:eac855b5227dc8953ff4f83ecfff94e3568a99594e9ade14327f6441a7b952bf",
+            "hash": "sha256:7f637b8342af9bbd13159073f15dc777bad3efd3f506ccddf416ae2f1351c746",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "1.1.0"
           },
           "location": "packages/apple/SemanticSearchCommand/",
           "platform": "macos"

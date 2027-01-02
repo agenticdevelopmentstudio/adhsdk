@@ -11,4 +11,6 @@
 | search-command-build-008 | gathers-loaded, gathers-bundles | products with a framework nothing loads and a bundle nothing names | neither is gathered |
 | search-command-build-009 | refuses-other-directory | `--out` with someone's file in it | exit 1; no build; the file is there |
 | search-command-build-010 | verify-checks | an extra framework; another version; a `status` that fails; no directory | exit 1, each named in the reason |
+| search-command-build-011 | earlier-never-lost | a build interrupted before the earlier directory is moved aside, and between that and the new one taking its place | the earlier directory at `--out`, and no folder left beside it |
+| search-command-build-012 | earlier-never-lost | interrupted again as the earlier directory is put back | the earlier directory whole in a hidden folder beside `--out` |
 

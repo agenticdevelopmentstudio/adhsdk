@@ -229,6 +229,54 @@ class FailureTests(BuildTestCase):
         self.assertEqual(self.fake.builds(), [])
 
 
+class InterruptedTests(BuildTestCase):
+    """A build stopped by Ctrl-C as it exchanges the directories, which it does with `Path.rename`."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.assert_builds()
+        self.before = self.files(self.out)
+        # The next build's directory has other files than the earlier one.
+        self.fake.frameworks["Engine"] = []
+
+    def build_interrupted(self, *, before: Sequence[int] = (), after: Sequence[int] = ()) -> None:
+        """Build, with the interrupt before or after the renames counted from 1."""
+        rename = Path.rename
+        count = 0
+
+        def interrupted(path: Path, target: Path) -> Path:
+            nonlocal count
+            count += 1
+            current = count
+            if current in before:
+                raise KeyboardInterrupt
+            result = rename(path, target)
+            if current in after:
+                raise KeyboardInterrupt
+            return result
+
+        with mock.patch.object(Path, "rename", interrupted), self.assertRaises(KeyboardInterrupt):
+            self.build()
+
+    def test_an_interrupt_before_the_new_directory_is_in_place_leaves_the_earlier_one(self) -> None:
+        for moment in ({"before": [1]}, {"after": [1]}, {"before": [2]}):
+            with self.subTest(moment):
+                self.build_interrupted(**moment)
+                self.assertEqual(self.files(self.out), self.before)
+                self.assertEqual([path.name for path in self.out.parent.iterdir()], [self.out.name])
+
+    def test_an_interrupt_once_the_new_directory_is_in_place_leaves_the_new_one(self) -> None:
+        self.build_interrupted(after=[2])
+        self.assertEqual(sorted(self.files(self.out)), ["Frameworks/Engine.framework/Engine", COMMAND])
+        self.assertEqual([path.name for path in self.out.parent.iterdir()], [self.out.name])
+
+    def test_a_second_interrupt_as_the_earlier_directory_is_put_back_does_not_delete_it(self) -> None:
+        self.build_interrupted(before=[2, 3])
+        self.assertFalse(self.out.exists())
+        [hidden] = self.out.parent.iterdir()
+        self.assertEqual(self.files(hidden / "earlier"), self.before)
+
+
 class VerifyTests(BuildTestCase):
     def setUp(self) -> None:
         super().setUp()

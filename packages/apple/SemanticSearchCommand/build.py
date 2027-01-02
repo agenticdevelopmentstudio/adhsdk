@@ -292,31 +292,28 @@ def copy_framework(name: str, products: Path, gathered: Gathered) -> Optional[Pa
     return None
 
 
-def put_in_place(new: Path, out: Path, aside: Path) -> None:
-    """Move `new` to `out`; what was there goes to `aside`, and comes back if the move fails."""
-    if not out.exists():
-        new.rename(out)
-        return
-    out.rename(aside)
-    try:
-        new.rename(out)
-    except OSError:
-        aside.rename(out)
-        raise
-
-
 def build_and_gather(out: Path, derived_data: Path, machine: Machine) -> Dict[str, Any]:
     out = out.resolve()
     require_replaceable(out)
     require_toolchain(machine)
     products = build(derived_data, machine)
     out.parent.mkdir(parents=True, exist_ok=True)
-    # Beside --out, so that putting it in place is a rename.
-    with tempfile.TemporaryDirectory(prefix=f".{out.name}.", dir=out.parent) as scratch:
-        staged = gather(products, Path(scratch, "new"), machine)
+    # Beside --out, so that putting it in place is a rename. Not a TemporaryDirectory, which
+    # deletes itself on every way out: for a moment this folder holds the only earlier directory.
+    scratch = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
+    earlier = scratch / "earlier"
+    try:
+        staged = gather(products, scratch / "new", machine)
         verify(staged.root, machine)
         require_replaceable(out)
-        put_in_place(staged.root, out, Path(scratch, "old"))
+        if out.exists():
+            out.rename(earlier)
+        staged.root.rename(out)
+    finally:
+        if earlier.exists() and not out.exists():
+            earlier.rename(out)
+        # Not reached when the earlier directory could not be put back.
+        shutil.rmtree(scratch, ignore_errors=True)
     return Gathered(out).summary()
 
 
