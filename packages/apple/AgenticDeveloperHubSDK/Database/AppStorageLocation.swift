@@ -1,4 +1,6 @@
+#if canImport(AgenticDeveloperHubSDKCore)
 import AgenticDeveloperHubSDKCore
+#endif
 import Foundation
 
 /// Where an app keeps its own files, derived from its display name without
@@ -203,3 +205,48 @@ public enum AppStorageLocation {
         databaseURL(inSupportDirectory: supportDirectory)
     }
 }
+
+#if !canImport(AgenticDeveloperHubSDKCore)
+
+// Core is not built for iOS, and this file is: `AppDatabase` and the iOS
+// Markdown store use it. These two stand in for the Core types of the same
+// names and hold only what this file asks of them. A change to the rule in
+// Core's `ApplicationSuiteDataRule` is made here too.
+
+/// Core's `RunningAppBundle` without its test-runner override.
+private enum RunningAppBundle {
+    static var current: Bundle { .main }
+}
+
+/// The part of Core's `ApplicationSuiteDataRule` this file uses.
+private enum ApplicationSuiteDataRule {
+    static let appGroupInfoKey = "ApplicationSuiteAppGroupIdentifier"
+    static let testHomeVariable = "APP_TEST_HOME"
+
+    static func appGroup(infoDictionary: [String: Any]) -> String? {
+        let group = (infoDictionary[appGroupInfoKey] as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return group.isEmpty ? nil : group
+    }
+
+    static var mainBundleAppGroup: String? {
+        appGroup(infoDictionary: RunningAppBundle.current.infoDictionary ?? [:])
+    }
+
+    static func testHome(environment: [String: String]) -> URL? {
+        guard let path = environment[testHomeVariable], !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    static var currentUserHome: URL {
+        URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+    }
+
+    static func dataArea(inHome home: URL, appGroup: String) -> URL {
+        home.appendingPathComponent("Library", isDirectory: true)
+            .appendingPathComponent("Group Containers", isDirectory: true)
+            .appendingPathComponent(appGroup, isDirectory: true)
+    }
+}
+
+#endif
