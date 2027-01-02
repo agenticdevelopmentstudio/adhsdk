@@ -62,8 +62,9 @@ database that another tool filled with the same engine keeps its vectors.
 
 **One condition picks the documents and the entries.** `EntryConditions` makes
 the SQL once. The engine's search uses it to pick documents and the command uses
-it to pick the entries a hit carries, so a hit never shows an entry that did not
-count, and the limit applies to documents that passed.
+it to pick the entries a hit carries, so the two follow the same rules, and the
+limit applies to documents that passed. They are two reads, and an `index` that
+commits between them can make them differ (the recipe's Edge Cases).
 
 **Text is compared by its bytes.** SQLite compares so, and Swift's `String` does
 not: it takes two Unicode forms of one text for equal. Mixing the two lost

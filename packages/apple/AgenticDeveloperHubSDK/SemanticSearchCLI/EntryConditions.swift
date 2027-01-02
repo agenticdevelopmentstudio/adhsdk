@@ -3,7 +3,8 @@ import GRDB
 
 /// The conditions of one query, as the SQL that says whether an entry passes
 /// all of them. The documents a search finds and the entries a hit carries are
-/// both chosen by this text, so they cannot disagree.
+/// both chosen by this text, in two reads: what `index` commits between them is
+/// in the second alone.
 struct EntryConditions {
     /// A condition on `fields`, the JSON object that holds an entry.
     let sql: String
