@@ -19,8 +19,11 @@ struct CommandRun {
 
     /// The same, with stdin's lines as bytes, which need not be UTF-8. With
     /// `unreadable`, stdin fails with it after those lines instead of ending.
+    /// `outputLimit` and `errorLimit` are how many lines stdout and stderr take
+    /// before a write to them fails.
     init(
         _ arguments: [String], bytes input: some Sequence<Data>, unreadable: (any Error)? = nil,
+        outputLimit: Int = .max, errorLimit: Int = .max,
         makeEmbedder: @escaping SearchCommand.EmbedderFactory
     ) async {
         var lines = input.makeIterator()
@@ -32,7 +35,13 @@ struct CommandRun {
                 if let unreadable { throw unreadable }
                 return nil
             }, program: "a-program", version: "1.2.3",
-            output: { output.append($0) }, errorOutput: { errorOutput.append($0) }, makeEmbedder: makeEmbedder)
+            output: {
+                guard output.count < outputLimit else { throw WriteFailure() }
+                output.append($0)
+            }, errorOutput: {
+                guard errorOutput.count < errorLimit else { throw WriteFailure() }
+                errorOutput.append($0)
+            }, makeEmbedder: makeEmbedder)
         self.output = output
         self.errorOutput = errorOutput
     }
@@ -65,6 +74,9 @@ struct CommandRun {
         try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     }
 }
+
+/// What a stdout or a stderr that takes no more lines throws.
+private struct WriteFailure: Error {}
 
 /// Stdin of a run that must not read it: a read is recorded as an issue.
 var neverRead: AnyIterator<String> {

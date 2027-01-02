@@ -9,4 +9,6 @@ public enum SearchExitStatus: Int32, Sendable {
     case model = 3
     /// The database cannot be opened, read or written.
     case database = 4
+    /// The answer cannot be written to stdout. What the run did stays done.
+    case output = 5
 }

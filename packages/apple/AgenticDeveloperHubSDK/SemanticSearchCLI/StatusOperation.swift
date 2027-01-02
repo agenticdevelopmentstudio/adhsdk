@@ -6,11 +6,11 @@ import GRDB
 
 /// `status`: what the database holds and, with `--model`, whether the model
 /// loads and how many passages still wait for its vector. With `--ids`, every
-/// held document follows.
+/// held document follows. It returns the lines to print.
 enum StatusOperation {
     static func run(
-        _ arguments: SearchArguments, output: (String) -> Void, makeEmbedder: SearchCommand.EmbedderFactory
-    ) async throws(SearchCommandFailure) {
+        _ arguments: SearchArguments, makeEmbedder: SearchCommand.EmbedderFactory
+    ) async throws(SearchCommandFailure) -> [String] {
         let database: BoundedDatabase
         do {
             database = try BoundedDatabase(path: arguments.database)
@@ -33,9 +33,7 @@ enum StatusOperation {
         do {
             let status = try read(database, embedder: embedder, model: model)
             let held = arguments.ids ? try heldDocuments(database) : []
-            // All encoded before the first is printed: a failed run prints no answer.
-            let lines = try [JSONLine.encode(status)] + held.map { try JSONLine.encode($0) }
-            lines.forEach(output)
+            return try [JSONLine.encode(status)] + held.map { try JSONLine.encode($0) }
         } catch {
             throw SearchCommandFailure(.database, "cannot read the database at \(arguments.database): \(error)")
         }

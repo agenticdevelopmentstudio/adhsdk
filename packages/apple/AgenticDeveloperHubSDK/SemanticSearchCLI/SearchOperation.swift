@@ -4,23 +4,20 @@ import AgenticDeveloperHubSDKSemanticSearchStore
 import Foundation
 import GRDB
 
-/// `search`: answers each query on stdin with one line.
+/// `search`: answers each query on stdin with one line, which it returns.
 enum SearchOperation {
     /// The least a list is read to before lists are fused: the engine's
     /// reciprocal rank fusion refuses one of `shortListLimit` or less.
     private static let shortestFusedList = 2 * SearchFusion.shortListLimit
 
     static func run(
-        _ arguments: SearchArguments, input: () throws -> Data?, output: (String) -> Void,
-        makeEmbedder: SearchCommand.EmbedderFactory
-    ) async throws(SearchCommandFailure) {
+        _ arguments: SearchArguments, input: () throws -> Data?, makeEmbedder: SearchCommand.EmbedderFactory
+    ) async throws(SearchCommandFailure) -> [String] {
         let queries = try QueryInput.read(input)
         let embedder = try await embedder(for: queries, arguments, makeEmbedder)
         do {
-            let results = try await answer(
-                queries, in: BoundedDatabase(path: arguments.database), embedder: embedder)
-            // All encoded before the first is printed: a failed run prints no answer.
-            try results.map { try JSONLine.encode($0) }.forEach(output)
+            return try await answer(queries, in: BoundedDatabase(path: arguments.database), embedder: embedder)
+                .map { try JSONLine.encode($0) }
         } catch let failure as ModelFailure {
             throw SearchCommandFailure(
                 .model, "the model at \(arguments.model ?? "") failed on a query: \(failure.reason)")

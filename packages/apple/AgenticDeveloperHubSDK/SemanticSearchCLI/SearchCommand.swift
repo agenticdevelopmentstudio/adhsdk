@@ -20,36 +20,46 @@ public enum SearchCommand {
     ///     takes input.
     ///   - program: the name `--version` prints.
     ///   - version: the version `--version` prints.
-    ///   - output: receives each stdout line, without its newline.
-    ///   - errorOutput: receives each stderr line, without its newline.
+    ///   - output: writes a stdout line, given without its newline. It throws
+    ///     when it cannot, which ends the run with ``SearchExitStatus/output``.
+    ///   - errorOutput: writes a stderr line, given without its newline. What
+    ///     it throws is dropped: an event that cannot be written changes nothing.
     ///   - makeEmbedder: loads the model `--model` names.
     /// - Returns: the status the process exits with.
     public static func run(
         arguments: [String], input: () throws -> Data?, program: String, version: String,
-        output: (String) -> Void, errorOutput: (String) -> Void, makeEmbedder: EmbedderFactory
+        output: (String) throws -> Void, errorOutput: (String) throws -> Void, makeEmbedder: EmbedderFactory
     ) async -> SearchExitStatus {
+        func report(_ event: String) { try? errorOutput(event) }
+
         do throws(SearchCommandFailure) {
+            // The whole answer before its first line is written: a run that fails prints none.
+            let answer: [String]
             switch arguments.first {
             case "--version":
-                output("\(program) \(version)")
+                answer = ["\(program) \(version)"]
             case "status":
                 let flags = try SearchArguments(flags: arguments.dropFirst(), allowsIDs: true)
-                try await StatusOperation.run(flags, output: output, makeEmbedder: makeEmbedder)
+                answer = try await StatusOperation.run(flags, makeEmbedder: makeEmbedder)
             case "index":
                 let flags = try SearchArguments(flags: arguments.dropFirst())
-                try await IndexOperation.run(
-                    flags, input: input, output: output, errorOutput: errorOutput, makeEmbedder: makeEmbedder)
+                answer = [try await IndexOperation.run(flags, input: input, report: report, makeEmbedder: makeEmbedder)]
             case "search":
                 let flags = try SearchArguments(flags: arguments.dropFirst())
-                try await SearchOperation.run(flags, input: input, output: output, makeEmbedder: makeEmbedder)
+                answer = try await SearchOperation.run(flags, input: input, makeEmbedder: makeEmbedder)
             case let unknown?:
                 throw SearchCommandFailure(.badInput, "unknown operation '\(unknown)'")
             case nil:
                 throw SearchCommandFailure(.badInput, "no operation given")
             }
+            do {
+                try answer.forEach(output)
+            } catch {
+                throw SearchCommandFailure(.output, "the answer cannot be written to stdout: \(error)")
+            }
             return .success
         } catch {
-            errorOutput(JSONLine.error(error.reason))
+            report(JSONLine.error(error.reason))
             return error.status
         }
     }

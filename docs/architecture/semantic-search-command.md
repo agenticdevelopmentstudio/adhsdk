@@ -105,6 +105,8 @@ Changed:
 - a record with fixed fields became an entry with the caller's fields, and the
   fixed filters became `where` and `range`;
 - a hit's entries come in the order they were indexed, not sorted;
+- a stdin that cannot be read is bad input, and an answer that cannot be written
+  has an exit code of its own, 5;
 - what would be dropped or replaced without a word is refused: a key given twice
   in one object, a key the protocol does not name, input that is not UTF-8, and
   in a query a null;

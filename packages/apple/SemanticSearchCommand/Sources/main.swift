@@ -2,6 +2,9 @@ import AgenticDeveloperHubSDKSemanticSearchCLI
 import AgenticDeveloperHubSDKSemanticSearchStore
 import Foundation
 
+// A write to a pipe whose reader is gone then fails, instead of ending the process.
+signal(SIGPIPE, SIG_IGN)
+
 // Connects this process to the command, which is the library's. `commandVersion`
 // is generated from VERSION by the build rule in project.yml.
 let status = await SearchCommand.run(
@@ -9,8 +12,7 @@ let status = await SearchCommand.run(
     input: DescriptorLines(STDIN_FILENO).next,
     program: "semantic-search",
     version: commandVersion,
-    output: { print($0) },
-    errorOutput: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) },
+    output: DescriptorWriter(STDOUT_FILENO).write,
+    errorOutput: DescriptorWriter(STDERR_FILENO).write,
     makeEmbedder: { try await ONNXEmbedder(bundleDirectory: $0) })
-fflush(stdout)
 exit(status.rawValue)
