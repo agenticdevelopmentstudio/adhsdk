@@ -7358,9 +7358,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:b0b847ed455ca2de6c53ef50d8ac10dc0fdf921547a4db8a731bfbef564d58c4",
+            "hash": "sha256:e5cdc915ec1237f9ef56e901eaa7bb6740380b9f0a2a58d22fb3a94135efeaca",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "1.0.3"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Theme/BuiltInThemes+Web.swift",
           "platform": "apple"
@@ -23543,7 +23543,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:d16d351da409f7e9393cc06891f3a0cf7c544e79f245961cf18e647e4bc4a99e",
+            "hash": "sha256:dafef2767e704209027729faaccd0c57874ca06a9eb89e14f6385b03310a5003",
             "state": "confirmed",
             "version": "1.11.0"
           },
