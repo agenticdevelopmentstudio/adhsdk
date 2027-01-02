@@ -173,16 +173,25 @@ func query(_ text: String, id: String = "q", _ more: [String: Any] = [:]) -> Str
     json(["id": id, "text": text].merging(more) { _, new in new })
 }
 
-/// Counts how often the model is loaded.
-final class LoadCounter: @unchecked Sendable {
+/// Counts calls that may come from any thread.
+final class CallCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
 
-    var loads: Int { lock.withLock { count } }
+    var calls: Int { lock.withLock { count } }
+
+    func add() { lock.withLock { count += 1 } }
+}
+
+/// Counts how often the model is loaded.
+struct LoadCounter {
+    private let counter = CallCounter()
+
+    var loads: Int { counter.calls }
 
     var makeEmbedder: SearchCommand.EmbedderFactory {
-        { _ in
-            self.lock.withLock { self.count += 1 }
+        { [counter] _ in
+            counter.add()
             return FakeEmbedder()
         }
     }
@@ -195,12 +204,15 @@ func json(_ object: [String: Any]) -> String {
 }
 
 /// Embeds like `FakeEmbedder`, after calling `beforeEmbed` with the number of
-/// the embedding, from 1. What it throws is the model's failure.
+/// the embedding, from 1. What it throws is the model's failure. `beforeCount`
+/// is called before each count of a text's tokens.
 final class HookedEmbedder: TextEmbedder, @unchecked Sendable {
     private let inner = FakeEmbedder()
     private let beforeEmbed: @Sendable (Int) throws -> Void
+    private let beforeCount: @Sendable () -> Void
 
-    init(beforeEmbed: @escaping @Sendable (Int) throws -> Void) {
+    init(beforeCount: @escaping @Sendable () -> Void = {}, beforeEmbed: @escaping @Sendable (Int) throws -> Void) {
+        self.beforeCount = beforeCount
         self.beforeEmbed = beforeEmbed
     }
 
@@ -210,7 +222,8 @@ final class HookedEmbedder: TextEmbedder, @unchecked Sendable {
     var embedCount: Int { inner.embedCount }
 
     func tokenCount(_ text: String, task: EmbeddingTask) throws -> Int {
-        try inner.tokenCount(text, task: task)
+        beforeCount()
+        return try inner.tokenCount(text, task: task)
     }
 
     func embed(_ text: String, task: EmbeddingTask) async throws -> [Float] {

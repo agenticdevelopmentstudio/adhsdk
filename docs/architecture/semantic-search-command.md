@@ -72,10 +72,19 @@ documents and metadata in silence, so the command compares by bytes wherever it
 compares an id, a title, a field name or a value. The exception is a key given
 twice in one object, which is refused in either form.
 
-**One engine change.** The engine's semantic search took two neighbouring
-documents whose ids differ only in Unicode form for one, and returned one of
-them. That could not be put right from outside, so `VectorIndex` now compares
-ids by their bytes.
+**Three engine changes**, each of something that could not be put right from
+outside:
+
+- The engine's semantic search took two neighbouring documents whose ids differ
+  only in Unicode form for one, and returned one of them. `VectorIndex` now
+  compares ids by their bytes.
+- Opening a store ran the schema in a write transaction, so `search` and
+  `status` failed while `index` was writing. The store now writes at open only
+  when something is missing.
+- A text was split inside the transaction that stores it. `SemanticSearchStore`
+  now also splits a text on its own (`passages(title:content:)`), and `index`
+  does that between its transactions. The recipe's `index-transactions` gives
+  the bounds of one.
 
 **The client is given every path.** Where the command, the database and the
 model are is the consumer's, so neither the client nor the command looks for

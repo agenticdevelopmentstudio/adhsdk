@@ -31,6 +31,14 @@ enum EntriesTable {
         }
     }
 
+    /// How many entries each document that has one holds, by the bytes of its id.
+    static func counts(_ conn: Database) throws -> [Data: Int] {
+        var counts: [Data: Int] = [:]
+        let rows = try Row.fetchCursor(conn, sql: "SELECT document_id, count(*) AS entries FROM \(name) GROUP BY 1")
+        while let row = try rows.next() { counts[Data((row["document_id"] as String).utf8)] = row["entries"] }
+        return counts
+    }
+
     /// Whether the table is there. It is missing in a database `index` never ran on.
     static func exists(_ conn: Database) throws -> Bool {
         try conn.tableExists(name)

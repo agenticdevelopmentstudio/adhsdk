@@ -31,6 +31,20 @@ struct SemanticSearchStoreStagingTests {
         #expect(try await store.search("vehicle", mode: .semantic).map(\.documentID) == ["d1"])
     }
 
+    @Test func passagesSplitBeforeTheTransactionAreStoredAsTheyAre() throws {
+        let store = try makeStore()
+        let content = "# Coast\n\nWe drove.\n\n# Hills\n\nThen the hills."
+        let passages = store.passages(title: "Trip", content: content)
+        #expect(passages.count == 2)
+        for given in [passages, nil] {
+            let staged = try store.database.write { conn in
+                try store.stageDocument(in: conn, documentID: "d1", title: "Trip", content: content, passages: given)
+            }
+            #expect(staged.result == .indexed(passages: 2))
+            #expect(staged.awaitingVector.map(\.content) == passages.map(\.content))
+        }
+    }
+
     @Test func aDevicePassageIsEmbeddedBeforeAServerBacklog() async throws {
         let store = try makeStore()
         try store.applyServerPassages(

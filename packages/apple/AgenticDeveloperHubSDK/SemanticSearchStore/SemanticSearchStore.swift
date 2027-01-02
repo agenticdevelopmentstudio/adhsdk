@@ -199,11 +199,23 @@ public final class SemanticSearchStore: Sendable {
         return staged.result
     }
 
+    /// The passages `content` is split into when its document is titled
+    /// `title`. It counts the tokens of every piece with the embedder, which
+    /// for a long text can take longer than a write may: a caller with long
+    /// texts splits before its transaction and gives the passages to
+    /// ``stageDocument(in:documentID:title:content:passages:vector:)``.
+    public func passages(title: String?, content: String) -> [PassageChunk] {
+        chunker.chunk(content, fits: embedder.map { SemanticTokenBudget.fits(embedder: $0, title: title ?? "") })
+    }
+
     /// The synchronous half of ``indexDeviceDocument(documentID:title:content:)``,
     /// run on `conn` so a caller already inside a transaction (a sync pull
     /// writing the document's own row) makes the text searchable in that same
     /// transaction. It stores the passages and embeds nothing: keyword search
     /// finds them at once, and ``embedPending(limit:)`` embeds them later.
+    ///
+    /// `passages` is what ``passages(title:content:)`` gave for this title and
+    /// content; when it is nil the text is split here.
     ///
     /// `vector` is a vector that arrived with the text. It is kept when the
     /// text is one passage; it is compared only when its stamp is this
@@ -211,7 +223,8 @@ public final class SemanticSearchStore: Sendable {
     /// what happened and the passages still waiting for a vector.
     @discardableResult
     public func stageDocument(
-        in conn: Database, documentID: String, title: String?, content: String, vector: StagedVector? = nil
+        in conn: Database, documentID: String, title: String?, content: String, passages: [PassageChunk]? = nil,
+        vector: StagedVector? = nil
     ) throws -> (result: DeviceIndexResult, awaitingVector: [(id: Int64, content: String)]) {
         let title = title ?? ""
         let hash = PassageSourceHash.of(title: title, content: content)
@@ -227,8 +240,7 @@ public final class SemanticSearchStore: Sendable {
                 """, arguments: [documentID, hash])
             return (.serverPassagesCurrent, [])
         }
-        let fits = embedder.map { SemanticTokenBudget.fits(embedder: $0, title: title) }
-        let chunks = chunker.chunk(content, fits: fits)
+        let chunks = passages ?? self.passages(title: title, content: content)
         try conn.execute(sql: "DELETE FROM semantic_passages WHERE document_id = ?", arguments: [documentID])
         var waiting: [(id: Int64, content: String)] = []
         for chunk in chunks {
