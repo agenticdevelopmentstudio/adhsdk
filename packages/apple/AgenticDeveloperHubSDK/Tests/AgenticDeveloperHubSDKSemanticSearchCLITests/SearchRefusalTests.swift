@@ -95,7 +95,7 @@ struct SearchRefusalTests {
         let broken = Data(#"{"id":"x","text":"a"#.utf8) + [0xFF] + Data(#""}"#.utf8)
         let run = await CommandRun(
             ["search", "--db", database.path, "--model", "/the/model"], bytes: [Data(good.utf8), broken],
-            makeEmbedder: Self.neverMade)
+            makeEmbedder: neverMade)
         #expect(run.status == .badInput)
         #expect(try run.onlyErrorReason() == "line 2: not JSON in UTF-8")
     }
@@ -105,7 +105,7 @@ struct SearchRefusalTests {
     @Test(arguments: ["semantic", "combined", nil])
     func aQueryThatNeedsTheModelWithoutOne(mode: String?) async throws {
         let needs = query("a", id: "x", mode.map { ["mode": $0] } ?? [:])
-        let run = await database.search([good, needs], model: false, makeEmbedder: Self.neverMade)
+        let run = await database.search([good, needs], model: false, makeEmbedder: neverMade)
         #expect(run.status == .badInput)
         #expect(try run.onlyErrorReason().contains("--model"))
         #expect(!FileManager.default.fileExists(atPath: database.path))
@@ -138,16 +138,11 @@ struct SearchRefusalTests {
         _ = try run.onlyErrorReason()
     }
 
-    private static let neverMade: SearchCommand.EmbedderFactory = { _ in
-        Issue.record("the model was loaded")
-        return FakeEmbedder()
-    }
-
     /// Checks that `lines` are refused by the number of the bad one, with no
     /// answer, no model loaded and no database file made; the reason.
     @discardableResult
     private func expectRefused(_ lines: [String], atLine number: Int) async throws -> String {
-        let run = await database.search(lines, makeEmbedder: Self.neverMade)
+        let run = await database.search(lines, makeEmbedder: neverMade)
         #expect(run.status == .badInput)
         #expect(!FileManager.default.fileExists(atPath: database.path))
         let reason = try run.onlyErrorReason()

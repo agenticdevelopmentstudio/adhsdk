@@ -85,11 +85,7 @@ struct StatusTests {
     }
 
     @Test func stdinIsNotRead() async {
-        let input = AnyIterator<String> {
-            Issue.record("a line of stdin was read")
-            return nil
-        }
-        let run = await CommandRun(["status", "--db", database], input: input)
+        let run = await CommandRun(["status", "--db", database], input: neverRead)
         #expect(run.status == .success)
     }
 
@@ -103,7 +99,7 @@ struct StatusTests {
         let run = await CommandRun(["status", "--db", database])
 
         #expect(run.status == .success)
-        #expect(try tables(database) == (try tables(enginesOnly)).union(["search_records"]))
+        #expect(try tableNames(at: database) == (try tableNames(at: enginesOnly)).union(["search_records"]))
         let rows = try BoundedDatabase(path: database).read { conn in
             try String.fetchAll(conn, sql: "SELECT ref FROM search_records")
         }
@@ -117,12 +113,6 @@ struct StatusTests {
             for (id, content) in documents {
                 try store.stageDocument(in: conn, documentID: id, title: id, content: content)
             }
-        }
-    }
-
-    private func tables(_ path: String) throws -> Set<String> {
-        try BoundedDatabase(path: path).read { conn in
-            try String.fetchSet(conn, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
         }
     }
 }

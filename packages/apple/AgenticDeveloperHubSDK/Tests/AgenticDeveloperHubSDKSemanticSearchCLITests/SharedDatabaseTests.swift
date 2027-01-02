@@ -63,9 +63,9 @@ struct SharedDatabaseTests {
     }
 
     @Test func onlyTheEntriesTableIsAdded() async throws {
-        let before = try tables()
+        let before = try tableNames(at: database.path)
         try await database.indexed(lines)
-        #expect(try tables().subtracting(before) == ["semantic_search_entries"])
+        #expect(try tableNames(at: database.path).subtracting(before) == ["semantic_search_entries"])
     }
 
     private struct OtherTable: Equatable {
@@ -80,11 +80,5 @@ struct SharedDatabaseTests {
                 try Row.fetchAll(
                     conn, sql: "SELECT * FROM sqlite_master WHERE tbl_name = 'search_records' ORDER BY name")
             })
-    }
-
-    private func tables() throws -> Set<String> {
-        try database.read { conn in
-            try String.fetchSet(conn, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
-        }
     }
 }

@@ -130,9 +130,21 @@ final class SearchDatabase {
             }]
     }
 
+    /// Everything `index` may change: the engine's tables and the entries.
+    func state() throws -> [[Row]] {
+        try engineTables() + [rows("semantic_search_entries")]
+    }
+
     /// How many entries the command's table holds, whatever their document.
     func entryCount() throws -> Int {
         try rows("semantic_search_entries").count
+    }
+}
+
+/// The names of the tables in the database at `path`.
+func tableNames(at path: String) throws -> Set<String> {
+    try BoundedDatabase(path: path).read { conn in
+        try String.fetchSet(conn, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
     }
 }
 

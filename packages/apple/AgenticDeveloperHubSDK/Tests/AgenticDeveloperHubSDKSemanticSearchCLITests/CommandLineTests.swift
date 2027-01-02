@@ -63,14 +63,7 @@ struct CommandLineTests {
     /// stdin is read, the model loaded or a database file made; the reason.
     @discardableResult
     private func expectRefused(_ arguments: [String]) async throws -> String {
-        let input = AnyIterator<String> {
-            Issue.record("a line of stdin was read")
-            return nil
-        }
-        let run = await CommandRun(arguments, input: input, makeEmbedder: { _ in
-            Issue.record("the model was loaded")
-            return FakeEmbedder()
-        })
+        let run = await CommandRun(arguments, input: neverRead, makeEmbedder: neverMade)
         #expect(run.status == .badInput)
         #expect(!FileManager.default.fileExists(atPath: database))
         return try run.onlyErrorReason()

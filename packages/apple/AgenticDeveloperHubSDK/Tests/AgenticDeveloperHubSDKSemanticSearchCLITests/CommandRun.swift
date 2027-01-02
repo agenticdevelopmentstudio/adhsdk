@@ -59,3 +59,17 @@ struct CommandRun {
         try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     }
 }
+
+/// Stdin of a run that must not read it: a read is recorded as an issue.
+var neverRead: AnyIterator<String> {
+    AnyIterator {
+        Issue.record("a line of stdin was read")
+        return nil
+    }
+}
+
+/// The model of a run that must not load it: a load is recorded as an issue.
+let neverMade: SearchCommand.EmbedderFactory = { _ in
+    Issue.record("the model was loaded")
+    return FakeEmbedder()
+}

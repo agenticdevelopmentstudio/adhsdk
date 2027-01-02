@@ -189,9 +189,9 @@ struct SearchTests {
 
     @Test func aSearchChangesNothing() async throws {
         try await database.indexed([line("a", "", "alpha", entries: [["n": "1"]])])
-        let before = try database.engineTables() + [database.rows("semantic_search_entries")]
+        let before = try database.state()
         _ = try await database.results([query("alpha"), query("alpha", id: "2", ["where": ["n": ["1"]]])])
-        #expect(try database.engineTables() + [database.rows("semantic_search_entries")] == before)
+        #expect(try database.state() == before)
     }
 
     private func quoted(_ text: String) -> String {

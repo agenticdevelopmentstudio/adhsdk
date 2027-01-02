@@ -1,6 +1,5 @@
 import AgenticDeveloperHubSDKSemanticSearchCLI
 import Foundation
-import GRDB
 import Testing
 
 /// Input `index` refuses, and that refusing it changes nothing.
@@ -90,26 +89,26 @@ struct IndexRefusalTests {
 
     @Test func bytesThatAreNotUTF8() async throws {
         try await fill()
-        let before = try state()
+        let before = try database.state()
         let broken = Data(#"{"id":"x","title":"T","content":"c"#.utf8) + [0xFF] + Data(#""}"#.utf8)
         let wide = try #require(line("x", "T", "text").data(using: .utf16LittleEndian))
         for bad in [broken, wide] {
             let run = await CommandRun(
                 ["index", "--db", database.path, "--model", "/the/model"], bytes: [Data(good.utf8), bad],
-                makeEmbedder: Self.neverMade)
+                makeEmbedder: neverMade)
             #expect(run.status == .badInput)
             #expect(try run.onlyErrorReason() == "line 2: not JSON in UTF-8")
-            #expect(try state() == before)
+            #expect(try database.state() == before)
         }
     }
 
     @Test func noModel() async throws {
         try await fill()
-        let before = try state()
-        let run = await CommandRun(["index", "--db", database.path], input: [good], makeEmbedder: Self.neverMade)
+        let before = try database.state()
+        let run = await CommandRun(["index", "--db", database.path], input: [good], makeEmbedder: neverMade)
         #expect(run.status == .badInput)
         #expect(try run.onlyErrorReason().contains("--model"))
-        #expect(try state() == before)
+        #expect(try database.state() == before)
     }
 
     @Test func theFirstBadLineIsNamedWhateverIsWrongWithIt() async throws {
@@ -125,7 +124,7 @@ struct IndexRefusalTests {
 
     @Test func aRefusedFirstRunMakesNoDatabase() async throws {
         for lines in [["not json"], [line("a", "A", nil)]] {
-            let run = await database.index(lines, makeEmbedder: Self.neverMade)
+            let run = await database.index(lines, makeEmbedder: neverMade)
             #expect(run.status == .badInput)
             #expect(!FileManager.default.fileExists(atPath: database.path))
         }
@@ -133,23 +132,18 @@ struct IndexRefusalTests {
 
     // MARK: - Checking
 
-    private static let neverMade: SearchCommand.EmbedderFactory = { _ in
-        Issue.record("the model was loaded")
-        return FakeEmbedder()
-    }
-
     /// Indexes `lines` over a filled database and checks that they are refused
     /// by the number of the bad line, with no model loaded and nothing
     /// changed; the reason.
     @discardableResult
     private func expectRefused(_ lines: [String], atLine number: Int) async throws -> String {
         try await fill()
-        let before = try state()
-        let run = await database.index(lines, makeEmbedder: Self.neverMade)
+        let before = try database.state()
+        let run = await database.index(lines, makeEmbedder: neverMade)
         #expect(run.status == .badInput)
         let reason = try run.onlyErrorReason()
         #expect(reason.hasPrefix("line \(number): "), "\(reason)")
-        #expect(try state() == before)
+        #expect(try database.state() == before)
         return reason
     }
 
@@ -157,10 +151,5 @@ struct IndexRefusalTests {
         try await database.indexed([
             line("a", "A", "one text", entries: [["n": "1"], ["n": "2"]]), line("b", "B", "another text")
         ])
-    }
-
-    /// Everything `index` may change.
-    private func state() throws -> [[Row]] {
-        try database.engineTables() + [database.rows("semantic_search_entries")]
     }
 }
