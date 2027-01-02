@@ -22,7 +22,7 @@ COMMAND = "semantic-search"
 
 
 def load(name: str) -> str:
-    return f"@rpath/{name}.framework/Versions/A/{name}"
+    return f"@rpath/{name}.framework/{name}"
 
 
 def write_image(path: Path, loads: Sequence[str], text: str = "") -> None:
