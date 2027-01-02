@@ -18,11 +18,10 @@ enum QueryInput {
 
     /// The queries on `input`, or a failure that names the first line that
     /// cannot be used.
-    static func read(_ input: some Sequence<Data>) throws(SearchCommandFailure) -> [CheckedQuery] {
+    static func read(_ input: () throws -> Data?) throws(SearchCommandFailure) -> [CheckedQuery] {
         var queries: [CheckedQuery] = []
         var ids = GivenIDs()
-        for (offset, json) in input.enumerated() {
-            let inputLine = InputLine(number: offset + 1, json: json)
+        try InputLine.forEach(of: input) { inputLine throws(SearchCommandFailure) in
             let line = try inputLine.decode(QueryLine.self, as: "a query")
             try ids.add(line.id, of: inputLine)
             queries.append(try checked(line, of: inputLine))

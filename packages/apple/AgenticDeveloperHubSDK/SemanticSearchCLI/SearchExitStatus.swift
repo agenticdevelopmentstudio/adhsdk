@@ -3,7 +3,7 @@
 public enum SearchExitStatus: Int32, Sendable {
     /// The operation answered.
     case success = 0
-    /// The command line, or a line of stdin, cannot be used.
+    /// The command line, or a line of stdin, cannot be used, or stdin cannot be read.
     case badInput = 2
     /// The embedding model cannot be loaded or used.
     case model = 3

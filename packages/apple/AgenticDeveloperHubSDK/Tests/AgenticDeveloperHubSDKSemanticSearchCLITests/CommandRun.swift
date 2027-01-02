@@ -17,15 +17,21 @@ struct CommandRun {
         await self.init(arguments, bytes: input.lazy.map { Data($0.utf8) }, makeEmbedder: makeEmbedder)
     }
 
-    /// The same, with stdin's lines as bytes, which need not be UTF-8.
+    /// The same, with stdin's lines as bytes, which need not be UTF-8. With
+    /// `unreadable`, stdin fails with it after those lines instead of ending.
     init(
-        _ arguments: [String], bytes input: some Sequence<Data>,
+        _ arguments: [String], bytes input: some Sequence<Data>, unreadable: (any Error)? = nil,
         makeEmbedder: @escaping SearchCommand.EmbedderFactory
     ) async {
+        var lines = input.makeIterator()
         var output: [String] = []
         var errorOutput: [String] = []
         status = await SearchCommand.run(
-            arguments: arguments, input: input, program: "a-program", version: "1.2.3",
+            arguments: arguments, input: {
+                if let line = lines.next() { return line }
+                if let unreadable { throw unreadable }
+                return nil
+            }, program: "a-program", version: "1.2.3",
             output: { output.append($0) }, errorOutput: { errorOutput.append($0) }, makeEmbedder: makeEmbedder)
         self.output = output
         self.errorOutput = errorOutput

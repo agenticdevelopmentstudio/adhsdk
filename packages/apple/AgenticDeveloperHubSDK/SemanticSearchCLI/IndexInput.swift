@@ -7,13 +7,12 @@ enum IndexInput {
     /// The documents on `input`, or a failure that names the first line that
     /// cannot be used. `database` is read only when a line gives no content.
     static func read(
-        _ input: some Sequence<Data>, database: String
+        _ input: () throws -> Data?, database: String
     ) throws(SearchCommandFailure) -> [IndexLine] {
         var lines: [IndexLine] = []
         var ids = GivenIDs()
         var heldTitles: [Data: Data]?
-        for (offset, json) in input.enumerated() {
-            let inputLine = InputLine(number: offset + 1, json: json)
+        try InputLine.forEach(of: input) { inputLine throws(SearchCommandFailure) in
             let line = try inputLine.decode(IndexLine.self, as: "a document")
             try ids.add(line.id, of: inputLine)
             if line.entries.contains(where: { $0.keys.contains("") }) {

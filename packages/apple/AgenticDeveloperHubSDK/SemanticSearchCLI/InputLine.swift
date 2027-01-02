@@ -24,6 +24,25 @@ struct InputLine {
         return value
     }
 
+    /// Hands each line that `next` gives to `body`. Input that cannot be read
+    /// ends the run as bad input, and is not taken for the end of the lines.
+    static func forEach(
+        of next: () throws -> Data?, _ body: (InputLine) throws(SearchCommandFailure) -> Void
+    ) throws(SearchCommandFailure) {
+        var number = 0
+        while true {
+            let json: Data?
+            do {
+                json = try next()
+            } catch {
+                throw SearchCommandFailure(.badInput, "stdin cannot be read after \(number) lines: \(error)")
+            }
+            guard let json else { return }
+            number += 1
+            try body(InputLine(number: number, json: json))
+        }
+    }
+
     func refused(_ reason: String) -> SearchCommandFailure {
         SearchCommandFailure(.badInput, "line \(number): \(reason)")
     }

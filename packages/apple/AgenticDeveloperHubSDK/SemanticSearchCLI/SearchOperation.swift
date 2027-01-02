@@ -11,7 +11,7 @@ enum SearchOperation {
     private static let shortestFusedList = 2 * SearchFusion.shortListLimit
 
     static func run(
-        _ arguments: SearchArguments, input: some Sequence<Data>, output: (String) -> Void,
+        _ arguments: SearchArguments, input: () throws -> Data?, output: (String) -> Void,
         makeEmbedder: SearchCommand.EmbedderFactory
     ) async throws(SearchCommandFailure) {
         let queries = try QueryInput.read(input)

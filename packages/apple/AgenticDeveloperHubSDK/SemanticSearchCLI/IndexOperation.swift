@@ -10,7 +10,7 @@ enum IndexOperation {
     private static let passagesPerPass = 64
 
     static func run(
-        _ arguments: SearchArguments, input: some Sequence<Data>, output: (String) -> Void,
+        _ arguments: SearchArguments, input: () throws -> Data?, output: (String) -> Void,
         errorOutput: (String) -> Void, makeEmbedder: SearchCommand.EmbedderFactory
     ) async throws(SearchCommandFailure) {
         guard let model = arguments.model else {
