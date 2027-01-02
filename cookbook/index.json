@@ -5813,9 +5813,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:36ee42b16082ce8726508138466002cc7f3f2e4ad14eb485f8c64a0ade7b4234",
+            "hash": "sha256:25a95ff3bae01dd20ff23389fa95052e865458315ab4f2fafd086637bc7c9c53",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/",
           "platform": "macos"

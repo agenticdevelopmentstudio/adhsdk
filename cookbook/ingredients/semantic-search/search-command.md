@@ -340,7 +340,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/` | confirmed (1.2.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/` | confirmed (2.0.0) |
 
 ## Design Decisions
 
