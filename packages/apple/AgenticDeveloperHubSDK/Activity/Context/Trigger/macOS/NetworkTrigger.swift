@@ -27,6 +27,11 @@ public protocol NetworkPathSource: AnyObject {
 public final class SystemNetworkPathSource: NetworkPathSource {
     public var onPath: ((NetworkPathSnapshot) -> Void)?
     private var monitor: NWPathMonitor?
+
+    /// Named for this type and not for the host: only a debugger or a crash
+    /// report shows it.
+    nonisolated static let queueLabel = "SystemNetworkPathSource.path"
+
     public init() {}
 
     public func start() {
@@ -53,7 +58,7 @@ public final class SystemNetworkPathSource: NetworkPathSource {
                 MainActor.assumeIsolated { self?.onPath?(snapshot) }
             }
         }
-        m.start(queue: DispatchQueue(label: "com.fishlamp.temporal.network-path"))
+        m.start(queue: DispatchQueue(label: Self.queueLabel))
         monitor = m
     }
 

@@ -98,7 +98,7 @@ public actor TransportResolver {
 
 extension TransportResolver {
 
-    /// Honors a `useDirectMode` user default (temporal's escape hatch): when set,
+    /// Honors a `useDirectMode` user default (a host's escape hatch): when set,
     /// forces Direct; otherwise auto-resolves.
     public static func fromUserDefaults(
         _ defaults: UserDefaults = .standard,

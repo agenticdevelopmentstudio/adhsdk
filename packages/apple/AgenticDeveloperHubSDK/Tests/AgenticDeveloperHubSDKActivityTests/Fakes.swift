@@ -1,6 +1,12 @@
 import Foundation
 @testable import AgenticDeveloperHubSDKActivity
 
+extension ActivityHostNames {
+    /// The sample host the activity tests speak as.
+    static let acme = ActivityHostNames(
+        appName: "Acme", daemonName: "acmed", logSubsystem: "com.example.acmed")
+}
+
 @MainActor
 final class FakeFocusSource: FocusSource {
     var onFocus: ((WindowFocus) -> Void)?

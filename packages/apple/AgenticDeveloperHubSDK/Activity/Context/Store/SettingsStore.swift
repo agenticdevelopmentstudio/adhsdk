@@ -5,7 +5,7 @@ import GRDB
 
 /// Key/value settings shared between the app and the daemon.
 ///
-/// SQLite rather than `UserDefaults`: `temporald` and `Temporal.app` are separate
+/// SQLite rather than `UserDefaults`: the host's daemon and its app are separate
 /// processes with separate defaults domains, and the settings must be the same
 /// settings — the opt-in the user ticks in the app is the opt-in the daemon
 /// obeys.

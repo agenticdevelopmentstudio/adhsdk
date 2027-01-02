@@ -14,7 +14,7 @@ public struct TriggerRowState: Sendable, Equatable {
         case unknown
         case off
         /// `isEnabled == false` but `isRunning == true`: the opt-in reads as
-        /// off (which can itself mean "user turned it off" or "temporald
+        /// off (which can itself mean "user turned it off" or "the daemon
         /// failed closed after a settings-read error" — the client cannot
         /// tell which), but the trigger has not actually stopped collecting
         /// yet. Rendering this as plain `.off` would show an unchecked box
@@ -84,8 +84,8 @@ public struct TriggerRowState: Sendable, Equatable {
 /// Kept out of AppKit so it is unit-testable in `AgenticDeveloperHubSDKActivityTests` without a
 /// settings window — the AppKit layer's job is only to project these values
 /// onto controls (fact 5 of Task 16: as much logic as possible lives in
-/// shared code, precisely because neither `Temporal` nor `temporald` has a test
-/// bundle of its own).
+/// shared code, precisely because a host's app and daemon need not have
+/// test bundles of their own).
 public enum TriggerRowPresenter {
     /// `states` is the full `triggerStates()` reply. An empty array means the
     /// daemon has not answered for ANY kind — every row this produces from
@@ -136,14 +136,15 @@ public enum TriggerRowPresenter {
     }
 
     /// The blurb shown under a row, or `nil` when there is nothing to say.
-    public static func explanation(for row: TriggerRowState) -> String? {
+    /// The daemon is called what `names` calls it.
+    public static func explanation(for row: TriggerRowState, names: ActivityHostNames) -> String? {
         switch row.availability {
         case .unknown:
-            return "Waiting for temporald to answer…"
+            return "Waiting for \(names.daemonName) to answer…"
         case .off:
             return nil
         case .offButRunning:
-            return "Still recording — temporald hasn't confirmed this is off yet. "
+            return "Still recording — \(names.daemonName) hasn't confirmed this is off yet. "
                 + "It should stop within \(ContextRefresh.phrase)."
         case .on:
             guard row.isBlocked else { return nil }
@@ -172,7 +173,7 @@ public enum TriggerRowPresenter {
         }
     }
 
-    /// What to say after temporald has asked the OS for a permission, and whether
+    /// What to say after the daemon has asked the OS for a permission, and whether
     /// the owner has to be sent to System Settings to finish the job.
     ///
     /// A value rather than a side effect: the decision is a pure function of
@@ -196,18 +197,19 @@ public enum TriggerRowPresenter {
     ///
     /// Here rather than in the settings panel because it is a rule, and
     /// because it is the copy that has to survive the one fact this branch
-    /// keeps having to re-learn: **there is no `temporald` row in System
-    /// Settings**. temporald ships inside the app bundle and macOS authorizes the
-    /// two under the app's identity, so the entry to switch on is *Temporal*.
-    /// Telling someone to look for temporald sends them hunting for a row that
+    /// keeps having to re-learn: **there is no row for the daemon in
+    /// System Settings**. It ships inside the app bundle and macOS authorizes the
+    /// two under the app's identity, so the entry to switch on is the app's.
+    /// Telling someone to look for the daemon sends them hunting for a row that
     /// does not exist.
     public static func advice(for result: PermissionRequestResult,
-                              permission: ContextPermission) -> PermissionRequestAdvice {
+                              permission: ContextPermission,
+                              names: ActivityHostNames) -> PermissionRequestAdvice {
         let name = title(for: permission)
         switch result {
         case .granted:
             return PermissionRequestAdvice(
-                message: "temporald has \(name) permission.",
+                message: "\(names.daemonName) has \(name) permission.",
                 opensSystemSettings: false)
         case .denied, .undetermined:
             // The daemon asked and did not get it. macOS shows its prompt only
@@ -216,7 +218,7 @@ public enum TriggerRowPresenter {
             // not a failure, and the only route left is the Settings pane.
             return PermissionRequestAdvice(
                 message: "macOS didn't grant \(name). Open the list that just appeared and "
-                    + "switch on Temporal — that one entry covers temporald too. (macOS only ever "
+                    + "switch on \(names.appName) — that one entry covers \(names.daemonName) too. (macOS only ever "
                     + "shows its own prompt once per program, so after the first time this "
                     + "is the only way to change it.)",
                 opensSystemSettings: true)
@@ -229,7 +231,7 @@ public enum TriggerRowPresenter {
                 opensSystemSettings: false)
         case .unavailable:
             return PermissionRequestAdvice(
-                message: "temporald isn't responding, so nothing was asked for.",
+                message: "\(names.daemonName) isn't responding, so nothing was asked for.",
                 opensSystemSettings: false)
         }
     }

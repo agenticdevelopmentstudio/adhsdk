@@ -5,7 +5,7 @@
 import Foundation
 import AgenticDeveloperHubSDKDatabase
 
-/// The one ordered registry of schema versions for the Temporal database.
+/// The one ordered registry of schema versions for the activity database.
 ///
 /// Every store in this module — usage capture, context events, settings —
 /// writes into the *same* SQLite file and shares one `schema_migrations`

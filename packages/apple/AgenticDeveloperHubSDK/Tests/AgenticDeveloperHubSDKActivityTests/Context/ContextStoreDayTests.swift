@@ -14,7 +14,7 @@ final class ContextStoreDayTests: XCTestCase {
 
     override func setUpWithError() throws {
         dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("temporal-ctxday-\(UUID().uuidString)")
+            .appendingPathComponent("activity-ctxday-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         db = try BoundedDatabase(path: dir.appendingPathComponent("test.sqlite").path)
         store = ContextStore(database: db)

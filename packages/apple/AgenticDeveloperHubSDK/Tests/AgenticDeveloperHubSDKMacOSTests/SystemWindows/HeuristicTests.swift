@@ -17,7 +17,7 @@ struct HeuristicTests {
 
     @Test("VSCode extracts the workspace name")
     func vscode() {
-        #expect(VSCodeHeuristic().extractPattern(from: "temporal \u{2014} api.go") == "temporal")
+        #expect(VSCodeHeuristic().extractPattern(from: "acme \u{2014} api.go") == "acme")
     }
 
     @Test("Warp extracts the last path component")

@@ -7,7 +7,7 @@ import Foundation
 import AgenticDeveloperHubSDKDatabase
 import GRDB
 
-// Public: `temporald` opens the local database and constructs this directly
+// Public: the host's daemon opens the local database and constructs this directly
 // (`UsageStore(database:)`) before handing it to `UsageCollector`'s public
 // initializer. Its query/mutation methods below stay internal — only
 // `UsageCollector` (same module) and `@testable` tests call them.

@@ -3,8 +3,8 @@ import Foundation
 /// Extracts the workspace/project name from VS Code window titles.
 ///
 /// VS Code title format examples:
-/// - "temporal — api.go"                      -> "temporal"
-/// - "temporal — api.go — temporal"           -> "temporal"
+/// - "acme — api.go"                          -> "acme"
+/// - "acme — api.go — acme"                   -> "acme"
 /// - "myproject — src/main.ts"               -> "myproject"
 /// - "Welcome — Visual Studio Code"           -> nil (not a project window)
 /// - "settings.json — myproject"              -> "myproject"

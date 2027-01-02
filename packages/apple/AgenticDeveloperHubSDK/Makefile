@@ -10,8 +10,7 @@ DERIVED_DATA := $(HOME)/Library/Developer/Xcode/DerivedData/AgenticDeveloperHubS
 # "The following build commands failed: Running SwiftLint for CodeEditTextView"
 # while still exiting 0. The plugin's own opt-out makes it emit no command.
 # Our linting is untouched: each target lints in its own run-script phase with
-# the Homebrew `swiftlint`, which never reads this. Temporal's ./install does
-# the same.
+# the Homebrew `swiftlint`, which never reads this.
 export DISABLE_SWIFTLINT := 1
 
 XCODEBUILD := xcodebuild \

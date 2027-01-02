@@ -10,7 +10,7 @@ final class SchemaMigratorTests: XCTestCase {
 
     override func setUpWithError() throws {
         dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("temporal-migrator-\(UUID().uuidString)")
+            .appendingPathComponent("activity-migrator-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         db = try BoundedDatabase(path: dir.appendingPathComponent("test.sqlite").path)
     }
@@ -52,7 +52,7 @@ final class SchemaMigratorTests: XCTestCase {
 
     /// A version can be recorded as applied between the migrator deciding it
     /// is unapplied and the migrator applying it. In the field that is the app
-    /// and temporald opening the same database at once, both reading `{1, 2, 3}`
+    /// and its daemon opening the same database at once, both reading `{1, 2, 3}`
     /// before either writes; two entries for one version in a single call
     /// reproduces the identical stale-set condition deterministically, because
     /// the loop's membership test is what has to notice.

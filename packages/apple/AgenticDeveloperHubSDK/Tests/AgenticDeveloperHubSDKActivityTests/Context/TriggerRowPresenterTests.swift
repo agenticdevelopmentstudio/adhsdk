@@ -138,33 +138,34 @@ final class TriggerRowPresenterTests: XCTestCase {
     // MARK: - explanation(for:)
 
     func testUnknownRowExplanationSaysWaitingForTheDaemon() throws {
-        let explanation = try XCTUnwrap(TriggerRowPresenter.explanation(for: .unknown(.window)))
-        XCTAssertTrue(explanation.contains("Waiting for"), "got \(explanation)")
+        let explanation = try XCTUnwrap(TriggerRowPresenter.explanation(for: .unknown(.window), names: .acme))
+        XCTAssertEqual(explanation, "Waiting for acmed to answer…")
     }
 
     func testOffRowHasNoExplanation() {
         let row = TriggerRowState(kind: .window, availability: .off, permission: .none,
                                    permissionState: .granted, isBlocked: false)
-        XCTAssertNil(TriggerRowPresenter.explanation(for: row))
+        XCTAssertNil(TriggerRowPresenter.explanation(for: row, names: .acme))
     }
 
     func testOffButRunningExplanationSaysItIsStillRecording() throws {
         let row = TriggerRowState(kind: .window, availability: .offButRunning, permission: .none,
                                    permissionState: .granted, isBlocked: false)
-        let explanation = try XCTUnwrap(TriggerRowPresenter.explanation(for: row))
+        let explanation = try XCTUnwrap(TriggerRowPresenter.explanation(for: row, names: .acme))
         XCTAssertTrue(explanation.contains("recording"), "got \(explanation)")
+        XCTAssertTrue(explanation.contains("acmed hasn't confirmed"), "got \(explanation)")
     }
 
     func testOnAndRunningRowHasNoExplanation() {
         let row = TriggerRowState(kind: .appFocus, availability: .on, permission: .accessibility,
                                    permissionState: .granted, isBlocked: false)
-        XCTAssertNil(TriggerRowPresenter.explanation(for: row))
+        XCTAssertNil(TriggerRowPresenter.explanation(for: row, names: .acme))
     }
 
     func testOnAndBlockedRowNamesThePermissionAndItsState() throws {
         let row = TriggerRowState(kind: .appFocus, availability: .on, permission: .accessibility,
                                    permissionState: .denied, isBlocked: true)
-        let explanation = try XCTUnwrap(TriggerRowPresenter.explanation(for: row))
+        let explanation = try XCTUnwrap(TriggerRowPresenter.explanation(for: row, names: .acme))
         XCTAssertTrue(explanation.contains("Accessibility"), "got \(explanation)")
         XCTAssertTrue(explanation.contains("denied"), "got \(explanation)")
     }
@@ -178,7 +179,7 @@ final class TriggerRowPresenterTests: XCTestCase {
     func testOnAndBlockedRowWithNoPermissionNeededDoesNotMentionPermission() throws {
         let row = TriggerRowState(kind: .session, availability: .on, permission: .none,
                                    permissionState: .granted, isBlocked: true)
-        let explanation = try XCTUnwrap(TriggerRowPresenter.explanation(for: row))
+        let explanation = try XCTUnwrap(TriggerRowPresenter.explanation(for: row, names: .acme))
         XCTAssertFalse(explanation.contains("permission"), "got \(explanation)")
     }
 
@@ -195,13 +196,13 @@ final class TriggerRowPresenterTests: XCTestCase {
         let stillRunning = TriggerRowState(kind: .network, availability: .offButRunning,
                                            permission: .none, permissionState: .granted,
                                            isBlocked: false)
-        let stopping = try XCTUnwrap(TriggerRowPresenter.explanation(for: stillRunning))
+        let stopping = try XCTUnwrap(TriggerRowPresenter.explanation(for: stillRunning, names: .acme))
         XCTAssertTrue(stopping.contains(ContextRefresh.phrase), "got \(stopping)")
         XCTAssertTrue(stopping.contains("\(seconds)"), "got \(stopping)")
 
         let blocked = TriggerRowState(kind: .session, availability: .on, permission: .none,
                                       permissionState: .granted, isBlocked: true)
-        let starting = try XCTUnwrap(TriggerRowPresenter.explanation(for: blocked))
+        let starting = try XCTUnwrap(TriggerRowPresenter.explanation(for: blocked, names: .acme))
         XCTAssertTrue(starting.contains(ContextRefresh.phrase), "got \(starting)")
         XCTAssertTrue(starting.contains("\(seconds)"), "got \(starting)")
     }
@@ -215,51 +216,89 @@ final class TriggerRowPresenterTests: XCTestCase {
     // MARK: - advice(for:permission:)
 
     func testAGrantedRequestSaysSoAndSendsNobodyToSystemSettings() {
-        let advice = TriggerRowPresenter.advice(for: .granted, permission: .accessibility)
-        XCTAssertTrue(advice.message.contains("Accessibility"), "got \(advice.message)")
+        let advice = TriggerRowPresenter.advice(for: .granted, permission: .accessibility, names: .acme)
+        XCTAssertEqual(advice.message, "acmed has Accessibility permission.")
         XCTAssertFalse(advice.opensSystemSettings)
     }
 
     /// Denied and undetermined are the same advice on purpose: macOS shows its
     /// prompt once per executable, ever, so "nothing appeared" and "the user
     /// said no" both leave System Settings as the only remaining route.
-    func testARefusedRequestOpensSystemSettingsAndNamesTheTemporalEntry() {
+    func testARefusedRequestOpensSystemSettingsAndNamesTheAppsEntry() {
         for result in [PermissionRequestResult.denied, .undetermined] {
-            let advice = TriggerRowPresenter.advice(for: result, permission: .location)
+            let advice = TriggerRowPresenter.advice(for: result, permission: .location, names: .acme)
             XCTAssertTrue(advice.opensSystemSettings, "\(result) must offer the pane")
             XCTAssertTrue(advice.message.contains("Location"), "got \(advice.message)")
-            XCTAssertTrue(advice.message.contains("Temporal"), "got \(advice.message)")
+            XCTAssertTrue(advice.message.contains("switch on Acme"), "got \(advice.message)")
+            XCTAssertTrue(advice.message.contains("covers acmed"), "got \(advice.message)")
         }
     }
 
-    /// The one instruction this surface must never give: there is no `temporald`
-    /// row in System Settings to switch on. The daemon ships inside the app
+    /// The one instruction this surface must never give: there is no row
+    /// for the daemon in System Settings to switch on. The daemon ships inside the app
     /// bundle and macOS authorizes both under the app's identity, so naming
-    /// temporald sends the owner hunting for a row that does not exist.
-    func testNoAdviceTellsTheOwnerToLookForAnTemporaldEntry() {
+    /// the daemon sends the owner hunting for a row that does not exist.
+    func testNoAdviceTellsTheOwnerToLookForADaemonEntry() {
         let results: [PermissionRequestResult] =
             [.granted, .denied, .undetermined, .notNeeded, .unavailable]
         for result in results {
             for permission in ContextPermission.allCases {
-                let message = TriggerRowPresenter.advice(for: result, permission: permission).message
-                XCTAssertFalse(message.contains("switch on temporald"), "got \(message)")
-                XCTAssertFalse(message.contains("find temporald"), "got \(message)")
+                let message = TriggerRowPresenter.advice(for: result, permission: permission, names: .acme).message
+                XCTAssertFalse(message.contains("switch on acmed"), "got \(message)")
+                XCTAssertFalse(message.contains("find acmed"), "got \(message)")
             }
         }
     }
 
     func testARequestNobodyNeededExplainsWhatToDoFirstAndOpensNothing() {
-        let advice = TriggerRowPresenter.advice(for: .notNeeded, permission: .location)
+        let advice = TriggerRowPresenter.advice(for: .notNeeded, permission: .location, names: .acme)
         XCTAssertTrue(advice.message.contains("Switch on a trigger"), "got \(advice.message)")
+        XCTAssertFalse(advice.message.localizedCaseInsensitiveContains("acme"), "got \(advice.message)")
         XCTAssertFalse(advice.opensSystemSettings)
     }
 
     /// A daemon that never answered must not be reported as a refusal: nothing
     /// was asked for, so there is nothing in System Settings to fix.
     func testAnUnavailableDaemonIsNotReportedAsARefusal() {
-        let advice = TriggerRowPresenter.advice(for: .unavailable, permission: .accessibility)
+        let advice = TriggerRowPresenter.advice(for: .unavailable, permission: .accessibility, names: .acme)
         XCTAssertFalse(advice.opensSystemSettings)
-        XCTAssertTrue(advice.message.contains("temporald isn't responding"), "got \(advice.message)")
+        XCTAssertTrue(advice.message.contains("acmed isn't responding"), "got \(advice.message)")
+    }
+
+    // MARK: - The host's names
+
+    /// Every text that names a program, for one host's names.
+    private func namingTexts(_ names: ActivityHostNames) -> [String] {
+        let stillRunning = TriggerRowState(kind: .window, availability: .offButRunning, permission: .none,
+                                           permissionState: .granted, isBlocked: false)
+        let notes = [TriggerRowState.unknown(.window), stillRunning]
+            .compactMap { TriggerRowPresenter.explanation(for: $0, names: names) }
+        let advice = [PermissionRequestResult.granted, .denied, .undetermined, .unavailable]
+            .map { TriggerRowPresenter.advice(for: $0, permission: .location, names: names).message }
+        return notes + advice
+    }
+
+    /// The second host's texts are the first's with only the names changed, so
+    /// no name is kept from an earlier call or written into the text.
+    func testASecondHostsNamesReplaceTheFirsts() {
+        let globex = ActivityHostNames(
+            appName: "Globex", daemonName: "globexd", logSubsystem: "com.example.globexd")
+
+        let renamed = namingTexts(.acme).map {
+            $0.replacingOccurrences(of: "acmed", with: "globexd")
+                .replacingOccurrences(of: "Acme", with: "Globex")
+        }
+
+        XCTAssertEqual(namingTexts(globex), renamed)
+        XCTAssertTrue(namingTexts(globex).allSatisfy { $0.contains("globexd") })
+    }
+
+    /// A blocked row's note is about a permission, not about a program.
+    func testABlockedRowsNoteNamesNoProgram() throws {
+        let blocked = TriggerRowState(kind: .appFocus, availability: .on, permission: .accessibility,
+                                      permissionState: .denied, isBlocked: true)
+        let note = try XCTUnwrap(TriggerRowPresenter.explanation(for: blocked, names: .acme))
+        XCTAssertFalse(note.localizedCaseInsensitiveContains("acme"), "got \(note)")
     }
 
     // MARK: - title(for:)

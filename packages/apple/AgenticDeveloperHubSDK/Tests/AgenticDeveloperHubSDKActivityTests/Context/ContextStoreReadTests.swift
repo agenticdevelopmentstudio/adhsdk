@@ -14,7 +14,7 @@ final class ContextStoreReadTests: XCTestCase {
 
     override func setUpWithError() throws {
         dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("temporal-ctxread-\(UUID().uuidString)")
+            .appendingPathComponent("activity-ctxread-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         db = try BoundedDatabase(path: dir.appendingPathComponent("test.sqlite").path)
         store = ContextStore(database: db)
@@ -335,8 +335,8 @@ final class ContextStoreReadTests: XCTestCase {
 
     // MARK: - Read-only
 
-    /// A tool that reads another process's log (olylo's timeline over
-    /// temporald's app.db) opens it read-only. The owner here is `store`, still
+    /// A tool that reads another process's log (one app's timeline
+    /// over another's daemon's app.db) opens it read-only. The owner here is `store`, still
     /// open, so the rows are in its WAL.
     func testReadOnlyStoreReadsEventsAndChangesNothing() throws {
         try insert(focus("first"), at: 1_000)

@@ -5,8 +5,8 @@
 import Foundation
 import os
 
-// Public: `temporald` constructs this directly (`UsageCollector(store:...)`)
-// and calls `start()`/`stop()` on it from `DaemonDelegate`.
+// Public: the host's daemon constructs this directly (`UsageCollector(store:...)`)
+// and calls `start()`/`stop()` on it.
 @MainActor
 public final class UsageCollector {
     private let store: UsageStore
@@ -21,14 +21,18 @@ public final class UsageCollector {
     private var spanID: UUID?
     private var heartbeat: Timer?
     private var isRunning = false
-    private let log = Logger(subsystem: "com.fishlamp.temporald", category: "collector")
+    private let names: ActivityHostNames
+    private let log: Logger
 
     public init(store: UsageStore, tracker: FocusTracker, focus: FocusSource,
          windows: WindowLifecycleSource, idle: IdleSource, power: PowerSource, machineID: UUID,
+         names: ActivityHostNames,
          now: @escaping () -> Date = Date.init, makeID: @escaping () -> UUID = UUID.init) {
         self.store = store; self.tracker = tracker; self.focus = focus
         self.windows = windows; self.idle = idle; self.power = power
         self.machineID = machineID; self.now = now; self.makeID = makeID
+        self.names = names
+        self.log = Logger(subsystem: names.logSubsystem, category: "collector")
     }
 
     /// Runs a `UsageStore` mutation, logging (rather than swallowing) any
@@ -46,7 +50,7 @@ public final class UsageCollector {
     /// LaunchAgent's StandardErrorPath) and os_log, so failures are visible
     /// without requiring `log stream`/Console access.
     private func logError(_ what: String, _ error: Error) {
-        let line = "temporald: \(what) failed: \(error)\n"
+        let line = "\(names.daemonName): \(what) failed: \(error)\n"
         FileHandle.standardError.write(Data(line.utf8))
         log.error("\(what) failed: \(String(describing: error))")
     }

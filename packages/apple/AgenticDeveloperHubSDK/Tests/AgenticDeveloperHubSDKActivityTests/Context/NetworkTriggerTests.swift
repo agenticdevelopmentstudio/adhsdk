@@ -166,5 +166,11 @@ final class NetworkTriggerTests: XCTestCase {
 
         XCTAssertEqual(details().count, 0)
     }
+
+    /// The label is this module's own, so it is named for the type that owns
+    /// the queue and carries no host's name.
+    func testThePathQueueIsNamedForItsOwner() {
+        XCTAssertEqual(SystemNetworkPathSource.queueLabel, "SystemNetworkPathSource.path")
+    }
 }
 #endif
