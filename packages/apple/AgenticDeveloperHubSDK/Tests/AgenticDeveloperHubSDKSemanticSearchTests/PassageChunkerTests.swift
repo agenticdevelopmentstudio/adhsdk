@@ -63,6 +63,37 @@ struct PassageChunkerTests {
         #expect(PassageChunker.hardSplit("abcdefghij", maxCharacters: 4) == ["abcd", "efgh", "ij"])
     }
 
+    /// Passages are compared with held ones, so a faster split must cut where
+    /// the plain one does, whatever the text.
+    @Test func generatedBlocksAreCutWhereAPlainCountCutsThem() {
+        let atoms = ["a", "word", " ", "  ", "\t", "\u{A0}", "\n", "\r\n", "\r", "\n\n", "#", "\u{4E2D}",
+                     "e\u{301}", "\u{301}", "\u{200D}", "\u{1F469}\u{200D}\u{1F469}\u{200D}\u{1F467}",
+                     "\u{1F44D}\u{1F3FD}", "\u{1F1E9}", "\u{1F1EA}", "\u{1112}\u{1161}\u{11AB}"]
+        let words = atoms.filter { !$0.contains(where: { $0.isWhitespace }) }
+        var random = SeededGenerator()
+        for round in 0..<6_000 {
+            let from = round.isMultiple(of: 2) ? atoms : words
+            let maximum = Int.random(in: 1...12, using: &random)
+            // Lengths around one cut and around several.
+            let length = maximum * Int.random(in: 0...4, using: &random) + Int.random(in: 0...2, using: &random)
+            let block = (0..<length).map { _ in from[Int.random(in: 0..<from.count, using: &random)] }.joined()
+            let pieces = PassageChunker.hardSplit(block, maxCharacters: maximum)
+            // As bytes: Swift takes two Unicode forms of one text for equal.
+            #expect(pieces.map { Data($0.utf8) } == plainSplit(block, maxCharacters: maximum).map { Data($0.utf8) },
+                    "\(block.debugDescription) at \(maximum)")
+        }
+    }
+
+    /// The limit is far from both sides: a split whose time grows with the
+    /// square of the length takes over five minutes here, and a linear one a
+    /// fraction of a second.
+    @Test(.timeLimit(.minutes(1)))
+    func aBlockOfManyMegabytesIsSplitInOnePass() {
+        let block = String(repeating: "some words on a line that is not long\n", count: 800_000)
+        let pieces = PassageChunker.hardSplit(block, maxCharacters: PassageChunker.defaultMaxCharacters)
+        #expect(pieces.count > 7_000)
+    }
+
     @Test func everyPieceRespectsTheMaximum() {
         let text = String(repeating: "word ", count: 3000)
         for chunk in chunker.chunk(text) {
@@ -100,6 +131,19 @@ struct PassageChunkerTests {
         #expect(!fits("short"))
     }
 
+    /// The rule of `hardSplit` in its plainest form: count what is left, cut.
+    private func plainSplit(_ block: String, maxCharacters: Int) -> [String] {
+        var out: [String] = []
+        var rest = Substring(block)
+        while rest.count > maxCharacters {
+            let window = rest.prefix(maxCharacters)
+            let space = window.lastIndex { $0.isWhitespace }.flatMap { $0 > rest.startIndex ? $0 : nil }
+            out.append(PassageChunker.trim(rest[..<(space ?? window.endIndex)]))
+            rest = rest[(space ?? window.endIndex)...]
+        }
+        return (out + [PassageChunker.trim(rest)]).filter { !$0.isEmpty }
+    }
+
     // MARK: - Source hash
 
     /// The spec's conformance vectors, computed independently in Python as
@@ -113,6 +157,19 @@ struct PassageChunkerTests {
                 == "b9662bd8128a983445b3eef232acfb6fee5b9927c4e4672b71c1b60659652813")
         #expect(PassageSourceHash.of(title: "Café", content: "naïve\r\ntext")
                 == "6419bfd95317913d875de8ded8a47de0e89e3d2f16adf999b80eb4cd480b49f3")
+    }
+}
+
+/// SplitMix64 from a fixed seed: a failure comes back on the next run.
+private struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64 = 42
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var mixed = state
+        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mixed ^ (mixed >> 31)
     }
 }
 

@@ -122,8 +122,10 @@ public struct PassageChunker: Sendable {
             if !trimmed.isEmpty { out.append(trimmed) }
         }
         var rest = Substring(block)
-        while rest.count > maxCharacters {
-            let windowEnd = rest.index(rest.startIndex, offsetBy: maxCharacters)
+        // Looks no further than the window: counting `rest` for every piece
+        // would take time that grows with the square of the block's length.
+        while let windowEnd = rest.index(rest.startIndex, offsetBy: maxCharacters, limitedBy: rest.endIndex),
+              windowEnd < rest.endIndex {
             let window = rest[rest.startIndex..<windowEnd]
             // The last whitespace in the window that is followed only by
             // non-whitespace up to the window's end; never at position 0, so

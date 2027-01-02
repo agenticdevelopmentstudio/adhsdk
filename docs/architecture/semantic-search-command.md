@@ -72,8 +72,7 @@ documents and metadata in silence, so the command compares by bytes wherever it
 compares an id, a title, a field name or a value. The exception is a key given
 twice in one object, which is refused in either form.
 
-**Three engine changes**, each of something that could not be put right from
-outside:
+**Engine changes**, each of something that could not be put right from outside:
 
 - The engine's semantic search took two neighbouring documents whose ids differ
   only in Unicode form for one, and returned one of them. `VectorIndex` now
@@ -84,7 +83,10 @@ outside:
 - A text was split inside the transaction that stores it. `SemanticSearchStore`
   now also splits a text on its own (`passages(title:content:)`), and `index`
   does that between its transactions. The recipe's `index-transactions` gives
-  the bounds of one.
+  the bounds of one. `indexDeviceDocument` splits before its write too.
+- `PassageChunker` counted what was left of a block at every cut, so its time
+  grew with the square of the block's length. It now looks no further than the
+  cut, and cuts at the same places.
 
 **The client is given every path.** Where the command, the database and the
 model are is the consumer's, so neither the client nor the command looks for
