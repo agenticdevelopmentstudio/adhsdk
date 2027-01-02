@@ -95,7 +95,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     /// The saved account holding `token`, read from the engine's own saved
     /// tokens: no fingerprints file, so `claude-accounts` names a pinned
     /// terminal with no host app beside it. `.unknown` when the saved
-    /// accounts could not be read (the lock or the keychain refused).
+    /// accounts could not be read (the lock or the keychain refused), or only
+    /// some of them could and none of those holds it.
     public func owner(ofToken token: String) async -> ClaudeTokenOwner {
         do {
             return try await engine.accountName(holdingToken: token).map(ClaudeTokenOwner.account) ?? .unrecognized

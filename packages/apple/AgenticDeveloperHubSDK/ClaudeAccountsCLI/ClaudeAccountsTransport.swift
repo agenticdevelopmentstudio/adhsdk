@@ -24,9 +24,10 @@ public enum ClaudeAccountsTransportError: Error, LocalizedError, Equatable {
 public enum ClaudeTokenOwner: Sendable, Equatable {
     /// A saved account holds this token.
     case account(String)
-    /// A lookup ran over the saved accounts and none holds it.
+    /// Every saved account was read and none holds it.
     case unrecognized
-    /// No lookup could run: nothing to look in, or the store didn't answer.
+    /// No lookup could run (nothing to look in, or the store didn't answer), or
+    /// some saved accounts could not be read and none of the others holds it.
     /// Saying the token is unrecognized then would be a claim nobody checked.
     case unknown
 }
