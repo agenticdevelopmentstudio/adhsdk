@@ -33,7 +33,8 @@ public enum SearchCommand {
         func report(_ event: String) { try? errorOutput(event) }
 
         do throws(SearchCommandFailure) {
-            // The whole answer before its first line is written: a run that fails prints none.
+            // The whole answer before its first line is written, so a failure of the operation
+            // prints no part of it. Only a failure to write can come after a part was written.
             let answer: [String]
             switch arguments.first {
             case "--version":
