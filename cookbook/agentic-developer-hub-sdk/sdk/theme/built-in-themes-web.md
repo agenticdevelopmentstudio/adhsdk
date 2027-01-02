@@ -239,7 +239,7 @@ Not applicable: the file contains no log calls.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Theme/BuiltInThemes+Web.swift` | confirmed (1.0.2) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Theme/BuiltInThemes+Web.swift` | confirmed (1.0.3) |
 | android | (planned) | planned |
 | windows | (planned) | planned |
 | web | (planned) | planned |
