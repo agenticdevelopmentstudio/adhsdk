@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +42,9 @@ SHARED_PACKAGES = Path("Library", "Developer", "SharedPackages")
 LOG_NAME = f"{COMMAND}-build.log"
 # Long enough for a first launch on a busy machine; a command that hangs is a failed check.
 CHECK_SECONDS = 120
+# The two strings in which the accessor Xcode writes for a Swift package's resources holds the
+# bundle's name: the file it opens, and what it says when there is none.
+BUNDLE_NAME = re.compile(rb"(?:(?<![ -~])([\w.+-]+)\.bundle|unable to find bundle named ([\w.+-]+))\0")
 
 # (argv, environment, seconds allowed or None) -> the finished process, its output as text.
 Runner = Callable[[Sequence[str], Mapping[str, str], Optional[float]], "subprocess.CompletedProcess[str]"]
@@ -104,6 +108,9 @@ class Gathered:
     def frameworks(self) -> List[Path]:
         return sorted(self.frameworks_dir.glob("*.framework"))
 
+    def bundles(self) -> List[Path]:
+        return sorted(self.root.glob("*.bundle"))
+
     def images(self) -> Iterator[Path]:
         """The command, then each framework's binary."""
         yield self.binary
@@ -139,8 +146,27 @@ def find_load(load: str, image: Path, search_dirs: Sequence[Path], executable_di
     return next((path for path in candidates if os.path.lexists(path)), None)
 
 
+def needed_bundles(gathered: Gathered) -> Dict[str, str]:
+    """The resource bundles the gathered code opens, each with the name of a file that does."""
+    needed: Dict[str, str] = {}
+    for image in gathered.images():
+        for opened, reported in BUNDLE_NAME.findall(image.read_bytes()):
+            needed.setdefault(f"{(opened or reported).decode()}.bundle", image.name)
+    return needed
+
+
+def bundle_problems(gathered: Gathered) -> List[str]:
+    """Which resource bundles are missing from the directory, and which nothing in it opens."""
+    needed = needed_bundles(gathered)
+    held = [bundle.name for bundle in gathered.bundles()]
+    return [
+        *(f"{name}, which {image} opens, is missing" for name, image in sorted(needed.items()) if name not in held),
+        *(f"{name} is opened by nothing in the directory" for name in held if name not in needed),
+    ]
+
+
 def link_problems(gathered: Gathered, machine: Machine) -> List[str]:
-    """What is missing from the directory, and what nothing in it loads."""
+    """Which libraries are missing from the directory, and which frameworks nothing in it loads."""
     root = gathered.root.resolve()
     command_dirs = machine.links(gathered.binary, root).search_dirs
     problems: List[str] = []
@@ -194,7 +220,8 @@ def verify(directory: Path, machine: Machine) -> Dict[str, Any]:
     gathered = Gathered(directory)
     if not gathered.binary.is_file():
         raise BuildError(f"{gathered.binary} is missing")
-    problems = link_problems(gathered, machine) or run_problems(gathered, machine)
+    missing_or_spare = [*link_problems(gathered, machine), *bundle_problems(gathered)]
+    problems = missing_or_spare or run_problems(gathered, machine)
     if problems:
         raise BuildError("; ".join(problems))
     return gathered.summary()
@@ -259,10 +286,8 @@ def gather(products: Path, root: Path, machine: Machine) -> Gathered:
     gathered.frameworks_dir.mkdir(parents=True)
     shutil.copy2(products / COMMAND, gathered.binary)
     waiting = [gathered.binary]
-    images: List[Path] = []
     while waiting:
         image = waiting.pop()
-        images.append(image)
         for load in run_path_loads(machine.links(image, root)):
             name = framework_name(load)
             # Any other library stays behind, and verify names it as missing.
@@ -272,11 +297,10 @@ def gather(products: Path, root: Path, machine: Machine) -> Gathered:
             if framework is None:
                 raise BuildError(f"{load}, which {image.name} loads, is not in {products}")
             waiting.append(framework)
-    code = [image.read_bytes() for image in images]
-    for bundle in sorted(products.glob("*.bundle")):
-        # A package's code finds its resources by the bundle's name, held as text.
-        if any(bundle.stem.encode() in text for text in code):
-            shutil.copytree(bundle, root / bundle.name, symlinks=True)
+    for name in needed_bundles(gathered):
+        # One the build did not make stays out, and verify names it as missing.
+        if (products / name).is_dir():
+            shutil.copytree(products / name, root / name, symlinks=True)
     return gathered
 
 

@@ -47,13 +47,17 @@ To check a gathered directory, the one a build wrote or a copy of it:
 python3 packages/apple/SemanticSearchCommand/build.py --verify DIR
 ```
 
+It fails, with what is wrong in the `reason`, when a framework or a resource
+bundle is missing or is one that nothing in the directory uses, and when the
+command does not run or is another version than the checkout's.
+
 ### The gathered directory
 
 | Path | What it is |
 |---|---|
 | `semantic-search` | The command. |
 | `Frameworks/` | The frameworks it loads from the build, and no others. |
-| `<name>.bundle` | The resource bundles those frameworks read. |
+| `<name>.bundle` | The resource bundles their code opens, and no others. |
 
 Keep them together. The directory can be copied anywhere with its links kept
 (`cp -R`), and the command is run by its path.

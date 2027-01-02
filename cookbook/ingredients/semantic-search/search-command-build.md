@@ -19,7 +19,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: d8070c18-dcba-42e9-a724-3723b1952499
-version: 1.1.0
+version: 2.0.0
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -69,10 +69,11 @@ The first form builds the command and gathers it into `--out`. The second checks
 |---|---|
 | `semantic-search` | The executable. |
 | `Frameworks/<name>.framework` | Each framework the executable loads, or a gathered framework loads, from the build. |
-| `<name>.bundle` | Each resource bundle of the build that gathered code names (gathers-bundles). |
+| `<name>.bundle` | Each resource bundle that gathered code opens (needed-bundles). |
 
 - **gathers-loaded**: It MUST gather the frameworks found by following, from the executable, the libraries each file loads through `@rpath`, `@loader_path` or `@executable_path`, and no other framework.
-- **gathers-bundles**: It MUST gather each resource bundle in the build's products folder whose name the executable or a gathered framework's binary holds as text, which is how a package's code finds its bundle, and no other bundle.
+- **needed-bundles**: A resource bundle is needed when the executable or a gathered framework's binary holds, as one whole string, `<name>.bundle` or `unable to find bundle named <name>`, with `<name>` made of letters, digits, `_`, `.`, `+` and `-`. They are the two strings with a bundle's name in the accessor Xcode writes for a Swift package's resources.
+- **gathers-bundles**: It MUST gather each needed bundle that is in the build's products folder, and no other bundle. One that is not there makes the check before placing fail (verify-checks).
 - **relocatable**: The directory MUST run from any place it is copied to with its links kept (`cp -R`).
 - **checked-before-placed**: The new directory MUST pass every check of `--verify` before it is put at `--out`.
 - **replaces-whole**: A build that succeeds MUST replace an earlier gathered directory whole, so nothing of the earlier one stays.
@@ -86,10 +87,11 @@ The first form builds the command and gathers it into `--out`. The second checks
   1. `DIR` holds `semantic-search`;
   2. each library the executable or a gathered framework loads through `@rpath`, `@loader_path` or `@executable_path` is found inside `DIR`, where the loader would look first;
   3. each framework in `DIR` is loaded by the executable or by another framework in `DIR`;
-  4. `semantic-search --version` prints `semantic-search` and the version in the checkout's `VERSION`;
-  5. `semantic-search status` exits 0 on a new database in a temporary directory.
-- **verify-runs-when-whole**: Checks 4 and 5 run the command, and are made only when the first three find nothing wrong.
-- **verify-names-missing**: The reason MUST name each library that is missing and the file that loads it.
+  4. each needed bundle (needed-bundles) is in `DIR`, and no other bundle is;
+  5. `semantic-search --version` prints `semantic-search` and the version in the checkout's `VERSION`;
+  6. `semantic-search status` exits 0 on a new database in a temporary directory.
+- **verify-runs-when-whole**: Checks 5 and 6 run the command, and are made only when the first four find nothing wrong.
+- **verify-names-missing**: The reason MUST name each library that is missing and the file that loads it, and each bundle that is missing and a file that opens it.
 - **verify-leaves-directory**: `--verify` MUST NOT change `DIR`.
 
 **What it prints**
@@ -117,11 +119,13 @@ Not applicable: nothing here has a rendered surface.
 | search-command-build-001 | any-directory, one-object, checked-before-placed | a build, started outside the checkout | exit 0; `ok` true; `<out>/semantic-search` exists |
 | search-command-build-002 | verify-checks, relocatable | `--verify` on that directory, and on a `cp -R` copy elsewhere | exit 0 for both |
 | search-command-build-003 | verify-names-missing | `--verify` on a copy with one framework removed | exit 1; the reason names the framework |
+| search-command-build-013 | verify-checks, verify-names-missing | `--verify` on a copy with a needed bundle removed; on one with a bundle nothing opens | exit 1; the reason names the bundle |
+| search-command-build-014 | needed-bundles, gathers-bundles | code that holds either string; only other text with the name in it; a needed bundle the build did not make | gathered; not gathered; exit 1, the bundle named, `--out` as it was |
 | search-command-build-004 | failure-leaves-out, build-failure-reason | `xcodebuild build` exits 65, over an earlier gathered directory | exit 1; `ok` false; the reason holds the printed error; the directory as it was |
 | search-command-build-005 | missing-named | no `xcodebuild`; one that says no Xcode is selected; no shared package folder | exit 1; the reason names Xcode, Xcode, the folder; no build is started |
 | search-command-build-006 | xcodebuild-flags | the arguments and environment of the build | the folder given, both flags, `DISABLE_SWIFTLINT=1` |
 | search-command-build-007 | replaces-whole | a second build that loads one framework fewer | that framework is gone from `--out` |
-| search-command-build-008 | gathers-loaded, gathers-bundles | products with a framework nothing loads and a bundle nothing names | neither is gathered |
+| search-command-build-008 | gathers-loaded, gathers-bundles | products with a framework nothing loads and a bundle nothing opens | neither is gathered |
 | search-command-build-009 | refuses-other-directory | `--out` with someone's file in it | exit 1; no build; the file is there |
 | search-command-build-010 | verify-checks | an extra framework; another version; a `status` that fails; no directory | exit 1, each named in the reason |
 | search-command-build-011 | earlier-never-lost | a build interrupted before the earlier directory is moved aside, and between that and the new one taking its place | the earlier directory at `--out`, and no folder left beside it |
@@ -132,8 +136,8 @@ Not applicable: nothing here has a rendered surface.
 - **Two builds into one `--out`**: each gathers in a folder of its own beside `--out`, and the last to put its directory in place is what stays. Two that do so at the same moment can make one of them fail.
 - **A build stopped while it puts the directory in place**: the earlier directory is moved aside first, so for that moment `--out` is not there. Ctrl-C puts it back, and the script then ends with no object printed. A process killed in that moment, or interrupted again as it puts the directory back, leaves it as `earlier` in a hidden folder beside `--out`.
 - **A SwiftLint error in the SDK's code**: the SDK project runs SwiftLint in a build phase of its own, which does not read `DISABLE_SWIFTLINT`, so on a machine that has `swiftlint` such an error fails the build.
-- **A `VERSION` changed after the build**: check 4 fails until the command is built again.
-- **A bundle whose name is 15 bytes or shorter**: the compiler may keep so short a name inside the instructions, where gathers-bundles does not find it. No bundle the command reads has one.
+- **A `VERSION` changed after the build**: check 5 fails until the command is built again.
+- **A bundle found some other way**: code that holds neither string of needed-bundles, or a bundle's file removed from inside it, is not noticed by the gathering or by `--verify`.
 
 ## Configuration
 
@@ -188,7 +192,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/SemanticSearchCommand/` | confirmed (1.1.0) |
+| macos | `packages/apple/SemanticSearchCommand/` | confirmed (2.0.0) |
 
 ## Design Decisions
 
@@ -205,7 +209,7 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.1.0 | 2027-01-01 | Mike Fullerton | An interrupted build never loses the earlier directory |
+| 2.0.0 | 2027-01-01 | Mike Fullerton | Says when a resource bundle is needed, and that --verify checks for it |
 | 1.0.2 | 2027-01-01 | Mike Fullerton | Names the README in the command's folder |
 | 1.0.1 | 2027-01-01 | Mike Fullerton | Names the lint phase the build cannot turn off, and the moment --out is not there |
 | 1.0.0 | 2027-01-01 | Mike Fullerton | Initial creation |

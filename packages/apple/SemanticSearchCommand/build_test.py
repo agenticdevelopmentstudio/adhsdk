@@ -26,13 +26,13 @@ def load(name: str) -> str:
 
 
 def write_image(path: Path, loads: Sequence[str], text: str = "") -> None:
-    """A stand-in for a Mach-O file: what it loads, and text its code holds."""
+    """A stand-in for a Mach-O file: what it loads, then a string its code holds, as a compiler writes one."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"loads": list(loads), "text": text}), encoding="utf-8")
+    path.write_text(f"{json.dumps(list(loads))}\0{text}\0", encoding="utf-8")
 
 
 def read_image(image: Path, executable_dir: Path) -> build.Links:
-    loads = json.loads(image.read_text(encoding="utf-8"))["loads"]
+    loads = json.loads(image.read_text(encoding="utf-8").split("\0")[0])
     return build.Links(["/usr/lib/libSystem.B.dylib", *loads], [executable_dir / "Frameworks"])
 
 
@@ -47,6 +47,7 @@ class FakeMachine:
         # Framework name -> the frameworks it loads. The command loads `command_loads`.
         self.command_loads = ["Engine"]
         self.frameworks = {"Engine": ["Runtime"], "Runtime": [], "Unrelated": []}
+        self.runtime_text = "tokenizer_Resources.bundle"
         self.version_answer = (0, f"{COMMAND} {build.command_version()}\n", "")
         self.status_answer = (0, "{}\n", "")
 
@@ -76,7 +77,7 @@ class FakeMachine:
         for name, loads in self.frameworks.items():
             # Runtime stands for a Swift package's framework, which Xcode keeps apart.
             folder = products / "PackageFrameworks" if name == "Runtime" else products
-            text = "its code names tokenizer_Resources" if name == "Runtime" else ""
+            text = self.runtime_text if name == "Runtime" else ""
             write_image(folder / f"{name}.framework" / name, [load(own) for own in (name, *loads)], text)
         for bundle in ("tokenizer_Resources", "unrelated_Resources"):
             write_image(products / f"{bundle}.bundle" / "file.json", [])
@@ -146,6 +147,20 @@ class GatherTests(BuildTestCase):
         self.assert_builds()
         self.assertEqual(sorted(self.files(self.out)), ["Frameworks/Engine.framework/Engine", COMMAND])
 
+    def test_a_bundle_is_gathered_for_either_string_that_opens_it(self) -> None:
+        for text in ("tokenizer_Resources.bundle", "unable to find bundle named tokenizer_Resources"):
+            with self.subTest(text):
+                self.fake.runtime_text = text
+                self.assert_builds()
+                self.assertEqual([path.name for path in self.out.glob("*.bundle")], ["tokenizer_Resources.bundle"])
+
+    def test_a_bundle_only_mentioned_in_other_text_is_not_gathered(self) -> None:
+        for text in ("see tokenizer_Resources.bundle", "tokenizer_Resources", "tokenizer_Resources.bundles"):
+            with self.subTest(text):
+                self.fake.runtime_text = text
+                self.assert_builds()
+                self.assertEqual(list(self.out.glob("*.bundle")), [])
+
     def test_an_empty_out_is_used(self) -> None:
         self.out.mkdir(parents=True)
         self.assert_builds()
@@ -200,6 +215,13 @@ class FailureTests(BuildTestCase):
         before = self.files(self.out)
         del self.fake.frameworks["Runtime"]
         self.assert_fails(self.build(), "Runtime", "Engine")
+        self.assertEqual(self.files(self.out), before)
+
+    def test_a_bundle_the_build_did_not_make_leaves_the_earlier_directory(self) -> None:
+        self.assert_builds()
+        before = self.files(self.out)
+        self.fake.runtime_text = "absent_Resources.bundle"
+        self.assert_fails(self.build(), "absent_Resources.bundle", "Runtime")
         self.assertEqual(self.files(self.out), before)
 
     def test_a_command_that_fails_its_checks_leaves_the_earlier_directory(self) -> None:
@@ -311,6 +333,16 @@ class VerifyTests(BuildTestCase):
     def test_a_framework_nothing_loads_is_named(self) -> None:
         write_image(self.out / "Frameworks" / "Spare.framework" / "Spare", [load("Spare"), load("Engine")])
         self.assert_fails(self.verify(), "Spare.framework")
+
+    def test_a_missing_bundle_is_named_with_what_opens_it(self) -> None:
+        shutil.rmtree(self.out / "tokenizer_Resources.bundle")
+        self.fake.calls.clear()
+        self.assert_fails(self.verify(), "tokenizer_Resources.bundle", "Runtime opens")
+        self.assertEqual(self.fake.calls, [], "a directory with a piece missing was run")
+
+    def test_a_bundle_nothing_opens_is_named(self) -> None:
+        (self.out / "spare_Resources.bundle").mkdir()
+        self.assert_fails(self.verify(), "spare_Resources.bundle")
 
     def test_another_version_is_named(self) -> None:
         self.fake.version_answer = (0, f"{COMMAND} 0.0.0\n", "")

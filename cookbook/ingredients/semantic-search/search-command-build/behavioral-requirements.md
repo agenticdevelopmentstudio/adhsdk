@@ -24,10 +24,11 @@
 |---|---|
 | `semantic-search` | The executable. |
 | `Frameworks/<name>.framework` | Each framework the executable loads, or a gathered framework loads, from the build. |
-| `<name>.bundle` | Each resource bundle of the build that gathered code names (gathers-bundles). |
+| `<name>.bundle` | Each resource bundle that gathered code opens (needed-bundles). |
 
 - **gathers-loaded**: It MUST gather the frameworks found by following, from the executable, the libraries each file loads through `@rpath`, `@loader_path` or `@executable_path`, and no other framework.
-- **gathers-bundles**: It MUST gather each resource bundle in the build's products folder whose name the executable or a gathered framework's binary holds as text, which is how a package's code finds its bundle, and no other bundle.
+- **needed-bundles**: A resource bundle is needed when the executable or a gathered framework's binary holds, as one whole string, `<name>.bundle` or `unable to find bundle named <name>`, with `<name>` made of letters, digits, `_`, `.`, `+` and `-`. They are the two strings with a bundle's name in the accessor Xcode writes for a Swift package's resources.
+- **gathers-bundles**: It MUST gather each needed bundle that is in the build's products folder, and no other bundle. One that is not there makes the check before placing fail (verify-checks).
 - **relocatable**: The directory MUST run from any place it is copied to with its links kept (`cp -R`).
 - **checked-before-placed**: The new directory MUST pass every check of `--verify` before it is put at `--out`.
 - **replaces-whole**: A build that succeeds MUST replace an earlier gathered directory whole, so nothing of the earlier one stays.
@@ -41,10 +42,11 @@
   1. `DIR` holds `semantic-search`;
   2. each library the executable or a gathered framework loads through `@rpath`, `@loader_path` or `@executable_path` is found inside `DIR`, where the loader would look first;
   3. each framework in `DIR` is loaded by the executable or by another framework in `DIR`;
-  4. `semantic-search --version` prints `semantic-search` and the version in the checkout's `VERSION`;
-  5. `semantic-search status` exits 0 on a new database in a temporary directory.
-- **verify-runs-when-whole**: Checks 4 and 5 run the command, and are made only when the first three find nothing wrong.
-- **verify-names-missing**: The reason MUST name each library that is missing and the file that loads it.
+  4. each needed bundle (needed-bundles) is in `DIR`, and no other bundle is;
+  5. `semantic-search --version` prints `semantic-search` and the version in the checkout's `VERSION`;
+  6. `semantic-search status` exits 0 on a new database in a temporary directory.
+- **verify-runs-when-whole**: Checks 5 and 6 run the command, and are made only when the first four find nothing wrong.
+- **verify-names-missing**: The reason MUST name each library that is missing and the file that loads it, and each bundle that is missing and a file that opens it.
 - **verify-leaves-directory**: `--verify` MUST NOT change `DIR`.
 
 **What it prints**
