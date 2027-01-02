@@ -155,7 +155,10 @@ class GatherTests(BuildTestCase):
                 self.assertEqual([path.name for path in self.out.glob("*.bundle")], ["tokenizer_Resources.bundle"])
 
     def test_a_bundle_only_mentioned_in_other_text_is_not_gathered(self) -> None:
-        for text in ("see tokenizer_Resources.bundle", "tokenizer_Resources", "tokenizer_Resources.bundles"):
+        for text in (
+            "see tokenizer_Resources.bundle", "tokenizer_Resources", "tokenizer_Resources.bundles",
+            "Engine: unable to find bundle named tokenizer_Resources",
+        ):
             with self.subTest(text):
                 self.fake.runtime_text = text
                 self.assert_builds()

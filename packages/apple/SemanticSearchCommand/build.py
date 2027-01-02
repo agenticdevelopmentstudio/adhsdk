@@ -44,7 +44,7 @@ LOG_NAME = f"{COMMAND}-build.log"
 CHECK_SECONDS = 120
 # The two strings in which the accessor Xcode writes for a Swift package's resources holds the
 # bundle's name: the file it opens, and what it says when there is none.
-BUNDLE_NAME = re.compile(rb"(?:(?<![ -~])([\w.+-]+)\.bundle|unable to find bundle named ([\w.+-]+))\0")
+BUNDLE_NAME = re.compile(rb"(?<![ -~])(?:([\w.+-]+)\.bundle|unable to find bundle named ([\w.+-]+))\0")
 
 # (argv, environment, seconds allowed or None) -> the finished process, its output as text.
 Runner = Callable[[Sequence[str], Mapping[str, str], Optional[float]], "subprocess.CompletedProcess[str]"]
