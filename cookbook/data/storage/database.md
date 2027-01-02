@@ -448,8 +448,8 @@ The bounded database and the storage-location helper do not log; ejections surfa
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Database/` | confirmed (1.10.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Database/Daemon/Projects/ProjectRegistryFollower.swift` | confirmed (1.10.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Database/` | confirmed (1.11.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Database/Daemon/Projects/ProjectRegistryFollower.swift` | confirmed (1.11.0) |
 
 ## Design Decisions
 

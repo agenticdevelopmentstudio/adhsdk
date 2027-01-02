@@ -5813,7 +5813,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:25a95ff3bae01dd20ff23389fa95052e865458315ab4f2fafd086637bc7c9c53",
+            "hash": "sha256:ad3b94058bac09cbbd6745378972b2dde0629423c79f3df23407889d3ff9ccc7",
             "state": "confirmed",
             "version": "2.0.0"
           },
@@ -21787,7 +21787,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:e8059ad3a9ca3daff5e31a85675f127cd3d5f8ccf64d896227d793f0e671ec47",
+            "hash": "sha256:a4af1cf70232a198fbf169bcc61e4e24d6627a93d44e07ea46b91888cf27ed79",
             "state": "confirmed",
             "version": "2.0.0"
           },
@@ -23543,9 +23543,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:afb8fc62ca5ff608e6870d18bdc8b8822d30d64f9c8c17776247eef175e86641",
+            "hash": "sha256:828687d0a529ae3f413ee4f9fc42a21e710e0cf1b5a1608da2a85b6a4abf7c88",
             "state": "confirmed",
-            "version": "1.10.0"
+            "version": "1.11.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Database/",
           "platform": "apple"
@@ -23554,7 +23554,7 @@
           "conformance": {
             "hash": "sha256:c38d20daae31c41df1f011981a987a138327d824196e31d1e32457b0807c192e",
             "state": "confirmed",
-            "version": "1.10.0"
+            "version": "1.11.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Database/Daemon/Projects/ProjectRegistryFollower.swift",
           "platform": "apple"
