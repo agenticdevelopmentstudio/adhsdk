@@ -1,6 +1,6 @@
 # apt-local: the SQLite helper and the record store
 
-Status: merged and in the code, at apt-local 0.1.4 (`packages/local/pyproject.toml`).
+Status: merged and in the code since apt-local 0.1.4 (`packages/local/pyproject.toml`).
 Built by the development contract `python-record-store` (opened 2026-12-30), the
 first of six contracts that remove what narratives duplicates. No narratives file
 changed: narratives adopts the store in a later contract.
@@ -12,11 +12,11 @@ not restate them:
   [`packages/local/README.md`](../../packages/local/README.md);
 - the helper's rules (opening, migrations, the ledger, every failure path):
   the recipe [`cookbook/ingredients/apt-local/sqlite-database`](../../cookbook/ingredients/apt-local/sqlite-database.md)
-  (2.0.0, draft);
+  (draft);
 - the store's rules (tables, upsert, tombstones, links, adopting narratives'
   tables, `adopt-refusals`): the recipe
   [`cookbook/ingredients/apt-local/record-store`](../../cookbook/ingredients/apt-local/record-store.md)
-  (3.0.0, draft).
+  (draft).
 
 ## What it is and where it sits
 
@@ -47,7 +47,8 @@ someone building a wheel.
   logic, platform python) in `cookbook/cookbook.json`. The sqlite-database recipe
   owns that location and claims its three files by file rows (`database.py`,
   `migrations.py`, `clock.py`); the record-store recipe claims its three
-  (`records.py`, `legacy_records.py`, `records_schema.py`) the same way, because
+  (`records.py`, `legacy_records.py`, `records_schema.py`) the same way, and the
+  search-client recipe claims `search.py`, because
   `cookbook-project ingredients implements` allows one owner per location. A
   folder row with no trailing `/` claims no file, which is why the
   sqlite-database recipe moved from one folder row to three file rows;
@@ -58,10 +59,10 @@ someone building a wheel.
 
 Tests are `unittest`, under `packages/local/tests/`, one file per area
 (`test_database.py`, `test_migrations.py`, `test_clock.py`, `test_imports.py`,
-`test_records_*.py`, `test_legacy_*.py`), with shared builders in `support.py`
-and narratives' schema in `legacy_fixture.py`. The suite runs 745 tests at
-0.1.4. `test_imports.py` allows only listed stdlib modules, which is why the
-adopting code's SQL normalizer avoids `re`.
+`test_records_*.py`, `test_legacy_*.py`, `test_search_*.py`), with shared
+builders in `support.py` and `search_support.py` and narratives' schema in
+`legacy_fixture.py`. `test_imports.py` allows only listed stdlib modules, which
+is why the adopting code's SQL normalizer avoids `re`.
 
 ## The SQLite helper: decisions and why
 

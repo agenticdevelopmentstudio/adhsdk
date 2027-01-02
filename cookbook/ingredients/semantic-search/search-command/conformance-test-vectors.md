@@ -42,5 +42,5 @@
 | search-command-039 | unreadable-input, input-end, refused-changes-nothing | `index` and `search` with a stdin that fails at the start, and after two good lines; a descriptor that is a directory, one that is closed, a pipe that fails after one line | exit 2, one error event that names stdin; no model loaded, no answer; documents and entries as before |
 | search-command-040 | unwritten-answer, unwritten-event | each operation with a stdout that cannot be written; a bad command line and an `index` of two passes with a stderr that cannot | exit 5 and one error event; exit 2, and exit 0 with the summary |
 | search-command-041 | index-transactions | a document of 1,200 passages, then one the database refuses; another process writing while a text is split | exit 4 with the first document held; the other process's write is not kept out |
-| search-command-042 | status-opens, search-opens | `status` and `search` on a filled database while another connection holds a write transaction | exit 0 |
+| search-command-042 | status-opens, search-opens | `status` and `search` on a filled database while another connection, whose writes are in the journal, holds a write transaction | exit 0 |
 

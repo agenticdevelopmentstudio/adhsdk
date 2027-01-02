@@ -1,8 +1,9 @@
 # The semantic-search command and its Python client
 
-Status: in the code; no consumer uses it yet. Built by the development contract
-`generic-search` (opened 2027-01-01), the second of the six contracts that
-remove what narratives duplicates. No narratives file changed.
+Status: finished and merged, at semantic-search 0.1.3 and apt-local 0.1.8; no
+consumer uses it yet. Built by the development contract `generic-search` (opened
+2027-01-01), the second of the six contracts that remove what narratives
+duplicates. No narratives file changed.
 
 This doc is the *why* and the shape. The rules live in three recipes, all at
 status `draft`, and this doc does not restate them:
@@ -86,14 +87,27 @@ twice in one object, which is refused in either form.
   the bounds of one. `indexDeviceDocument` splits before its write too.
 - `PassageChunker` counted what was left of a block at every cut, so its time
   grew with the square of the block's length. It now looks no further than the
-  cut, and cuts at the same places.
+  cut, and cuts at the same places, so vectors already made stay good.
 
 **The opener waits for a locked file.** SQLite does not wait, whatever the busy
 timeout, to switch a file to WAL while another connection holds its RESERVED
 lock, so of two runs that opened one new database file together one could fail
 at once. `BoundedDatabase`, through which the command opens its file, now tries
 again; its recipe's `open-retries-busy` (`cookbook/data/storage/database`) gives
-the rule and how long an open can take.
+the rule and how long an open can take. The opener can also need the write lock
+for a file that is in WAL mode already, so another process's lock can make
+`search` and `status` wait and then exit 4: the command recipe's `status-opens`
+says when.
+
+**Readers wait as long as the writer.** GRDB gave a pool's readers a busy timeout
+of ten seconds whatever `BoundedDatabase` was told. They now get the one it was
+given, five seconds unless its caller says otherwise.
+
+**These changes reach the whole SDK.** The two in `Database/BoundedDatabase.swift`
+hold for every store that opens its file through it, the daemon's, the event
+store's and the browser's among them, and the one in
+`SemanticSearch/PassageChunker.swift` for every app that indexes through
+`SemanticSearchStore`.
 
 **The client is given every path.** Where the command, the database and the
 model are is the consumer's, so neither the client nor the command looks for
@@ -131,12 +145,21 @@ Changed:
 - If narratives changes its command after commit `5abf89e`, that contract brings
   the difference over.
 - The three recipes are still `draft`.
-- `search` opens the database for writing, so a file that cannot be written is not
-  searched.
+- `search` and `status` open the database for writing, so a file that cannot be
+  written exits 4. A read-only open is no way out: SQLite fails it on a database
+  in WAL mode whose `-wal` and `-shm` files are missing, as they are beside a
+  copy of the file alone.
+- `NotationsStore` and `ProjectDatabase` do not open through `BoundedDatabase`.
+  Their switch to WAL can still fail at once when another connection holds the
+  RESERVED lock, though their comments say that the busy timeout covers it.
 
 ## Provenance
 
 Derived from the contract's decisions and notes (`devcontract decision list
---project adhsdk --slug generic-search`). Phases 1 and 2 are the merged ranges
-`b6c99176431d..2b8ef83bd60d` and `768714ac96b5..41f52d17f606` on adhsdk main;
-phase 3 added `search` and this doc.
+--project adhsdk --slug generic-search`, D1 to D20), and from the merged ranges
+`b6c99176431d..2b8ef83bd60d` (phase 1: `status`, the build and the client),
+`768714ac96b5..41f52d17f606` (phase 2: `index`), `41f52d17f606..2a408990ec73`
+(phase 3: `search`) and `7f133e3e5df4..b2589cb2a2ff` (phase 4: the code review's
+fixes) on adhsdk main. Phase 5 ran the tests and changed no code. The judge of
+the whole contract found every criterion met on its first attempt (2027-01-02),
+with all the tests passing, the live ones with a real model among them.

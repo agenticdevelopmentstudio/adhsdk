@@ -18,7 +18,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: 3810e147-5dd5-41c2-befa-8d9079525cf2
-version: 2.0.0
+version: 3.0.0
 status: draft
 created: 2027-01-01
 modified: 2027-01-01
@@ -93,7 +93,7 @@ semantic-search --version
 
 - **status-no-model**: With no `--model`, `model` MUST be `no --model given`.
 - **status-model-failure**: When the model does not load, `status` MUST still exit 0 and print its line, with the failure's text in `model`.
-- **status-opens**: `status` opens the database for writing. A file that does not exist is created, in a directory that must exist, and the engine creates whichever of its own tables are missing. Where none is missing, `status` MUST NOT begin a write transaction, so one that another process holds does not stop it. (The opener writes to a file that has no WAL journal yet.) `status` MUST NOT create any other table, and MUST NOT change a document, a passage, a vector or an entry.
+- **status-opens**: `status` opens the database for writing. A file that does not exist is created, in a directory that must exist, and the engine creates whichever of its own tables are missing. Where none is missing, `status` MUST NOT begin a write transaction of its own. The opener writes in two cases: it switches a file that is not in WAL mode to it, and when the file's journal (`-wal`) is missing or empty it makes and drops a table in a transaction that takes the write lock (`BEGIN IMMEDIATE`), because a reader needs a journal that is not empty. The journal is empty or missing once the last connection to the database has closed. So a write lock that another process holds does not stop `status` while the journal holds something, as it does from the moment a running `index` has opened the database. In the two cases `status` waits for that lock, and exits 4 when it does not get it in time (Edge Cases). `status` MUST NOT create any other table, and MUST NOT change a document, a passage, a vector or an entry.
 - **status-no-vectors-made**: `status` MUST NOT embed a pending passage.
 - **status-ignores-stdin**: `status` MUST NOT read stdin.
 - **status-ids**: With `--ids`, `status` MUST then print one line per held document, ordered by `id`, with its `id`, its `title` and its `entries`: a list of the objects it was indexed with, in the order they were indexed, empty when it has none.
@@ -116,7 +116,7 @@ semantic-search --version
 - **content-omitted**: A line with no `content` keeps the text the database holds. It is allowed only when the database holds the `id` under the same `title`.
 - **unique-ids**: No two lines may have the same `id`. Ids are the same only when they are the same UTF-8 bytes, and so are titles.
 - **refused-input**: A line that breaks one of the five rules above MUST exit 2, with a reason that gives the line's number, counted from 1, and the key when it is an unknown one or is given twice. The number is that of the first such line. An empty line is not a JSON object, so it is refused too.
-- **refused-changes-nothing**: Every line MUST be checked before the model is loaded, and the model MUST load before anything is written. A refused run, or one whose model does not load, MUST NOT change any table, and MUST NOT create the database file. (When a line has no `content`, checking it opens an existing database, and the opener may switch the file to SQLite's WAL journal, as `status` does.)
+- **refused-changes-nothing**: Every line MUST be checked before the model is loaded, and the model MUST load before anything is written. A refused run, or one whose model does not load, MUST NOT change any table, and MUST NOT create the database file. (When a line has no `content`, checking it opens an existing database, and the opener may write to it as status-opens says.)
 - **index-removes**: A held document that no line names MUST be removed, with its entries. With no line at all that is every document.
 - **index-stages**: A document MUST be split into passages again when it is not held, or when its title or its content is not the held one. Otherwise it is unchanged: its passages and their vectors stay.
 - **entries-replaced**: The line's entries MUST replace the document's, in the line's order, whether or not the document is unchanged.
@@ -193,7 +193,7 @@ What is printed:
 
 - **one-hit-per-document**: A document MUST appear at most once in the hits of a query, with its best passage in the list it came from.
 - **search-model-failure**: A model that does not load MUST exit 3 with a reason that holds the path given with `--model`. A model that fails on a query, or returns a vector that is not of its own length, MUST exit 3 too.
-- **search-opens**: `search` opens the database for writing, as `status` does, and a file that does not exist is created. In a database without the engine's documents table every query has no hits, and `search` MUST NOT create a table. In any other the engine creates whichever of its own tables are missing, and where none is missing `search` MUST NOT begin a write transaction, as `status` does not. `search` MUST NOT create the entries table, and MUST NOT change a document, a passage, a vector or an entry.
+- **search-opens**: `search` opens the database for writing, as `status` does, and a file that does not exist is created. In a database without the engine's documents table every query has no hits, and `search` MUST NOT create a table. In any other the engine creates whichever of its own tables are missing, and where none is missing `search` MUST NOT begin a write transaction of its own. Its opener writes, and waits for another process's write lock, in the two cases status-opens gives. `search` MUST NOT create the entries table, and MUST NOT change a document, a passage, a vector or an entry.
 - **search-without-entries**: Where the entries table is missing, `entries` is an empty list, and a query with a condition has no hits.
 
 **Entries table**
@@ -275,7 +275,7 @@ Not applicable: nothing here has a rendered surface.
 | search-command-039 | unreadable-input, input-end, refused-changes-nothing | `index` and `search` with a stdin that fails at the start, and after two good lines; a descriptor that is a directory, one that is closed, a pipe that fails after one line | exit 2, one error event that names stdin; no model loaded, no answer; documents and entries as before |
 | search-command-040 | unwritten-answer, unwritten-event | each operation with a stdout that cannot be written; a bad command line and an `index` of two passes with a stderr that cannot | exit 5 and one error event; exit 2, and exit 0 with the summary |
 | search-command-041 | index-transactions | a document of 1,200 passages, then one the database refuses; another process writing while a text is split | exit 4 with the first document held; the other process's write is not kept out |
-| search-command-042 | status-opens, search-opens | `status` and `search` on a filled database while another connection holds a write transaction | exit 0 |
+| search-command-042 | status-opens, search-opens | `status` and `search` on a filled database while another connection, whose writes are in the journal, holds a write transaction | exit 0 |
 
 ## Edge Cases
 
@@ -286,7 +286,7 @@ Not applicable: nothing here has a rendered surface.
 - **A `content` that is an empty string**: it is text, not an omitted one. A document whose text is blank is held with no passage, and is unchanged when the next run gives the same text.
 - **Two field names in one entry that differ only in Unicode normalization** (one precomposed, one decomposed): refused (keys-once). Two such `id`s are two documents (unique-ids).
 - **Two runs of `index` on one database at once**: they are not kept apart. Each commits what it has, and one may exit 4, as it does when a document it found unchanged has another text by the time it stores the entries. The next run that has the database to itself brings it in line with its own input.
-- **Several runs that open one new database file at once**, or a file without a WAL journal that another process has locked: each goes on once it gets the lock, and exits 4 when it does not get it in the time the opener gives it. The busy timeout is five seconds, and the wait can be longer than that (open-retries-busy in `cookbook/data/storage/database`).
+- **Several runs that open one new database file at once**, or one run on a file that another process has write-locked while its journal is missing or empty, or while it is not in WAL mode (status-opens): each goes on once it gets the lock, and exits 4 when it does not get it in the time the opener gives it. The busy timeout is five seconds, and the wait can be longer than that (open-retries-busy in `cookbook/data/storage/database`).
 - **`search` while `index` runs**: a query sees what has been committed when it reads. It reads the hits and then their entries, so entries replaced between the two can give a hit another list of entries, or an empty one.
 - **A database file that cannot be written**: exit 4, for `search` and `status` too, because each operation opens it for writing.
 - **A `from` that is after the `to`**: no value passes, so only an entry with an empty value there, or without the field, does.
@@ -341,7 +341,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/` | confirmed (2.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/SemanticSearchCLI/` | confirmed (3.0.0) |
 
 ## Design Decisions
 
@@ -368,6 +368,7 @@ Not assessed yet: the recipe is a draft.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.0.0 | 2027-01-01 | Mike Fullerton | Says when the opener itself takes the write lock, and so when another process's lock stops status and search |
 | 2.0.0 | 2027-01-01 | Mike Fullerton | A stdin that cannot be read, an answer that cannot be written, an unknown key on an index line, and what bounds a transaction |
 | 1.2.0 | 2027-01-01 | Mike Fullerton | Describes search: the query line, the modes, the conditions and the hits |
 | 1.1.0 | 2027-01-01 | Mike Fullerton | Describes index, the metadata entries and their table, and status --ids |
