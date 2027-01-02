@@ -6,7 +6,8 @@ import GRDB
 
 /// Makes the held documents those of `index`'s input. Each text is split
 /// between two transactions, and what one transaction takes is bounded, so
-/// that no amount of text keeps a run from committing.
+/// that a run over large documents commits as it goes, and the next run has
+/// less to do.
 struct IndexWriter {
     /// A transaction takes no further document once it has this many...
     private static let documentsPerWrite = 32
